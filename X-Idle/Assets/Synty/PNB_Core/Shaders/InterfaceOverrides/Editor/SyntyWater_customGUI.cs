@@ -7,6 +7,9 @@ using UnityEngine.Rendering;
 public class SyntyWater_customGUI : ShaderGUI
 {
 
+    bool scriptExists = false;
+
+
     #region TabProperties
     private int selectedTab = 0;
     private string[] tabNames = { "Base", "Shore Foam", "Global Foam", "Waves", "Advanced" };
@@ -180,6 +183,36 @@ public class SyntyWater_customGUI : ShaderGUI
     //used to setup the tabs and what settings to call
     public override void OnGUI(MaterialEditor materialEditor, MaterialProperty[] properties)
     {
+
+        GUIStyle backdropStyle = makeBackdrop();
+
+        #region Create Warning button
+        foreach (var obj in Resources.FindObjectsOfTypeAll<WeatherControl>())
+        {
+            if (obj != null)
+            {
+                scriptExists = true;
+                break;
+            }
+
+        }
+
+        if (!scriptExists)
+        {
+            GUILayout.Label("WARNING", EditorStyles.boldLabel);
+            EditorGUILayout.BeginVertical(backdropStyle);
+            GUI.contentColor = Color.yellow;
+            GUILayout.Label("Global WeatherController missing in scene", EditorStyles.boldLabel);
+            GUI.contentColor = Color.white;
+            if (GUILayout.Button("Add WeatherController"))
+            {
+                GameObject weatherController = new GameObject("WeatherController");
+                weatherController.AddComponent<WeatherControl>();
+
+            }
+            EditorGUILayout.EndVertical();
+        }
+        #endregion
 
 
         #region Surface Type Properties
@@ -526,9 +559,16 @@ public class SyntyWater_customGUI : ShaderGUI
             {
                     "_Ocean_Wave_Height",
                     "_Ocean_Wave_Speed",
+                    "_OceanWaveFrequency",
+                    "_WaveNoiseScale",
+                    "_WaveNoiseAmount",
                     "_Ocean_Foam_Amount",
                     "_Ocean_Foam_Opacity",
-                    "_Ocean_Foam_Breakup_Tiling"
+                    "_Ocean_Foam_Breakup_Tiling",
+                    "_ENABLE_TERRAIN_SHORELINE",
+                    "_ShorelineFade",
+                    "_ShorelineHeight",
+                    "_TerrainHeightMap"
 
                 };
             setProperties(materialEditor, properties, globalFoamProperties, vecGuiProperties);

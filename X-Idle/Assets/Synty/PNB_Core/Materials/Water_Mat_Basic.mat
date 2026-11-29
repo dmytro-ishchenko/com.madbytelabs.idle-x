@@ -12,9 +12,12 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
+  - _ENABLE_TERRAIN_SHORELINE
   - _RECEIVE_SHADOWS_OFF
   - _SURFACE_TYPE_TRANSPARENT
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _ALPHABLEND_ON
+  - _ZWRITE_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -37,6 +40,10 @@ Material:
         m_Texture: {fileID: 2800000, guid: bd6f803a7aa2a134693d786c0b77bdaa, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _SampleTexture2DLOD_20ed2dddd7854e2ea049c7814098106f_Texture_1_Texture2D:
+        m_Texture: {fileID: 2800000, guid: 4199a601545ad164badaad1fe1733439, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _SampleTexture2D_c5bda943a6134644bb954c2c5ced7db4_Texture_1_Texture2D:
         m_Texture: {fileID: 2800000, guid: 932b131d5388cf24ca67e9dcdf91dce4, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -47,6 +54,10 @@ Material:
         m_Offset: {x: 0, y: 0}
     - _Shore_Foam_Noise_Texture:
         m_Texture: {fileID: 2800000, guid: e0595e1df515fa64fa99e3017d4ace24, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TerrainHeightMap:
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - unity_Lightmaps:
@@ -103,6 +114,7 @@ Material:
     - _Distortion_Speed: 0.2
     - _Distortion_Strength: 0.06
     - _DstBlend: 10
+    - _ENABLE_TERRAIN_SHORELINE: 1
     - _EdgePower: 0
     - _Enable_Animation: 1
     - _Enable_Caustics: 1
@@ -149,6 +161,7 @@ Material:
     - _Ocean_Wave_Foam_Breakup_Tiling: 0.001
     - _Ocean_Wave_Foam_Intensity: 0.442
     - _Ocean_Wave_Height: 0.26
+    - _Ocean_Wave_Noise: 0
     - _Ocean_Wave_Speed: 1
     - _Parallax: 0.02
     - _QueueControl: 0
@@ -177,11 +190,14 @@ Material:
     - _Shore_Wave_Return_Amount: 0.519
     - _Shore_Wave_Speed: 0.144
     - _Shore_Wave_Thickness: 0.113
+    - _ShorelineFade: 0
+    - _ShorelineHeight: 1
     - _Smoothness: 0.776
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 5
     - _Surface: 1
+    - _TerrainMapMultiplier: 1
     - _UVSec: 0
     - _UseVoronoiNoiseForCaustics: 0
     - _Very_Deep_Height: 4
@@ -231,6 +247,8 @@ Material:
     - _Shore_Wave_Noise_Scale: {r: 0.1, g: 0.1, b: 0, a: 0}
     - _ShowGlowColor: {r: 0.6084906, g: 0.9138365, b: 1, a: 0}
     - _Specular_Color: {r: 1, g: 1, b: 1, a: 0}
+    - _TerrainPos: {r: 0, g: 0, b: 0, a: 0}
+    - _TerrainSize: {r: 1, g: 1, b: 1, a: 0}
     - _Tiling_Amount: {r: 1, g: 1, b: 0, a: 0}
     - _Top_Scroll_Color: {r: 0.37121746, g: 0.7245609, b: 0.8113207, a: 0}
     - _Very_Deep_Color: {r: 0.064836234, g: 0.23616055, b: 0.2924528, a: 0}
