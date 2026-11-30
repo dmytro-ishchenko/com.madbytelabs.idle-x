@@ -108,7 +108,7 @@ namespace GeNa.Core
             Initialize();
             if (m_selectedSpawnCall != null)
             {
-                switch (Tools.current)
+                switch (UnityEditor.Tools.current)
                 {
                     case UnityEditor.Tool.Rotate:
                     {
@@ -331,8 +331,8 @@ namespace GeNa.Core
             return false;
         }
 
-        #endregion
+#endregion
 
-        #endregion
+#endregion
     }
 }

@@ -301,7 +301,7 @@ namespace GeNa.Core
 
             #region Tools
 
-            UnityEditor.Tool currentTool = Tools.current;
+            UnityEditor.Tool currentTool = UnityEditor.Tools.current;
             if (m_previousTool != currentTool)
             {
                 switch (currentTool)
@@ -474,7 +474,7 @@ namespace GeNa.Core
             foreach (GeNaNode node in m_spline.Nodes)
             {
                 Vector3 pos = node.Position;
-                // First we check if at least one thing is in the camera field of view 
+                // First we check if at least one thing is in the camera field of view
                 if (!IsOnScreen(pos))
                     // Continue to next Element
                     continue;
@@ -963,7 +963,7 @@ namespace GeNa.Core
 
         private bool DrawCurveHandles(GeNaCurve geNaCurve)
         {
-            // First we check if at least one thing is in the camera field of view 
+            // First we check if at least one thing is in the camera field of view
             if (IsOnScreen(geNaCurve.P1))
             {
                 Vector2 guiStartPos = HandleUtility.WorldToGUIPoint(geNaCurve.P0);
@@ -984,7 +984,7 @@ namespace GeNa.Core
                 Handles.color = oldColor;
             }
 
-            // First we check if at least one thing is in the camera field of view 
+            // First we check if at least one thing is in the camera field of view
             if (IsOnScreen(geNaCurve.P2))
             {
                 Vector2 guiEndTangent = HandleUtility.WorldToGUIPoint(geNaCurve.P2);
