@@ -4,8 +4,8 @@ namespace Core
 {
     public class Application
     {
-        IBootstrapper m_bootstrapper;
-        
+        private IBootstrapper m_bootstrapper;
+
         public Application(IBootstrapper bootstrapper)
         {
             bootstrapper.Bootstrap();

@@ -896,7 +896,7 @@ MonoBehaviour:
     maxMagnitude: 0
     accelerationFactor: 100
   rotationInertiaForce: 1
-  sizeMinMax: {x: 40, y: 100}
+  sizeMinMax: {x: 40, y: 80}
   fixedDistance: 60
 --- !u!1001 &4797536565308558350
 PrefabInstance:
@@ -994,7 +994,7 @@ Camera:
   far clip plane: 1000
   field of view: 50
   orthographic: 1
-  orthographic size: 32
+  orthographic size: 80
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -1075,14 +1075,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2397055462699033002}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.27781588, y: 0.36497167, z: -0.1150751, w: 0.8811196}
-  m_LocalPosition: {x: -45, y: 45, z: -50}
+  m_LocalRotation: {x: 0.31598538, y: 0.3596048, z: -0.13088542, w: 0.8681629}
+  m_LocalPosition: {x: -78.7, y: 85, z: -83.7}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 683909318}
   m_Father: {fileID: 386840837}
-  m_LocalEulerAnglesHint: {x: 35, y: 45, z: 0}
+  m_LocalEulerAnglesHint: {x: 40, y: 45, z: 0}
 --- !u!114 &8643598061372213890
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -9,7 +9,7 @@ namespace Core.Bootstrapper
 {
     public class MonoBootstrapper : MonoBehaviour, IBootstrapper
     {
-        void Awake()
+        private void Awake()
         {
             DontDestroyOnLoad(gameObject);
             var app = new Application(this);
