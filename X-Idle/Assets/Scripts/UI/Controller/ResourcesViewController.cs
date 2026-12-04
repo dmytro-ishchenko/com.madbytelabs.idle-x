@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 namespace UI.Controller
 {
-    internal class UserInfoViewController : MonoNode
+    internal class ResourcesViewController : MonoNode
     {
         [SerializeField] private TMP_Text m_skrapLabel;
         [SerializeField] private TMP_Text m_energyLabel;
@@ -25,14 +25,32 @@ namespace UI.Controller
         [SerializeField] private Button m_dataButton;
         [SerializeField] private Button m_partsButton;
 
-        void Awake()
+        private void Awake()
         {
-            m_skrapButton.onClick.AddListener(() => { Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Scrap)); });
-            m_energyButton.onClick.AddListener(() => { Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Energy)); });
-            m_foodButton.onClick.AddListener(() => { Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Food)); });
-            m_waterButton.onClick.AddListener(() => { Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Water)); });
-            m_dataButton.onClick.AddListener(() => { Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Data)); });
-            m_partsButton.onClick.AddListener(() => { Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Parts)); });
+            m_skrapButton.onClick.AddListener(() =>
+            {
+                Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Scrap));
+            });
+            m_energyButton.onClick.AddListener(() =>
+            {
+                Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Energy));
+            });
+            m_foodButton.onClick.AddListener(() =>
+            {
+                Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Food));
+            });
+            m_waterButton.onClick.AddListener(() =>
+            {
+                Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Water));
+            });
+            m_dataButton.onClick.AddListener(() =>
+            {
+                Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Data));
+            });
+            m_partsButton.onClick.AddListener(() =>
+            {
+                Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Parts));
+            });
         }
 
         public void UpdateUserResources(UserResources userResources)

@@ -40,13 +40,13 @@ namespace GameEnvironment
 
         private void OnSceneLoadedHandler(Scene scene)
         {
-            if (scene.name.Equals(nameof(SceneName.Game)))
-            {
-                m_sceneController = scene.GetComponent<ISceneController>();
-                m_applicationData.OnProgressReset += InitController;
-
-                InitController();
-            }
+            // if (scene.name.Equals(nameof(SceneName.Game)))
+            // {
+            //     m_sceneController = scene.GetComponent<ISceneController>();
+            //     m_applicationData.OnProgressReset += InitController;
+            //
+            //     InitController();
+            // }
         }
 
 
@@ -73,14 +73,14 @@ namespace GameEnvironment
 
         private void OnAppStatusChangedHandler(AppStatus status)
         {
-            if (status == AppStatus.Pause)
-            {
-                m_applicationData.OnProgressReset -= InitController;
-                m_sceneLoader.UnloadScene(SceneName.Game);
-            }else if (status == AppStatus.Resuming)
-            {
-                m_sceneLoader.AddScene(SceneName.Game);
-            }
+            // if (status == AppStatus.Pause)
+            // {
+            //     m_applicationData.OnProgressReset -= InitController;
+            //     m_sceneLoader.UnloadScene(SceneName.Game);
+            // }else if (status == AppStatus.Resuming)
+            // {
+            //     m_sceneLoader.AddScene(SceneName.Game);
+            // }
         }
     }
 }

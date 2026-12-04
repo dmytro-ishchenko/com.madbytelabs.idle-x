@@ -337,7 +337,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 100
   m_TargetDisplay: 0
 --- !u!224 &533128905
 RectTransform:
@@ -1388,7 +1388,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2555110898095443248, guid: 9211be63ca617493789bfac98aaf837e, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 0.00019850658
+      value: -0.00005666116
       objectReference: {fileID: 0}
     - target: {fileID: 3816788055355850102, guid: 9211be63ca617493789bfac98aaf837e, type: 3}
       propertyPath: m_AnchorMax.y
@@ -2330,6 +2330,10 @@ PrefabInstance:
     - target: {fileID: 442637217512403904, guid: 79ec0c3a2a7d1ea44b0784632a76836e, type: 3}
       propertyPath: m_Name
       value: UserInfoViewController
+      objectReference: {fileID: 0}
+    - target: {fileID: 442637217512403904, guid: 79ec0c3a2a7d1ea44b0784632a76836e, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 770852297555808800, guid: 79ec0c3a2a7d1ea44b0784632a76836e, type: 3}
       propertyPath: m_AnchorMax.x
