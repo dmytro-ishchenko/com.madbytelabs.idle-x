@@ -39,6 +39,15 @@ namespace UI
             Subscribe<ShowPopupEventArgs>(ShowPopupEventHandler);
         }
 
+        private enum Status
+        {
+            Default,
+            ShowMapUI,
+            ShowGameUI,
+        }
+
+        private Status m_status = Status.Default;
+
         private void ShowPopupEventHandler(ShowPopupEventArgs args)
         {
             m_gameUIController.PopupManager.ShowPopup(args.Context);
@@ -60,6 +69,8 @@ namespace UI
                 m_applicationData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
 
                 m_applicationData.OnProgressReset += InitControllers;
+
+                m_status = Status.ShowMapUI;
             }
             else if (scene.name.Equals(nameof(SceneName.UI)))
             {
@@ -101,6 +112,8 @@ namespace UI
         {
             m_gameUIController.UpdateUserInfo(m_applicationData.UserResources);
 
+            if (m_status == Status.ShowMapUI)
+                return;
             foreach (var data in m_applicationData.UserPlaceHolderData)
             {
                 data.Value.SetTransform(m_environment.GetPlaceholderTransform(data.Key));
