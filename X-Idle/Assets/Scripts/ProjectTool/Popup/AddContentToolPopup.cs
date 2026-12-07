@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Data.ContentLibrary.Templates;
 using UnityEngine;
 
-namespace Tool.Popup
+namespace ProjectTool.Popup
 {
     public class AddContentToolPopup : BaseToolPopup
     {

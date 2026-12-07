@@ -63,49 +63,16 @@ namespace UI
         {
             if (scene.name.Equals(nameof(SceneName.Map)))
             {
-                m_mapController = scene.GetComponent<IMapController>();
-                m_mapController.Node.SetDispatcher(this);
-                m_applicationData.OnUserResourcesChanged += OnUserResourcesChangedHandler;
-                m_applicationData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
-
-                m_applicationData.OnProgressReset += InitControllers;
-
-                m_status = Status.ShowMapUI;
+                ShowMap(scene);
             }
             else if (scene.name.Equals(nameof(SceneName.UI)))
             {
-                m_gameUIController = scene.GetComponent<IGameUIController>();
-                m_gameUIController.Node.SetDispatcher(this);
-                m_applicationData.OnUserResourcesChanged += OnUserResourcesChangedHandler;
-                m_applicationData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
-
-                m_applicationData.OnProgressReset += InitControllers;
-
-                m_gameUIController.UpdateUserInfo(m_applicationData.UserResources);
-
-                m_gameUIController.PopupManager.ShowCurtainImmediately(3, (state) =>
-                {
-                    if (state == CurtainsState.Close)
-                    {
-                        var offlineReward = m_applicationData.GetOfflineReward();
-                        if (offlineReward != null)
-                            m_gameUIController.PopupManager.ShowPopup(
-                                new ShowOfflineRewardContext(PopupType.OfflineReward, offlineReward));
-                    }
-                });
-
-                m_gameUIController.HideUserInfo();
-                m_sceneLoader.AddScene(SceneName.Map);
+                ShowUI(scene);
             }
-            // else if (scene.name.Equals(nameof(SceneName.Game)))
-            // {
-            //     foreach (var data in m_applicationData.UserPlaceHolderData)
-            //     {
-            //         data.Value.SetTransform(m_environment.GetPlaceholderTransform(data.Key));
-            //     }
-            //
-            //     m_gameUIController.InitPlaceHoldersView(m_applicationData.UserPlaceHolderData);
-            // }
+            else
+            {
+                ShowGame(scene);
+            }
         }
 
         private void InitControllers()
@@ -209,6 +176,56 @@ namespace UI
                     }
                 });
             }
+        }
+
+        public void ShowMap(Scene scene)
+        {
+            m_mapController = scene.GetComponent<IMapController>();
+            m_mapController.Node.SetDispatcher(this);
+            m_applicationData.OnUserResourcesChanged += OnUserResourcesChangedHandler;
+            m_applicationData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
+
+            m_applicationData.OnProgressReset += InitControllers;
+
+            m_status = Status.ShowMapUI;
+        }
+
+        public void ShowUI(Scene scene)
+        {
+            m_gameUIController = scene.GetComponent<IGameUIController>();
+            m_gameUIController.Node.SetDispatcher(this);
+            m_applicationData.OnUserResourcesChanged += OnUserResourcesChangedHandler;
+            m_applicationData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
+
+            m_applicationData.OnProgressReset += InitControllers;
+
+            m_gameUIController.UpdateUserInfo(m_applicationData.UserResources);
+
+            m_gameUIController.PopupManager.ShowCurtainImmediately(3, (state) =>
+            {
+                if (state == CurtainsState.Close)
+                {
+                    var offlineReward = m_applicationData.GetOfflineReward();
+                    if (offlineReward != null)
+                        m_gameUIController.PopupManager.ShowPopup(
+                            new ShowOfflineRewardContext(PopupType.OfflineReward, offlineReward));
+                }
+            });
+
+            m_gameUIController.HideUserInfo();
+            m_sceneLoader.AddScene(SceneName.Map);
+        }
+
+        public void ShowGame(Scene scene)
+        {
+            // {
+            //     foreach (var data in m_applicationData.UserPlaceHolderData)
+            //     {
+            //         data.Value.SetTransform(m_environment.GetPlaceholderTransform(data.Key));
+            //     }
+            //
+            //     m_gameUIController.InitPlaceHoldersView(m_applicationData.UserPlaceHolderData);
+            // }
         }
     }
 }

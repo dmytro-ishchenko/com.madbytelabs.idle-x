@@ -1,6 +1,6 @@
 using Data.Interface;
 
-namespace Tool.Popup
+namespace ProjectTool.Popup
 {
     public class AddTemplateResult<T> where T : ITemplate
     {

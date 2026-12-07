@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Common.Pattern.BobbleEvent;
+using Data.Enum;
 using Data.Model;
 using GameEnvironment.Factory;
 using UnityEngine;
@@ -12,13 +13,15 @@ namespace GameEnvironment.Controller
     {
         [SerializeField] private PlaceholderRoot m_placeholderRoot;
         private IEnvironmentFactory m_factory;
+        private DistrictName m_currentDistrict;
         public event Action OnSceneInitialized;
-        public Node Node { get; private set; }
+        public Node Node { get; } = new();
 
-        public void InitContent(IList<BuildingModel> userBuildings, IEnvironmentFactory factory)
+        public void InitContent(DistrictName currentDistrict, IList<BuildingModel> userBuildings,
+            IEnvironmentFactory factory)
         {
             m_factory = factory;
-            Node = new();
+            m_currentDistrict = currentDistrict;
 
             foreach (var placeHolder in m_placeholderRoot.PlaceHolders)
             {
@@ -27,7 +30,7 @@ namespace GameEnvironment.Controller
                 if (building == null)
                     continue;
 
-                var view = m_factory.GetView(building.Id, building.Template);
+                var view = m_factory.GetView(m_currentDistrict, building.Id, building.Template);
 
                 placeHolder.AddContent(view);
                 Node.AddChild(view.Node);
@@ -43,7 +46,7 @@ namespace GameEnvironment.Controller
             if (placeHolder == null)
                 return;
 
-            var view = m_factory.GetView(model.Id, model.Template);
+            var view = m_factory.GetView(m_currentDistrict, model.Id, model.Template);
 
             Node.RemoveChild(placeHolder.View.Node);
             placeHolder.RemoveContent();
@@ -59,7 +62,7 @@ namespace GameEnvironment.Controller
             if (placeHolder == null)
                 return;
 
-            var view = m_factory.GetView(model.Id, model.Template);
+            var view = m_factory.GetView(m_currentDistrict, model.Id, model.Template);
 
             Node.RemoveChild(placeHolder.View.Node);
             placeHolder.RemoveContent();

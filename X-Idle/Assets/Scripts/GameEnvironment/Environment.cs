@@ -50,9 +50,9 @@ namespace GameEnvironment
         }
 
 
-        private void InitController()
+        private void InitController(DistrictName currentDistrict)
         {
-            m_sceneController.InitContent(m_applicationData.UserBuildings, m_factory);
+            m_sceneController.InitContent(currentDistrict, m_applicationData.UserBuildings, m_factory);
             m_sceneController.Node.SetDispatcher(this);
         }
 

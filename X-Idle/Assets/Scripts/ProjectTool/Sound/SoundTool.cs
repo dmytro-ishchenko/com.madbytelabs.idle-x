@@ -3,7 +3,7 @@ using Common;
 using Sound;
 using UnityEditor;
 
-namespace Tool.Sound
+namespace ProjectTool.Sound
 {
     public class SoundTool : Editor
     {

@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using Data.Enum;
 
 namespace Data.Model
 {
     public class UserPlaceHolderData
     {
         private readonly Dictionary<string, PlaceholderModel> m_placeHolderMap = new();
+
         public IReadOnlyDictionary<string, PlaceholderModel> PlaceHolderDataMap => m_placeHolderMap;
 
         public event Action<PlaceholderModel> OnPlaceHolderStatusChanged;

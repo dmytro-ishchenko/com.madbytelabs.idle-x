@@ -5,7 +5,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace Tool.Popup
+namespace ProjectTool.Popup
 {
     public class BaseToolPopup: EditorWindow
     {

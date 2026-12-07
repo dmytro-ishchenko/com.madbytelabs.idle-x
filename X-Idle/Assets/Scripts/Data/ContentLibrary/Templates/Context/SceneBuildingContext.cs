@@ -16,12 +16,20 @@ namespace Data.ContentLibrary.Templates.Context
         public PlaceHolderType PlaceHolderType => m_placeHolderType;
         public PlaceHolderStatus PlaceHolderStatus => m_placeHolderStatus;
 
-        public SceneBuildingContext(string id, string buildingTemplateId, PlaceHolderType type, PlaceHolderStatus status)
+        public SceneBuildingContext(string id, string buildingTemplateId, PlaceHolderType type,
+            PlaceHolderStatus status)
         {
             m_id = id;
             m_buildingTemplateId = buildingTemplateId;
             m_placeHolderType = type;
             m_placeHolderStatus = status;
         }
+
+#if UNITY_EDITOR
+        public void SetId(string id)
+        {
+            m_id = id;
+        }
+#endif
     }
 }

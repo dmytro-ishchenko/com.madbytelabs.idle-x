@@ -44,7 +44,8 @@ namespace Data.Utility
             return true;
         }
 
-        internal static CreateBuildingRequirementsContext GetCreateBuildingRequirementContext(UserResources userResources, UserBuildingsData userBuildingsData, IBuildingTemplate buildingTemplate)
+        internal static CreateBuildingRequirementsContext GetCreateBuildingRequirementContext(
+            UserResources userResources, UserBuildingsData userBuildingsData, IBuildingTemplate buildingTemplate)
         {
             List<BuildingContextModel> buildings = null;
             List<ResourceContextModel> resources = null;
@@ -67,7 +68,8 @@ namespace Data.Utility
 
                         var source = requiredBuildings.ElementAt(0);
 
-                        buildings.Add(new BuildingContextModel(source.Template.BuildingContext.BuildingType, source.Template.Name, source.Level, element.RequiredLevel));
+                        buildings.Add(new BuildingContextModel(source.Template.BuildingContext.BuildingType,
+                            source.Template.Name, source.Level, element.RequiredLevel));
                     }
                 }
             }
@@ -77,15 +79,19 @@ namespace Data.Utility
                 resources = new List<ResourceContextModel>();
                 foreach (var element in buildingTemplate.BuildingContext.CreateCost.CostModels)
                 {
-                    resources.Add(new ResourceContextModel(element.GameResource.GameResourceType, element.GameResource.Name, userResources.GetGameResourceValue(element.GameResource.GameResourceType),
+                    resources.Add(new ResourceContextModel(element.GameResource.GameResourceType,
+                        element.GameResource.Name,
+                        userResources.GetGameResourceValue(element.GameResource.GameResourceType),
                         element.Cost));
                 }
             }
 
-            return new CreateBuildingRequirementsContext(buildingTemplate.Name, buildingTemplate.Description, buildingTemplate.Icon, buildings, resources);
+            return new CreateBuildingRequirementsContext(buildingTemplate.Name, buildingTemplate.Description,
+                buildingTemplate.Icon, buildings, resources);
         }
 
-        internal static UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel, IAssetLibrary assetLibrary, UserResources userResources, UserBuildingsData userBuildingsData)
+        internal static UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel,
+            IAssetLibrary assetLibrary, UserResources userResources, UserBuildingsData userBuildingsData)
         {
             List<BuildingContextModel> buildings = null;
             List<ResourceContextModel> resources = null;
@@ -94,8 +100,10 @@ namespace Data.Utility
 
             int notMeetRequirements = 0;
 
-            currentLevelInfoElements = BuildingInfoBuilder.GetBuildingInfo(buildingModel, assetLibrary, userBuildingsData, buildingModel.Level).effects;
-            nextLevelInfoElements = BuildingInfoBuilder.GetBuildingInfo(buildingModel, assetLibrary, userBuildingsData, buildingModel.Level + 1).effects;
+            currentLevelInfoElements = BuildingInfoBuilder
+                .GetBuildingInfo(buildingModel, assetLibrary, userBuildingsData, buildingModel.Level).effects;
+            nextLevelInfoElements = BuildingInfoBuilder
+                .GetBuildingInfo(buildingModel, assetLibrary, userBuildingsData, buildingModel.Level + 1).effects;
 
             if (buildingModel.Template.BuildingContext.UpgradeBuildingRequirements != null)
             {
@@ -118,7 +126,8 @@ namespace Data.Utility
 
                         int requireLevel = Mathf.CeilToInt((float)(buildingModel.Level + 1) / element.LevelMultiplier);
 
-                        buildings.Add(new BuildingContextModel(building.Template.BuildingContext.BuildingType, building.Template.Name, level, requireLevel));
+                        buildings.Add(new BuildingContextModel(building.Template.BuildingContext.BuildingType,
+                            building.Template.Name, level, requireLevel));
 
                         if (requireLevel > level)
                         {
@@ -130,7 +139,8 @@ namespace Data.Utility
                         assetLibrary.TryGetBuildingTemplateByType(element.BuildingType, out var buildingTemplate);
 
                         int requireLevel = Mathf.CeilToInt((float)(buildingModel.Level + 1) / element.LevelMultiplier);
-                        buildings.Add(new BuildingContextModel(element.BuildingType, buildingTemplate.Name, 0, requireLevel));
+                        buildings.Add(new BuildingContextModel(element.BuildingType, buildingTemplate.Name, 0,
+                            requireLevel));
                     }
                 }
             }
@@ -147,7 +157,9 @@ namespace Data.Utility
                         notMeetRequirements += 1;
                     }
 
-                    resources.Add(new ResourceContextModel(element.GameResource.GameResourceType, element.GameResource.Name, userResources.GetGameResourceValue(element.GameResource.GameResourceType),
+                    resources.Add(new ResourceContextModel(element.GameResource.GameResourceType,
+                        element.GameResource.Name,
+                        userResources.GetGameResourceValue(element.GameResource.GameResourceType),
                         requiredResource));
                 }
             }
@@ -157,8 +169,10 @@ namespace Data.Utility
             IList<UseResourcesModel> useResourcesModels = BuildingInfoBuilder.GetUseResourcesModels(buildingModel);
 
             return
-                new UpgradeBuildingContext(buildingModel.Template.Name, buildingModel.Template.Description, buildingModel.Level, buildingModel.Template.Icon,
-                    buildingModel.Id, buildingModel.Template.Id, outputModel, useResourcesModels, new RequirementsModel(buildings, resources), notMeetRequirements == 0);
+                new UpgradeBuildingContext(buildingModel.Template.Name, buildingModel.Template.Description,
+                    buildingModel.Level, buildingModel.Template.Icon,
+                    buildingModel.Id, buildingModel.Template.Id, outputModel, useResourcesModels,
+                    new RequirementsModel(buildings, resources), notMeetRequirements == 0);
         }
 
         internal static float UpgradeResourceCost(float cost, int buildingLevel, float costGrowth)
@@ -178,19 +192,26 @@ namespace Data.Utility
 
         internal static float GetProductionAmount(BuildingModel mainBuildingModel, BuildingModel buildingModel)
         {
-            return (buildingModel.Template.BuildingContext.BuildingProduction.Amount * Mathf.Pow(buildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier, buildingModel.Level - 1) +
+            return (buildingModel.Template.BuildingContext.BuildingProduction.Amount * Mathf.Pow(
+                        buildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier,
+                        buildingModel.Level - 1) +
                     (buildingModel.Level - 1)) *
-                   GetMainBuildingBonus(mainBuildingModel.Level, mainBuildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier);
+                   GetMainBuildingBonus(mainBuildingModel.Level,
+                       mainBuildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier);
         }
 
         internal static float GetNextLevelProductionAmount(BuildingModel mainBuildingModel, BuildingModel buildingModel)
         {
-            return (buildingModel.Template.BuildingContext.BuildingProduction.Amount * Mathf.Pow(buildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier, buildingModel.Level) +
+            return (buildingModel.Template.BuildingContext.BuildingProduction.Amount * Mathf.Pow(
+                        buildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier,
+                        buildingModel.Level) +
                     (buildingModel.Level)) *
-                   GetMainBuildingBonus(mainBuildingModel.Level, mainBuildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier);
+                   GetMainBuildingBonus(mainBuildingModel.Level,
+                       mainBuildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier);
         }
 
-        internal static float GetResourceMaxCapacity(IGameResourcesTemplate resource, int productionBuildingsCount, ICollection<BuildingModel> warehouseModels)
+        internal static float GetResourceMaxCapacity(IGameResourcesTemplate resource, int productionBuildingsCount,
+            ICollection<BuildingModel> warehouseModels)
         {
             if (warehouseModels is { Count: > 0 })
             {
@@ -253,7 +274,8 @@ namespace Data.Utility
 
                     foreach (var requiredBuilding in requirements.RequiredBuildings)
                     {
-                        if (userBuildingsData.TryGetBuildingsByType(requiredBuilding.BuildingType, out var requiredBuildings))
+                        if (userBuildingsData.TryGetBuildingsByType(requiredBuilding.BuildingType,
+                                out var requiredBuildings))
                         {
                             int level = 0;
 
@@ -268,7 +290,8 @@ namespace Data.Utility
                             var building = requiredBuildings.ElementAt(0);
 
 
-                            model = new BuildingContextModel(building.Template.BuildingContext.BuildingType, building.Template.Name, level, requiredBuilding.RequireLevel);
+                            model = new BuildingContextModel(building.Template.BuildingContext.BuildingType,
+                                building.Template.Name, level, requiredBuilding.RequireLevel);
 
                             if (requiredBuilding.RequireLevel > level)
                             {
@@ -277,8 +300,10 @@ namespace Data.Utility
                         }
                         else
                         {
-                            assetLibrary.TryGetBuildingTemplateByType(requiredBuilding.BuildingType, out var buildingTemplate);
-                            model = new BuildingContextModel(requiredBuilding.BuildingType, buildingTemplate.Name, 0, requiredBuilding.RequireLevel);
+                            assetLibrary.TryGetBuildingTemplateByType(requiredBuilding.BuildingType,
+                                out var buildingTemplate);
+                            model = new BuildingContextModel(requiredBuilding.BuildingType, buildingTemplate.Name, 0,
+                                requiredBuilding.RequireLevel);
                         }
 
 
@@ -298,7 +323,8 @@ namespace Data.Utility
                         }
 
                         assetLibrary.TryGetGameResource(element.ResourceType, out var gameResource);
-                        resourcesContext.Add(new ResourceContextModel(element.ResourceType, gameResource.Name, userResources.GetGameResourceValue(element.ResourceType), element.RequireAmount));
+                        resourcesContext.Add(new ResourceContextModel(element.ResourceType, gameResource.Name,
+                            userResources.GetGameResourceValue(element.ResourceType), element.RequireAmount));
                     }
                 }
             }
@@ -306,7 +332,8 @@ namespace Data.Utility
             return new PlaceHolderRequirementsModel("", buildingsContext, resourcesContext, notMeetRequirements == 0);
         }
 
-        internal static void UnlockPlaceHolder(string placeHolderId, IPlaceholderMapTemplate placeholderMapTemplate, UserPlaceHolderData userPlaceHolderData, UserResources userResources)
+        internal static void UnlockPlaceHolder(string placeHolderId, IPlaceholderMapTemplate placeholderMapTemplate,
+            UserPlaceHolderData userPlaceHolderData, UserResources userResources)
         {
             var placeHolder = userPlaceHolderData.PlaceHolderDataMap[placeHolderId];
 
@@ -316,11 +343,14 @@ namespace Data.Utility
                 {
                     foreach (var element in requirements.RequiredResources)
                     {
-                        userResources.SetGameResource(element.ResourceType, userResources.GetGameResourceValue(element.ResourceType) - element.RequireAmount);
+                        userResources.SetGameResource(element.ResourceType,
+                            userResources.GetGameResourceValue(element.ResourceType) - element.RequireAmount);
                     }
                 }
 
-                userPlaceHolderData.UpdatePlaceHolderStatus(placeHolder.Id, new PlaceholderModel(placeHolder.Id, placeHolder.TemplateId, PlaceHolderStatus.Unlocked, placeHolder.PlaceHolderType));
+                userPlaceHolderData.UpdatePlaceHolderStatus(placeHolder.Id,
+                    new PlaceholderModel(placeHolder.Id, placeHolder.DistrictOwner, placeHolder.TemplateId,
+                        PlaceHolderStatus.Unlocked, placeHolder.PlaceHolderType));
             }
         }
 
@@ -389,20 +419,24 @@ namespace Data.Utility
                     float useAmount = 0;
                     float productAmount = 0;
 
-                    userBuildingsData.TryGetBuildingsByUseResourceType(useResource.GameResource.GameResourceType, out var buildingsUse);
+                    userBuildingsData.TryGetBuildingsByUseResourceType(useResource.GameResource.GameResourceType,
+                        out var buildingsUse);
 
                     foreach (var buildingUse in buildingsUse)
                     {
                         foreach (var resourcesUseModel in buildingUse.Template.BuildingContext.ResourcesUse)
                         {
-                            if (resourcesUseModel.GameResource.GameResourceType == useResource.GameResource.GameResourceType)
+                            if (resourcesUseModel.GameResource.GameResourceType ==
+                                useResource.GameResource.GameResourceType)
                             {
-                                useAmount += GetResourceUse(resourcesUseModel.Amount, buildingUse.Level, buildingUse.Template.BuildingContext.BuildingProduction.LevelMultiplier);
+                                useAmount += GetResourceUse(resourcesUseModel.Amount, buildingUse.Level,
+                                    buildingUse.Template.BuildingContext.BuildingProduction.LevelMultiplier);
                             }
                         }
                     }
 
-                    if (userBuildingsData.TryGetBuildingsByResourceType(useResource.GameResource.GameResourceType, out var buildingsProduct))
+                    if (userBuildingsData.TryGetBuildingsByResourceType(useResource.GameResource.GameResourceType,
+                            out var buildingsProduct))
                     {
                         if (buildingsProduct != null)
                         {

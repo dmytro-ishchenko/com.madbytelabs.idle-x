@@ -1,4 +1,3 @@
-using System.IO;
 using Common;
 using Data.ContentLibrary;
 using Data.ContentLibrary.Templates;
@@ -7,7 +6,7 @@ using GameEnvironment.Controller;
 using UnityEditor;
 using UnityEngine;
 
-namespace Tool.Environment
+namespace ProjectTool.Environment
 {
     public class EnvironmentTool : Editor
     {

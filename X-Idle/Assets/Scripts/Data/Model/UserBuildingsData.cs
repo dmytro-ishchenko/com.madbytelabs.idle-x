@@ -27,12 +27,13 @@ namespace Data.Model
             }
         }
 
-        public void CreateBuilding(string id, BuildingTemplate buildingTemplate)
+        public void CreateBuilding(DistrictName districtName, string id, BuildingTemplate buildingTemplate)
         {
             if (m_buildingsMap.TryGetValue(id, out var buildingModel))
             {
                 RemoveBuildingFromHelpMaps(buildingModel);
 
+                buildingModel.SerDistrict(districtName);
                 buildingModel.SetTemplate(buildingTemplate);
 
                 AddBuildingToHelpMaps(buildingModel);
@@ -50,10 +51,11 @@ namespace Data.Model
                 AddBuildingToHelpMaps(buildingModel);
             }
         }
-        
+
         void AddBuildingToHelpMaps(BuildingModel buildingModel)
         {
-            if (!m_buildingsMapByType.TryGetValue(buildingModel.Template.BuildingContext.BuildingType, out List<BuildingModel> buildingModels))
+            if (!m_buildingsMapByType.TryGetValue(buildingModel.Template.BuildingContext.BuildingType,
+                    out List<BuildingModel> buildingModels))
             {
                 buildingModels = new List<BuildingModel>();
                 m_buildingsMapByType.Add(buildingModel.Template.BuildingContext.BuildingType, buildingModels);
@@ -63,10 +65,14 @@ namespace Data.Model
 
             if (buildingModel.Template.BuildingContext.BuildingProduction is { ResourcesTemplate: not null })
             {
-                if (!m_buildingsMapByResourcesType.TryGetValue(buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.GameResourceType, out List<BuildingModel> byResourceModels))
+                if (!m_buildingsMapByResourcesType.TryGetValue(
+                        buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.GameResourceType,
+                        out List<BuildingModel> byResourceModels))
                 {
                     byResourceModels = new List<BuildingModel>();
-                    m_buildingsMapByResourcesType.Add(buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.GameResourceType, byResourceModels);
+                    m_buildingsMapByResourcesType.Add(
+                        buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.GameResourceType,
+                        byResourceModels);
                 }
 
                 byResourceModels.Add(buildingModel);
@@ -76,10 +82,12 @@ namespace Data.Model
             {
                 foreach (var resourcesUseModel in buildingModel.Template.BuildingContext.ResourcesUse)
                 {
-                    if (!m_buildingsMapByUseResourcesType.TryGetValue(resourcesUseModel.GameResource.GameResourceType, out List<BuildingModel> byUseResourceModels))
+                    if (!m_buildingsMapByUseResourcesType.TryGetValue(resourcesUseModel.GameResource.GameResourceType,
+                            out List<BuildingModel> byUseResourceModels))
                     {
                         byUseResourceModels = new List<BuildingModel>();
-                        m_buildingsMapByUseResourcesType.Add(resourcesUseModel.GameResource.GameResourceType, byUseResourceModels);
+                        m_buildingsMapByUseResourcesType.Add(resourcesUseModel.GameResource.GameResourceType,
+                            byUseResourceModels);
                     }
 
                     byUseResourceModels.Add(buildingModel);
@@ -103,7 +111,9 @@ namespace Data.Model
 
             if (buildingModel.Template.BuildingContext.BuildingProduction is { ResourcesTemplate: not null })
             {
-                if (m_buildingsMapByResourcesType.TryGetValue(buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.GameResourceType, out list))
+                if (m_buildingsMapByResourcesType.TryGetValue(
+                        buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.GameResourceType,
+                        out list))
                 {
                     int index = list.FindIndex(e => e.Id.Equals(buildingModel.Id));
                     if (index >= 0)
@@ -112,7 +122,8 @@ namespace Data.Model
                     }
 
                     if (list.Count == 0)
-                        m_buildingsMapByResourcesType.Remove(buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.GameResourceType);
+                        m_buildingsMapByResourcesType.Remove(buildingModel.Template.BuildingContext.BuildingProduction
+                            .ResourcesTemplate.GameResourceType);
                 }
             }
 
@@ -120,7 +131,8 @@ namespace Data.Model
             {
                 foreach (var resourcesUseModel in buildingModel.Template.BuildingContext.ResourcesUse)
                 {
-                    if (m_buildingsMapByUseResourcesType.TryGetValue(resourcesUseModel.GameResource.GameResourceType, out list))
+                    if (m_buildingsMapByUseResourcesType.TryGetValue(resourcesUseModel.GameResource.GameResourceType,
+                            out list))
                     {
                         int index = list.FindIndex(e => e.Id.Equals(buildingModel.Id));
                         if (index >= 0)
@@ -159,8 +171,7 @@ namespace Data.Model
             return false;
         }
 
-    
-        
+
         public List<GameResourceType> GetUsingResources()
         {
             return m_buildingsMapByUseResourcesType.Keys.ToList();
@@ -182,6 +193,5 @@ namespace Data.Model
             buildings = null;
             return false;
         }
-  
     }
 }

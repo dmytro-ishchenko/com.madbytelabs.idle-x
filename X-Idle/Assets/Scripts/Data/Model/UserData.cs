@@ -30,12 +30,15 @@ namespace Data.Model
             foreach (var building in saveModel.Buildings)
             {
                 assetLibrary.TryGetBuildingTemplate(building.BuildingTemplateId, out var buildingTemplate);
-                UserBuildingsData.AddStartBuildingModel(building.Id, new BuildingModel(building.Id, buildingTemplate, building.Level));
+                UserBuildingsData.AddStartBuildingModel(building.Id,
+                    new BuildingModel(building.Id, building.DistrictOwner, buildingTemplate, building.Level));
             }
 
             foreach (var placeholder in saveModel.PlaceHolders)
             {
-                UserPlaceHolderData.AddPlaceHolder(placeholder.Id, new PlaceholderModel(placeholder.Id, placeholder.BuildingTemplateId, placeholder.PlaceHolderStatus, placeholder.PlaceHolderType));
+                UserPlaceHolderData.AddPlaceHolder(placeholder.Id,
+                    new PlaceholderModel(placeholder.Id, placeholder.DistrictOwner, placeholder.BuildingTemplateId,
+                        placeholder.PlaceHolderStatus, placeholder.PlaceHolderType));
             }
         }
 
@@ -49,7 +52,9 @@ namespace Data.Model
 
             foreach (var buildingContext in UserPlaceHolderData.PlaceHolderDataMap.Values)
             {
-                placeholders.Add(new PlaceHolderSaveModel(buildingContext.Id, "", buildingContext.PlaceHolderType, buildingContext.Status));
+                placeholders.Add(new PlaceHolderSaveModel(buildingContext.DistrictOwner, buildingContext.Id, "",
+                    buildingContext.PlaceHolderType,
+                    buildingContext.Status));
             }
 
 
@@ -57,7 +62,8 @@ namespace Data.Model
 
             foreach (var building in UserBuildingsData.BuildingsMap.Values)
             {
-                buildings.Add(new BuildingSaveModel(building.Id, building.Template.Id, building.Level));
+                buildings.Add(new BuildingSaveModel(building.DistrictOwner, building.Id, building.Template.Id,
+                    building.Level));
             }
 
             List<ResourceSaveModel> resources = new();

@@ -11,10 +11,19 @@ namespace Data.ContentLibrary
 {
     public class AssetLibrary : ScriptableObject, IAssetLibrary
     {
+        [SerializeField] private SerializedDictionary<DistrictName, SceneTemplate> m_districtsMap;
         [SerializeField] private SerializedDictionary<string, BuildingTemplate> m_buildingsMap;
         [SerializeField] private SerializedDictionary<GameResourceType, GameResourcesTemplate> m_gameResourcesMap;
 
+        public IList<SceneTemplate> Districts => m_districtsMap.Values.ToList();
         public IList<BuildingTemplate> Buildings => m_buildingsMap.Values.ToList();
+
+        public bool TryGetDistrict(DistrictName districtName, out SceneTemplate sceneTemplate)
+        {
+            if (m_districtsMap.TryGetValue(districtName, out sceneTemplate))
+                return true;
+            return false;
+        }
 
         public bool TryGetBuildingTemplate(string id, out BuildingTemplate buildingTemplate)
         {

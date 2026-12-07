@@ -15,7 +15,8 @@ namespace Data.Factory
 
         private readonly IAssetLibrary m_assetLibrary;
 
-        public bool TryCreateBuilding(UserData userData, BuildingProcessEventArgs args, out BuildingModel buildingModel)
+        public bool TryCreateBuilding(DistrictName districtName, UserData userData, BuildingProcessEventArgs args,
+            out BuildingModel buildingModel)
         {
             if (m_assetLibrary.TryGetBuildingTemplate(args.TemplateId, out var buildingTemplate))
             {
@@ -23,12 +24,15 @@ namespace Data.Factory
                 {
                     if (userData.UserBuildingsData.TryGetBuildingModel(args.BuildingId, out var building))
                     {
-                        userData.UserBuildingsData.CreateBuilding(building.Id, buildingTemplate);
+                        userData.UserBuildingsData.CreateBuilding(districtName, building.Id, buildingTemplate);
 
-                        if (userData.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id, out var placeHolder))
+                        if (userData.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id,
+                                out var placeHolder))
                         {
                             userData.UserPlaceHolderData.UpdatePlaceHolderStatus(building.Id,
-                                new PlaceholderModel(placeHolder.Id, building.Template.Id, PlaceHolderStatus.Occupied, placeHolder.PlaceHolderType));
+                                new PlaceholderModel(placeHolder.Id, districtName, building.Template.Id,
+                                    PlaceHolderStatus.Occupied,
+                                    placeHolder.PlaceHolderType));
 
                             buildingModel = building;
 
@@ -42,7 +46,8 @@ namespace Data.Factory
             return false;
         }
 
-        public bool TryUpgradeBuilding(UserData userData, BuildingProcessEventArgs args, out BuildingModel buildingModel)
+        public bool TryUpgradeBuilding(UserData userData, BuildingProcessEventArgs args,
+            out BuildingModel buildingModel)
         {
             if (m_assetLibrary.TryGetBuildingTemplate(args.TemplateId, out var buildingTemplate))
             {
@@ -51,7 +56,8 @@ namespace Data.Factory
                     foreach (var model in buildingTemplate.BuildingContext.UpgradeCost.CostModels)
                     {
                         userData.UserResources.SetGameResource(model.GameResource.GameResourceType,
-                            userData.UserResources.GetGameResourceValue(model.GameResource.GameResourceType) - DataUtility.UpgradeResourceCost(model.Cost, building.Level, model.CostGrowth));
+                            userData.UserResources.GetGameResourceValue(model.GameResource.GameResourceType) -
+                            DataUtility.UpgradeResourceCost(model.Cost, building.Level, model.CostGrowth));
                     }
 
                     userData.UserResources.InvokeUpdateResources();
@@ -66,7 +72,9 @@ namespace Data.Factory
             return false;
         }
 
-        public bool TryDismantleBuilding(IAssetLibrary assetLibrary, UserData userData, BuildingProcessEventArgs args, out BuildingModel buildingModel)
+        public bool TryDismantleBuilding(IAssetLibrary assetLibrary, UserData userData,
+            BuildingProcessEventArgs args,
+            out BuildingModel buildingModel)
         {
             if (m_assetLibrary.TryGetBuildingTemplateByType(BuildingType.DestroyedBuilding, out var template))
             {
@@ -90,10 +98,13 @@ namespace Data.Factory
                     building.SetLevel(1);
                     if (userData.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id, out var placeHolder))
                     {
-                        assetLibrary.TryGetBuildingTemplateByType(BuildingType.DestroyedBuilding, out var destroyedTemplate);
+                        assetLibrary.TryGetBuildingTemplateByType(BuildingType.DestroyedBuilding,
+                            out var destroyedTemplate);
 
                         userData.UserPlaceHolderData.UpdatePlaceHolderStatus(placeHolder.Id,
-                            new PlaceholderModel(building.Id, destroyedTemplate.Id, PlaceHolderStatus.Unlocked, placeHolder.PlaceHolderType));
+                            new PlaceholderModel(building.Id, placeHolder.DistrictOwner, destroyedTemplate.Id,
+                                PlaceHolderStatus.Unlocked,
+                                placeHolder.PlaceHolderType));
 
                         buildingModel = building;
                         return true;

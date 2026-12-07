@@ -8,7 +8,7 @@ using Data.ContentLibrary.Templates.GameResources;
 using UnityEditor;
 using UnityEngine;
 
-namespace Tool
+namespace ProjectTool
 {
     public class LibraryUtility : Editor
     {

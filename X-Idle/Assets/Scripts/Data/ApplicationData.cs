@@ -35,10 +35,14 @@ namespace Data
         private readonly IDataLoader<SaveModel> m_userDataLoader = new UserDataLoader();
         private OfflineReward m_offlineReward;
         private AppStatus m_currentStatus;
+        private DistrictName m_currentDistrict;
         public IList<BuildingModel> UserBuildings => m_userData.UserBuildingsData.BuildingsMap.Values.ToList();
         public UserResources UserResources => m_userData.UserResources;
         public UserBuildingsData UserBuildingsData => m_userData.UserBuildingsData;
-        public IReadOnlyDictionary<string, PlaceholderModel> UserPlaceHolderData => m_userData.UserPlaceHolderData.PlaceHolderDataMap;
+
+        public IReadOnlyDictionary<string, PlaceholderModel> UserPlaceHolderData =>
+            m_userData.UserPlaceHolderData.PlaceHolderDataMap;
+
         public event Action<BuildingModel> OnBuildingCreated;
         public event Action<BuildingModel> OnBuildingDeleted;
         public event Action OnProgressReset;
@@ -50,7 +54,6 @@ namespace Data
         {
             m_currentStatus = AppStatus.Initializing;
             OnAppStatusChanged?.Invoke(m_currentStatus);
-
 
             if (m_assetLibrary == null)
                 m_assetLibrary = Resources.Load<AssetLibrary>("AssetLibrary");
@@ -80,7 +83,7 @@ namespace Data
             complete?.Invoke();
         }
 
-        void LoadSaveData()
+        private void LoadSaveData()
         {
             var save = m_userDataLoader.Load();
 
@@ -93,22 +96,28 @@ namespace Data
             }
         }
 
-        void CreateDefaultSave()
+        private void CreateDefaultSave()
         {
-            m_sceneTemplate = Resources.Load<SceneTemplate>("SceneTemplate");
-
             List<BuildingModel> buildingsModels = new List<BuildingModel>();
 
             UserPlaceHolderData placeHolderData = new();
 
-            foreach (var buildingContext in m_sceneTemplate.SceneBuildings)
+            foreach (var district in m_assetLibrary.Districts)
             {
-                m_assetLibrary.TryGetBuildingTemplate(buildingContext.BuildingTemplateId, out BuildingTemplate buildingTemplate);
-                buildingsModels.Add(new BuildingModel(buildingContext.Id, buildingTemplate, 1));
+                foreach (var buildingContext in district.SceneBuildings)
+                {
+                    m_assetLibrary.TryGetBuildingTemplate(buildingContext.BuildingTemplateId,
+                        out BuildingTemplate buildingTemplate);
+                    buildingsModels.Add(new BuildingModel(buildingContext.Id, district.DistrictName, buildingTemplate,
+                        1));
 
-                placeHolderData.AddPlaceHolder(buildingContext.Id,
-                    new PlaceholderModel(buildingContext.Id, buildingContext.BuildingTemplateId, buildingContext.PlaceHolderStatus, buildingContext.PlaceHolderType));
+                    placeHolderData.AddPlaceHolder(buildingContext.Id,
+                        new PlaceholderModel(buildingContext.Id, district.DistrictName,
+                            buildingContext.BuildingTemplateId,
+                            buildingContext.PlaceHolderStatus, buildingContext.PlaceHolderType));
+                }
             }
+
 
             m_userData = new UserData(placeHolderData, buildingsModels);
             m_userDataProcessor.Init(m_assetLibrary, m_userData);
@@ -126,6 +135,11 @@ namespace Data
             OnPlaceHolderStatusChanged?.Invoke(model);
         }
 
+        public void SetCurrentDistrict(DistrictName currentDistrict)
+        {
+            m_currentDistrict = currentDistrict;
+        }
+
         public IList<IBuildingTemplate> GetAvailableBuilding()
         {
             var userBuildings = m_userData.UserBuildingsData.BuildingsMap.Values.ToList();
@@ -134,15 +148,19 @@ namespace Data
 
             foreach (var buildingTemplate in m_assetLibrary.Buildings)
             {
-                if (buildingTemplate.BuildingContext.BuildingType == BuildingType.DestroyedBuilding || buildingTemplate.BuildingContext.BuildingType == BuildingType.MainBuilding)
+                if (buildingTemplate.BuildingContext.BuildingType == BuildingType.DestroyedBuilding ||
+                    buildingTemplate.BuildingContext.BuildingType == BuildingType.MainBuilding)
                     continue;
 
-                var buildings = userBuildings.Where(b => b.Template.BuildingContext.BuildingType.Equals(buildingTemplate.BuildingContext.BuildingType)).ToList();
+                var buildings = userBuildings.Where(b =>
+                        b.Template.BuildingContext.BuildingType.Equals(buildingTemplate.BuildingContext.BuildingType))
+                    .ToList();
 
                 if (buildings.Count > 0)
                 {
                     var building = buildings[0];
-                    if (building.Template.BuildingContext.DuplicateModel.CanDuplicate && buildings.Count < building.Template.BuildingContext.DuplicateModel.MaxDuplicateAmount)
+                    if (building.Template.BuildingContext.DuplicateModel.CanDuplicate && buildings.Count <
+                        building.Template.BuildingContext.DuplicateModel.MaxDuplicateAmount)
                         templates.Add(buildingTemplate);
                 }
                 else
@@ -159,7 +177,8 @@ namespace Data
             switch (args.BuildingActionType)
             {
                 case BuildingActionType.CreateBuildingRequest:
-                    if (m_buildingFactory.TryCreateBuilding(m_userData, args, out BuildingModel newBuildingModel))
+                    if (m_buildingFactory.TryCreateBuilding(m_currentDistrict, m_userData, args,
+                            out BuildingModel newBuildingModel))
                     {
                         OnBuildingCreated?.Invoke(newBuildingModel);
                     }
@@ -173,7 +192,8 @@ namespace Data
 
                     break;
                 case BuildingActionType.DismantleBuildingRequest:
-                    if (m_buildingFactory.TryDismantleBuilding(m_assetLibrary, m_userData, args, out BuildingModel defaultBuildingModel))
+                    if (m_buildingFactory.TryDismantleBuilding(m_assetLibrary, m_userData, args,
+                            out BuildingModel defaultBuildingModel))
                     {
                         OnBuildingDeleted?.Invoke(defaultBuildingModel);
                     }
@@ -184,16 +204,19 @@ namespace Data
 
 
         public UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel) =>
-            DataUtility.GetUpgradeBuildingContext(buildingModel, m_assetLibrary, m_userData.UserResources, m_userData.UserBuildingsData);
+            DataUtility.GetUpgradeBuildingContext(buildingModel, m_assetLibrary, m_userData.UserResources,
+                m_userData.UserBuildingsData);
 
         public PlaceHolderRequirementsModel GetPlaceHolderRequirements(string id)
         {
-            return DataUtility.GetPlaceHolderRequirements(id, m_assetLibrary, m_placeholderMapTemplate, m_userData.UserPlaceHolderData, m_userData.UserBuildingsData, m_userData.UserResources);
+            return DataUtility.GetPlaceHolderRequirements(id, m_assetLibrary, m_placeholderMapTemplate,
+                m_userData.UserPlaceHolderData, m_userData.UserBuildingsData, m_userData.UserResources);
         }
 
         public void UnlockPlaceHolder(UnlockPlaceholderEventArgs args)
         {
-            DataUtility.UnlockPlaceHolder(args.PlaceHolderId, m_placeholderMapTemplate, m_userData.UserPlaceHolderData, m_userData.UserResources);
+            DataUtility.UnlockPlaceHolder(args.PlaceHolderId, m_placeholderMapTemplate, m_userData.UserPlaceHolderData,
+                m_userData.UserResources);
         }
 
         public SelectBuildingInfo GetBuildingInfo(string id)
@@ -203,7 +226,8 @@ namespace Data
 
         public CreateBuildingRequirementsContext GetCreateBuildingContext(IBuildingTemplate template)
         {
-            return DataUtility.GetCreateBuildingRequirementContext(m_userData.UserResources, m_userData.UserBuildingsData, template);
+            return DataUtility.GetCreateBuildingRequirementContext(m_userData.UserResources,
+                m_userData.UserBuildingsData, template);
         }
 
         public OfflineReward GetOfflineReward()
@@ -241,9 +265,11 @@ namespace Data
             UserBuildingsData.TryGetBuildingsByResourceType(gameResource.GameResourceType, out var productionBuildings);
 
 
-            float capacity = DataUtility.GetResourceMaxCapacity(gameResource, productionBuildings?.Count ?? 0, warehouses);
+            float capacity =
+                DataUtility.GetResourceMaxCapacity(gameResource, productionBuildings?.Count ?? 0, warehouses);
 
-            ResourceInfoContext context = new ResourceInfoContext(gameResource.Name, gameResource.Icon, gameResource.Description, buildingTemplate.Name, buildingTemplate.Icon,
+            ResourceInfoContext context = new ResourceInfoContext(gameResource.Name, gameResource.Icon,
+                gameResource.Description, buildingTemplate.Name, buildingTemplate.Icon,
                 currentProduction, UserResources.GetGameResourceValue(resourceType), capacity, currentUse);
 
             return context;

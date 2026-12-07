@@ -12,7 +12,7 @@ using Data.Persistent;
 using UnityEditor;
 using UnityEngine;
 
-namespace Tool.Data
+namespace ProjectTool.Data
 {
     public class DataTool : Editor
     {
@@ -70,7 +70,8 @@ namespace Tool.Data
             var newId = ContentUtility.GetId();
 
             resource.SetId(newId);
-            AssetDatabase.CreateAsset(resource, Path.Combine(AssetPath.GAME_RESOURCES_PATH, "NewGameResource" + ".asset"));
+            AssetDatabase.CreateAsset(resource,
+                Path.Combine(AssetPath.GAME_RESOURCES_PATH, "NewGameResource" + ".asset"));
 
 
             library.AddResource(resource);
@@ -121,16 +122,19 @@ namespace Tool.Data
         [MenuItem("AFTER/Cheat/Create Save Data", false, 100)]
         public static void CreateSaveData()
         {
-            var library = LoadAssetLibrary();
-            var scenaData = AssetDatabase.LoadAssetAtPath(AssetPath.SCENE_TEMPLATE_PATH, typeof(SceneTemplate)) as SceneTemplate;
+            var scenaData =
+                AssetDatabase.LoadAssetAtPath(AssetPath.SCENE_TEMPLATE_PATH, typeof(SceneTemplate)) as SceneTemplate;
 
             List<PlaceHolderSaveModel> placeholders = new();
             List<BuildingSaveModel> buildings = new();
 
             foreach (var building in scenaData.SceneBuildings)
             {
-                placeholders.Add(new PlaceHolderSaveModel(building.Id, building.BuildingTemplateId, building.PlaceHolderType, building.PlaceHolderStatus));
-                buildings.Add(new BuildingSaveModel(building.Id, building.BuildingTemplateId, 1));
+                placeholders.Add(new PlaceHolderSaveModel(DistrictName.CityCore, building.Id,
+                    building.BuildingTemplateId,
+                    building.PlaceHolderType, building.PlaceHolderStatus));
+                buildings.Add(new BuildingSaveModel(DistrictName.CityCore, building.Id, building.BuildingTemplateId,
+                    1));
             }
 
 
@@ -145,7 +149,8 @@ namespace Tool.Data
 
             DateTime now = DateTime.UtcNow;
 
-            var saveModel = new SaveModel(((DateTimeOffset)now).ToUnixTimeSeconds(), placeholders, buildings, resources);
+            var saveModel = new SaveModel(((DateTimeOffset)now).ToUnixTimeSeconds(), placeholders, buildings,
+                resources);
 
             string saveFilePath = "Assets/AssetDataBase/Resources/SaveTemplate.asset";
             var scriptableObject = CreateInstance<SaveTemplate>();
@@ -160,12 +165,12 @@ namespace Tool.Data
             AssetDatabase.Refresh();
         }
 
-        // Warehouse 
-        // Greenhouse 
-        // ScrapYard 
-        // Workshop 
-        // RadioTower 
-        // WaterExtractor 
+        // Warehouse
+        // Greenhouse
+        // ScrapYard
+        // Workshop
+        // RadioTower
+        // WaterExtractor
 
 
         [MenuItem("AFTER/Cheat/Add EnergyFarm", false, 101)]
@@ -173,7 +178,9 @@ namespace Tool.Data
         {
             var library = LoadAssetLibrary();
 
-            var saveData = AssetDatabase.LoadAssetAtPath("Assets/AssetDataBase/Resources/SaveTemplate.asset", typeof(SaveTemplate)) as SaveTemplate;
+            var saveData =
+                AssetDatabase.LoadAssetAtPath("Assets/AssetDataBase/Resources/SaveTemplate.asset", typeof(SaveTemplate))
+                    as SaveTemplate;
 
             library.TryGetBuildingTemplateByType(BuildingType.EnergyFarm, out var targetTemplate);
 
@@ -189,6 +196,21 @@ namespace Tool.Data
                     break;
                 }
             }
+        }
+
+        [MenuItem("AFTER/Library/Review Id's", false, 1)]
+        public static void ReviewID()
+        {
+            var library = LoadAssetLibrary();
+            foreach (var district in library.Districts)
+            {
+                foreach (var context in district.SceneBuildings)
+                {
+                    context.SetId(ContentUtility.GetId());
+                }
+            }
+
+            EditorUtility.SetDirty(library);
         }
     }
 }

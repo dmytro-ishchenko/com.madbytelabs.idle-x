@@ -1,3 +1,4 @@
+using Data.Enum;
 using Data.Interface;
 using Data.Model;
 using GameEnvironment.View;
@@ -7,13 +8,13 @@ namespace GameEnvironment.Factory
 {
     internal class EnvironmentFactory : IEnvironmentFactory
     {
-        public IBuildingView GetView(string placeHolderId, IBuildingTemplate contentTemplate)
+        public IBuildingView GetView(DistrictName districtName, string placeHolderId, IBuildingTemplate contentTemplate)
         {
             var view = Object.Instantiate(contentTemplate.View);
 
             var component = view.GetComponent<BuildingView>();
 
-            component.Init(new BuildingModel(placeHolderId, contentTemplate, 1));
+            component.Init(new BuildingModel(placeHolderId, districtName, contentTemplate, 1));
 
             return view.GetComponent<BuildingView>();
         }

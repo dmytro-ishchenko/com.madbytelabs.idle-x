@@ -5,9 +5,11 @@ namespace Data.Model
 {
     public class PlaceholderModel
     {
-        public PlaceholderModel(string id, string templateId, PlaceHolderStatus status, PlaceHolderType placeHolderType)
+        public PlaceholderModel(string id, DistrictName districtOwner, string templateId, PlaceHolderStatus status,
+            PlaceHolderType placeHolderType)
         {
             Id = id;
+            DistrictOwner = districtOwner;
             Status = status;
             PlaceHolderType = placeHolderType;
             TemplateId = templateId;
@@ -15,6 +17,8 @@ namespace Data.Model
         }
 
         public string Id { get; }
+
+        public DistrictName DistrictOwner { get; }
         public string TemplateId { get; }
         public PlaceHolderStatus Status { get; }
         public PlaceHolderType PlaceHolderType { get; }

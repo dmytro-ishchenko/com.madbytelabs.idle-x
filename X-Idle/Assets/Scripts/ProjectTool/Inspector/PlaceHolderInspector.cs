@@ -1,15 +1,14 @@
-using System.Linq;
 using Data.ContentLibrary;
 using Data.ContentLibrary.Templates;
 using Data.Enum;
 using GameEnvironment.Controller;
-using Tool.Popup;
+using ProjectTool.Popup;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace Tool.Inspector
+namespace ProjectTool.Inspector
 {
     [CustomEditor(typeof(PlaceHolder))]
     public class PlaceHolderInspector : BaseInspector

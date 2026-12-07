@@ -3,7 +3,7 @@ using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine.UIElements;
 
-namespace Tool.Inspector
+namespace ProjectTool.Inspector
 {
     public class BaseInspector :Editor
     {
