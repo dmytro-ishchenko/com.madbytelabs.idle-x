@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Data.Model.Popup
 {
-    public struct UpgradeBuildingContext : IShowPopupContext
+    public struct UpgradeBuildingContext : IPopupContext
     {
         public UpgradeBuildingContext(string name, string description, int level, Sprite icon, string id, string templateId, OutputInfoModel outputModel, IList<UseResourcesModel> useResourcesModels, RequirementsModel requirementsModel, bool canUpgrade)
         {

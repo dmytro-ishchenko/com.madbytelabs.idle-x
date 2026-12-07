@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Data.Model.Popup;
 using TMPro;
 using UI.Config;
+using UI.Event.Context;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -27,11 +28,12 @@ namespace UI.Popup.Info
         [SerializeField] private Color m_capacityColor;
         private readonly List<InfoElement> m_elements = new();
 
-        public override void Show<T>(T context, Action complete = null)
+        public override void Show(IShowPopupContext context, Action complete = null)
         {
-            if (context is SelectBuildingInfo model)
+            if (context is ShowSelectBuildingInfoContext obj)
             {
-                m_name.text = model.Name.ToUpper();
+                var model = obj.SelectBuildingInfo;
+                m_name.text = model.Name.ToUpperInvariant();
                 m_level.text = $"Lv.{model.Level}";
                 m_description.text = model.Description;
                 m_icon.sprite = model.Icon;
@@ -41,7 +43,8 @@ namespace UI.Popup.Info
                 foreach (var effect in model.Effects)
                 {
                     view = Instantiate(m_infoElement, m_effectRoot);
-                    view.Init(effect.Icon, $"{effect.Text}", $"{effect.Value}", effect.IsPositive ? m_positiveColor : m_negativeColor);
+                    view.Init(effect.Icon, $"{effect.Text}", $"{effect.Value}",
+                        effect.IsPositive ? m_positiveColor : m_negativeColor);
                     m_elements.Add(view);
                     view.gameObject.SetActive(true);
                 }

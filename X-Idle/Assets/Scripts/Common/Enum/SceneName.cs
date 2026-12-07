@@ -3,7 +3,7 @@ namespace Common.Enum
     public enum SceneName
     {
         Map = 0,
-        Popup = 1,
+        UI = 1,
         CityCore = 2,
         Northpoint = 3,
         Ironworks = 4,

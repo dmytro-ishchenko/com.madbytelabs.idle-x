@@ -1,5 +1,6 @@
 using System;
 using UI.Event;
+using UI.Event.Context;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,14 +10,14 @@ namespace UI.Popup.Confirmation
     {
         [SerializeField] private Button m_buttonReset;
 
-        public override void Show(Action complete = null)
+        public override void Show(IShowPopupContext context, Action complete = null)
         {
             m_buttonReset.onClick.AddListener(() =>
             {
                 Node.TriggerEvent(new ResetProgressEventArgs());
                 Close();
             });
-            base.Show(complete);
+            base.Show(context, complete);
         }
 
         public override void Close(Action complete = null)

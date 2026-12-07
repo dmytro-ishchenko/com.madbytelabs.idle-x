@@ -4,6 +4,7 @@ using UI.Controller;
 using UnityEngine;
 using UnityEngine.UI;
 using DG.Tweening;
+using UI.Event.Context;
 
 namespace UI.Popup
 {
@@ -15,24 +16,18 @@ namespace UI.Popup
         private CanvasGroup m_canvasGroup;
         private Vector2 m_targetPosition = Vector2.zero;
         public Node Node { get; } = new();
+        public event Action OnCloseRequest;
 
         protected void Awake()
         {
             m_canvasGroup = gameObject.GetComponent<CanvasGroup>();
             foreach (var closeButton in m_closeButtons)
-                closeButton.onClick.AddListener(() => { Close(); });
-        }
-
-        public virtual void Show(Action complete = null)
-        {
-            if (m_targetPosition == Vector2.zero)
-                m_targetPosition = m_openContext.RectTransform.anchoredPosition;
-            ShowPopup(complete);
+                closeButton.onClick.AddListener(() => { OnCloseRequest?.Invoke(); });
         }
 
         public bool IsActive => m_canvasGroup.interactable;
 
-        public virtual void Show<T>(T context, Action complete = null)
+        public virtual void Show(IShowPopupContext context, Action complete = null)
         {
             if (m_targetPosition == Vector2.zero)
                 m_targetPosition = m_openContext.RectTransform.anchoredPosition;
@@ -44,7 +39,7 @@ namespace UI.Popup
             ClosePopup(complete);
         }
 
-        public  void CloseImmediately()
+        public void CloseImmediately()
         {
             ClearPopup();
             m_openContext.RectTransform.anchoredPosition = m_targetPosition;
@@ -53,33 +48,37 @@ namespace UI.Popup
 
         protected virtual void ClearPopup()
         {
-            
         }
 
 
-        void ShowPopup(Action complete)
+        private void ShowPopup(Action complete)
         {
             if (m_openContext.OpenDirection != Direction.None)
             {
                 switch (m_openContext.OpenDirection)
                 {
                     case Direction.Down:
-                        m_openContext.RectTransform.anchoredPosition = new Vector2(m_targetPosition.x, m_targetPosition.y + Screen.height);
+                        m_openContext.RectTransform.anchoredPosition =
+                            new Vector2(m_targetPosition.x, m_targetPosition.y + Screen.height);
                         break;
                     case Direction.Up:
-                        m_openContext.RectTransform.anchoredPosition = new Vector2(m_targetPosition.x, m_targetPosition.y - Screen.height);
+                        m_openContext.RectTransform.anchoredPosition =
+                            new Vector2(m_targetPosition.x, m_targetPosition.y - Screen.height);
                         break;
                     case Direction.Left:
-                        m_openContext.RectTransform.anchoredPosition = new Vector2(m_targetPosition.x + Screen.width, m_targetPosition.y);
+                        m_openContext.RectTransform.anchoredPosition =
+                            new Vector2(m_targetPosition.x + Screen.width, m_targetPosition.y);
                         break;
                     case Direction.Right:
-                        m_openContext.RectTransform.anchoredPosition = new Vector2(m_targetPosition.x - Screen.width, m_targetPosition.y);
+                        m_openContext.RectTransform.anchoredPosition =
+                            new Vector2(m_targetPosition.x - Screen.width, m_targetPosition.y);
                         break;
                 }
 
 
                 EnablePopup(true);
-                m_openContext.RectTransform.DOAnchorPos(m_targetPosition, m_openContext.OpenTime).OnComplete(() => { complete?.Invoke(); });
+                m_openContext.RectTransform.DOAnchorPos(m_targetPosition, m_openContext.OpenTime)
+                    .OnComplete(() => { complete?.Invoke(); });
             }
             else
             {
@@ -88,7 +87,7 @@ namespace UI.Popup
             }
         }
 
-        void ClosePopup(Action complete)
+        private void ClosePopup(Action complete)
         {
             if (m_openContext.OpenDirection != Direction.None)
             {
@@ -97,19 +96,23 @@ namespace UI.Popup
                 switch (m_openContext.OpenDirection)
                 {
                     case Direction.Down:
-                        closePosition = new Vector2(m_openContext.RectTransform.anchoredPosition.x, m_openContext.RectTransform.anchoredPosition.y + Screen.height);
+                        closePosition = new Vector2(m_openContext.RectTransform.anchoredPosition.x,
+                            m_openContext.RectTransform.anchoredPosition.y + Screen.height);
                         break;
                     case Direction.Up:
-                        closePosition = new Vector2(m_openContext.RectTransform.anchoredPosition.x, m_openContext.RectTransform.anchoredPosition.y - Screen.height);
+                        closePosition = new Vector2(m_openContext.RectTransform.anchoredPosition.x,
+                            m_openContext.RectTransform.anchoredPosition.y - Screen.height);
                         break;
                     case Direction.Left:
-                        closePosition = new Vector2(m_openContext.RectTransform.anchoredPosition.x + Screen.width, m_openContext.RectTransform.anchoredPosition.y);
+                        closePosition = new Vector2(m_openContext.RectTransform.anchoredPosition.x + Screen.width,
+                            m_openContext.RectTransform.anchoredPosition.y);
                         break;
                     case Direction.Right:
-                        closePosition = new Vector2(m_openContext.RectTransform.anchoredPosition.x - Screen.width, m_openContext.RectTransform.anchoredPosition.y);
+                        closePosition = new Vector2(m_openContext.RectTransform.anchoredPosition.x - Screen.width,
+                            m_openContext.RectTransform.anchoredPosition.y);
                         break;
                 }
-     
+
                 m_openContext.RectTransform.DOAnchorPos(closePosition, m_openContext.OpenTime).OnComplete(() =>
                 {
                     complete?.Invoke();
@@ -132,7 +135,7 @@ namespace UI.Popup
         }
 
         [Serializable]
-        class OpenContext
+        private class OpenContext
         {
             public RectTransform RectTransform;
             public float OpenTime = 0.3f;
@@ -140,7 +143,7 @@ namespace UI.Popup
             public bool UseZoom;
         }
 
-        enum Direction
+        private enum Direction
         {
             None,
             Left,

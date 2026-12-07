@@ -2,7 +2,9 @@ using System;
 using Data.Enum;
 using Data.Model.Popup;
 using TMPro;
+using UI.Enum;
 using UI.Event;
+using UI.Event.Context;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,16 +20,26 @@ namespace UI.Popup.Select
         [SerializeField] private Button m_dismantle;
         [SerializeField] private GameObject[] m_dismantleObjects;
 
-        public override void Show<T>(T context, Action complete = null)
+        public override void Show(IShowPopupContext context, Action complete = null)
         {
-            if (context is SelectBuildingContext model)
+            if (context is ShowBuildingContext model)
             {
-                m_name.text = model.BuildingModel.Template.Name.ToUpper();
+                m_name.text = model.BuildingModel.Template.Name.ToUpperInvariant();
                 m_level.text = $"Lv.{model.BuildingModel.Level}";
 
-                m_upgrade.onClick.AddListener(() => { Node.TriggerEvent(new ShowUpgradeBuildingEventArgs(model.BuildingModel)); });
-                m_info.onClick.AddListener(() => { Node.TriggerEvent(new ShowBuildingsInfoEventArgs(model.BuildingModel)); });
-                m_dismantle.onClick.AddListener(() => { Node.TriggerEvent(new ShowDismantleBuildingEventArgs(model.BuildingModel)); });
+                m_upgrade.onClick.AddListener(() =>
+                {
+                    Node.TriggerEvent(new ShowUpgradeBuildingEventArgs(model.BuildingModel));
+                });
+                m_info.onClick.AddListener(() =>
+                {
+                    Node.TriggerEvent(new ShowBuildingsInfoEventArgs(model.BuildingModel));
+                });
+                m_dismantle.onClick.AddListener(() =>
+                {
+                    Node.TriggerEvent(new ShowPopupEventArgs(new ShowBuildingContext(PopupType.ConfirmDismantle,
+                        model.BuildingModel)));
+                });
 
                 if (model.BuildingModel.Level >= model.BuildingModel.Template.BuildingContext.MaxLevel)
                 {

@@ -5,16 +5,16 @@ namespace Data.Model.Error
 {
     public struct ActionErrorModel
     {
-        public ActionErrorModel(ActionErrorType actionErrorType, IShowPopupContext context)
+        public ActionErrorModel(ActionErrorType actionErrorType, IPopupContext context)
         {
             ActionErrorType = actionErrorType;
             m_context = context;
         }
 
-        private IShowPopupContext m_context;
+        private IPopupContext m_context;
         public ActionErrorType ActionErrorType { get; }
 
-        public T GetContext<T>() where T : IShowPopupContext
+        public T GetContext<T>() where T : IPopupContext
         {
             if (m_context is T data)
                 return data;

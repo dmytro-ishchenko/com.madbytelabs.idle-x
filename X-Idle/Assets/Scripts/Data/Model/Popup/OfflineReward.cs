@@ -1,9 +1,8 @@
 using System.Collections.Generic;
-using Data.Enum;
 
 namespace Data.Model.Popup
 {
-    public class OfflineReward : IShowPopupContext
+    public class OfflineReward : IPopupContext
     {
         public OfflineReward(long time, List<ResourceRewardModel> resourceRewardModels, List<StorageReachLimitModel> resourcesReachLimit)
         {

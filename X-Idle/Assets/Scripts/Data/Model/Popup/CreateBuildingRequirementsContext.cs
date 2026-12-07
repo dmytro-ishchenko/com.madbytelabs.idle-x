@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Data.Model.Popup
 {
-    public struct CreateBuildingRequirementsContext : IShowPopupContext
+    public struct CreateBuildingRequirementsContext : IPopupContext
     {
         public CreateBuildingRequirementsContext(string name, string description, Sprite icon, List<BuildingContextModel> buildings, List<ResourceContextModel> resources)
         {

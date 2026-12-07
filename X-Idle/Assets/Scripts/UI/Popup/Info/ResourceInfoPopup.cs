@@ -1,8 +1,8 @@
 using System;
-using Data.Model.Popup;
 using Data.Utility;
 using UnityEngine;
 using TMPro;
+using UI.Event.Context;
 using UnityEngine.UI;
 
 namespace UI.Popup.Info
@@ -20,17 +20,18 @@ namespace UI.Popup.Info
         [SerializeField] private TMP_Text m_capacityLabel;
         [SerializeField] private GameObject m_usageBlock;
 
-        public override void Show<T>(T context, Action complete = null)
+        public override void Show(IShowPopupContext context, Action complete = null)
         {
-            if (context is ResourceInfoContext model)
+            if (context is ShowResourceInfoContext showContext)
             {
-                m_resourceName.text = model.ResourceName.ToUpper();
+                var model = showContext.ResourceInfoContext;
+                m_resourceName.text = model.ResourceName.ToUpperInvariant();
                 m_resourceIcon.sprite = model.ResourceIcon;
                 m_resourceDescription.text = model.ResourceDescription;
 
                 m_buildingNameName.text = model.ProductionBuildingName;
                 m_buildingIcon.sprite = model.ProductionBuildingIcon;
-                m_buildingDescription.text = $"Primary source of {model.ResourceName.ToLower()}";
+                m_buildingDescription.text = $"Primary source of {model.ResourceName.ToLowerInvariant()}";
 
                 m_productionLabel.text = $"{DataUtility.ValueToString(model.CurrentProduction)}/m";
                 if (model.CurrentUse == 0)
@@ -43,7 +44,8 @@ namespace UI.Popup.Info
                     m_useLabel.text = $"{DataUtility.ValueToString(model.CurrentUse)}/m";
                 }
 
-                m_capacityLabel.text = $"{DataUtility.ValueToString(model.CurrentAmount)}/{DataUtility.ValueToString(model.StorageCapacity)}";
+                m_capacityLabel.text =
+                    $"{DataUtility.ValueToString(model.CurrentAmount)}/{DataUtility.ValueToString(model.StorageCapacity)}";
 
                 base.Show(context, complete);
             }

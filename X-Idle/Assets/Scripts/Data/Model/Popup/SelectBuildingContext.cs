@@ -1,6 +1,6 @@
 namespace Data.Model.Popup
 {
-    public class SelectBuildingContext : IShowPopupContext
+    public class SelectBuildingContext : IPopupContext
     {
         public SelectBuildingContext(string id, BuildingModel buildingModel)
         {

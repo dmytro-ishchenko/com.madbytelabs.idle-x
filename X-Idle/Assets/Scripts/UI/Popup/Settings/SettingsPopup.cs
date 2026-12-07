@@ -3,7 +3,9 @@ using Sound;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using UI.Enum;
 using UI.Event;
+using UI.Event.Context;
 
 namespace UI.Popup.Settings
 {
@@ -17,7 +19,7 @@ namespace UI.Popup.Settings
         {
             m_resetButton.onClick.AddListener(() =>
             {
-                Node.TriggerEvent(new ShowResetProgressEventArgs());
+                Node.TriggerEvent(new ShowPopupEventArgs(new ShowEmptyContext(PopupType.ConfirmResetProgress)));
                 Close();
             });
             base.Awake();

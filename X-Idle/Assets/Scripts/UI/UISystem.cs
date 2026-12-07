@@ -11,6 +11,7 @@ using SceneLoader;
 using UI.Controller;
 using UI.Enum;
 using UI.Event;
+using UI.Event.Context;
 using UnityEngine.SceneManagement;
 
 namespace UI
@@ -33,10 +34,14 @@ namespace UI
             Subscribe<UnlockPlaceholderEventArgs>(UnlockPlaceholderHandler);
             Subscribe<ShowBuildingsInfoEventArgs>(ShowBuildingsInfoHandler);
             Subscribe<ShowUpgradeBuildingEventArgs>(ShowUpgradeBuildingHandler);
-            Subscribe<ShowDismantleBuildingEventArgs>(ShowDismantleBuildingHandler);
-            Subscribe<ShowResetProgressEventArgs>(ShowResetProgressHandler);
             Subscribe<ResetProgressEventArgs>(ResetProgressEventHandler);
             Subscribe<OpenResourcesInfoEventArgs>(OpenResourcesInfoEventHandler);
+            Subscribe<ShowPopupEventArgs>(ShowPopupEventHandler);
+        }
+
+        private void ShowPopupEventHandler(ShowPopupEventArgs args)
+        {
+            m_gameUIController.PopupManager.ShowPopup(args.Context);
         }
 
         private readonly IApplicationData m_applicationData;
@@ -55,10 +60,8 @@ namespace UI
                 m_applicationData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
 
                 m_applicationData.OnProgressReset += InitControllers;
-
-                m_mapController.UpdateUserInfo(m_applicationData.UserResources);
             }
-            else if (scene.name.Equals(nameof(SceneName.Popup)))
+            else if (scene.name.Equals(nameof(SceneName.UI)))
             {
                 m_gameUIController = scene.GetComponent<IGameUIController>();
                 m_gameUIController.Node.SetDispatcher(this);
@@ -75,10 +78,12 @@ namespace UI
                     {
                         var offlineReward = m_applicationData.GetOfflineReward();
                         if (offlineReward != null)
-                            m_gameUIController.PopupManager.ShowPopup(PopupType.OfflineReward, offlineReward);
+                            m_gameUIController.PopupManager.ShowPopup(
+                                new ShowOfflineRewardContext(PopupType.OfflineReward, offlineReward));
                     }
                 });
 
+                m_gameUIController.HideUserInfo();
                 m_sceneLoader.AddScene(SceneName.Map);
             }
             // else if (scene.name.Equals(nameof(SceneName.Game)))
@@ -94,14 +99,14 @@ namespace UI
 
         private void InitControllers()
         {
-            m_gameUIController?.UpdateUserInfo(m_applicationData.UserResources);
-            m_mapController?.UpdateUserInfo(m_applicationData.UserResources);
+            m_gameUIController.UpdateUserInfo(m_applicationData.UserResources);
+
             foreach (var data in m_applicationData.UserPlaceHolderData)
             {
                 data.Value.SetTransform(m_environment.GetPlaceholderTransform(data.Key));
             }
 
-            m_gameUIController?.InitPlaceHoldersView(m_applicationData.UserPlaceHolderData);
+            m_gameUIController.InitPlaceHoldersView(m_applicationData.UserPlaceHolderData);
         }
 
         private void OnPlaceHolderStatusChangedHandler(PlaceholderModel model)
@@ -112,35 +117,29 @@ namespace UI
 
         private void OnUserResourcesChangedHandler(UserResources data)
         {
-            m_gameUIController?.UpdateUserInfo(data);
-            m_mapController?.UpdateUserInfo(data);
+            m_gameUIController.UpdateUserInfo(data);
         }
 
 
         private void OnBuildingActionRequestHandler(BuildingRequestEventArgs args)
         {
             m_applicationData.UserBuildingsData.TryGetBuildingModel(args.BuildingId, out BuildingModel buildingModel);
-            m_gameUIController.PopupManager.ShowPopup(PopupType.SelectBuilding,
-                new SelectBuildingContext(args.BuildingId, buildingModel));
+            m_gameUIController.PopupManager.ShowPopup(new ShowBuildingContext(PopupType.SelectBuilding, buildingModel));
         }
 
         private void ShowBuildingsInfoHandler(ShowBuildingsInfoEventArgs args)
         {
-            m_gameUIController.PopupManager.ShowPopup(PopupType.BuildingInfo,
-                m_applicationData.GetBuildingInfo(args.BuildingModel.Id));
+            m_gameUIController.PopupManager.ShowPopup(new ShowSelectBuildingInfoContext(PopupType.BuildingInfo,
+                m_applicationData.GetBuildingInfo(args.BuildingModel.Id)));
         }
 
 
         private void ShowUpgradeBuildingHandler(ShowUpgradeBuildingEventArgs args)
         {
-            m_gameUIController.PopupManager.ShowPopup(PopupType.UpgradeBuilding,
-                m_applicationData.GetUpgradeBuildingContext(args.BuildingModel));
+            m_gameUIController.PopupManager.ShowPopup(new ShowUpgradeBuildingContext(PopupType.UpgradeBuilding,
+                m_applicationData.GetUpgradeBuildingContext(args.BuildingModel)));
         }
 
-        private void ShowDismantleBuildingHandler(ShowDismantleBuildingEventArgs args)
-        {
-            m_gameUIController.PopupManager.ShowPopup(PopupType.ConfirmDismantle, args);
-        }
 
         private void BuildingProcessHandler(BuildingProcessEventArgs args)
         {
@@ -157,16 +156,12 @@ namespace UI
             m_applicationData.UnlockPlaceHolder(args);
         }
 
-        private void ShowResetProgressHandler(ShowResetProgressEventArgs args)
-        {
-            m_gameUIController.PopupManager.ShowPopup(PopupType.ConfirmResetProgress);
-        }
 
         private void ResetProgressEventHandler(ResetProgressEventArgs args)
         {
-            m_gameUIController.PopupManager.ShowCurtainsOnTime(2, (args) =>
+            m_gameUIController.PopupManager.ShowCurtainsOnTime(2, (curtState) =>
             {
-                if (args == CurtainsState.Showing)
+                if (curtState == CurtainsState.Showing)
                 {
                     m_applicationData.ResetProgress();
                 }
@@ -176,7 +171,7 @@ namespace UI
         private void OpenResourcesInfoEventHandler(OpenResourcesInfoEventArgs args)
         {
             var context = m_applicationData.GetResourceInfoContext(args.ResourceType);
-            m_gameUIController.PopupManager.ShowPopup(PopupType.ResourceInfo, context);
+            m_gameUIController.PopupManager.ShowPopup(new ShowResourceInfoContext(PopupType.ResourceInfo, context));
         }
 
         private void OnAppStatusChangedHandler(AppStatus status)
@@ -188,19 +183,18 @@ namespace UI
             }
             else if (status == AppStatus.Resuming)
             {
-                m_gameUIController?.UpdateUserInfo(m_applicationData.UserResources);
+                m_gameUIController.UpdateUserInfo(m_applicationData.UserResources);
 
-                m_gameUIController?.PopupManager.ShowCurtainImmediately(3, (state) =>
+                m_gameUIController.PopupManager.ShowCurtainImmediately(3, (state) =>
                 {
                     if (state == CurtainsState.Close)
                     {
                         var offlineReward = m_applicationData.GetOfflineReward();
                         if (offlineReward != null)
-                            m_gameUIController.PopupManager.ShowPopup(PopupType.OfflineReward, offlineReward);
+                            m_gameUIController.PopupManager.ShowPopup(
+                                new ShowOfflineRewardContext(PopupType.OfflineReward, offlineReward));
                     }
                 });
-
-                m_mapController?.UpdateUserInfo(m_applicationData.UserResources);
             }
         }
     }

@@ -3,7 +3,7 @@ using Data.Interface;
 
 namespace Data.Model.Popup
 {
-    public struct CreateBuildingContext : IShowPopupContext
+    public struct CreateBuildingContext : IPopupContext
     {
         public CreateBuildingContext(string placeholderId, IList<IBuildingTemplate> buildings, IApplicationData applicationData)
         {

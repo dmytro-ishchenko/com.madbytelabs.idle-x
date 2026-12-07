@@ -6,6 +6,7 @@ using Data.Events;
 using Data.Model.Popup;
 using Data.Utility;
 using TMPro;
+using UI.Event.Context;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -23,10 +24,11 @@ namespace UI.Popup.Upgrade
         private readonly List<RequiredElementView> m_requirementViews = new();
         private readonly List<UseInfoElement> m_infoElements = new();
 
-        public override void Show<T>(T context, Action complete = null)
+        public override void Show(IShowPopupContext context, Action complete = null)
         {
-            if (context is UpgradeBuildingContext model)
+            if (context is ShowUpgradeBuildingContext showContext)
             {
+                var model = showContext.UpgradeBuildingContext;
                 m_buildingBlock.Name.text = model.Name;
                 m_buildingBlock.Level.text = $"Lv.{model.Level}";
                 m_buildingBlock.NextLevel.text = $"Lv.{model.Level + 1}";

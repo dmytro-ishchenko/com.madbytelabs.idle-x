@@ -11,7 +11,7 @@ namespace Data.Model
             m_level = level;
         }
 
-        private string m_id;
+        private readonly string m_id;
         private IBuildingTemplate m_template;
         private int m_level;
 

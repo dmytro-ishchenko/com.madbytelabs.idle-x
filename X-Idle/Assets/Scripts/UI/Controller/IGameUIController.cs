@@ -13,5 +13,7 @@ namespace UI.Controller
         void UpdatePlaceHoldersView(PlaceholderModel model);
 
         void Pause();
+        void ShowUserInfo();
+        void HideUserInfo();
     }
 }

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Data.Model.Popup
 {
-    public struct ResourceInfoContext : IShowPopupContext
+    public struct ResourceInfoContext : IPopupContext
     {
         public ResourceInfoContext(string resourceName, Sprite resourceIcon, string resourceDescription, string productionBuildingName, Sprite productionBuildingIcon, float currentProduction, float currentAmount, float storageCapacity, float currentUse)
         {

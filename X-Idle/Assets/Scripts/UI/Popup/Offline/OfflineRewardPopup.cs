@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using Data.Model.Popup;
 using Data.Utility;
 using TMPro;
 using UI.Config;
+using UI.Event.Context;
 using UI.Popup.Info;
 using UnityEngine;
 
@@ -17,10 +17,11 @@ namespace UI.Popup.Offline
 
         private List<InfoElement> m_views = new();
 
-        public override void Show<T>(T context, Action complete = null)
+        public override void Show(IShowPopupContext context, Action complete = null)
         {
-            if (context is OfflineReward model)
+            if (context is ShowOfflineRewardContext showContext)
             {
+                var model = showContext.OfflineReward;
                 m_timeLabel.text = DataUtility.SecondsToTime(model.Time);
 
                 if (model.ResourceRewardModels.Count == 0)
@@ -35,10 +36,14 @@ namespace UI.Popup.Offline
                         var view = Instantiate(m_resourcesBlock.ResourceSource);
                         view.transform.SetParent(m_resourcesBlock.Root.transform);
                         m_views.Add(view);
-                        string value = element.Amount > 0 ? $"+{DataUtility.ValueToString(element.Amount)}" : $"-{DataUtility.ValueToString(element.Amount)}";
+                        string value = element.Amount > 0
+                            ? $"+{DataUtility.ValueToString(element.Amount)}"
+                            : $"-{DataUtility.ValueToString(element.Amount)}";
 
                         view.Init(element.Icon, element.ResourceName, value,
-                            element.Amount > 0 ? UIConfig.Instance.PositiveEffectColor : UIConfig.Instance.NegativeEffectColor);
+                            element.Amount > 0
+                                ? UIConfig.Instance.PositiveEffectColor
+                                : UIConfig.Instance.NegativeEffectColor);
                         view.gameObject.SetActive(true);
                     }
                 }
@@ -55,7 +60,9 @@ namespace UI.Popup.Offline
                         var view = Instantiate(m_storageBlock.ResourceSource);
                         view.transform.SetParent(m_storageBlock.Root.transform);
                         m_views.Add(view);
-                        view.Init(element.Icon, $"{char.ToUpper(element.ResourceName[0]) + element.ResourceName.Substring(1)} storage full", string.Empty, UIConfig.Instance.NegativeEffectColor);
+                        view.Init(element.Icon,
+                            $"{char.ToUpper(element.ResourceName[0]) + element.ResourceName.Substring(1)} storage full",
+                            string.Empty, UIConfig.Instance.NegativeEffectColor);
                         view.gameObject.SetActive(true);
                     }
                 }

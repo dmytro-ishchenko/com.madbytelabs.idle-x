@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Data.Model.Popup
 {
-    public class SelectBuildingInfo : IShowPopupContext
+    public class SelectBuildingInfo : IPopupContext
     {
         public SelectBuildingInfo(string name, Sprite icon, int level, string description, List<InfoElementModel> effects, InfoElementModel storage, ConditionModel condition)
         {

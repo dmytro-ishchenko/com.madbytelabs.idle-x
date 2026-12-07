@@ -1,6 +1,6 @@
 using System;
-using Data.Model.Popup;
 using TMPro;
+using UI.Event.Context;
 using UnityEngine;
 
 namespace UI.Popup.Blocked
@@ -9,17 +9,12 @@ namespace UI.Popup.Blocked
     {
         [SerializeField] private TMP_Text m_description;
 
-        public override void Show<T>(T context, Action complete = null)
+        public override void Show(IShowPopupContext context, Action complete = null)
         {
-            if (context is LockedPlaceHolderContext model)
+            if (context is ShowPlaceHolderContext obj)
             {
                 base.Show(context, complete);
             }
-        }
-
-        public override void Close(Action complete = null)
-        {
-            base.Close(complete);
         }
     }
 }

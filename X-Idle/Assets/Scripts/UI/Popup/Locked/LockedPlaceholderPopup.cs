@@ -5,6 +5,7 @@ using Data.Events;
 using Data.Model.Popup;
 using Data.Utility;
 using TMPro;
+using UI.Event.Context;
 using UI.Popup.Upgrade;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,17 +22,20 @@ namespace UI.Popup.Locked
 
         private readonly List<RequiredElementView> m_requirementViews = new();
 
-        public override void Show<T>(T context, Action complete = null)
+        public override void Show(IShowPopupContext context, Action complete = null)
         {
-            if (context is LockedPlaceHolderContext model)
+            if (context is ShowPlaceHolderContext obj)
             {
+                var model = obj.PlaceHolderContext;
+
                 int elementIndex = 1;
                 if (model.RequirementsModel.Buildings != null)
                 {
                     foreach (var element in model.RequirementsModel.Buildings)
                     {
                         var requirementElement = Instantiate(m_requiredElements[RequireElementType.Building], m_root);
-                        requirementElement.Init(element.Level >= element.RequireLevel, $"{element.Name} Lv.{element.RequireLevel}");
+                        requirementElement.Init(element.Level >= element.RequireLevel,
+                            $"{element.Name} Lv.{element.RequireLevel}");
 
                         requirementElement.TryGetComponent<RectTransform>(out var rectTransform);
                         rectTransform.SetSiblingIndex(elementIndex);
@@ -48,7 +52,8 @@ namespace UI.Popup.Locked
                     {
                         var requirementElement = Instantiate(m_requiredElements[RequireElementType.Resource], m_root);
 
-                        requirementElement.Init(element.Count >= element.RequireAmount, $"{element.Name} : {DataUtility.ValueToString(element.RequireAmount)}");
+                        requirementElement.Init(element.Count >= element.RequireAmount,
+                            $"{element.Name} : {DataUtility.ValueToString(element.RequireAmount)}");
 
                         requirementElement.TryGetComponent<RectTransform>(out var rectTransform);
                         rectTransform.SetSiblingIndex(elementIndex);

@@ -9,6 +9,7 @@ using UI.Popup.Upgrade;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using UI.Event.Context;
 
 namespace UI.Popup.Create
 {
@@ -29,13 +30,15 @@ namespace UI.Popup.Create
         private IApplicationData m_applicationData;
         private List<RequiredElementView> m_requiredElements = new();
 
-        public override void Show<T>(T context, Action complete = null)
+        public override void Show(IShowPopupContext context, Action complete = null)
         {
             m_createButton.gameObject.SetActive(false);
             m_canNotBuilding.SetActive(false);
 
-            if (context is CreateBuildingContext model)
+            if (context is ShowCreateBuildingContext obj)
             {
+                var model = obj.CreateBuildingContext;
+
                 m_scrollRect.verticalNormalizedPosition = 1f;
 
                 foreach (var buildingTemplate in model.Buildings)
@@ -55,7 +58,9 @@ namespace UI.Popup.Create
 
                 RectTransform rootRect = m_buildingListRoot as RectTransform;
 
-                rootRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, m_scrollRect.GetComponent<RectTransform>().rect.height + 2 * m_source.GetComponent<RectTransform>().rect.height);
+                rootRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
+                    m_scrollRect.GetComponent<RectTransform>().rect.height +
+                    2 * m_source.GetComponent<RectTransform>().rect.height);
 
                 base.Show(context, complete);
             }
@@ -66,7 +71,8 @@ namespace UI.Popup.Create
             {
                 if (!string.IsNullOrEmpty(m_selectedTemplateId))
                 {
-                    Node.TriggerEvent(new BuildingProcessEventArgs(m_selectedPlaceHolderId, m_selectedTemplateId, BuildingActionType.CreateBuildingRequest));
+                    Node.TriggerEvent(new BuildingProcessEventArgs(m_selectedPlaceHolderId, m_selectedTemplateId,
+                        BuildingActionType.CreateBuildingRequest));
                 }
 
                 Close();
@@ -120,7 +126,7 @@ namespace UI.Popup.Create
             await RecalculateScrollSize();
         }
 
-        async Awaitable InitBuildingInfo(IBuildingTemplate template)
+        private async Awaitable InitBuildingInfo(IBuildingTemplate template)
         {
             m_info.BuildingName.text = template.Name;
             m_info.BuildingDescription.text = template.ShortDescription;

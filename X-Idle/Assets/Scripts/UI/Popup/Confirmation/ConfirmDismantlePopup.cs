@@ -3,6 +3,7 @@ using Data.Enum;
 using Data.Events;
 using TMPro;
 using UI.Event;
+using UI.Event.Context;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,9 +16,9 @@ namespace UI.Popup.Confirmation
         [SerializeField] private TMP_Text m_level;
         [SerializeField] private Button m_dismantleButton;
 
-        public override void Show<T>(T context, Action complete = null)
+        public override void Show(IShowPopupContext context, Action complete = null)
         {
-            if (context is ShowDismantleBuildingEventArgs model)
+            if (context is ShowBuildingContext model)
             {
                 m_name.text = model.BuildingModel.Template.Name;
                 m_icon.sprite = model.BuildingModel.Template.Icon;

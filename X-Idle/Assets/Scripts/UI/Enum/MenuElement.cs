@@ -1,0 +1,8 @@
+namespace UI.Enum
+{
+    internal enum MenuElement
+    {
+        CityOverview,
+        Settings,
+    }
+}

@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using DG.Tweening;
 using UI.Enum;
-using UI.Event;
+using UI.Event.Context;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,16 +16,16 @@ namespace UI.Popup.Curtains
         [SerializeField] private RectTransform m_bottomPart;
         private Coroutine m_sliderRoutine;
 
-        public override void Show<T>(T context, Action complete = null)
+        public override void Show(IShowPopupContext context, Action complete = null)
         {
-            if (context is ShowCurtainsEventArgs args)
+            if (context is ShowCurtainsContext args)
             {
                 m_slider.value = 0;
                 ShowCurtains(args, complete);
             }
         }
 
-        void ShowCurtains(ShowCurtainsEventArgs args, Action complete)
+        private void ShowCurtains(ShowCurtainsContext args, Action complete)
         {
             var topTargetPosition = new Vector2(m_topPart.anchoredPosition.x, 0);
             var bottomTargetPosition = new Vector2(m_bottomPart.anchoredPosition.x, 0);
@@ -44,7 +44,8 @@ namespace UI.Popup.Curtains
             {
                 args.OnStateChanged?.Invoke(CurtainsState.StartShow);
                 m_topPart.anchoredPosition = new Vector2(m_topPart.anchoredPosition.x, (Screen.height / 2f) * 1.2f);
-                m_bottomPart.anchoredPosition = new Vector2(m_bottomPart.anchoredPosition.x, (-Screen.height / 2f) * 1.2f);
+                m_bottomPart.anchoredPosition =
+                    new Vector2(m_bottomPart.anchoredPosition.x, (-Screen.height / 2f) * 1.2f);
                 EnablePopup(true);
 
                 m_topPart.DOAnchorPos(topTargetPosition, m_openCloseTime);
@@ -56,7 +57,7 @@ namespace UI.Popup.Curtains
             }
         }
 
-        IEnumerator ShowSlider(ShowCurtainsEventArgs args, Action complete)
+        private IEnumerator ShowSlider(ShowCurtainsContext args, Action complete)
         {
             float cashedTime = args.Time;
             while (cashedTime > 0)
@@ -69,7 +70,7 @@ namespace UI.Popup.Curtains
             CloseCurtains(args, complete);
         }
 
-        void CloseCurtains(ShowCurtainsEventArgs args, Action complete)
+        private void CloseCurtains(ShowCurtainsContext args, Action complete)
         {
             args.OnStateChanged?.Invoke(CurtainsState.StartClose);
             var topTargetPosition = new Vector2(m_topPart.anchoredPosition.x, (Screen.height / 2f) * 1.2f);
