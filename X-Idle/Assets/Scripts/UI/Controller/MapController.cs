@@ -1,7 +1,8 @@
 using System;
 using Common.Enum;
 using Common.Pattern.BobbleEvent;
-using Data.Model;
+using Data.Enum;
+using UI.Event;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -20,18 +21,19 @@ namespace UI.Controller
 
             foreach (var element in m_districtBlocks)
             {
-                element.Button.onClick.AddListener(() => { ShowSelectedDistrict(element.SceneName); });
+                element.Button.onClick.AddListener(() => { ShowSelectedDistrict(element.DistrictName); });
             }
         }
 
 
-        private void ShowSelectedDistrict(SceneName sceneName)
+        private void ShowSelectedDistrict(DistrictName districtName)
         {
             foreach (var element in m_districtBlocks)
             {
-                if (element.SceneName.Equals(sceneName))
+                if (element.DistrictName.Equals(districtName))
                 {
                     element.Show(true);
+                    Node.TriggerEvent(new OpenDistrictInfoEventArgs(districtName));
                 }
                 else
                 {
@@ -49,7 +51,6 @@ namespace UI.Controller
         }
 
 
-
         [Serializable]
         public class DistrictBlock
         {
@@ -58,7 +59,7 @@ namespace UI.Controller
             [SerializeField] private GameObject m_highlight;
             [SerializeField] private Image m_outline;
             [SerializeField] private Image m_district;
-            public SceneName SceneName;
+            public DistrictName DistrictName;
             public Button Button;
 
             public void Show(bool isAvailable)

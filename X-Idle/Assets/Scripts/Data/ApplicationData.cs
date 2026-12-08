@@ -275,7 +275,7 @@ namespace Data
             return context;
         }
 
-        void SaveUserData()
+        private void SaveUserData()
         {
             m_userDataLoader.Save(m_userData.ToSave());
         }

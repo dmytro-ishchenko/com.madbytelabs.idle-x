@@ -37,7 +37,9 @@ namespace UI
             Subscribe<ResetProgressEventArgs>(ResetProgressEventHandler);
             Subscribe<OpenResourcesInfoEventArgs>(OpenResourcesInfoEventHandler);
             Subscribe<ShowPopupEventArgs>(ShowPopupEventHandler);
+            Subscribe<OpenDistrictInfoEventArgs>(OpenDistrictInfoEventHandler);
         }
+
 
         private enum Status
         {
@@ -120,6 +122,10 @@ namespace UI
                 m_applicationData.GetUpgradeBuildingContext(args.BuildingModel)));
         }
 
+        private void OpenDistrictInfoEventHandler(OpenDistrictInfoEventArgs args)
+        {
+            m_gameUIController.PopupManager.ShowPopup(new ShowDistrictInfoContext(PopupType.DistrictInfo));
+        }
 
         private void BuildingProcessHandler(BuildingProcessEventArgs args)
         {
