@@ -1,5 +1,4 @@
 using System;
-using Common.Enum;
 using Common.Pattern.BobbleEvent;
 using Data.Enum;
 using UI.Event;
@@ -36,7 +35,9 @@ namespace UI.Controller
             m_canvas.enabled = true;
         }
 
-                    if (!m_canvas.enabled)
+        private void ShowSelectedDistrict(DistrictName districtName)
+        {
+            if (!m_canvas.enabled)
                 return;
 
             foreach (var element in m_districtBlocks)
