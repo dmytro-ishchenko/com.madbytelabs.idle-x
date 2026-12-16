@@ -32,7 +32,12 @@ namespace Data
         private UserData m_userData;
         private IBuildingFactory m_buildingFactory;
         private readonly UserDataProcessor m_userDataProcessor = new();
-        private readonly IDataLoader<SaveModel> m_userDataLoader = new UserDataLoader();
+        private readonly UserDataLoader m_userDataLoader = new();
+        private long m_timeWatermark;
+        private long m_suspendedAt;
+        private double m_lastCheckpoint;
+        private bool m_applicationPaused;
+        private bool m_applicationUnfocused;
         private OfflineReward m_offlineReward;
         private AppStatus m_currentStatus;
         private DistrictName m_currentDistrict;
@@ -52,6 +57,9 @@ namespace Data
 
         public void InitApplicationData(Action complete)
         {
+            if (m_currentStatus != AppStatus.None)
+                return;
+
             m_currentStatus = AppStatus.Initializing;
             OnAppStatusChanged?.Invoke(m_currentStatus);
 
@@ -81,45 +89,30 @@ namespace Data
             m_currentStatus = AppStatus.Running;
             OnAppStatusChanged?.Invoke(m_currentStatus);
             complete?.Invoke();
+            ReconcileLifecycle();
         }
 
         private void LoadSaveData()
         {
-            var save = m_userDataLoader.Load();
+            var save = m_userDataLoader.Load(m_assetLibrary);
 
             if (save != null)
             {
                 m_userData = new UserData(m_assetLibrary, save);
 
                 m_userDataProcessor.Init(m_assetLibrary, m_userData);
-                m_offlineReward = m_userDataProcessor.UpdateAccordingCurrentTime(m_assetLibrary, save.Time);
+                m_timeWatermark = save.Time;
+                m_offlineReward = m_userDataProcessor.UpdateAccordingCurrentTime(save.Time,
+                    DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+                SaveUserData();
             }
         }
 
         private void CreateDefaultSave()
         {
-            List<BuildingModel> buildingsModels = new List<BuildingModel>();
-
-            UserPlaceHolderData placeHolderData = new();
-
-            foreach (var district in m_assetLibrary.Districts)
-            {
-                foreach (var buildingContext in district.SceneBuildings)
-                {
-                    m_assetLibrary.TryGetBuildingTemplate(buildingContext.BuildingTemplateId,
-                        out BuildingTemplate buildingTemplate);
-                    buildingsModels.Add(new BuildingModel(buildingContext.Id, district.DistrictName, buildingTemplate,
-                        1));
-
-                    placeHolderData.AddPlaceHolder(buildingContext.Id,
-                        new PlaceholderModel(buildingContext.Id, district.DistrictName,
-                            buildingContext.BuildingTemplateId,
-                            buildingContext.PlaceHolderStatus, buildingContext.PlaceHolderType));
-                }
-            }
-
-
-            m_userData = new UserData(placeHolderData, buildingsModels);
+            m_userData = UserData.CreateFresh(m_assetLibrary);
+            m_timeWatermark = 0;
+            m_offlineReward = null;
             m_userDataProcessor.Init(m_assetLibrary, m_userData);
 
             SaveUserData();
@@ -127,6 +120,9 @@ namespace Data
 
         private void OnResourcesChangedHandler(UserResources data)
         {
+            if (m_currentStatus == AppStatus.Running && Time.realtimeSinceStartupAsDouble - m_lastCheckpoint >= 30)
+                SaveUserData();
+
             OnUserResourcesChanged?.Invoke(data);
         }
 
@@ -180,14 +176,16 @@ namespace Data
                     if (m_buildingFactory.TryCreateBuilding(m_currentDistrict, m_userData, args,
                             out BuildingModel newBuildingModel))
                     {
+                        SaveUserData();
                         OnBuildingCreated?.Invoke(newBuildingModel);
                     }
 
                     break;
                 case BuildingActionType.UpgradeBuildingRequest:
 
-                    if (m_buildingFactory.TryUpgradeBuilding(m_userData, args, out BuildingModel updatedBuildingModel))
+                    if (m_buildingFactory.TryUpgradeBuilding(m_userData, args, out _))
                     {
+                        SaveUserData();
                     }
 
                     break;
@@ -195,6 +193,7 @@ namespace Data
                     if (m_buildingFactory.TryDismantleBuilding(m_assetLibrary, m_userData, args,
                             out BuildingModel defaultBuildingModel))
                     {
+                        SaveUserData();
                         OnBuildingDeleted?.Invoke(defaultBuildingModel);
                     }
 
@@ -215,8 +214,8 @@ namespace Data
 
         public void UnlockPlaceHolder(UnlockPlaceholderEventArgs args)
         {
-            DataUtility.UnlockPlaceHolder(args.PlaceHolderId, m_placeholderMapTemplate, m_userData.UserPlaceHolderData,
-                m_userData.UserResources);
+            if (DataUtility.TryUnlockPlaceHolder(args.PlaceHolderId, m_placeholderMapTemplate, m_userData))
+                SaveUserData();
         }
 
         public SelectBuildingInfo GetBuildingInfo(string id)
@@ -227,7 +226,7 @@ namespace Data
         public CreateBuildingRequirementsContext GetCreateBuildingContext(IBuildingTemplate template)
         {
             return DataUtility.GetCreateBuildingRequirementContext(m_userData.UserResources,
-                m_userData.UserBuildingsData, template);
+                m_userData.UserBuildingsData, template, m_assetLibrary);
         }
 
         public OfflineReward GetOfflineReward()
@@ -251,7 +250,7 @@ namespace Data
             OnProgressReset?.Invoke();
         }
 
-        public AppStatus AppStatus { get; }
+        public AppStatus AppStatus => m_currentStatus;
 
         public ResourceInfoContext GetResourceInfoContext(GameResourceType resourceType)
         {
@@ -277,43 +276,55 @@ namespace Data
 
         private void SaveUserData()
         {
-            m_userDataLoader.Save(m_userData.ToSave());
+            var time = Math.Max(m_timeWatermark, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            if (m_userDataLoader.Save(m_userData.ToSave(time)))
+                m_timeWatermark = time;
+            m_lastCheckpoint = Time.realtimeSinceStartupAsDouble;
         }
 
         public void OnApplicationQuit()
         {
+            if (m_userData == null)
+                return;
+
             m_userDataProcessor.StopProcessing();
-            SaveUserData();
+            if (m_currentStatus != AppStatus.Pause)
+                SaveUserData();
         }
 
         public void OnApplicationFocus(bool hasFocus)
         {
 #if !UNITY_EDITOR
-            if (!hasFocus)
-                PauseGame();
-            else
-                ResumeGame();
+            m_applicationUnfocused = !hasFocus;
+            ReconcileLifecycle();
 #endif
         }
 
         public void OnApplicationPause(bool pauseStatus)
         {
 #if !UNITY_EDITOR
-            if (pauseStatus)
+            m_applicationPaused = pauseStatus;
+            ReconcileLifecycle();
+#endif
+        }
+
+        private void ReconcileLifecycle()
+        {
+            if (m_applicationPaused || m_applicationUnfocused)
                 PauseGame();
             else
                 ResumeGame();
-#endif
         }
 
         void PauseGame()
         {
-            if (m_currentStatus != AppStatus.Pause)
+            if (m_currentStatus == AppStatus.Running)
             {
                 m_userData.UserResources.OnUserResourcesChanged -= OnResourcesChangedHandler;
                 m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged -= OnPlaceHolderStatusChangedHandler;
                 m_userDataProcessor.StopProcessing();
                 SaveUserData();
+                m_suspendedAt = Math.Max(m_timeWatermark, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
                 m_currentStatus = AppStatus.Pause;
                 OnAppStatusChanged?.Invoke(m_currentStatus);
             }
@@ -323,7 +334,9 @@ namespace Data
         {
             if (m_currentStatus == AppStatus.Pause)
             {
-                LoadSaveData();
+                m_offlineReward = m_userDataProcessor.UpdateAccordingCurrentTime(m_suspendedAt,
+                    DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+                SaveUserData();
 
                 m_userData.UserResources.OnUserResourcesChanged += OnResourcesChangedHandler;
                 m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;

@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using Data.ContentLibrary;
 using Data.Enum;
 using Data.Events;
@@ -18,102 +21,97 @@ namespace Data.Factory
         public bool TryCreateBuilding(DistrictName districtName, UserData userData, BuildingProcessEventArgs args,
             out BuildingModel buildingModel)
         {
-            if (m_assetLibrary.TryGetBuildingTemplate(args.TemplateId, out var buildingTemplate))
-            {
-                if (DataUtility.CanCreateBuilding(userData.UserBuildingsData, buildingTemplate))
-                {
-                    if (userData.UserBuildingsData.TryGetBuildingModel(args.BuildingId, out var building))
-                    {
-                        userData.UserBuildingsData.CreateBuilding(districtName, building.Id, buildingTemplate);
-
-                        if (userData.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id,
-                                out var placeHolder))
-                        {
-                            userData.UserPlaceHolderData.UpdatePlaceHolderStatus(building.Id,
-                                new PlaceholderModel(placeHolder.Id, districtName, building.Template.Id,
-                                    PlaceHolderStatus.Occupied,
-                                    placeHolder.PlaceHolderType));
-
-                            buildingModel = building;
-
-                            return true;
-                        }
-                    }
-                }
-            }
-
             buildingModel = null;
-            return false;
+            var buildings = userData.UserBuildingsData;
+            var plots = userData.UserPlaceHolderData;
+            if (!m_assetLibrary.TryGetBuildingTemplate(args.TemplateId, out var template) ||
+                !plots.PlaceHolderDataMap.TryGetValue(args.BuildingId, out var plot) ||
+                plot.DistrictOwner != districtName || plot.Status != PlaceHolderStatus.Unlocked ||
+                !buildings.TryGetBuildingModel(args.BuildingId, out var building) ||
+                building.Template.BuildingContext.BuildingType != BuildingType.DestroyedBuilding ||
+                !DataUtility.CanCreateBuilding(buildings, template))
+                return false;
+
+            var costs = template.BuildingContext.CreateCost?.CostModels
+                ?.Select(model => (model.GameResource?.GameResourceType ?? GameResourceType.None, model.Cost));
+            if (!userData.UserResources.TrySpend(costs))
+                return false;
+
+            buildings.CreateBuilding(districtName, building.Id, template);
+            plots.UpdatePlaceHolderStatus(plot.Id, new PlaceholderModel(plot.Id, districtName, template.Id,
+                PlaceHolderStatus.Occupied, plot.PlaceHolderType));
+            buildingModel = building;
+            userData.UserResources.InvokeUpdateResources();
+            return true;
         }
 
-        public bool TryUpgradeBuilding(UserData userData, BuildingProcessEventArgs args,
-            out BuildingModel buildingModel)
+        public bool TryUpgradeBuilding(UserData userData, BuildingProcessEventArgs args, out BuildingModel buildingModel)
         {
-            if (m_assetLibrary.TryGetBuildingTemplate(args.TemplateId, out var buildingTemplate))
-            {
-                if (userData.UserBuildingsData.TryGetBuildingModel(args.BuildingId, out var building))
-                {
-                    foreach (var model in buildingTemplate.BuildingContext.UpgradeCost.CostModels)
-                    {
-                        userData.UserResources.SetGameResource(model.GameResource.GameResourceType,
-                            userData.UserResources.GetGameResourceValue(model.GameResource.GameResourceType) -
-                            DataUtility.UpgradeResourceCost(model.Cost, building.Level, model.CostGrowth));
-                    }
-
-                    userData.UserResources.InvokeUpdateResources();
-
-                    building.SetLevel(building.Level + 1);
-                    buildingModel = building;
-                    return true;
-                }
-            }
-
             buildingModel = null;
-            return false;
+            var buildings = userData.UserBuildingsData;
+            if (!buildings.TryGetBuildingModel(args.BuildingId, out var building) ||
+                args.TemplateId != building.Template.Id || args.ExpectedLevel != building.Level ||
+                !userData.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id, out var plot) ||
+                plot.Status != PlaceHolderStatus.Occupied || !DataUtility.MeetsUpgradeRequirements(buildings, building))
+                return false;
+
+            var costs = building.Template.BuildingContext.UpgradeCost?.CostModels
+                ?.Select(model => (model.GameResource?.GameResourceType ?? GameResourceType.None,
+                    DataUtility.UpgradeResourceCost(model.Cost, building.Level, model.CostGrowth)));
+            if (!userData.UserResources.TrySpend(costs))
+                return false;
+
+            building.SetLevel(building.Level + 1);
+            buildingModel = building;
+            userData.UserResources.InvokeUpdateResources();
+            return true;
         }
 
         public bool TryDismantleBuilding(IAssetLibrary assetLibrary, UserData userData,
-            BuildingProcessEventArgs args,
-            out BuildingModel buildingModel)
+            BuildingProcessEventArgs args, out BuildingModel buildingModel)
         {
-            if (m_assetLibrary.TryGetBuildingTemplateByType(BuildingType.DestroyedBuilding, out var template))
+            buildingModel = null;
+            var buildings = userData.UserBuildingsData;
+            var plots = userData.UserPlaceHolderData;
+            if (!assetLibrary.TryGetBuildingTemplateByType(BuildingType.DestroyedBuilding, out var template) ||
+                !buildings.TryGetBuildingModel(args.BuildingId, out var building) ||
+                args.TemplateId != building.Template.Id ||
+                building.Template.BuildingContext.BuildingType is BuildingType.MainBuilding or BuildingType.DestroyedBuilding ||
+                !plots.PlaceHolderDataMap.TryGetValue(building.Id, out var plot) ||
+                plot.Status != PlaceHolderStatus.Occupied)
+                return false;
+
+            var refunds = new Dictionary<GameResourceType, float>();
+            var costs = building.Template.BuildingContext.UpgradeCost?.CostModels;
+            if (costs != null)
             {
-                if (userData.UserBuildingsData.TryGetBuildingModel(args.BuildingId, out var building))
+                for (var level = 1; level < building.Level; level++)
+                foreach (var cost in costs)
                 {
-                    var level = building.Level;
-
-
-                    for (int i = 1; i < level; i++)
-                    {
-                        foreach (var element in building.Template.BuildingContext.UpgradeCost.CostModels)
-                        {
-                            userData.UserResources.SetGameResource(element.GameResource.GameResourceType,
-                                userData.UserResources.GetGameResourceValue(element.GameResource.GameResourceType) +
-                                element.Cost * element.CostGrowth * i * 0.5f);
-                        }
-                    }
-
-
-                    userData.UserBuildingsData.DeleteBuilding(building.Id, template);
-                    building.SetLevel(1);
-                    if (userData.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id, out var placeHolder))
-                    {
-                        assetLibrary.TryGetBuildingTemplateByType(BuildingType.DestroyedBuilding,
-                            out var destroyedTemplate);
-
-                        userData.UserPlaceHolderData.UpdatePlaceHolderStatus(placeHolder.Id,
-                            new PlaceholderModel(building.Id, placeHolder.DistrictOwner, destroyedTemplate.Id,
-                                PlaceHolderStatus.Unlocked,
-                                placeHolder.PlaceHolderType));
-
-                        buildingModel = building;
-                        return true;
-                    }
+                    var type = cost.GameResource.GameResourceType;
+                    refunds[type] = refunds.GetValueOrDefault(type) +
+                                    DataUtility.UpgradeResourceCost(cost.Cost, level, cost.CostGrowth) * 0.5f;
                 }
             }
 
-            buildingModel = null;
-            return false;
+            buildings.DeleteBuilding(building.Id, template);
+            building.SetLevel(1);
+            buildings.TryGetBuildingsByType(BuildingType.Warehouse, out var warehouses);
+            foreach (var (type, refund) in refunds)
+            {
+                if (!float.IsFinite(refund) || refund <= 0 || !assetLibrary.TryGetGameResource(type, out var resource))
+                    continue;
+                buildings.TryGetBuildingsByResourceType(type, out var producers);
+                var cap = DataUtility.GetResourceMaxCapacity(resource, producers?.Count ?? 0, warehouses);
+                var stock = userData.UserResources.GetGameResourceValue(type);
+                userData.UserResources.SetGameResource(type, stock + Math.Min(refund, Math.Max(0, cap - stock)));
+            }
+
+            plots.UpdatePlaceHolderStatus(plot.Id, new PlaceholderModel(plot.Id, plot.DistrictOwner, template.Id,
+                PlaceHolderStatus.Unlocked, plot.PlaceHolderType));
+            buildingModel = building;
+            userData.UserResources.InvokeUpdateResources();
+            return true;
         }
     }
 }

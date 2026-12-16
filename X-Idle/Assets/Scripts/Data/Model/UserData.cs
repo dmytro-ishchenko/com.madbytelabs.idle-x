@@ -7,6 +7,24 @@ namespace Data.Model
 {
     internal class UserData
     {
+        internal static UserData CreateFresh(IAssetLibrary assets)
+        {
+            var buildings = new List<BuildingModel>();
+            var plots = new UserPlaceHolderData();
+            foreach (var district in assets.Districts)
+            foreach (var plot in district.SceneBuildings)
+            {
+                if (!assets.TryGetBuildingTemplate(plot.BuildingTemplateId, out var template))
+                    throw new InvalidOperationException($"Missing building template {plot.BuildingTemplateId}.");
+
+                buildings.Add(new BuildingModel(plot.Id, district.DistrictName, template, 1));
+                plots.AddPlaceHolder(plot.Id, new PlaceholderModel(plot.Id, district.DistrictName,
+                    template.Id, plot.PlaceHolderStatus, plot.PlaceHolderType));
+            }
+
+            return new UserData(plots, buildings);
+        }
+
         public UserData(UserPlaceHolderData placeHolderData, List<BuildingModel> buildings)
         {
             UserPlaceHolderData = placeHolderData;
@@ -37,7 +55,8 @@ namespace Data.Model
             foreach (var placeholder in saveModel.PlaceHolders)
             {
                 UserPlaceHolderData.AddPlaceHolder(placeholder.Id,
-                    new PlaceholderModel(placeholder.Id, placeholder.DistrictOwner, placeholder.BuildingTemplateId,
+                    new PlaceholderModel(placeholder.Id, placeholder.DistrictOwner,
+                        UserBuildingsData.BuildingsMap[placeholder.Id].Template.Id,
                         placeholder.PlaceHolderStatus, placeholder.PlaceHolderType));
             }
         }
@@ -46,13 +65,13 @@ namespace Data.Model
         public UserResources UserResources { get; } = new();
         public UserPlaceHolderData UserPlaceHolderData { get; } = new();
 
-        public SaveModel ToSave()
+        public SaveModel ToSave(long time)
         {
             List<PlaceHolderSaveModel> placeholders = new();
 
             foreach (var buildingContext in UserPlaceHolderData.PlaceHolderDataMap.Values)
             {
-                placeholders.Add(new PlaceHolderSaveModel(buildingContext.DistrictOwner, buildingContext.Id, "",
+                placeholders.Add(new PlaceHolderSaveModel(buildingContext.DistrictOwner, buildingContext.Id, buildingContext.TemplateId,
                     buildingContext.PlaceHolderType,
                     buildingContext.Status));
             }
@@ -73,9 +92,7 @@ namespace Data.Model
                 resources.Add(new ResourceSaveModel(resource.Key, resource.Value));
             }
 
-            DateTime now = DateTime.UtcNow;
-
-            return new SaveModel(((DateTimeOffset)now).ToUnixTimeSeconds(), placeholders, buildings, resources);
+            return new SaveModel(time, placeholders, buildings, resources, SaveModel.CurrentSchemaVersion);
         }
     }
 }

@@ -136,7 +136,7 @@ namespace UI.Popup.Upgrade
                     m_upgrade.onClick.AddListener(() =>
                     {
                         Node.TriggerEvent(new BuildingProcessEventArgs(model.Id, model.TemplateId,
-                            BuildingActionType.UpgradeBuildingRequest));
+                            BuildingActionType.UpgradeBuildingRequest, model.Level));
                         Close();
                     });
                 }

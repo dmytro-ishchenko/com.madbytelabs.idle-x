@@ -18,6 +18,9 @@ namespace Data.Model
 
         public void SetGameResource(GameResourceType type, float value)
         {
+            if (!float.IsFinite(value))
+                return;
+
             if (value < 0)
             {
                 value = 0;
@@ -31,6 +34,26 @@ namespace Data.Model
             {
                 m_resources[type] = value;
             }
+        }
+
+        internal bool TrySpend(IEnumerable<(GameResourceType Type, float Amount)> costs)
+        {
+            if (costs == null)
+                return true;
+
+            var totals = new Dictionary<GameResourceType, float>();
+            foreach (var (type, amount) in costs)
+            {
+                var total = totals.GetValueOrDefault(type) + amount;
+                if (type == GameResourceType.None || !float.IsFinite(total) || amount < 0 || total > GetGameResourceValue(type))
+                    return false;
+                totals[type] = total;
+            }
+
+            foreach (var (type, total) in totals)
+                SetGameResource(type, GetGameResourceValue(type) - total);
+
+            return true;
         }
 
         public void InvokeUpdateResources()

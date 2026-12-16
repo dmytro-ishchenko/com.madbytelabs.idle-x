@@ -162,6 +162,9 @@ namespace UI
 
         private void OnAppStatusChangedHandler(AppStatus status)
         {
+            if (m_gameUIController == null)
+                return;
+
             if (status == AppStatus.Pause)
             {
                 m_gameUIController.Pause();

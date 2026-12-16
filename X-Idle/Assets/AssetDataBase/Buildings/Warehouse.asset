@@ -21,7 +21,7 @@ MonoBehaviour:
   m_iconWide: {fileID: 21300000, guid: 6f22e31bb70874b59bb16601068cea29, type: 3}
   m_buildingContext:
     m_buildingType: 2
-    m_maxLevel: 50
+    m_maxLevel: 20
     m_duplicateModel:
       m_canDuplicate: 1
       m_maxDuplicateAmount: 2
@@ -29,7 +29,10 @@ MonoBehaviour:
     - m_buildingType: 1
       m_requredLevel: 1
     m_createCost:
-      m_costModels: []
+      m_costModels:
+      - m_gameResourceTemplate: {fileID: 11400000, guid: 6368b11a4a9db4721860806690447aff, type: 2}
+        m_cost: 25
+        m_costGrowth: 0
       m_timeCost: 0
     m_upgradeBuildingRequirements:
     - m_buildingType: 1

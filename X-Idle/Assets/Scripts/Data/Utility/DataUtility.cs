@@ -18,71 +18,60 @@ namespace Data.Utility
     {
         internal static bool CanCreateBuilding(UserBuildingsData buildingsData, IBuildingTemplate template)
         {
-            var buildRequirements = template.BuildingContext.CreateBuildingRequirements;
+            var context = template.BuildingContext;
+            if (context.BuildingType is BuildingType.MainBuilding or BuildingType.DestroyedBuilding)
+                return false;
 
-            if (buildRequirements is { Count: > 0 })
-            {
-                foreach (var element in buildRequirements)
-                {
-                    if (!buildingsData.TryGetBuildingsByType(element.BuildingType, out var requiredBuildings))
-                    {
-                        return false;
-                    }
+            if (buildingsData.TryGetBuildingsByType(context.BuildingType, out var existing) &&
+                (!context.DuplicateModel.CanDuplicate || existing.Count >= context.DuplicateModel.MaxDuplicateAmount))
+                return false;
 
-                    foreach (var model in requiredBuildings)
-                    {
-                        if (model.Level >= element.RequiredLevel)
-                        {
-                            return true;
-                        }
-                    }
+            return context.CreateBuildingRequirements == null || context.CreateBuildingRequirements.All(
+                requirement => HighestLevel(buildingsData, requirement.BuildingType) >= requirement.RequiredLevel);
+        }
 
-                    return false;
-                }
-            }
+        private static int HighestLevel(UserBuildingsData data, BuildingType type)
+        {
+            return data.TryGetBuildingsByType(type, out var buildings) ? buildings.Max(building => building.Level) : 0;
+        }
 
-            return true;
+        internal static bool MeetsUpgradeRequirements(UserBuildingsData data, BuildingModel building)
+        {
+            var context = building.Template.BuildingContext;
+            return building.Level < context.MaxLevel && (context.UpgradeBuildingRequirements == null ||
+                context.UpgradeBuildingRequirements.All(requirement => requirement.LevelMultiplier > 0 &&
+                    HighestLevel(data, requirement.BuildingType) >=
+                    Mathf.CeilToInt((float)(building.Level + 1) / requirement.LevelMultiplier)));
         }
 
         internal static CreateBuildingRequirementsContext GetCreateBuildingRequirementContext(
-            UserResources userResources, UserBuildingsData userBuildingsData, IBuildingTemplate buildingTemplate)
+            UserResources userResources, UserBuildingsData userBuildingsData, IBuildingTemplate buildingTemplate,
+            IAssetLibrary assetLibrary)
         {
             List<BuildingContextModel> buildings = null;
             List<ResourceContextModel> resources = null;
+            var context = buildingTemplate.BuildingContext;
 
-
-            if (buildingTemplate.BuildingContext.CreateBuildingRequirements is { Count: > 0 })
+            if (context.CreateBuildingRequirements is { Count: > 0 })
             {
                 buildings = new List<BuildingContextModel>();
-
-                foreach (var element in buildingTemplate.BuildingContext.CreateBuildingRequirements)
+                foreach (var requirement in context.CreateBuildingRequirements)
                 {
-                    if (userBuildingsData.TryGetBuildingsByType(element.BuildingType, out var requiredBuildings))
-                    {
-                        int level = 0;
-                        foreach (var model in requiredBuildings)
-                        {
-                            if (model.Level >= level)
-                                level = model.Level;
-                        }
-
-                        var source = requiredBuildings.ElementAt(0);
-
-                        buildings.Add(new BuildingContextModel(source.Template.BuildingContext.BuildingType,
-                            source.Template.Name, source.Level, element.RequiredLevel));
-                    }
+                    assetLibrary.TryGetBuildingTemplateByType(requirement.BuildingType, out var requiredTemplate);
+                    buildings.Add(new BuildingContextModel(requirement.BuildingType,
+                        requiredTemplate?.Name ?? requirement.BuildingType.ToString(),
+                        HighestLevel(userBuildingsData, requirement.BuildingType), requirement.RequiredLevel));
                 }
             }
 
-            if (buildingTemplate.BuildingContext.CreateCost.CostModels is { Count: > 0 })
+            if (context.CreateCost?.CostModels is { Count: > 0 })
             {
                 resources = new List<ResourceContextModel>();
-                foreach (var element in buildingTemplate.BuildingContext.CreateCost.CostModels)
+                foreach (var group in context.CreateCost.CostModels.Where(model => model.GameResource != null)
+                             .GroupBy(model => model.GameResource.GameResourceType))
                 {
-                    resources.Add(new ResourceContextModel(element.GameResource.GameResourceType,
-                        element.GameResource.Name,
-                        userResources.GetGameResourceValue(element.GameResource.GameResourceType),
-                        element.Cost));
+                    resources.Add(new ResourceContextModel(group.Key, group.First().GameResource.Name,
+                        userResources.GetGameResourceValue(group.Key), group.Sum(model => model.Cost)));
                 }
             }
 
@@ -141,6 +130,7 @@ namespace Data.Utility
                         int requireLevel = Mathf.CeilToInt((float)(buildingModel.Level + 1) / element.LevelMultiplier);
                         buildings.Add(new BuildingContextModel(element.BuildingType, buildingTemplate.Name, 0,
                             requireLevel));
+                        notMeetRequirements += 1;
                     }
                 }
             }
@@ -172,7 +162,8 @@ namespace Data.Utility
                 new UpgradeBuildingContext(buildingModel.Template.Name, buildingModel.Template.Description,
                     buildingModel.Level, buildingModel.Template.Icon,
                     buildingModel.Id, buildingModel.Template.Id, outputModel, useResourcesModels,
-                    new RequirementsModel(buildings, resources), notMeetRequirements == 0);
+                    new RequirementsModel(buildings, resources),
+                    notMeetRequirements == 0 && MeetsUpgradeRequirements(userBuildingsData, buildingModel));
         }
 
         internal static float UpgradeResourceCost(float cost, int buildingLevel, float costGrowth)
@@ -213,6 +204,7 @@ namespace Data.Utility
         internal static float GetResourceMaxCapacity(IGameResourcesTemplate resource, int productionBuildingsCount,
             ICollection<BuildingModel> warehouseModels)
         {
+            productionBuildingsCount = Math.Max(1, productionBuildingsCount);
             if (warehouseModels is { Count: > 0 })
             {
                 float maxCapacity = 0;
@@ -304,6 +296,7 @@ namespace Data.Utility
                                 out var buildingTemplate);
                             model = new BuildingContextModel(requiredBuilding.BuildingType, buildingTemplate.Name, 0,
                                 requiredBuilding.RequireLevel);
+                            notMeetRequirements += 1;
                         }
 
 
@@ -329,29 +322,27 @@ namespace Data.Utility
                 }
             }
 
-            return new PlaceHolderRequirementsModel("", buildingsContext, resourcesContext, notMeetRequirements == 0);
+            return new PlaceHolderRequirementsModel("", buildingsContext, resourcesContext,
+                placeHolder.Status == PlaceHolderStatus.Locked && notMeetRequirements == 0);
         }
 
-        internal static void UnlockPlaceHolder(string placeHolderId, IPlaceholderMapTemplate placeholderMapTemplate,
-            UserPlaceHolderData userPlaceHolderData, UserResources userResources)
+        internal static bool TryUnlockPlaceHolder(string id, IPlaceholderMapTemplate templates, UserData userData)
         {
-            var placeHolder = userPlaceHolderData.PlaceHolderDataMap[placeHolderId];
+            var plots = userData.UserPlaceHolderData;
+            if (!plots.PlaceHolderDataMap.TryGetValue(id, out var plot) || plot.Status != PlaceHolderStatus.Locked ||
+                !templates.TryGetRequirementsByType(plot.PlaceHolderType, out var requirements) ||
+                (requirements.RequiredBuildings != null && requirements.RequiredBuildings.Any(requirement =>
+                    HighestLevel(userData.UserBuildingsData, requirement.BuildingType) < requirement.RequireLevel)))
+                return false;
 
-            if (placeholderMapTemplate.TryGetRequirementsByType(placeHolder.PlaceHolderType, out var requirements))
-            {
-                if (requirements.RequiredResources is { Count: > 0 })
-                {
-                    foreach (var element in requirements.RequiredResources)
-                    {
-                        userResources.SetGameResource(element.ResourceType,
-                            userResources.GetGameResourceValue(element.ResourceType) - element.RequireAmount);
-                    }
-                }
+            var costs = requirements.RequiredResources?.Select(resource => (resource.ResourceType, resource.RequireAmount));
+            if (!userData.UserResources.TrySpend(costs))
+                return false;
 
-                userPlaceHolderData.UpdatePlaceHolderStatus(placeHolder.Id,
-                    new PlaceholderModel(placeHolder.Id, placeHolder.DistrictOwner, placeHolder.TemplateId,
-                        PlaceHolderStatus.Unlocked, placeHolder.PlaceHolderType));
-            }
+            plots.UpdatePlaceHolderStatus(id, new PlaceholderModel(id, plot.DistrictOwner, plot.TemplateId,
+                PlaceHolderStatus.Unlocked, plot.PlaceHolderType));
+            userData.UserResources.InvokeUpdateResources();
+            return true;
         }
 
         public static string ValueToString(float value)
