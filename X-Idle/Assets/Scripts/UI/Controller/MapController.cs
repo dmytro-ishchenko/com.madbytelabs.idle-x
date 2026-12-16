@@ -21,6 +21,18 @@ namespace UI.Controller
             m_canvas = GetComponent<Canvas>();
             m_canvas.enabled = false;
 
+            var backdrop = new GameObject("Map Backdrop", typeof(RectTransform), typeof(Image));
+            var backdropRect = (RectTransform)backdrop.transform;
+            backdropRect.SetParent(transform, false);
+            backdropRect.SetAsFirstSibling();
+            backdropRect.anchorMin = Vector2.zero;
+            backdropRect.anchorMax = Vector2.one;
+            backdropRect.offsetMin = Vector2.zero;
+            backdropRect.offsetMax = Vector2.zero;
+            var background = backdrop.GetComponent<Image>();
+            background.color = new Color32(43, 48, 36, 255);
+            background.raycastTarget = false;
+
             foreach (var element in m_districtBlocks)
             {
                 element.Button.onClick.AddListener(() => { ShowSelectedDistrict(element.DistrictName); });
