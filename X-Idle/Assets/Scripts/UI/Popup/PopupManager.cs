@@ -37,14 +37,11 @@ namespace UI.Popup
                             applicationData)));
                     break;
                 case PlaceHolderStatus.Locked:
+                case PlaceHolderStatus.Blocked:
                     ShowPopup(new ShowPlaceHolderContext(PopupType.LockedPlaceHolder,
                         new PlaceHolderContext(args.PlaceHolderId,
-                            applicationData.GetPlaceHolderRequirements(args.PlaceHolderId))));
-                    break;
-                case PlaceHolderStatus.Blocked:
-                    ShowPopup(new ShowPlaceHolderContext(PopupType.BlockedPlaceHolder,
-                        new PlaceHolderContext(args.PlaceHolderId,
-                            applicationData.GetPlaceHolderRequirements(args.PlaceHolderId))));
+                            applicationData.GetPlaceHolderRequirements(args.PlaceHolderId)),
+                        args.PlaceHolderStatus == PlaceHolderStatus.Blocked));
                     break;
             }
         }

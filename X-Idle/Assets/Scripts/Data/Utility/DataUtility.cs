@@ -323,13 +323,15 @@ namespace Data.Utility
             }
 
             return new PlaceHolderRequirementsModel("", buildingsContext, resourcesContext,
-                placeHolder.Status == PlaceHolderStatus.Locked && notMeetRequirements == 0);
+                (placeHolder.Status is PlaceHolderStatus.Locked or PlaceHolderStatus.Blocked) &&
+                notMeetRequirements == 0);
         }
 
         internal static bool TryUnlockPlaceHolder(string id, IPlaceholderMapTemplate templates, UserData userData)
         {
             var plots = userData.UserPlaceHolderData;
-            if (!plots.PlaceHolderDataMap.TryGetValue(id, out var plot) || plot.Status != PlaceHolderStatus.Locked ||
+            if (!plots.PlaceHolderDataMap.TryGetValue(id, out var plot) ||
+                plot.Status is not (PlaceHolderStatus.Locked or PlaceHolderStatus.Blocked) ||
                 !templates.TryGetRequirementsByType(plot.PlaceHolderType, out var requirements) ||
                 (requirements.RequiredBuildings != null && requirements.RequiredBuildings.Any(requirement =>
                     HighestLevel(userData.UserBuildingsData, requirement.BuildingType) < requirement.RequireLevel)))

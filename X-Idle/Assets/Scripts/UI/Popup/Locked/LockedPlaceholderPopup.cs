@@ -27,6 +27,7 @@ namespace UI.Popup.Locked
             if (context is ShowPlaceHolderContext obj)
             {
                 var model = obj.PlaceHolderContext;
+                m_unlock.GetComponentInChildren<TMP_Text>(true).text = obj.ClearingRubble ? "Clear rubble" : "Unlock";
 
                 int elementIndex = 1;
                 if (model.RequirementsModel.Buildings != null)
