@@ -23,18 +23,11 @@ namespace UI.Popup.Upgrade
 
         public void Init(bool buildingFollow,  string message)
         {
-            if (buildingFollow)
-            {
-                m_lable.color = m_successColor;
-                m_iconMet.gameObject.SetActive(true);
-                m_iconNotMet.gameObject.SetActive(false);
-            }
-            else
-            {
-                m_lable.color = m_failureColor;
-                m_iconMet.gameObject.SetActive(false);
-                m_iconNotMet.gameObject.SetActive(true);
-            }
+            m_lable.color = buildingFollow ? m_successColor : m_failureColor;
+            if (m_iconMet != null)
+                m_iconMet.gameObject.SetActive(buildingFollow);
+            if (m_iconNotMet != null)
+                m_iconNotMet.gameObject.SetActive(!buildingFollow);
 
             m_lable.text = message;
             m_root.SetActive(true);

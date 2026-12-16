@@ -5,6 +5,7 @@ using Data.Enum;
 using Data.Events;
 using Data.Interface;
 using Data.Model.Popup;
+using Data.Utility;
 using UI.Popup.Upgrade;
 using UnityEngine;
 using UnityEngine.UI;
@@ -172,7 +173,8 @@ namespace UI.Popup.Create
                 {
                     var instance = Instantiate(m_requiredResources.Source);
                     instance.transform.SetParent(m_requiredResources.Root);
-                    instance.Init(element.Count >= element.RequireAmount, $"{element.Name} Lv.{element.RequireAmount}");
+                    instance.Init(element.Count >= element.RequireAmount,
+                        $"{element.Name}: {DataUtility.ValueToString(element.RequireAmount)}");
                     instance.gameObject.SetActive(true);
                     m_requiredElements.Add(instance);
                     if (canCreate)
