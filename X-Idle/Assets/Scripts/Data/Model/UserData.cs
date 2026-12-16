@@ -1,13 +1,25 @@
 using System;
 using System.Collections.Generic;
 using Data.ContentLibrary;
+using Data.ContentLibrary.Templates;
+using Data.Enum;
 using Data.Persistent;
 
 namespace Data.Model
 {
     internal class UserData
     {
-        internal static UserData CreateFresh(IAssetLibrary assets)
+        internal static UserData CreateFresh(IAssetLibrary assets) => CreateStartingCity(assets, null);
+
+        internal static UserData CreateAfterReset(IAssetLibrary assets)
+        {
+            if (!assets.TryGetBuildingTemplateByType(BuildingType.DestroyedBuilding, out var emptyPlot))
+                throw new InvalidOperationException("Missing empty plot template.");
+
+            return CreateStartingCity(assets, emptyPlot);
+        }
+
+        private static UserData CreateStartingCity(IAssetLibrary assets, BuildingTemplate emptyPlot)
         {
             var buildings = new List<BuildingModel>();
             var plots = new UserPlaceHolderData();
@@ -17,9 +29,19 @@ namespace Data.Model
                 if (!assets.TryGetBuildingTemplate(plot.BuildingTemplateId, out var template))
                     throw new InvalidOperationException($"Missing building template {plot.BuildingTemplateId}.");
 
+                var status = plot.PlaceHolderStatus;
+                bool isCityHeadquarters = district.DistrictName == DistrictName.CityCore &&
+                    template.BuildingContext.BuildingType == BuildingType.MainBuilding;
+                if (emptyPlot != null && !isCityHeadquarters)
+                {
+                    template = emptyPlot;
+                    if (status == PlaceHolderStatus.Occupied)
+                        status = PlaceHolderStatus.Unlocked;
+                }
+
                 buildings.Add(new BuildingModel(plot.Id, district.DistrictName, template, 1));
                 plots.AddPlaceHolder(plot.Id, new PlaceholderModel(plot.Id, district.DistrictName,
-                    template.Id, plot.PlaceHolderStatus, plot.PlaceHolderType));
+                    template.Id, status, plot.PlaceHolderType));
             }
 
             return new UserData(plots, buildings);

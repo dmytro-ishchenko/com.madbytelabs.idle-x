@@ -72,7 +72,7 @@ namespace Data
 
             if (m_userData == null)
             {
-                CreateDefaultSave();
+                InitializeProgress(UserData.CreateFresh(m_assetLibrary));
             }
 
             m_buildingFactory = new BuildingFactory(m_assetLibrary);
@@ -107,9 +107,9 @@ namespace Data
             }
         }
 
-        private void CreateDefaultSave()
+        private void InitializeProgress(UserData userData)
         {
-            m_userData = UserData.CreateFresh(m_assetLibrary);
+            m_userData = userData;
             m_timeWatermark = 0;
             m_offlineReward = null;
             m_userDataProcessor.Init(m_assetLibrary, m_userData);
@@ -248,12 +248,13 @@ namespace Data
 
         public void ResetProgress()
         {
+            var resetCity = UserData.CreateAfterReset(m_assetLibrary);
             m_userDataProcessor.StopProcessing();
 
             m_userData.UserResources.OnUserResourcesChanged -= OnResourcesChangedHandler;
             m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged -= OnPlaceHolderStatusChangedHandler;
 
-            CreateDefaultSave();
+            InitializeProgress(resetCity);
 
             m_userData.UserResources.OnUserResourcesChanged += OnResourcesChangedHandler;
             m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
