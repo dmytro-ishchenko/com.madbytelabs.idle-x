@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Data.ContentLibrary;
-using Data.ContentLibrary.Templates;
 using Data.Enum;
 using Data.Persistent;
 
@@ -9,18 +8,11 @@ namespace Data.Model
 {
     internal class UserData
     {
-        internal static UserData CreateFresh(IAssetLibrary assets) => CreateStartingCity(assets, null);
-
-        internal static UserData CreateAfterReset(IAssetLibrary assets)
+        internal static UserData CreateFresh(IAssetLibrary assets)
         {
             if (!assets.TryGetBuildingTemplateByType(BuildingType.DestroyedBuilding, out var emptyPlot))
                 throw new InvalidOperationException("Missing empty plot template.");
 
-            return CreateStartingCity(assets, emptyPlot);
-        }
-
-        private static UserData CreateStartingCity(IAssetLibrary assets, BuildingTemplate emptyPlot)
-        {
             var buildings = new List<BuildingModel>();
             var plots = new UserPlaceHolderData();
             foreach (var district in assets.Districts)
@@ -32,7 +24,7 @@ namespace Data.Model
                 var status = plot.PlaceHolderStatus;
                 bool isCityHeadquarters = district.DistrictName == DistrictName.CityCore &&
                     template.BuildingContext.BuildingType == BuildingType.MainBuilding;
-                if (emptyPlot != null && !isCityHeadquarters)
+                if (!isCityHeadquarters)
                 {
                     template = emptyPlot;
                     if (status == PlaceHolderStatus.Occupied)

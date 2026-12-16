@@ -32,34 +32,22 @@ namespace MadByteLabs.After.Automation.Tests
             m_factory = new BuildingFactory(m_assets);
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void FreshCityAndResetCanProgressWithoutGrants(bool afterReset)
+        [Test]
+        public void FreshCityStartsWithOnlyHeadquartersAndCanProgressWithoutGrants()
         {
-            var user = afterReset ? UserData.CreateAfterReset(m_assets) : UserData.CreateFresh(m_assets);
-            if (afterReset)
-            {
-                var ownedBuildings = user.UserBuildingsData.BuildingsMap.Values.Where(building =>
-                    building.Template.BuildingContext.BuildingType != BuildingType.DestroyedBuilding).ToArray();
-                Assert.That(ownedBuildings, Has.Length.EqualTo(1));
-                Assert.That(ownedBuildings[0].DistrictOwner, Is.EqualTo(DistrictName.CityCore));
-                Assert.That(ownedBuildings[0].Template.BuildingContext.BuildingType, Is.EqualTo(BuildingType.MainBuilding));
+            var user = UserData.CreateFresh(m_assets);
+            var ownedBuildings = user.UserBuildingsData.BuildingsMap.Values.Where(building =>
+                building.Template.BuildingContext.BuildingType != BuildingType.DestroyedBuilding).ToArray();
+            Assert.That(ownedBuildings, Has.Length.EqualTo(1));
+            Assert.That(ownedBuildings[0].DistrictOwner, Is.EqualTo(DistrictName.CityCore));
+            Assert.That(ownedBuildings[0].Template.BuildingContext.BuildingType, Is.EqualTo(BuildingType.MainBuilding));
+            Assert.That(ownedBuildings[0].Level, Is.EqualTo(1));
 
-                var save = user.ToSave(1);
-                Assert.That(save.PlaceHolders.Count(plot => plot.PlaceHolderStatus == PlaceHolderStatus.Occupied),
-                    Is.EqualTo(1));
-                user = new UserData(m_assets, save);
-
-                var productionPlots = user.UserPlaceHolderData.PlaceHolderDataMap.Values.Where(plot =>
-                    plot.DistrictOwner == DistrictName.CityCore && plot.Status == PlaceHolderStatus.Unlocked).ToArray();
-                Assert.That(productionPlots.Length, Is.GreaterThanOrEqualTo(6));
-                Assert.That(m_factory.TryCreateBuilding(DistrictName.CityCore, user,
-                    Request(productionPlots[0].Id, Template(BuildingType.EnergyFarm), BuildingActionType.CreateBuildingRequest),
-                    out _), Is.True);
-                Assert.That(m_factory.TryCreateBuilding(DistrictName.CityCore, user,
-                    Request(productionPlots[1].Id, Template(BuildingType.ScrapYard), BuildingActionType.CreateBuildingRequest),
-                    out _), Is.True);
-            }
+            var save = user.ToSave(1);
+            Assert.That(save.PlaceHolders.Count(plot => plot.PlaceHolderStatus == PlaceHolderStatus.Occupied),
+                Is.EqualTo(1));
+            user = new UserData(m_assets, save);
+            BuildStarterProducers(user);
 
             var processor = ProcessorFor(user);
             var open = user.UserPlaceHolderData.PlaceHolderDataMap.Values.Where(plot =>
@@ -112,7 +100,7 @@ namespace MadByteLabs.After.Automation.Tests
 
             AdvanceChecked(user, processor, 3600 - 1895);
 
-            TestContext.WriteLine($"Reset={afterReset}: paid {cost} Scrap at 30 seconds, HQ L{hq.Level}, unlocked {locked.Id}; stocks bounded for the 60-minute route.");
+            TestContext.WriteLine($"Paid {cost} Scrap at 30 seconds, HQ L{hq.Level}, unlocked {locked.Id}; stocks bounded for the 60-minute route.");
         }
 
         [TestCase(0)]
@@ -120,6 +108,7 @@ namespace MadByteLabs.After.Automation.Tests
         public void ScrapCoverageIsIndependentOfOutputStock(float scrap)
         {
             var user = UserData.CreateFresh(m_assets);
+            BuildStarterProducers(user);
             user.UserResources.SetGameResource(GameResourceType.Scrap, scrap);
             ProcessorFor(user).Advance(1);
             Assert.That(Stock(user, GameResourceType.Scrap) - scrap, Is.EqualTo(1.05f).Within(0.001f));
@@ -173,6 +162,8 @@ namespace MadByteLabs.After.Automation.Tests
         {
             var online = UserData.CreateFresh(m_assets);
             var offline = UserData.CreateFresh(m_assets);
+            BuildStarterProducers(online);
+            BuildStarterProducers(offline);
             var onlineProcessor = ProcessorFor(online);
             var offlineProcessor = ProcessorFor(offline);
             Assert.That(offlineProcessor.UpdateAccordingCurrentTime(3601, 3600).Time, Is.Zero);
@@ -278,6 +269,19 @@ namespace MadByteLabs.After.Automation.Tests
             {
                 Directory.Delete(folder, true);
             }
+        }
+
+        private void BuildStarterProducers(UserData user)
+        {
+            var productionPlots = user.UserPlaceHolderData.PlaceHolderDataMap.Values.Where(plot =>
+                plot.DistrictOwner == DistrictName.CityCore && plot.Status == PlaceHolderStatus.Unlocked).ToArray();
+            Assert.That(productionPlots.Length, Is.GreaterThanOrEqualTo(2));
+            Assert.That(m_factory.TryCreateBuilding(DistrictName.CityCore, user,
+                Request(productionPlots[0].Id, Template(BuildingType.EnergyFarm), BuildingActionType.CreateBuildingRequest),
+                out _), Is.True);
+            Assert.That(m_factory.TryCreateBuilding(DistrictName.CityCore, user,
+                Request(productionPlots[1].Id, Template(BuildingType.ScrapYard), BuildingActionType.CreateBuildingRequest),
+                out _), Is.True);
         }
 
         private void Upgrade(UserData user, BuildingModel building)

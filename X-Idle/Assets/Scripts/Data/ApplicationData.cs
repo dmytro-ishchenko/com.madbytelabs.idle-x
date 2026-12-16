@@ -248,7 +248,7 @@ namespace Data
 
         public void ResetProgress()
         {
-            var resetCity = UserData.CreateAfterReset(m_assetLibrary);
+            var resetCity = UserData.CreateFresh(m_assetLibrary);
             m_userDataProcessor.StopProcessing();
 
             m_userData.UserResources.OnUserResourcesChanged -= OnResourcesChangedHandler;
