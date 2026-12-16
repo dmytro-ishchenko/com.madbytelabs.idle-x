@@ -256,7 +256,7 @@ namespace UI
                     else
                     {
                         m_environment.ClearDistrict();
-                        next.GetComponent<IMapController>().Node.SetDispatcher(this);
+                        next.GetComponent<IMapController>().Show(this, m_applicationData.CanEnterDistrict);
                         m_gameUIController.HideUserInfo();
                     }
                 }

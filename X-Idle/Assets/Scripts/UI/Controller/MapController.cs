@@ -12,12 +12,15 @@ namespace UI.Controller
     {
         [SerializeField] private DistrictBlock[] m_districtBlocks;
 
-        public Node Node { get; private set; }
+        private Canvas m_canvas;
+        private Func<DistrictName, bool> m_canEnter;
+        public Node Node { get; } = new();
 
 
         private void Awake()
         {
-            Node = new Node();
+            m_canvas = GetComponent<Canvas>();
+            m_canvas.enabled = false;
 
             foreach (var element in m_districtBlocks)
             {
@@ -26,13 +29,21 @@ namespace UI.Controller
         }
 
 
-        private void ShowSelectedDistrict(DistrictName districtName)
+        public void Show(IBobbleDispatcher dispatcher, Func<DistrictName, bool> canEnter)
         {
+            Node.SetDispatcher(dispatcher);
+            m_canEnter = canEnter;
+            m_canvas.enabled = true;
+        }
+
+                    if (!m_canvas.enabled)
+                return;
+
             foreach (var element in m_districtBlocks)
             {
                 if (element.DistrictName.Equals(districtName))
                 {
-                    element.Show(true);
+                    element.Show(m_canEnter(districtName));
                     Node.TriggerEvent(new OpenDistrictInfoEventArgs(districtName));
                 }
                 else
@@ -64,15 +75,10 @@ namespace UI.Controller
 
             public void Show(bool isAvailable)
             {
-                if (isAvailable)
-                {
-                    m_outline.color = new Color(m_availableColor.r, m_availableColor.g, m_availableColor.b,
-                        m_outline.color.a);
-                    m_unavailableColor = new Color(m_unavailableColor.r, m_unavailableColor.g, m_unavailableColor.b,
-                        m_outline.color.a);
-
-                    m_highlight.SetActive(true);
-                }
+                var color = isAvailable ? m_availableColor : m_unavailableColor;
+                color.a = m_outline.color.a;
+                m_outline.color = color;
+                m_highlight.SetActive(true);
             }
 
             public void Hide()
