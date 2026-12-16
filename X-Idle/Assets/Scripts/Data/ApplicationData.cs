@@ -28,7 +28,6 @@ namespace Data
 
         private IAssetLibrary m_assetLibrary;
         private IPlaceholderMapTemplate m_placeholderMapTemplate;
-        private SceneTemplate m_sceneTemplate;
         private UserData m_userData;
         private IBuildingFactory m_buildingFactory;
         private readonly UserDataProcessor m_userDataProcessor = new();
@@ -134,6 +133,19 @@ namespace Data
         public void SetCurrentDistrict(DistrictName currentDistrict)
         {
             m_currentDistrict = currentDistrict;
+        }
+
+        public bool TryGetDistrict(DistrictName district, out SceneTemplate template) =>
+            m_assetLibrary.TryGetDistrict(district, out template);
+
+        public bool CanEnterDistrict(DistrictName district)
+        {
+            if (district == DistrictName.CityCore)
+                return true;
+
+            return district == DistrictName.Ironworks &&
+                UserBuildingsData.TryGetBuildingsByType(BuildingType.MainBuilding, out var headquarters) &&
+                headquarters.Any(building => building.DistrictOwner == DistrictName.CityCore && building.Level >= 3);
         }
 
         public IList<IBuildingTemplate> GetAvailableBuilding()

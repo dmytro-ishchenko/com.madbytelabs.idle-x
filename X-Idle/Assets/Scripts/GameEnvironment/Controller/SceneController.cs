@@ -25,7 +25,9 @@ namespace GameEnvironment.Controller
 
             foreach (var placeHolder in m_placeholderRoot.PlaceHolders)
             {
-                var building = userBuildings.FirstOrDefault(b => b.Id == placeHolder.Id);
+                ClearContent(placeHolder);
+                var building = userBuildings.FirstOrDefault(b =>
+                    b.DistrictOwner == currentDistrict && b.Id == placeHolder.Id);
 
                 if (building == null)
                     continue;
@@ -48,27 +50,18 @@ namespace GameEnvironment.Controller
 
             var view = m_factory.GetView(m_currentDistrict, model.Id, model.Template);
 
-            Node.RemoveChild(placeHolder.View.Node);
-            placeHolder.RemoveContent();
+            ClearContent(placeHolder);
             placeHolder.AddContent(view);
-
             Node.AddChild(view.Node);
         }
 
-        public void DeleteBuilding(BuildingModel model, IEnvironmentFactory factory)
+        private void ClearContent(PlaceHolder placeHolder)
         {
-            var placeHolder = m_placeholderRoot.PlaceHolders.FirstOrDefault(b => b.Id == model.Id);
-
-            if (placeHolder == null)
+            if (placeHolder.View == null)
                 return;
-
-            var view = m_factory.GetView(m_currentDistrict, model.Id, model.Template);
 
             Node.RemoveChild(placeHolder.View.Node);
             placeHolder.RemoveContent();
-            placeHolder.AddContent(view);
-
-            Node.AddChild(view.Node);
         }
 
         public Transform GetPlaceholderTransform(string id)

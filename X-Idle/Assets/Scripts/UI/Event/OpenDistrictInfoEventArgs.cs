@@ -3,6 +3,8 @@ using Data.Enum;
 
 namespace UI.Event
 {
+    internal sealed class OpenMapEventArgs : IEventArgs { }
+
     internal class OpenDistrictInfoEventArgs: IEventArgs
     {
         public OpenDistrictInfoEventArgs(DistrictName districtName)

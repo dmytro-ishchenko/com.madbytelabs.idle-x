@@ -1,27 +1,87 @@
+using System;
+using System.Threading.Tasks;
 using Common.Enum;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace SceneLoader
 {
     internal class AppSceneLoader : IAppSceneLoader
     {
-        private readonly IAppSceneManager m_sceneManager = new AppSceneManager();
+        private bool m_loading;
 
-        public IAppSceneNotify SceneNotify => m_sceneManager;
-
-        public void SwitchToScene(SceneName sceneName)
+        public async Task<Scene> SwitchToScene(SceneName sceneName)
         {
-            m_sceneManager.LoadScene(sceneName, LoadSceneMode.Single);
+            if (m_loading)
+                return default;
+
+            m_loading = true;
+            try
+            {
+                return await LoadScene(sceneName, LoadSceneMode.Single);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                return default;
+            }
+            finally
+            {
+                m_loading = false;
+            }
         }
 
-        public void AddScene(SceneName sceneName)
+        public async Task<Scene> ReplaceScene(Scene previous, SceneName sceneName, Func<Scene, bool> validate)
         {
-            m_sceneManager.LoadScene(sceneName, LoadSceneMode.Additive);
+            if (m_loading)
+                return default;
+
+            m_loading = true;
+            Scene next = default;
+            try
+            {
+                next = await LoadScene(sceneName, LoadSceneMode.Additive);
+                if (!next.isLoaded)
+                    return default;
+
+                if (!validate(next) || !SceneManager.SetActiveScene(next))
+                    throw new InvalidOperationException($"Could not initialize scene {sceneName}.");
+
+                if (previous.isLoaded)
+                    await SceneManager.UnloadSceneAsync(previous);
+
+                return next;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                if (previous.isLoaded)
+                    SceneManager.SetActiveScene(previous);
+                if (next.isLoaded)
+                    await SceneManager.UnloadSceneAsync(next);
+                return default;
+            }
+            finally
+            {
+                m_loading = false;
+            }
         }
 
-        public void UnloadScene(SceneName sceneName)
+        private static async Task<Scene> LoadScene(SceneName name, LoadSceneMode mode)
         {
-            m_sceneManager.UnloadScene(sceneName);
+            var sceneName = name.ToString();
+            if (!Application.CanStreamedLevelBeLoaded(sceneName))
+            {
+                Debug.LogError($"Scene {sceneName} is unavailable in the build.");
+                return default;
+            }
+
+            Scene scene = SceneManager.GetSceneByName(sceneName);
+            if (scene.isLoaded)
+                return scene;
+
+            await SceneManager.LoadSceneAsync(sceneName, mode);
+            return SceneManager.GetSceneByName(sceneName);
         }
     }
 }

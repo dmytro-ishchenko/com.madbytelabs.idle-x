@@ -1,13 +1,13 @@
-
+using System;
+using System.Threading.Tasks;
 using Common.Enum;
+using UnityEngine.SceneManagement;
 
 namespace SceneLoader
 {
     public interface IAppSceneLoader
     {
-        IAppSceneNotify SceneNotify { get; }
-        void SwitchToScene(SceneName sceneName);
-        void AddScene(SceneName sceneName);
-        void UnloadScene(SceneName sceneName);
+        Task<Scene> SwitchToScene(SceneName sceneName);
+        Task<Scene> ReplaceScene(Scene previous, SceneName sceneName, Func<Scene, bool> validate);
     }
 }

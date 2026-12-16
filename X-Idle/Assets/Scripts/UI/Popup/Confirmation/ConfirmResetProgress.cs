@@ -15,7 +15,6 @@ namespace UI.Popup.Confirmation
             m_buttonReset.onClick.AddListener(() =>
             {
                 Node.TriggerEvent(new ResetProgressEventArgs());
-                Close();
             });
             base.Show(context, complete);
         }

@@ -20,7 +20,6 @@ namespace UI.Popup.Settings
             m_resetButton.onClick.AddListener(() =>
             {
                 Node.TriggerEvent(new ShowPopupEventArgs(new ShowEmptyContext(PopupType.ConfirmResetProgress)));
-                Close();
             });
             base.Awake();
         }

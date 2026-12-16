@@ -69,7 +69,9 @@ namespace GameEnvironment.Controller
 
         public void RemoveContent()
         {
+            View.GameObject.SetActive(false);
             Destroy(View.GameObject);
+            View = null;
         }
     }
 }

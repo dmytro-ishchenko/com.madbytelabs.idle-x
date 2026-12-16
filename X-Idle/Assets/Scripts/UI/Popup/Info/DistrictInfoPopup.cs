@@ -1,19 +1,48 @@
 using System;
+using TMPro;
 using UI.Event.Context;
-
+using UnityEngine;
+using UnityEngine.UI;
 
 namespace UI.Popup.Info
 {
     internal class DistrictInfoPopup : BasePopup
     {
+        [SerializeField] private Button m_enterButton;
+        [SerializeField] private TMP_Text m_enterLabel;
+        [SerializeField] private TMP_Text m_title;
+        [SerializeField] private TMP_Text m_description;
+        [SerializeField] private Image m_image;
+        [SerializeField] private TMP_Text[] m_plotCounts;
+        private Action m_enter;
+
+        private new void Awake()
+        {
+            base.Awake();
+            m_enterButton.onClick.AddListener(EnterDistrict);
+        }
+
+        private void OnDestroy() => m_enterButton.onClick.RemoveListener(EnterDistrict);
+
         public override void Show(IShowPopupContext context, Action complete = null)
         {
+            var args = (ShowDistrictInfoContext)context;
+            m_title.text = args.District.DistrictName switch
+            {
+                Data.Enum.DistrictName.CityCore => "City Core",
+                Data.Enum.DistrictName.OldTown => "Old Town",
+                _ => args.District.DistrictName.ToString()
+            };
+            m_description.text = args.District.Description;
+            m_image.sprite = args.District.BigIcon;
+            m_enter = args.Enter;
+            m_enterLabel.text = args.EntryLabel;
+            m_enterButton.interactable = m_enter != null;
+            for (int i = 0; i < m_plotCounts.Length; i++)
+                m_plotCounts[i].text = args.PlotCounts[i].ToString();
             base.Show(context, complete);
         }
 
-        public override void Close(Action complete = null)
-        {
-            base.Close(complete);
-        }
+        private void EnterDistrict() => m_enter?.Invoke();
     }
 }

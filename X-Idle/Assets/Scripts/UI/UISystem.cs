@@ -1,3 +1,6 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
 using Common;
 using Common.Enum;
 using Common.Pattern.BobbleEvent;
@@ -12,6 +15,7 @@ using UI.Controller;
 using UI.Enum;
 using UI.Event;
 using UI.Event.Context;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace UI
@@ -25,7 +29,6 @@ namespace UI
             m_sceneLoader = sceneLoader;
 
             m_environment.OnBuildingActionRequest += OnBuildingActionRequestHandler;
-            m_sceneLoader.SceneNotify.OnSceneLoaded += OnSceneLoadedHandler;
 
             m_applicationData.OnAppStatusChanged += OnAppStatusChangedHandler;
 
@@ -38,17 +41,17 @@ namespace UI
             Subscribe<OpenResourcesInfoEventArgs>(OpenResourcesInfoEventHandler);
             Subscribe<ShowPopupEventArgs>(ShowPopupEventHandler);
             Subscribe<OpenDistrictInfoEventArgs>(OpenDistrictInfoEventHandler);
+            Subscribe<OpenMapEventArgs>(args =>
+            {
+                if (m_currentDistrict.HasValue)
+                    _ = NavigateTo(null);
+            });
         }
 
 
-        private enum Status
-        {
-            Default,
-            ShowMapUI,
-            ShowGameUI,
-        }
-
-        private Status m_status = Status.Default;
+        private Scene m_contentScene;
+        private DistrictName? m_currentDistrict;
+        private bool m_navigating;
 
         private void ShowPopupEventHandler(ShowPopupEventArgs args)
         {
@@ -58,44 +61,26 @@ namespace UI
         private readonly IApplicationData m_applicationData;
         private readonly IEnvironment m_environment;
         private readonly IAppSceneLoader m_sceneLoader;
-        private IMapController m_mapController;
         private IGameUIController m_gameUIController;
-
-        private void OnSceneLoadedHandler(Scene scene)
-        {
-            if (scene.name.Equals(nameof(SceneName.Map)))
-            {
-                ShowMap(scene);
-            }
-            else if (scene.name.Equals(nameof(SceneName.UI)))
-            {
-                ShowUI(scene);
-            }
-            else
-            {
-                ShowGame(scene);
-            }
-        }
 
         private void InitControllers()
         {
             m_gameUIController.UpdateUserInfo(m_applicationData.UserResources);
+            var activePlots = m_applicationData.UserPlaceHolderData.Values
+                .Where(plot => plot.DistrictOwner == m_currentDistrict)
+                .ToDictionary(plot => plot.Id);
 
-            if (m_status == Status.ShowMapUI)
-                return;
-            foreach (var data in m_applicationData.UserPlaceHolderData)
-            {
-                data.Value.SetTransform(m_environment.GetPlaceholderTransform(data.Key));
-            }
+            foreach (var plot in activePlots.Values)
+                plot.SetTransform(m_environment.GetPlaceholderTransform(plot.Id));
 
-            m_gameUIController.InitPlaceHoldersView(m_applicationData.UserPlaceHolderData);
+            m_gameUIController.InitPlaceHoldersView(activePlots);
         }
 
         private void OnPlaceHolderStatusChangedHandler(PlaceholderModel model)
         {
-            m_gameUIController.UpdatePlaceHoldersView(model);
+            if (!m_navigating && model.DistrictOwner == m_currentDistrict)
+                m_gameUIController.UpdatePlaceHoldersView(model);
         }
-
 
         private void OnUserResourcesChangedHandler(UserResources data)
         {
@@ -124,7 +109,23 @@ namespace UI
 
         private void OpenDistrictInfoEventHandler(OpenDistrictInfoEventArgs args)
         {
-            m_gameUIController.PopupManager.ShowPopup(new ShowDistrictInfoContext(PopupType.DistrictInfo));
+            if (m_navigating || m_currentDistrict.HasValue ||
+                !m_applicationData.TryGetDistrict(args.DistrictName, out var district))
+                return;
+
+            var canEnter = m_applicationData.CanEnterDistrict(args.DistrictName);
+            var label = canEnter ? "ENTER DISTRICT" : args.DistrictName == DistrictName.Ironworks
+                ? "CITY CORE HQ LV. 3 REQUIRED"
+                : "DISTRICT LOCKED";
+            Action enter = canEnter ? () => _ = NavigateTo(args.DistrictName) : null;
+            var counts = new int[4];
+            foreach (var plot in m_applicationData.UserPlaceHolderData.Values)
+            {
+                if (plot.DistrictOwner == args.DistrictName)
+                    counts[(int)plot.Status]++;
+            }
+
+            m_gameUIController.PopupManager.ShowPopup(new ShowDistrictInfoContext(district, label, enter, counts));
         }
 
         private void BuildingProcessHandler(BuildingProcessEventArgs args)
@@ -151,6 +152,10 @@ namespace UI
                 {
                     m_applicationData.ResetProgress();
                 }
+                else if (curtState == CurtainsState.Close && m_currentDistrict == DistrictName.Ironworks)
+                {
+                    _ = NavigateTo(null);
+                }
             });
         }
 
@@ -172,7 +177,8 @@ namespace UI
             }
             else if (status == AppStatus.Resuming)
             {
-                m_gameUIController.UpdateUserInfo(m_applicationData.UserResources);
+                if (!m_navigating)
+                    InitControllers();
 
                 m_gameUIController.PopupManager.ShowCurtainImmediately(3, (state) =>
                 {
@@ -187,54 +193,85 @@ namespace UI
             }
         }
 
-        public void ShowMap(Scene scene)
-        {
-            m_mapController = scene.GetComponent<IMapController>();
-            m_mapController.Node.SetDispatcher(this);
-            m_applicationData.OnUserResourcesChanged += OnUserResourcesChangedHandler;
-            m_applicationData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
-
-            m_applicationData.OnProgressReset += InitControllers;
-
-            m_status = Status.ShowMapUI;
-        }
-
-        public void ShowUI(Scene scene)
+        public async Task ShowUI(Scene scene)
         {
             m_gameUIController = scene.GetComponent<IGameUIController>();
             m_gameUIController.Node.SetDispatcher(this);
             m_applicationData.OnUserResourcesChanged += OnUserResourcesChangedHandler;
             m_applicationData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
-
             m_applicationData.OnProgressReset += InitControllers;
 
-            m_gameUIController.UpdateUserInfo(m_applicationData.UserResources);
-
-            m_gameUIController.PopupManager.ShowCurtainImmediately(3, (state) =>
-            {
-                if (state == CurtainsState.Close)
-                {
-                    var offlineReward = m_applicationData.GetOfflineReward();
-                    if (offlineReward != null)
-                        m_gameUIController.PopupManager.ShowPopup(
-                            new ShowOfflineRewardContext(PopupType.OfflineReward, offlineReward));
-                }
-            });
-
             m_gameUIController.HideUserInfo();
-            m_sceneLoader.AddScene(SceneName.Map);
+            var startupCurtain = m_applicationData.AppStatus == AppStatus.Pause;
+            if (startupCurtain)
+                m_gameUIController.PopupManager.ShowCurtains();
+
+            await NavigateTo(null);
+            if (!startupCurtain && m_applicationData.AppStatus != AppStatus.Pause)
+            {
+                m_gameUIController.PopupManager.ShowCurtainImmediately(3, state =>
+                {
+                    if (state == CurtainsState.Close && m_applicationData.GetOfflineReward() is { } reward)
+                        m_gameUIController.PopupManager.ShowPopup(
+                            new ShowOfflineRewardContext(PopupType.OfflineReward, reward));
+                });
+            }
         }
 
-        public void ShowGame(Scene scene)
+        private async Task NavigateTo(DistrictName? district)
         {
-            // {
-            //     foreach (var data in m_applicationData.UserPlaceHolderData)
-            //     {
-            //         data.Value.SetTransform(m_environment.GetPlaceholderTransform(data.Key));
-            //     }
-            //
-            //     m_gameUIController.InitPlaceHoldersView(m_applicationData.UserPlaceHolderData);
-            // }
+            if (m_navigating || (m_contentScene.isLoaded && (m_currentDistrict == district ||
+                m_applicationData.AppStatus == AppStatus.Pause)))
+                return;
+
+            if (district.HasValue && !m_applicationData.CanEnterDistrict(district.Value))
+                return;
+
+            var destination = district switch
+            {
+                DistrictName.CityCore => SceneName.CityCore,
+                DistrictName.Ironworks => SceneName.Ironworks,
+                _ => SceneName.Map
+            };
+
+            m_navigating = true;
+            try
+            {
+                if (m_contentScene.isLoaded)
+                    m_gameUIController.Pause();
+
+                var next = await m_sceneLoader.ReplaceScene(m_contentScene, destination, scene =>
+                    district.HasValue ? m_environment.HasDistrictController(scene) :
+                    scene.GetComponent<IMapController>() != null);
+
+                if (next.isLoaded)
+                {
+                    m_contentScene = next;
+                    m_currentDistrict = district;
+                    if (district.HasValue)
+                    {
+                        m_environment.BindDistrict(next, district.Value);
+                        m_gameUIController.ShowUserInfo();
+                    }
+                    else
+                    {
+                        m_environment.ClearDistrict();
+                        next.GetComponent<IMapController>().Node.SetDispatcher(this);
+                        m_gameUIController.HideUserInfo();
+                    }
+                }
+
+                if (m_applicationData.AppStatus != AppStatus.Pause)
+                    InitControllers();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+            finally
+            {
+                m_navigating = false;
+            }
         }
     }
 }

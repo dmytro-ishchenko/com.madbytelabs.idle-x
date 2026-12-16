@@ -51,35 +51,23 @@ namespace UI.Popup
 
         public void ShowPopup(IShowPopupContext args)
         {
-            if (m_popupMap.TryGetValue(args.PopupType, out BasePopup popup))
-            {
-                if (m_openedPopup != null && m_openedPopup.IsActive)
-                {
-                    m_openedPopup.Close(() =>
-                    {
-                        m_openedPopup = popup;
-                        m_openedPopup.Show(args);
-                    });
-                }
-                else
-                {
-                    m_openedPopup = popup;
-                    m_openedPopup.Show(args);
-                }
+            if (!m_popupMap.TryGetValue(args.PopupType, out BasePopup popup))
+                return;
 
-                m_openedPopup.OnCloseRequest += OnClosePopupRequestHandler;
-            }
-
+            CloseAllPopups();
+            m_openedPopup = popup;
+            popup.OnCloseRequest += OnClosePopupRequestHandler;
+            popup.Show(args);
             m_menuController.HideMenu();
         }
 
         private void OnClosePopupRequestHandler()
         {
-            if (m_openedPopup != null)
-            {
-                m_openedPopup.OnCloseRequest -= OnClosePopupRequestHandler;
-                m_openedPopup.Close(() => { m_openedPopup = null; });
-            }
+            if (m_openedPopup == null)
+                return;
+
+            m_openedPopup.OnCloseRequest -= OnClosePopupRequestHandler;
+            m_openedPopup.Close();
         }
 
         public void ShowCurtains()
@@ -102,11 +90,12 @@ namespace UI.Popup
 
         public void CloseAllPopups()
         {
-            if (m_openedPopup != null && m_openedPopup.IsActive)
-            {
-                m_openedPopup.CloseImmediately();
-                m_openedPopup = null;
-            }
+            if (m_openedPopup == null)
+                return;
+
+            m_openedPopup.OnCloseRequest -= OnClosePopupRequestHandler;
+            m_openedPopup.CloseImmediately();
+            m_openedPopup = null;
         }
 
         public void Bind(MenuController menuController)

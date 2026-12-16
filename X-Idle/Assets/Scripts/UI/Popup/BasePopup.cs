@@ -36,11 +36,13 @@ namespace UI.Popup
 
         public virtual void Close(Action complete = null)
         {
-            ClosePopup(complete);
+            if (IsActive)
+                ClosePopup(complete);
         }
 
         public void CloseImmediately()
         {
+            m_openContext.RectTransform.DOKill();
             ClearPopup();
             m_openContext.RectTransform.anchoredPosition = m_targetPosition;
             EnablePopup(false);
@@ -89,6 +91,7 @@ namespace UI.Popup
 
         private void ClosePopup(Action complete)
         {
+            m_openContext.RectTransform.DOKill();
             if (m_openContext.OpenDirection != Direction.None)
             {
                 Vector2 closePosition = Vector2.zero;

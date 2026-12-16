@@ -1,14 +1,24 @@
+using System;
+using System.Collections.Generic;
+using Data.ContentLibrary.Templates;
 using UI.Enum;
 
 namespace UI.Event.Context
 {
     internal class ShowDistrictInfoContext : IShowPopupContext
     {
-        public ShowDistrictInfoContext(PopupType popupType)
+        public ShowDistrictInfoContext(SceneTemplate district, string entryLabel, Action enter, IReadOnlyList<int> plotCounts)
         {
-            PopupType = popupType;
+            District = district;
+            EntryLabel = entryLabel;
+            Enter = enter;
+            PlotCounts = plotCounts;
         }
 
-        public PopupType PopupType { get; }
+        public PopupType PopupType => PopupType.DistrictInfo;
+        public SceneTemplate District { get; }
+        public string EntryLabel { get; }
+        public Action Enter { get; }
+        public IReadOnlyList<int> PlotCounts { get; }
     }
 }

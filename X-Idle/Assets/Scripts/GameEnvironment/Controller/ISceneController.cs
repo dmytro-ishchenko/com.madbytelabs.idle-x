@@ -14,7 +14,6 @@ namespace GameEnvironment.Controller
 
         void InitContent(DistrictName currentDistrict, IList<BuildingModel> userBuildings, IEnvironmentFactory factory);
         void CreateBuilding(BuildingModel model, IEnvironmentFactory factory);
-        void DeleteBuilding(BuildingModel model, IEnvironmentFactory mFactory);
         Transform GetPlaceholderTransform(string id);
     }
 }

@@ -12,6 +12,9 @@ namespace Data
     {
         void InitApplicationData(Action complete);
         IList<BuildingModel> UserBuildings { get; }
+        void SetCurrentDistrict(DistrictName district);
+        bool TryGetDistrict(DistrictName district, out ContentLibrary.Templates.SceneTemplate template);
+        bool CanEnterDistrict(DistrictName district);
         UserResources UserResources { get; }
         UserBuildingsData UserBuildingsData { get; }
         IReadOnlyDictionary<string, PlaceholderModel> UserPlaceHolderData { get; }

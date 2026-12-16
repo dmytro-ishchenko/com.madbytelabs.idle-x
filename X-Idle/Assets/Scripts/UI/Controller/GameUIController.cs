@@ -12,6 +12,9 @@ namespace UI.Controller
         [SerializeField] private ResourcesViewController m_resourcesViewController;
         [SerializeField] private PlaceholderViewController m_placeholderView;
         [SerializeField] private MenuController m_menuController;
+        [SerializeField] private RectTransform m_safeArea;
+        private Rect m_lastSafeArea;
+        private Vector2Int m_lastScreenSize;
         public Node Node { get; } = new();
 
         public PopupManager PopupManager => m_popupManager;
@@ -25,6 +28,23 @@ namespace UI.Controller
             Node.AddChild(m_menuController.Node);
 
             m_popupManager.Bind(m_menuController);
+            ApplySafeArea();
+        }
+
+        private void Update() => ApplySafeArea();
+
+        private void ApplySafeArea()
+        {
+            var safeArea = Screen.safeArea;
+            var screenSize = new Vector2Int(Screen.width, Screen.height);
+            if (screenSize.x <= 0 || screenSize.y <= 0 ||
+                (safeArea == m_lastSafeArea && screenSize == m_lastScreenSize))
+                return;
+
+            m_safeArea.anchorMin = new Vector2(safeArea.xMin / screenSize.x, safeArea.yMin / screenSize.y);
+            m_safeArea.anchorMax = new Vector2(safeArea.xMax / screenSize.x, safeArea.yMax / screenSize.y);
+            m_lastSafeArea = safeArea;
+            m_lastScreenSize = screenSize;
         }
 
         public void UpdateUserInfo(UserResources resources) =>

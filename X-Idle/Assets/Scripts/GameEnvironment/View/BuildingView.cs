@@ -4,14 +4,13 @@ using Data.Interface;
 using Data.Model;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 
 namespace GameEnvironment.View
 {
     internal class BuildingView : MonoBehaviour, IBuildingView, IPointerDownHandler, IPointerUpHandler
     {
-        private float m_threshold = 0.1f;
         private Vector2 m_touchPosition;
+        private int m_pointerId;
         private string m_id;
         public GameObject GameObject => gameObject;
 
@@ -25,23 +24,16 @@ namespace GameEnvironment.View
 
         public void OnPointerDown(PointerEventData eventData)
         {
-#if UNITY_EDITOR
-            m_touchPosition = Mouse.current.position.ReadValue();
-#else
-            m_touchPosition = Touchscreen.current.position.ReadValue();
-#endif
+            m_pointerId = eventData.pointerId;
+            m_touchPosition = eventData.position;
         }
 
         public void OnPointerUp(PointerEventData eventData)
         {
-#if UNITY_EDITOR
-
-            if (Vector3.Distance(m_touchPosition, Mouse.current.position.ReadValue()) > m_threshold)
+            float threshold = EventSystem.current.pixelDragThreshold;
+            if (eventData.pointerId != m_pointerId ||
+                (m_touchPosition - eventData.position).sqrMagnitude > threshold * threshold)
                 return;
-#else
-            if (Vector3.Distance(m_touchPosition, Touchscreen.current.position.ReadValue()) > m_threshold)
-                return;
-#endif
 
             Node.TriggerEvent(new BuildingRequestEventArgs(m_id));
         }

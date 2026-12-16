@@ -15,15 +15,19 @@ namespace Core.Bootstrapper
             var app = new Application(this);
         }
 
-
         public void Bootstrap()
         {
             IAppSceneLoader sceneLoader = new AppSceneLoader();
             IApplicationData data = new ApplicationData();
-            IEnvironment environment = new Environment(data, sceneLoader);
+            IEnvironment environment = new Environment(data);
             IUISystem uiSystem = new UISystem(data, environment, sceneLoader);
 
-            data.InitApplicationData(() => { sceneLoader.SwitchToScene(SceneName.UI); });
+            data.InitApplicationData(async () =>
+            {
+                var scene = await sceneLoader.SwitchToScene(SceneName.UI);
+                if (scene.isLoaded)
+                    await uiSystem.ShowUI(scene);
+            });
         }
     }
 }

@@ -26,24 +26,23 @@ namespace UI.Controller
 
         public void InitPlaceHoldersView(IReadOnlyDictionary<string, PlaceholderModel> userPlaceHolderData)
         {
-            if (m_camera == null)
-                m_camera = Camera.main;
-
-            if (m_placeholderData.Count > 0)
+            m_camera = Camera.main;
+            m_locked = true;
+            foreach (var entry in m_placeholderData.Values)
             {
-                m_locked = true;
-                foreach (var element in m_placeholderData)
-                {
-                    Destroy(element.Value.View.gameObject);
-                }
-
-                m_placeholderData.Clear();
-                m_placeholderTransforms.Clear();
+                Node.RemoveChild(entry.View.Node);
+                entry.View.gameObject.SetActive(false);
+                Destroy(entry.View.gameObject);
             }
 
+            m_placeholderData.Clear();
+            m_placeholderTransforms.Clear();
 
             foreach (var data in userPlaceHolderData)
             {
+                if (data.Value.Transform == null)
+                    continue;
+
                 m_placeholderTransforms.Add(data.Key, data.Value.Transform);
 
                 PlaceHolderViewElement view = null;
@@ -78,7 +77,7 @@ namespace UI.Controller
 
         private void LateUpdate()
         {
-            if (m_locked)
+            if (m_locked || m_camera == null)
                 return;
             foreach (var data in m_placeholderData)
             {
@@ -87,8 +86,8 @@ namespace UI.Controller
 
                 Vector3 viewportPosition = m_camera.WorldToViewportPoint(data.Value.TargetTransform.position);
 
-                bool isVisible =
-                    viewportPosition is { z: > 0f, x: >= 0f and <= 1f, y: >= 0f and <= 1f };
+                Vector3 screenPosition = m_camera.WorldToScreenPoint(data.Value.TargetTransform.position);
+                bool isVisible = viewportPosition.z > 0f && Screen.safeArea.Contains(screenPosition);
 
                 if (!isVisible)
                 {
@@ -101,13 +100,14 @@ namespace UI.Controller
                 if (!data.Value.View.gameObject.activeSelf)
                     data.Value.View.gameObject.SetActive(true);
 
-                data.Value.View.transform.position = m_camera.WorldToScreenPoint(data.Value.TargetTransform.position);
+                data.Value.View.transform.position = screenPosition;
             }
         }
 
         public void UpdatePlaceHoldersView(PlaceholderModel model)
         {
-            m_locked = true;
+            if (m_locked || !m_placeholderTransforms.ContainsKey(model.Id))
+                return;
 
             if (m_placeholderData.TryGetValue(model.Id, out PlaceHolderViewModel placeHolder))
             {

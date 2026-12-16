@@ -20,6 +20,9 @@ namespace UI.Controller
             {
                 switch (m_menuElement)
                 {
+                    case MenuElement.CityOverview:
+                        Node.TriggerEvent(new OpenMapEventArgs());
+                        break;
                     case MenuElement.Settings:
                         Node.TriggerEvent(new ShowPopupEventArgs(new ShowEmptyContext(PopupType.Settings)));
                         break;

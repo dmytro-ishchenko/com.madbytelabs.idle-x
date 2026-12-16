@@ -87,6 +87,8 @@ namespace UI.Popup.Curtains
 
         protected override void ClearPopup()
         {
+            m_topPart.DOKill();
+            m_bottomPart.DOKill();
             if (m_sliderRoutine != null)
             {
                 StopCoroutine(m_sliderRoutine);
