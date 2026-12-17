@@ -102,6 +102,49 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
+        public void PlotLockedFitsThreeRequirementsAndScrollsLongerLists()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "LockedPlaceholderPopup.prefab");
+            var instance = Object.Instantiate(prefab);
+            try
+            {
+                var controller = instance.GetComponents<MonoBehaviour>().Single(component =>
+                    component != null && component.GetType().Name == "LockedPlaceholderPopup");
+                var binding = new SerializedObject(controller);
+                var scroll = (ScrollRect)binding.FindProperty("m_lockedRequirementsScroll").objectReferenceValue;
+                var row = (Component)binding.FindProperty("m_lockedRow").objectReferenceValue;
+                var fit = controller.GetType().GetMethod("FitLockedRequirements",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var body = scroll.transform.parent.GetComponent<LayoutElement>();
+                var viewportSize = scroll.GetComponent<LayoutElement>();
+
+                Assert.That(body.preferredHeight, Is.LessThan(0));
+                Assert.That(scroll.horizontal, Is.False);
+                Assert.That(scroll.viewport.GetComponent<RectMask2D>(), Is.Not.Null);
+                for (int i = 0; i < 3; i++)
+                    Object.Instantiate(row, scroll.content).gameObject.SetActive(true);
+
+                fit.Invoke(controller, null);
+                Assert.That(viewportSize.preferredHeight, Is.EqualTo(LayoutUtility.GetPreferredHeight(scroll.content)));
+                Assert.That(viewportSize.preferredHeight, Is.GreaterThan(body.minHeight));
+                Assert.That(scroll.vertical, Is.False);
+                Assert.That(scroll.verticalScrollbar.gameObject.activeSelf, Is.False);
+
+                for (int i = 0; i < 3; i++)
+                    Object.Instantiate(row, scroll.content).gameObject.SetActive(true);
+
+                fit.Invoke(controller, null);
+                Assert.That(viewportSize.preferredHeight, Is.LessThan(LayoutUtility.GetPreferredHeight(scroll.content)));
+                Assert.That(scroll.vertical, Is.True);
+                Assert.That(scroll.verticalScrollbar.gameObject.activeSelf, Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
         public void CurtainStatusMovesWithTheUpperPanel()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Curtains.prefab");

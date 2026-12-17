@@ -18,6 +18,7 @@ namespace UI.Popup.Locked
         [SerializeField] private GameObject m_locked;
         [SerializeField] private GameObject m_rubble;
         [SerializeField] private Transform m_lockedRequirements;
+        [SerializeField] private ScrollRect m_lockedRequirementsScroll;
         [SerializeField] private Transform m_rubbleRequirements;
         [SerializeField] private InfoElement m_row;
         [SerializeField] private InfoElement m_lockedRow;
@@ -69,7 +70,16 @@ namespace UI.Popup.Locked
                     Node.TriggerEvent(new UnlockPlaceholderEventArgs(plot.Id));
                     Close();
                 });
+            if (!rubble)
+                FitLockedRequirements();
+
             base.Show(context, complete);
+            if (!rubble)
+            {
+                Canvas.ForceUpdateCanvases();
+                m_lockedRequirementsScroll.StopMovement();
+                m_lockedRequirementsScroll.verticalNormalizedPosition = 1;
+            }
         }
 
         public override void Close(Action complete = null)
@@ -87,6 +97,18 @@ namespace UI.Popup.Locked
             }
             m_rows.Clear();
             m_unlock.onClick.RemoveAllListeners();
+        }
+
+        private void FitLockedRequirements()
+        {
+            const float maxVisibleHeight = 620f;
+            var scroll = m_lockedRequirementsScroll;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(scroll.content);
+            var viewportSize = scroll.GetComponent<LayoutElement>();
+            float contentHeight = LayoutUtility.GetPreferredHeight(scroll.content);
+            viewportSize.preferredHeight = Mathf.Min(contentHeight, maxVisibleHeight);
+            scroll.vertical = contentHeight > maxVisibleHeight;
+            scroll.verticalScrollbar.gameObject.SetActive(scroll.vertical);
         }
 
         private void Add(Transform parent, Sprite icon, string label, string value, bool met)
