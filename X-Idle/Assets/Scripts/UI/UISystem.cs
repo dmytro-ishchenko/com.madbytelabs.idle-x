@@ -129,7 +129,7 @@ namespace UI
                 return;
 
             var canEnter = m_applicationData.CanEnterDistrict(args.DistrictName);
-            var label = canEnter ? "ENTER DISTRICT" : args.DistrictName == DistrictName.Ironworks
+            var label = canEnter ? "Enter district" : args.DistrictName == DistrictName.Ironworks
                 ? "CITY CORE HQ LV. 3 REQUIRED"
                 : "DISTRICT UNAVAILABLE";
             Action enter = canEnter ? () => _ = NavigateTo(args.DistrictName) : null;
