@@ -1,4 +1,9 @@
+using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using Data.Enum;
+using Data.Model;
+using Data.Model.Popup;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -52,6 +57,26 @@ namespace MadByteLabs.After.Automation.Tests
             var fitter = scroll.content.GetComponent<ContentSizeFitter>();
             Assert.That(fitter, Is.Not.Null);
             Assert.That(fitter.verticalFit, Is.EqualTo(ContentSizeFitter.FitMode.PreferredSize));
+        }
+
+        [Test]
+        public void CreateBuildingAvailabilityChecksLevelAndCost()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "CreateBuildingPopup.prefab");
+            var controller = prefab.GetComponents<MonoBehaviour>().Single(component =>
+                component != null && component.GetType().Name == "CreateBuildingPopup");
+            var reason = controller.GetType().GetMethod("GetUnavailableReason", BindingFlags.Static | BindingFlags.NonPublic);
+
+            var levels = new List<BuildingContextModel> { new(BuildingType.MainBuilding, "Main Building", 1, 2) };
+            var costs = new List<ResourceContextModel> { new(GameResourceType.Scrap, "Scrap", 15, 25) };
+            string GetReason() => (string)reason.Invoke(null, new object[]
+                { new CreateBuildingRequirementsContext("Warehouse", "", null, levels, costs) });
+
+            Assert.That(GetReason(), Is.EqualTo("Main Building Lv. 2 required"));
+            levels[0] = new BuildingContextModel(BuildingType.MainBuilding, "Main Building", 2, 2);
+            Assert.That(GetReason(), Is.EqualTo("Need 10 more Scrap"));
+            costs[0] = new ResourceContextModel(GameResourceType.Scrap, "Scrap", 25, 25);
+            Assert.That(GetReason(), Is.Null);
         }
 
         [Test]

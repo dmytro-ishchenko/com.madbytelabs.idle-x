@@ -4,6 +4,8 @@ using Data;
 using Data.Enum;
 using Data.Events;
 using Data.Interface;
+using Data.Model;
+using Data.Model.Popup;
 using Data.Utility;
 using TMPro;
 using UI.Event.Context;
@@ -54,6 +56,8 @@ namespace UI.Popup.Create
                 m_elements.Add(row);
             }
 
+            RefreshAvailability(m_data.UserResources);
+            m_data.OnUserResourcesChanged += RefreshAvailability;
             m_createButton.onClick.AddListener(Build);
             base.Show(context, complete);
             Canvas.ForceUpdateCanvases();
@@ -72,14 +76,46 @@ namespace UI.Popup.Create
             ClearCosts();
 
             var requirements = m_data.GetCreateBuildingContext(template);
-            string reason = null;
+            string reason = GetUnavailableReason(requirements);
+            selection.SetLabelColor(reason == null ? Cream : Unmet);
+            ShowRequirements(requirements, reason);
+        }
+
+        private void RefreshAvailability(UserResources _)
+        {
+            foreach (var row in m_elements)
+            {
+                var requirements = m_data.GetCreateBuildingContext(row.Template);
+                string reason = GetUnavailableReason(requirements);
+                row.SetLabelColor(reason == null ? Cream : Unmet);
+                if (row == m_selected)
+                    ShowRequirements(requirements, reason);
+            }
+        }
+
+        private static string GetUnavailableReason(CreateBuildingRequirementsContext requirements)
+        {
+            if (requirements.Buildings != null)
+                foreach (var building in requirements.Buildings)
+                    if (building.Level < building.RequireLevel)
+                        return $"{building.Name} Lv. {building.RequireLevel} required";
+
+            if (requirements.Resources != null)
+                foreach (var resource in requirements.Resources)
+                    if (resource.Count < resource.RequireAmount)
+                        return $"Need {DataUtility.ValueToString(resource.RequireAmount - resource.Count)} more {resource.Name}";
+
+            return null;
+        }
+
+        private void ShowRequirements(CreateBuildingRequirementsContext requirements, string reason)
+        {
+            int row = 0;
             if (requirements.Buildings != null)
                 foreach (var building in requirements.Buildings)
                 {
                     bool met = building.Level >= building.RequireLevel;
-                    Add(Artwork?.BuildingRequirement, building.Name, $"Lv. {building.RequireLevel}", met, true);
-                    if (!met)
-                        reason ??= $"{building.Name} Lv. {building.RequireLevel} required";
+                    SetCost(row++, Artwork?.BuildingRequirement, building.Name, $"Lv. {building.RequireLevel}", met, true);
                 }
 
             bool hasCost = false;
@@ -88,14 +124,12 @@ namespace UI.Popup.Create
                 {
                     hasCost |= resource.RequireAmount > 0;
                     bool met = resource.Count >= resource.RequireAmount;
-                    Add(Artwork?.GetResource(resource.ResourceType), "Cost",
+                    SetCost(row++, Artwork?.GetResource(resource.ResourceType), "Cost",
                         $"{DataUtility.ValueToString(resource.RequireAmount)} {resource.Name}", met, !met);
-                    if (!met)
-                        reason ??= $"Need {DataUtility.ValueToString(resource.RequireAmount - resource.Count)} more {resource.Name}";
                 }
 
             if (!hasCost)
-                Add(null, "Cost", "Free", true, false);
+                SetCost(row, null, "Cost", "Free", true, false);
             m_createButton.gameObject.SetActive(reason == null);
             m_reason.transform.parent.gameObject.SetActive(reason != null);
             m_reason.text = reason ?? string.Empty;
@@ -103,7 +137,7 @@ namespace UI.Popup.Create
 
         private void Build()
         {
-            if (m_selected == null)
+            if (m_selected == null || GetUnavailableReason(m_data.GetCreateBuildingContext(m_selected.Template)) != null)
                 return;
             Node.TriggerEvent(new BuildingProcessEventArgs(m_plotId, m_selected.Template.Id,
                 BuildingActionType.CreateBuildingRequest));
@@ -116,8 +150,20 @@ namespace UI.Popup.Create
             base.Close(complete);
         }
 
+        private void OnDestroy() => UnbindResources();
+
+        private void UnbindResources()
+        {
+            if (m_data == null)
+                return;
+
+            m_data.OnUserResourcesChanged -= RefreshAvailability;
+            m_data = null;
+        }
+
         protected override void ClearPopup()
         {
+            UnbindResources();
             foreach (var item in m_elements)
             {
                 item.OnSelect -= Select;
@@ -143,14 +189,16 @@ namespace UI.Popup.Create
             m_costs.Clear();
         }
 
-        private void Add(Sprite icon, string label, string value, bool met, bool showStatus)
+        private void SetCost(int index, Sprite icon, string label, string value, bool met, bool showStatus)
         {
-            var row = Instantiate(m_row, m_costRows);
+            if (index == m_costs.Count)
+                m_costs.Add(Instantiate(m_row, m_costRows));
+
+            var row = m_costs[index];
             row.Init(PopupSprite(icon), label, value, met ? Cream : Unmet);
             row.ShowStatus(showStatus ? (met ? m_requirementMet : m_requirementUnmet) : null);
-            row.ShowSeparator(m_costs.Count > 0);
+            row.ShowSeparator(index > 0);
             row.gameObject.SetActive(true);
-            m_costs.Add(row);
         }
     }
 }

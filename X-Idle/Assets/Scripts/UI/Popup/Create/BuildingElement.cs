@@ -29,6 +29,8 @@ namespace UI.Popup.Create
             m_name.text = template.Name;
         }
 
+        public void SetLabelColor(Color color) => m_name.color = color;
+
         public void Select(bool select)
         {
             m_border.gameObject.SetActive(select);
