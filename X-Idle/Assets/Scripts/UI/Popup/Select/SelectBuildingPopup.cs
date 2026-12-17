@@ -25,7 +25,7 @@ namespace UI.Popup.Select
         {
             if (context is ShowBuildingContext model)
             {
-                m_name.text = model.BuildingModel.Template.Name.ToUpperInvariant();
+                m_name.text = model.BuildingModel.Template.Name;
                 m_level.text = $"Lv. {model.BuildingModel.Level}";
                 m_buildingImage.sprite = model.BuildingModel.Template.Icon;
 
@@ -66,7 +66,6 @@ namespace UI.Popup.Select
                 }
 
                 base.Show(context, complete);
-                resizer.Recalculate();
             }
         }
 

@@ -14,7 +14,6 @@ namespace UI.Popup.Info
         [SerializeField] private TMP_Text m_resourceDescription;
         [SerializeField] private TMP_Text m_buildingNameName;
         [SerializeField] private Image m_buildingIcon;
-        [SerializeField] private TMP_Text m_buildingDescription;
         [SerializeField] private TMP_Text m_productionLabel;
         [SerializeField] private TMP_Text m_useLabel;
         [SerializeField] private TMP_Text m_capacityLabel;
@@ -31,9 +30,8 @@ namespace UI.Popup.Info
 
                 m_buildingNameName.text = model.ProductionBuildingName;
                 m_buildingIcon.sprite = model.ProductionBuildingIcon;
-                m_buildingDescription.text = $"Primary source of {model.ResourceName.ToLowerInvariant()}";
 
-                m_productionLabel.text = $"{DataUtility.ValueToString(model.CurrentProduction)}/m";
+                m_productionLabel.text = $"{DataUtility.ValueToString(model.CurrentProduction)} / min";
                 if (model.CurrentUse == 0)
                 {
                     m_usageBlock.SetActive(false);
@@ -41,11 +39,11 @@ namespace UI.Popup.Info
                 else
                 {
                     m_usageBlock.SetActive(true);
-                    m_useLabel.text = $"{DataUtility.ValueToString(model.CurrentUse)}/m";
+                    m_useLabel.text = $"{DataUtility.ValueToString(model.CurrentUse)} / min";
                 }
 
                 m_capacityLabel.text =
-                    $"{DataUtility.ValueToString(model.CurrentAmount)}/{DataUtility.ValueToString(model.StorageCapacity)}";
+                    $"{DataUtility.ValueToString(model.CurrentAmount)} / {DataUtility.ValueToString(model.StorageCapacity)}";
 
                 base.Show(context, complete);
             }

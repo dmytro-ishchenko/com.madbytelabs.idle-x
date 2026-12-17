@@ -27,6 +27,7 @@ namespace UI.Popup.Info
         [SerializeField] private Button[] m_districtButtons;
         [SerializeField] private Image[] m_districtImages;
         [SerializeField] private TMP_Text[] m_districtStates;
+        [SerializeField] private TMP_Text[] m_districtConditions;
         [SerializeField] private Sprite m_availableSurface;
         [SerializeField] private Sprite m_lockedSurface;
         private IApplicationData m_data;
@@ -54,8 +55,11 @@ namespace UI.Popup.Info
                 bool exists = m_data.TryGetDistrict(district, out var template);
                 bool available = exists && m_data.CanEnterDistrict(district);
                 m_districtImages[i].sprite = exists ? template.BigIcon : null;
-                m_districtStates[i].text = available ? "Available   ›" :
-                    exists && district == DistrictName.Ironworks ? "Locked · City Core HQ Lv. 3 required" : "Unavailable";
+                m_districtStates[i].text = available ? "Available   ›" : exists ? "Locked" : "Unavailable";
+                m_districtStates[i].color = available ? new Color32(186,193,119,255) : new Color32(190,171,143,255);
+                m_districtConditions[i].text = !available && exists && district == DistrictName.Ironworks
+                    ? "City Core HQ Lv. 3 required" : string.Empty;
+                m_districtConditions[i].gameObject.SetActive(m_districtConditions[i].text.Length > 0);
                 Button button = m_districtButtons[i];
                 button.interactable = available;
                 if (button.targetGraphic is Image surface)

@@ -33,8 +33,8 @@ namespace UI.Popup.Info
             if (context is ShowSelectBuildingInfoContext obj)
             {
                 var model = obj.SelectBuildingInfo;
-                m_name.text = model.Name.ToUpperInvariant();
-                m_level.text = $"Lv.{model.Level}";
+                m_name.text = model.Name;
+                m_level.text = $"Lv. {model.Level}";
                 m_description.text = model.Description;
                 m_icon.sprite = model.Icon;
 
@@ -87,7 +87,6 @@ namespace UI.Popup.Info
                 }
 
                 base.Show(context, complete);
-                resizer.Recalculate();
             }
         }
 

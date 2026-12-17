@@ -68,6 +68,40 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
+        public void OfflineReportHasSeparateTimeRewardsStorageAndActionRows()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "OfflineReward.prefab");
+            var controller = prefab.GetComponents<MonoBehaviour>().Single(component =>
+                component != null && component.GetType().Name == "OfflineRewardPopup");
+            var binding = new SerializedObject(controller);
+            var panel = (RectTransform)binding.FindProperty("m_openContext.RectTransform").objectReferenceValue;
+            var time = (Component)binding.FindProperty("m_timeLabel").objectReferenceValue;
+            var rewards = (GameObject)binding.FindProperty("m_resourcesBlock.Panel").objectReferenceValue;
+            var storage = (GameObject)binding.FindProperty("m_storageBlock.Panel").objectReferenceValue;
+            var action = (Button)binding.FindProperty("m_closeButtons").GetArrayElementAtIndex(1).objectReferenceValue;
+            Assert.That(panel.Find("DescriptionBlock"), Is.Null);
+            Assert.That(panel.Find("TimeAway"), Is.EqualTo(time.transform.parent));
+            Assert.That(rewards.transform.GetSiblingIndex(), Is.LessThan(storage.transform.GetSiblingIndex()));
+            Assert.That(action.transform.GetSiblingIndex(), Is.GreaterThan(storage.transform.GetSiblingIndex()));
+        }
+
+        [Test]
+        public void LockedAndRubbleUseDistinctRepresentations()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "LockedPlaceholderPopup.prefab");
+            var controller = prefab.GetComponents<MonoBehaviour>().Single(component =>
+                component != null && component.GetType().Name == "LockedPlaceholderPopup");
+            var binding = new SerializedObject(controller);
+            var locked = (GameObject)binding.FindProperty("m_locked").objectReferenceValue;
+            var rubble = (GameObject)binding.FindProperty("m_rubble").objectReferenceValue;
+            Assert.That(locked, Is.Not.Null);
+            Assert.That(rubble, Is.Not.Null);
+            Assert.That(locked, Is.Not.SameAs(rubble));
+            Assert.That(locked.GetComponentsInChildren<Image>(true).Any(image => image.sprite != null && image.sprite.name == "LockedPlot"), Is.True);
+            Assert.That(rubble.GetComponentsInChildren<Image>(true).Any(image => image.sprite != null && image.sprite.name == "RubblePlot"), Is.True);
+        }
+
+        [Test]
         public void CurtainHasAContextDrivenMessageSlot()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Curtains.prefab");

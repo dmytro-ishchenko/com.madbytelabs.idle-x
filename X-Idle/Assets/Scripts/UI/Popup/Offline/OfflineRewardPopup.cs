@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Data.Utility;
 using TMPro;
-using UI.Config;
 using UI.Event.Context;
 using UI.Popup.Info;
 using UnityEngine;
@@ -11,65 +10,42 @@ namespace UI.Popup.Offline
 {
     internal class OfflineRewardPopup : BasePopup
     {
+        private static readonly Color Cream = new Color32(242, 221, 186, 255);
         [SerializeField] private TMP_Text m_timeLabel;
         [SerializeField] private BlockModel m_resourcesBlock;
         [SerializeField] private BlockModel m_storageBlock;
+        [SerializeField] private GameObject m_storageDivider;
 
-        private List<InfoElement> m_views = new();
+        private readonly List<InfoElement> m_views = new();
 
         public override void Show(IShowPopupContext context, Action complete = null)
         {
-            if (context is ShowOfflineRewardContext showContext)
+            if (context is not ShowOfflineRewardContext report)
+                return;
+
+            ClearPopup();
+            var model = report.OfflineReward;
+            long seconds = model.Time;
+            m_timeLabel.text = $"{seconds / 3600:00}:{seconds / 60 % 60:00}:{seconds % 60:00}";
+
+            foreach (var entry in model.ResourceRewardModels)
+                AddRow(m_resourcesBlock, entry.Icon, entry.ResourceName, $"+{DataUtility.ValueToString(entry.Amount)}");
+
+            if (model.ResourceRewardModels.Count == 0)
+                AddRow(m_resourcesBlock, null, "No resources gained", string.Empty);
+
+            bool hasStorage = model.Storage.Count != 0;
+            m_storageBlock.Panel.SetActive(hasStorage);
+            if (m_storageDivider != null)
+                m_storageDivider.SetActive(hasStorage);
+            foreach (var entry in model.Storage)
             {
-                var model = showContext.OfflineReward;
-                m_timeLabel.text = DataUtility.SecondsToTime(model.Time);
-
-                if (model.ResourceRewardModels.Count == 0)
-                {
-                    m_resourcesBlock.Panel.SetActive(false);
-                }
-                else
-                {
-                    m_resourcesBlock.Panel.SetActive(true);
-                    foreach (var element in model.ResourceRewardModels)
-                    {
-                        var view = Instantiate(m_resourcesBlock.ResourceSource);
-                        view.transform.SetParent(m_resourcesBlock.Root.transform);
-                        m_views.Add(view);
-                        string value = element.Amount > 0
-                            ? $"+{DataUtility.ValueToString(element.Amount)}"
-                            : $"-{DataUtility.ValueToString(element.Amount)}";
-
-                        view.Init(element.Icon, element.ResourceName, value,
-                            element.Amount > 0
-                                ? UIConfig.Instance.PositiveEffectColor
-                                : UIConfig.Instance.NegativeEffectColor);
-                        view.gameObject.SetActive(true);
-                    }
-                }
-
-                if (model.ResourcesReachLimit.Count == 0)
-                {
-                    m_storageBlock.Panel.SetActive(false);
-                }
-                else
-                {
-                    m_storageBlock.Panel.SetActive(true);
-                    foreach (var element in model.ResourcesReachLimit)
-                    {
-                        var view = Instantiate(m_storageBlock.ResourceSource);
-                        view.transform.SetParent(m_storageBlock.Root.transform);
-                        m_views.Add(view);
-                        view.Init(element.Icon,
-                            $"{char.ToUpper(element.ResourceName[0]) + element.ResourceName.Substring(1)} storage full",
-                            string.Empty, UIConfig.Instance.NegativeEffectColor);
-                        view.gameObject.SetActive(true);
-                    }
-                }
-
-                base.Show(context, complete);
-                resizer.Recalculate();
+                string amount = DataUtility.ValueToString(entry.Amount);
+                string capacity = DataUtility.ValueToString(entry.Capacity);
+                AddRow(m_storageBlock, entry.Icon, entry.ResourceName, $"{amount} / {capacity}");
             }
+
+            base.Show(context, complete);
         }
 
         public override void Close(Action complete = null)
@@ -80,17 +56,24 @@ namespace UI.Popup.Offline
 
         protected override void ClearPopup()
         {
-            foreach (var element in m_views)
+            foreach (var view in m_views)
             {
-                Destroy(element.gameObject);
+                view.gameObject.SetActive(false);
+                Destroy(view.gameObject);
             }
-
             m_views.Clear();
         }
 
+        private void AddRow(BlockModel block, Sprite icon, string name, string value)
+        {
+            InfoElement view = Instantiate(block.ResourceSource, block.Root);
+            view.Init(icon, name, value, Cream);
+            view.gameObject.SetActive(true);
+            m_views.Add(view);
+        }
 
         [Serializable]
-        class BlockModel
+        private class BlockModel
         {
             public Transform Root;
             public InfoElement ResourceSource;

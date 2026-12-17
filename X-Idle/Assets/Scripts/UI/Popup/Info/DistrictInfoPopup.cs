@@ -11,7 +11,7 @@ namespace UI.Popup.Info
         [SerializeField] private Button m_enterButton;
         [SerializeField] private TMP_Text m_enterLabel;
         [SerializeField] private TMP_Text m_title;
-        [SerializeField] private TMP_Text m_description;
+        [SerializeField] private TMP_Text m_status;
         [SerializeField] private Image m_image;
         [SerializeField] private TMP_Text[] m_plotCounts;
         [SerializeField] private Sprite m_unavailableSurface;
@@ -37,7 +37,8 @@ namespace UI.Popup.Info
                 Data.Enum.DistrictName.OldTown => "Old Town",
                 _ => args.District.DistrictName.ToString()
             };
-            m_description.text = args.District.Description;
+            m_status.text = args.Enter != null ? "District Available" : args.District.DistrictName ==
+                Data.Enum.DistrictName.Ironworks ? "District Locked" : "District Unavailable";
             m_image.sprite = args.District.BigIcon;
             m_enter = args.Enter;
             m_enterLabel.text = args.EntryLabel;

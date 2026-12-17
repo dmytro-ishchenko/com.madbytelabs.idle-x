@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
-using AYellowpaper.SerializedCollections;
 using Data.Enum;
 using Data.Events;
-using Data.Model.Popup;
 using Data.Utility;
 using TMPro;
 using UI.Event.Context;
+using UI.Popup.Info;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,141 +13,82 @@ namespace UI.Popup.Upgrade
 {
     internal class UpgradeBuildingPopup : BasePopup
     {
-        [SerializeField] private BuildingBlock m_buildingBlock;
-        [SerializeField] private OutputBlock m_outputBlock;
-        [SerializeField] private UseInfoModel m_useInfoModel;
-        [SerializeField] private SerializedDictionary<RequireElementType, RequiredElementView> m_requiredElements;
-        [SerializeField] private Transform m_requirmentRoot;
+        private static readonly Color Cream = new Color32(242, 221, 186, 255);
+        private static readonly Color Unmet = new Color32(220, 126, 99, 255);
+        [SerializeField] private Image m_icon;
+        [SerializeField] private TMP_Text m_buildingName;
+        [SerializeField] private TMP_Text m_levels;
+        [SerializeField] private Transform m_effects;
+        [SerializeField] private Transform m_requirementRows;
+        [SerializeField] private InfoElement m_row;
         [SerializeField] private Button m_upgrade;
-        [SerializeField] private GameObject m_notMeat;
+        [SerializeField] private TMP_Text m_reason;
         [SerializeField] private ScrollRect m_scrollRect;
-        private readonly List<RequiredElementView> m_requirementViews = new();
-        private readonly List<UseInfoElement> m_infoElements = new();
+        private readonly List<InfoElement> m_rows = new();
 
         public override void Show(IShowPopupContext context, Action complete = null)
         {
-            if (context is ShowUpgradeBuildingContext showContext)
-            {
-                var model = showContext.UpgradeBuildingContext;
-                m_buildingBlock.Name.text = model.Name;
-                m_buildingBlock.Level.text = $"Lv.{model.Level}";
-                m_buildingBlock.NextLevel.text = $"Lv.{model.Level + 1}";
-                m_buildingBlock.Icon.sprite = model.Icon;
+            if (context is not ShowUpgradeBuildingContext upgrade)
+                return;
 
-                m_outputBlock.BlockName.text = model.OutputModel.BlockName.ToUpper();
-                m_outputBlock.Icon.sprite = model.OutputModel.Icon;
-                m_outputBlock.ResourceName.text = model.OutputModel.ResourceName;
+            ClearPopup();
+            var model = upgrade.UpgradeBuildingContext;
+            m_icon.sprite = model.Icon;
+            m_buildingName.text = model.Name;
+            m_levels.text = $"Lv. {model.Level} → Lv. {model.Level + 1}";
+            var output = model.OutputModel;
+            if (output.Resource != null)
+                Add(m_effects, output.Icon, output.ResourceName, $"{output.Resource.CurrentOutput} → {output.Resource.NextOutput}");
+            if (output.Storage != null && (!output.ShowAsBonus || output.Resource == null))
+                Add(m_effects, output.Icon, "Storage", output.ShowAsBonus
+                    ? $"{output.Storage.CurrentOutput} → {output.Storage.NextOutput}" : output.Storage.CurrentOutput);
+            if (model.UseResourcesModels != null)
+                foreach (var use in model.UseResourcesModels)
+                    Add(m_effects, use.Icon, $"{use.ResourceName} use", $"{use.CurrentUse} → {use.NextUse}");
 
-                if (model.OutputModel.ShowAsBonus)
+            string reason = null;
+            if (model.RequirementsModel.Buildings != null)
+                foreach (var building in model.RequirementsModel.Buildings)
                 {
-                    if (model.OutputModel.Resource != null)
-                    {
-                        m_outputBlock.ProductionRoot.SetActive(true);
-                        m_outputBlock.StorageRoot.SetActive(false);
-                        m_outputBlock.CurrentProductionField.text = model.OutputModel.Resource.CurrentOutput;
-                        m_outputBlock.NextProductionField.text = model.OutputModel.Resource.NextOutput;
-                    }
-                    else
-                    {
-                        m_outputBlock.ProductionRoot.SetActive(false);
-                        m_outputBlock.StorageRoot.SetActive(true);
-                        m_outputBlock.StorageProgressRoot.SetActive(true);
-                        m_outputBlock.StorageView.gameObject.SetActive(false);
-                        m_outputBlock.CurrentStorageField.text = model.OutputModel.Storage.CurrentOutput;
-                        m_outputBlock.NextStorageField.text = model.OutputModel.Storage.NextOutput;
-                    }
-                }
-                else
-                {
-                    if (model.OutputModel.Resource != null)
-                    {
-                        m_outputBlock.ProductionRoot.SetActive(true);
-                        m_outputBlock.CurrentProductionField.text = model.OutputModel.Resource.CurrentOutput;
-                        m_outputBlock.NextProductionField.text = model.OutputModel.Resource.NextOutput;
-                    }
-                    else
-                    {
-                        m_outputBlock.ProductionRoot.SetActive(false);
-                    }
-
-                    if (model.OutputModel.Storage != null)
-                    {
-                        m_outputBlock.StorageRoot.SetActive(true);
-
-                        m_outputBlock.StorageProgressRoot.SetActive(false);
-                        m_outputBlock.StorageView.gameObject.SetActive(true);
-
-                        m_outputBlock.StorageView.text = model.OutputModel.Storage.CurrentOutput;
-                    }
-                    else
-                    {
-                        m_outputBlock.StorageRoot.SetActive(false);
-                    }
+                    bool met = building.Level >= building.RequireLevel;
+                    Add(m_requirementRows, null, $"{building.Name} Lv. {building.RequireLevel}",
+                        met ? "✓" : "×", met);
+                    if (!met)
+                        reason ??= $"{building.Name} Lv. {building.RequireLevel} required";
                 }
 
-
-                if (model.UseResourcesModels is { Count: > 0 })
+            if (model.RequirementsModel.Resources != null)
+                foreach (var resource in model.RequirementsModel.Resources)
                 {
-                    m_useInfoModel.UseRoot.SetActive(true);
-                    foreach (var useModel in model.UseResourcesModels)
-                    {
-                        var infoView = Instantiate(m_useInfoModel.UseInfoElement, m_useInfoModel.Root);
-                        infoView.Init(useModel.Icon, useModel.ResourceName, useModel.CurrentUse, useModel.NextUse);
-                        m_infoElements.Add(infoView);
-                        infoView.gameObject.SetActive(true);
-                    }
-                }
-                else
-                {
-                    m_useInfoModel.UseRoot.SetActive(false);
+                    bool met = resource.Count >= resource.RequireAmount;
+                    Add(m_requirementRows, null, resource.Name,
+                        $"{DataUtility.ValueToString(resource.Count)} / {DataUtility.ValueToString(resource.RequireAmount)}  {(met ? "✓" : "×")}", met);
+                    if (!met)
+                        reason ??= $"Need {DataUtility.ValueToString(resource.RequireAmount - resource.Count)} more {resource.Name}";
                 }
 
-                if (model.RequirementsModel.Buildings != null)
-                    foreach (var element in model.RequirementsModel.Buildings)
-                    {
-                        var requirementElement = Instantiate(m_requiredElements[RequireElementType.Building],
-                            m_requirmentRoot);
-                        requirementElement.Init(element.Level >= element.RequireLevel,
-                            $"{element.Name} Lv.{element.RequireLevel}");
-                        m_requirementViews.Add(requirementElement);
-                        requirementElement.gameObject.SetActive(true);
-                    }
-
-                if (model.RequirementsModel.Resources != null)
-                    foreach (var element in model.RequirementsModel.Resources)
-                    {
-                        var requirementElement = Instantiate(m_requiredElements[RequireElementType.Resource],
-                            m_requirmentRoot);
-                        requirementElement.Init(element.Count >= element.RequireAmount,
-                            $"{element.Name} : {DataUtility.ValueToString(element.RequireAmount)}");
-                        m_requirementViews.Add(requirementElement);
-                        requirementElement.gameObject.SetActive(true);
-                    }
-
-                if (!model.CanUpgrade)
+            m_upgrade.gameObject.SetActive(model.CanUpgrade);
+            m_reason.transform.parent.gameObject.SetActive(!model.CanUpgrade);
+            m_reason.text = reason ?? "Requirements not met";
+            if (model.CanUpgrade)
+                m_upgrade.onClick.AddListener(() =>
                 {
-                    m_upgrade.gameObject.SetActive(false);
-                    m_notMeat.SetActive(true);
-                }
-                else
-                {
-                    m_upgrade.gameObject.SetActive(true);
-                    m_notMeat.SetActive(false);
-                    m_upgrade.onClick.AddListener(() =>
-                    {
-                        Node.TriggerEvent(new BuildingProcessEventArgs(model.Id, model.TemplateId,
-                            BuildingActionType.UpgradeBuildingRequest, model.Level));
-                        Close();
-                    });
-                }
+                    Node.TriggerEvent(new BuildingProcessEventArgs(model.Id, model.TemplateId,
+                        BuildingActionType.UpgradeBuildingRequest, model.Level));
+                    Close();
+                });
+            FitRequirements();
+            base.Show(context, complete);
+            Canvas.ForceUpdateCanvases();
+            m_scrollRect.verticalNormalizedPosition = 1f;
+        }
 
-
-                base.Show(context, complete);
-
-                resizer.Recalculate();
-                if (m_scrollRect != null)
-                    m_scrollRect.verticalNormalizedPosition = 1f;
-            }
+        private void FitRequirements()
+        {
+            var viewport = m_scrollRect.GetComponent<LayoutElement>();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(m_scrollRect.content);
+            viewport.minHeight = viewport.preferredHeight =
+                Mathf.Clamp(LayoutUtility.GetPreferredHeight(m_scrollRect.content), 380f, 938f);
         }
 
         public override void Close(Action complete = null)
@@ -159,55 +99,21 @@ namespace UI.Popup.Upgrade
 
         protected override void ClearPopup()
         {
-            foreach (var requirementView in m_requirementViews)
+            foreach (var row in m_rows)
             {
-                Destroy(requirementView.gameObject);
+                row.gameObject.SetActive(false);
+                Destroy(row.gameObject);
             }
-
-            m_requirementViews.Clear();
-
-            foreach (var infoElement in m_infoElements)
-            {
-                Destroy(infoElement.gameObject);
-            }
-
-            m_infoElements.Clear();
-
+            m_rows.Clear();
             m_upgrade.onClick.RemoveAllListeners();
-            base.ClearPopup();
         }
 
-        [Serializable]
-        class BuildingBlock
+        private void Add(Transform parent, Sprite icon, string label, string value, bool met = true)
         {
-            public TMP_Text Name;
-            public Image Icon;
-            public TMP_Text Level;
-            public TMP_Text NextLevel;
-        }
-
-        [Serializable]
-        class OutputBlock
-        {
-            public TMP_Text BlockName;
-            public Image Icon;
-            public TMP_Text ResourceName;
-            public GameObject ProductionRoot;
-            public TMP_Text CurrentProductionField;
-            public TMP_Text NextProductionField;
-            public GameObject StorageRoot;
-            public TMP_Text CurrentStorageField;
-            public TMP_Text NextStorageField;
-            public GameObject StorageProgressRoot;
-            public TMP_Text StorageView;
-        }
-
-        [Serializable]
-        class UseInfoModel
-        {
-            public GameObject UseRoot;
-            public UseInfoElement UseInfoElement;
-            public Transform Root;
+            var row = Instantiate(m_row, parent);
+            row.Init(icon, label, value, met ? Cream : Unmet);
+            row.gameObject.SetActive(true);
+            m_rows.Add(row);
         }
     }
 }
