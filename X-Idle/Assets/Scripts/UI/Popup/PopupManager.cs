@@ -6,6 +6,7 @@ using Data.Enum;
 using Data.Events;
 using Data.Model.Popup;
 using UI.Controller;
+using UI.Popup.Curtains;
 using UI.Enum;
 using UI.Event.Context;
 using UnityEngine;
@@ -79,10 +80,23 @@ namespace UI.Popup
             m_menuController.HideMenu();
         }
 
-        public void ShowCurtainsOnTime(float time, Action<CurtainsState> onStateChanged)
+        public void ShowResetCurtain(float time, Action<CurtainsState> onStateChanged)
         {
-            ShowPopup(new ShowCurtainsContext(PopupType.Curtains, time, false, onStateChanged));
+            ShowPopup(new ShowCurtainsContext(PopupType.Curtains, time, false, onStateChanged, "Resetting progress…"));
             m_menuController.HideMenu();
+        }
+
+        public void ShowDistrictCurtain(DistrictName district)
+        {
+            string districtName = district == DistrictName.CityCore ? "City Core" : district.ToString();
+            ShowPopup(new ShowCurtainsContext(PopupType.Curtains, 0, true, null,
+                $"Entering {districtName}…", holdForDistrict: true));
+        }
+
+        public void FinishDistrictCurtain()
+        {
+            if (m_openedPopup is CurtainsPopup curtain)
+                curtain.FinishDistrictTransition();
         }
 
         public void CloseAllPopups()

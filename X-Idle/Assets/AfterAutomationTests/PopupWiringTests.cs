@@ -1,0 +1,253 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Data.Enum;
+using Data.Model;
+using Data.Model.Popup;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace MadByteLabs.After.Automation.Tests
+{
+    public sealed class PopupWiringTests
+    {
+        private const string Prefabs = "Assets/Scripts/UI/Prefabs/";
+
+        [Test]
+        public void CityInfoAndCityMapHaveSeparateMenuEntries()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/UI.unity", OpenSceneMode.Additive);
+            try
+            {
+                var components = scene.GetRootGameObjects().SelectMany(root =>
+                    root.GetComponentsInChildren<MonoBehaviour>(true)).Where(component => component != null).ToArray();
+                var menu = new SerializedObject(components.Single(component => component.GetType().Name == "MenuController"));
+                var items = menu.FindProperty("m_menuElements");
+                var destinations = Enumerable.Range(0, items.arraySize).Select(index =>
+                    new SerializedObject(items.GetArrayElementAtIndex(index).objectReferenceValue)
+                        .FindProperty("m_menuElement").intValue);
+                Assert.That(destinations, Is.SupersetOf(new[] { 0, 2 }));
+
+                var buttons = Enumerable.Range(0, items.arraySize).Select(index =>
+                    (Button)new SerializedObject(items.GetArrayElementAtIndex(index).objectReferenceValue)
+                        .FindProperty("m_elementButton").objectReferenceValue).ToArray();
+                var menuRows = (RectTransform)buttons[0].transform.parent;
+                var bounds = buttons.Select(button =>
+                    RectTransformUtility.CalculateRelativeRectTransformBounds(menuRows, button.transform)).ToArray();
+                for (int first = 0; first < bounds.Length; first++)
+                    for (int second = first + 1; second < bounds.Length; second++)
+                        Assert.That(bounds[first].Intersects(bounds[second]), Is.False,
+                            $"{buttons[first].name} and {buttons[second].name} overlap.");
+
+                var manager = new SerializedObject(components.Single(component => component.GetType().Name == "PopupManager"));
+                var map = manager.FindProperty("m_popupMap._serializedList");
+                var registration = Enumerable.Range(0, map.arraySize).Select(map.GetArrayElementAtIndex)
+                    .Single(entry => entry.FindPropertyRelative("Key").intValue == 13);
+                var popup = registration.FindPropertyRelative("Value").objectReferenceValue;
+                Assert.That(popup, Is.Not.Null);
+                Assert.That(new SerializedObject(popup).FindProperty("m_resourceValues").arraySize, Is.EqualTo(6));
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, removeScene: true);
+            }
+        }
+
+        [Test]
+        public void BuildingPickerCanGrowWithTheVerticalList()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "CreateBuildingPopup.prefab");
+            var scroll = prefab.GetComponentInChildren<ScrollRect>(true);
+            Assert.That(scroll.vertical, Is.True);
+            Assert.That(scroll.horizontal, Is.False);
+            Assert.That(scroll.content.GetComponent<VerticalLayoutGroup>(), Is.Not.Null);
+            var fitter = scroll.content.GetComponent<ContentSizeFitter>();
+            Assert.That(fitter, Is.Not.Null);
+            Assert.That(fitter.verticalFit, Is.EqualTo(ContentSizeFitter.FitMode.PreferredSize));
+        }
+
+        [Test]
+        public void CreateBuildingAvailabilityChecksLevelAndCost()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "CreateBuildingPopup.prefab");
+            var controller = prefab.GetComponents<MonoBehaviour>().Single(component =>
+                component != null && component.GetType().Name == "CreateBuildingPopup");
+            var reason = controller.GetType().GetMethod("GetUnavailableReason", BindingFlags.Static | BindingFlags.NonPublic);
+
+            var levels = new List<BuildingContextModel> { new(BuildingType.MainBuilding, "Main Building", 1, 2) };
+            var costs = new List<ResourceContextModel> { new(GameResourceType.Scrap, "Scrap", 15, 25) };
+            string GetReason() => (string)reason.Invoke(null, new object[]
+                { new CreateBuildingRequirementsContext("Warehouse", "", null, levels, costs) });
+
+            Assert.That(GetReason(), Is.EqualTo("Main Building Lv. 2 required"));
+            levels[0] = new BuildingContextModel(BuildingType.MainBuilding, "Main Building", 2, 2);
+            Assert.That(GetReason(), Is.EqualTo("Need 10 more Scrap"));
+            costs[0] = new ResourceContextModel(GameResourceType.Scrap, "Scrap", 25, 25);
+            Assert.That(GetReason(), Is.Null);
+        }
+
+        [Test]
+        public void CreateBuildingPickerKeepsCatalogOrderWithinAvailabilityGroups()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "CreateBuildingPopup.prefab");
+            var instance = Object.Instantiate(prefab);
+            try
+            {
+                var controller = instance.GetComponents<MonoBehaviour>().Single(component =>
+                    component != null && component.GetType().Name == "CreateBuildingPopup");
+                var binding = new SerializedObject(controller);
+                var template = (Component)binding.FindProperty("m_source").objectReferenceValue;
+                var listRoot = (Transform)binding.FindProperty("m_buildingListRoot").objectReferenceValue;
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                var rows = (System.Collections.IList)controller.GetType().GetField("m_elements", flags).GetValue(controller);
+                var sort = controller.GetType().GetMethod("SortBuildings", flags);
+                var setAvailability = template.GetType().GetMethod("SetAvailability");
+
+                void Add(string name, bool available)
+                {
+                    var row = Object.Instantiate(template, listRoot);
+                    row.name = name;
+                    setAvailability.Invoke(row, new object[] { available, Color.white });
+                    rows.Add(row);
+                }
+
+                Add("Energy Farm", true);
+                Add("Water Extractor", false);
+                Add("Warehouse", true);
+                Add("Radio Tower", false);
+
+                void AssertOrder(params string[] expected)
+                {
+                    sort.Invoke(controller, null);
+                    Assert.That(listRoot.Cast<Transform>().Take(rows.Count).Select(row => row.name), Is.EqualTo(expected));
+                }
+
+                AssertOrder("Energy Farm", "Warehouse", "Water Extractor", "Radio Tower");
+                setAvailability.Invoke(rows[1], new object[] { true, Color.white });
+                setAvailability.Invoke(rows[0], new object[] { false, Color.white });
+                AssertOrder("Water Extractor", "Warehouse", "Energy Farm", "Radio Tower");
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
+        public void UpgradeActionRemainsOutsideTheScrollableRequirements()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "UpgradeBuildingPopup.prefab");
+            var scroll = prefab.GetComponentInChildren<ScrollRect>(true);
+            Assert.That(scroll, Is.Not.Null);
+            Assert.That(scroll.horizontal, Is.False);
+            Assert.That(scroll.viewport.GetComponent<RectMask2D>(), Is.Not.Null);
+            Assert.That(scroll.content.Find("Required condition"), Is.Not.Null);
+            var action = prefab.GetComponentsInChildren<Button>(true).Single(button => button.name == "Button_Upgrade");
+            Assert.That(action.transform.IsChildOf(scroll.viewport), Is.False);
+        }
+
+        [Test]
+        public void OfflineReportHasSeparateTimeRewardsStorageAndActionRows()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "OfflineReward.prefab");
+            var controller = prefab.GetComponents<MonoBehaviour>().Single(component =>
+                component != null && component.GetType().Name == "OfflineRewardPopup");
+            var binding = new SerializedObject(controller);
+            var panel = (RectTransform)binding.FindProperty("m_openContext.RectTransform").objectReferenceValue;
+            var time = (Component)binding.FindProperty("m_timeLabel").objectReferenceValue;
+            var rewards = (GameObject)binding.FindProperty("m_resourcesBlock.Panel").objectReferenceValue;
+            var storage = (GameObject)binding.FindProperty("m_storageBlock.Panel").objectReferenceValue;
+            var action = (Button)binding.FindProperty("m_closeButtons").GetArrayElementAtIndex(1).objectReferenceValue;
+            Assert.That(panel.Find("DescriptionBlock"), Is.Null);
+            Assert.That(panel.Find("TimeAway"), Is.EqualTo(time.transform.parent));
+            Assert.That(rewards.transform.GetSiblingIndex(), Is.LessThan(storage.transform.GetSiblingIndex()));
+            Assert.That(action.transform.GetSiblingIndex(), Is.GreaterThan(storage.transform.GetSiblingIndex()));
+        }
+
+        [Test]
+        public void LockedAndRubbleUseDistinctRepresentations()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "LockedPlaceholderPopup.prefab");
+            var controller = prefab.GetComponents<MonoBehaviour>().Single(component =>
+                component != null && component.GetType().Name == "LockedPlaceholderPopup");
+            var binding = new SerializedObject(controller);
+            var locked = (GameObject)binding.FindProperty("m_locked").objectReferenceValue;
+            var rubble = (GameObject)binding.FindProperty("m_rubble").objectReferenceValue;
+            Assert.That(locked, Is.Not.Null);
+            Assert.That(rubble, Is.Not.Null);
+            Assert.That(locked, Is.Not.SameAs(rubble));
+            Assert.That(locked.GetComponentsInChildren<Image>(true).Any(image => image.sprite != null && image.sprite.name == "LockedPlot"), Is.True);
+            Assert.That(rubble.GetComponentsInChildren<Image>(true).Any(image => image.sprite != null && image.sprite.name == "RubblePlot"), Is.True);
+        }
+
+        [Test]
+        public void PlotLockedFitsThreeRequirementsAndScrollsLongerLists()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "LockedPlaceholderPopup.prefab");
+            var instance = Object.Instantiate(prefab);
+            try
+            {
+                var controller = instance.GetComponents<MonoBehaviour>().Single(component =>
+                    component != null && component.GetType().Name == "LockedPlaceholderPopup");
+                var binding = new SerializedObject(controller);
+                var scroll = (ScrollRect)binding.FindProperty("m_lockedRequirementsScroll").objectReferenceValue;
+                var row = (Component)binding.FindProperty("m_lockedRow").objectReferenceValue;
+                var rowBinding = new SerializedObject(row);
+                var label = (Component)rowBinding.FindProperty("m_name").objectReferenceValue;
+                var value = (Component)rowBinding.FindProperty("m_value").objectReferenceValue;
+                Assert.That(label.transform.parent, Is.SameAs(value.transform.parent));
+                Assert.That(((RectTransform)label.transform).anchorMin.y, Is.EqualTo(((RectTransform)value.transform).anchorMin.y));
+                var fit = controller.GetType().GetMethod("FitLockedRequirements",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var body = scroll.transform.parent.GetComponent<LayoutElement>();
+                var viewportSize = scroll.GetComponent<LayoutElement>();
+
+                Assert.That(body.preferredHeight, Is.LessThan(0));
+                Assert.That(scroll.horizontal, Is.False);
+                Assert.That(scroll.viewport.GetComponent<RectMask2D>(), Is.Not.Null);
+                for (int i = 0; i < 3; i++)
+                    Object.Instantiate(row, scroll.content).gameObject.SetActive(true);
+
+                fit.Invoke(controller, null);
+                Assert.That(viewportSize.preferredHeight, Is.EqualTo(LayoutUtility.GetPreferredHeight(scroll.content)));
+                Assert.That(viewportSize.preferredHeight, Is.GreaterThan(body.minHeight));
+                Assert.That(scroll.vertical, Is.False);
+                Assert.That(scroll.verticalScrollbar.gameObject.activeSelf, Is.False);
+
+                for (int i = 0; i < 5; i++)
+                    Object.Instantiate(row, scroll.content).gameObject.SetActive(true);
+
+                fit.Invoke(controller, null);
+                Assert.That(viewportSize.preferredHeight, Is.LessThan(LayoutUtility.GetPreferredHeight(scroll.content)));
+                Assert.That(scroll.vertical, Is.True);
+                Assert.That(scroll.verticalScrollbar.gameObject.activeSelf, Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
+        public void CurtainStatusMovesWithTheUpperPanel()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Curtains.prefab");
+            var curtain = prefab.GetComponents<MonoBehaviour>().Single(component =>
+                component != null && component.GetType().Name == "CurtainsPopup");
+            var binding = new SerializedObject(curtain);
+            var upperPanel = (RectTransform)binding.FindProperty("m_topPart").objectReferenceValue;
+            var message = (Component)binding.FindProperty("m_message").objectReferenceValue;
+            var progress = (Slider)binding.FindProperty("m_slider").objectReferenceValue;
+            Assert.That(upperPanel, Is.Not.Null);
+            Assert.That(message, Is.Not.Null);
+            Assert.That(progress, Is.Not.Null);
+            Assert.That(message.transform.IsChildOf(upperPanel), Is.True);
+            Assert.That(progress.transform.IsChildOf(upperPanel), Is.True);
+            Assert.That(progress.fillRect.gameObject.activeSelf, Is.True);
+        }
+    }
+}

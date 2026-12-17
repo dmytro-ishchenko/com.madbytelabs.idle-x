@@ -41,6 +41,7 @@ namespace UI
             Subscribe<OpenResourcesInfoEventArgs>(OpenResourcesInfoEventHandler);
             Subscribe<ShowPopupEventArgs>(ShowPopupEventHandler);
             Subscribe<OpenDistrictInfoEventArgs>(OpenDistrictInfoEventHandler);
+            Subscribe<OpenCityInfoEventArgs>(OpenCityInfoEventHandler);
             Subscribe<OpenMapEventArgs>(args =>
             {
                 if (m_currentDistrict.HasValue)
@@ -107,6 +108,20 @@ namespace UI
                 m_applicationData.GetUpgradeBuildingContext(args.BuildingModel)));
         }
 
+        private void OpenCityInfoEventHandler(OpenCityInfoEventArgs args)
+        {
+            if (m_navigating || m_applicationData.AppStatus == AppStatus.Pause)
+                return;
+
+            m_gameUIController.PopupManager.ShowPopup(new ShowCityInfoContext(m_applicationData, district =>
+            {
+                if (m_currentDistrict == district)
+                    m_gameUIController.PopupManager.CloseAllPopups();
+                else
+                    _ = NavigateTo(district);
+            }));
+        }
+
         private void OpenDistrictInfoEventHandler(OpenDistrictInfoEventArgs args)
         {
             if (m_navigating || m_currentDistrict.HasValue ||
@@ -114,7 +129,7 @@ namespace UI
                 return;
 
             var canEnter = m_applicationData.CanEnterDistrict(args.DistrictName);
-            var label = canEnter ? "ENTER DISTRICT" : args.DistrictName == DistrictName.Ironworks
+            var label = canEnter ? "Enter district" : args.DistrictName == DistrictName.Ironworks
                 ? "CITY CORE HQ LV. 3 REQUIRED"
                 : "DISTRICT UNAVAILABLE";
             Action enter = canEnter ? () => _ = NavigateTo(args.DistrictName) : null;
@@ -146,7 +161,7 @@ namespace UI
 
         private void ResetProgressEventHandler(ResetProgressEventArgs args)
         {
-            m_gameUIController.PopupManager.ShowCurtainsOnTime(2, (curtState) =>
+            m_gameUIController.PopupManager.ShowResetCurtain(2, (curtState) =>
             {
                 if (curtState == CurtainsState.Showing)
                 {
@@ -240,6 +255,9 @@ namespace UI
                 if (m_contentScene.isLoaded)
                     m_gameUIController.Pause();
 
+                if (district.HasValue)
+                    m_gameUIController.PopupManager.ShowDistrictCurtain(district.Value);
+
                 var next = await m_sceneLoader.ReplaceScene(m_contentScene, destination, scene =>
                     district.HasValue ? m_environment.HasDistrictController(scene) :
                     scene.GetComponent<IMapController>() != null);
@@ -273,6 +291,8 @@ namespace UI
             }
             finally
             {
+                if (district.HasValue)
+                    m_gameUIController.PopupManager.FinishDistrictCurtain();
                 m_navigating = false;
             }
         }

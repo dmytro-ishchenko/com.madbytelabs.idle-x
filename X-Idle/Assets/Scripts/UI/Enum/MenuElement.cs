@@ -4,5 +4,6 @@ namespace UI.Enum
     {
         CityOverview,
         Settings,
+        CityInfo,
     }
 }

@@ -4,6 +4,7 @@ using Data.Enum;
 namespace UI.Event
 {
     internal sealed class OpenMapEventArgs : IEventArgs { }
+    internal sealed class OpenCityInfoEventArgs : IEventArgs { }
 
     internal class OpenDistrictInfoEventArgs: IEventArgs
     {
