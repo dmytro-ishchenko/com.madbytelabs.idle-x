@@ -56,8 +56,7 @@ namespace Data.Processor
             var before = s_resources.ToDictionary(type => type, m_userData.UserResources.GetGameResourceValue);
             var capacities = Advance(elapsed);
             var rewards = new List<ResourceRewardModel>();
-            var limits = new List<StorageReachLimitModel>();
-            m_assetLibrary.TryGetGameResource(GameResourceType.Storage, out var storage);
+            var storage = new List<OfflineStorageModel>();
 
             foreach (var (resource, capacity) in capacities)
             {
@@ -65,11 +64,11 @@ namespace Data.Processor
                 var increase = amount - before[resource.GameResourceType];
                 if (increase > 1)
                     rewards.Add(new ResourceRewardModel(resource.Icon, resource.Name, increase));
-                if (elapsed > 0 && capacity > 0 && amount >= capacity && storage != null)
-                    limits.Add(new StorageReachLimitModel(storage.Icon, resource.Name));
+                if (elapsed > 0 && capacity > 0 && (increase > 1 || amount >= capacity))
+                    storage.Add(new OfflineStorageModel(resource.Icon, resource.Name, amount, capacity));
             }
 
-            return new OfflineReward(elapsed, rewards, limits);
+            return new OfflineReward(elapsed, rewards, storage);
         }
 
         internal IReadOnlyList<(GameResourcesTemplate Resource, float Capacity)> Advance(int ticks)

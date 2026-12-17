@@ -15,5 +15,6 @@ namespace UI.Enum
         ConfirmResetProgress = 10,
         ResourceInfo = 11,
         DistrictInfo = 12,
+        CityInfo = 13,
     }
 }

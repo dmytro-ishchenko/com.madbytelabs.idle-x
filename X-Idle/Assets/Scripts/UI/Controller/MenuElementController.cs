@@ -23,6 +23,9 @@ namespace UI.Controller
                     case MenuElement.CityOverview:
                         Node.TriggerEvent(new OpenMapEventArgs());
                         break;
+                    case MenuElement.CityInfo:
+                        Node.TriggerEvent(new OpenCityInfoEventArgs());
+                        break;
                     case MenuElement.Settings:
                         Node.TriggerEvent(new ShowPopupEventArgs(new ShowEmptyContext(PopupType.Settings)));
                         break;

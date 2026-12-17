@@ -15,6 +15,7 @@ namespace UI.Popup.Create
 
         IBuildingTemplate m_template;
         public IBuildingTemplate Template => m_template;
+        public bool IsAvailable { get; private set; }
         public event Action<BuildingElement> OnSelect;
 
         void Awake()
@@ -22,11 +23,17 @@ namespace UI.Popup.Create
             m_elementButton.onClick.AddListener(() => OnSelect?.Invoke(this));
         }
 
-        public void Init(IBuildingTemplate template)
+        public void Init(IBuildingTemplate template, Sprite icon)
         {
             m_template = template;
-            m_icon.sprite = template.Icon;
+            m_icon.sprite = icon;
             m_name.text = template.Name;
+        }
+
+        public void SetAvailability(bool available, Color color)
+        {
+            IsAvailable = available;
+            m_name.color = color;
         }
 
         public void Select(bool select)

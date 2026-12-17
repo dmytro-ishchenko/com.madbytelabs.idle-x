@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using DG.Tweening;
+using TMPro;
 using UI.Enum;
 using UI.Event.Context;
 using UnityEngine;
@@ -14,13 +15,17 @@ namespace UI.Popup.Curtains
         [SerializeField] private float m_openCloseTime;
         [SerializeField] private RectTransform m_topPart;
         [SerializeField] private RectTransform m_bottomPart;
+        [SerializeField] private TMP_Text m_message;
         private Coroutine m_sliderRoutine;
+        private ShowCurtainsContext? m_districtTransition;
 
         public override void Show(IShowPopupContext context, Action complete = null)
         {
             if (context is ShowCurtainsContext args)
             {
                 m_slider.value = 0;
+                m_message.text = args.Message;
+                m_districtTransition = args.HoldForDistrict ? args : null;
                 ShowCurtains(args, complete);
             }
         }
@@ -85,8 +90,19 @@ namespace UI.Popup.Curtains
             });
         }
 
+        public void FinishDistrictTransition()
+        {
+            if (m_districtTransition is not { } transition)
+                return;
+
+            m_districtTransition = null;
+            m_slider.value = m_slider.maxValue;
+            CloseCurtains(transition, null);
+        }
+
         protected override void ClearPopup()
         {
+            m_districtTransition = null;
             m_topPart.DOKill();
             m_bottomPart.DOKill();
             if (m_sliderRoutine != null)

@@ -14,6 +14,7 @@ namespace UI.Popup.Select
     {
         [SerializeField] private TMP_Text m_name;
         [SerializeField] private TMP_Text m_level;
+        [SerializeField] private Image m_buildingImage;
         [SerializeField] private Button m_info;
         [SerializeField] private Button m_upgrade;
         [SerializeField] private GameObject[] m_upgradeObjects;
@@ -24,8 +25,9 @@ namespace UI.Popup.Select
         {
             if (context is ShowBuildingContext model)
             {
-                m_name.text = model.BuildingModel.Template.Name.ToUpperInvariant();
-                m_level.text = $"Lv.{model.BuildingModel.Level}";
+                m_name.text = model.BuildingModel.Template.Name;
+                m_level.text = $"Lv. {model.BuildingModel.Level}";
+                m_buildingImage.sprite = PopupSprite(model.BuildingModel.Template.Icon);
 
                 m_upgrade.onClick.AddListener(() =>
                 {
@@ -64,7 +66,6 @@ namespace UI.Popup.Select
                 }
 
                 base.Show(context, complete);
-                resizer.Recalculate();
             }
         }
 
