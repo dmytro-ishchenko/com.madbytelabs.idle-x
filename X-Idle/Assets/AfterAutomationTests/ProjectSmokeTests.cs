@@ -5,7 +5,10 @@ using GameEnvironment.Controller;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace MadByteLabs.After.Automation.Tests
 {
@@ -32,6 +35,76 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(scene.path), Is.Not.Null, scene.path);
                 Assert.That(AssetDatabase.AssetPathToGUID(scene.path), Is.EqualTo(scene.guid.ToString()), scene.path);
             }
+        }
+
+        [Test]
+        public void StrategicMapArtworkAndDistrictButtonsShareTheHorizontalDragViewport()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/Map.unity", OpenSceneMode.Additive);
+            try
+            {
+                var scroll = scene.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<ScrollRect>()).Single();
+                Assert.That(scroll.horizontal, Is.True);
+                Assert.That(scroll.vertical, Is.False);
+                Assert.That(scroll.movementType, Is.EqualTo(ScrollRect.MovementType.Clamped));
+                Assert.That(scroll.viewport.GetComponent<RectMask2D>(), Is.Not.Null);
+
+                var artwork = scroll.content.Find("Map").GetComponent<Image>();
+                Assert.That(AssetDatabase.GetAssetPath(artwork.sprite),
+                    Is.EqualTo("Assets/Source/UI/Map/Map 2.2.png"));
+                Assert.That(artwork.raycastTarget, Is.True);
+                Assert.That(ExecuteEvents.GetEventHandler<IDragHandler>(artwork.gameObject),
+                    Is.SameAs(scroll.gameObject));
+
+                var buttons = scroll.content.GetComponentsInChildren<Button>();
+                Assert.That(buttons, Has.Length.EqualTo(8));
+                foreach (var button in buttons)
+                {
+                    Assert.That(button.interactable, Is.True, button.name);
+                    Assert.That(ExecuteEvents.GetEventHandler<IPointerClickHandler>(button.gameObject),
+                        Is.SameAs(button.gameObject), button.name);
+                    Assert.That(ExecuteEvents.GetEventHandler<IDragHandler>(button.gameObject),
+                        Is.SameAs(scroll.gameObject), button.name);
+                }
+
+                VerifyClampedHorizontalDrag(scroll);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, removeScene: true);
+            }
+        }
+
+        private static void VerifyClampedHorizontalDrag(ScrollRect scroll)
+        {
+            var viewport = scroll.viewport;
+            viewport.anchorMin = viewport.anchorMax = new Vector2(0.5f, 0.5f);
+            viewport.sizeDelta = new Vector2(320f, 560f);
+            scroll.content.sizeDelta = new Vector2(600f, 600f);
+            scroll.content.anchoredPosition = Vector2.zero;
+            Canvas.ForceUpdateCanvases();
+
+            var center = RectTransformUtility.WorldToScreenPoint(null, viewport.position);
+            var pointer = new PointerEventData(null)
+            {
+                button = PointerEventData.InputButton.Left,
+                position = center
+            };
+            var initialHeight = scroll.content.anchoredPosition.y;
+            scroll.OnInitializePotentialDrag(pointer);
+            scroll.OnBeginDrag(pointer);
+
+            pointer.position = center + new Vector2(10000f, 10000f);
+            scroll.OnDrag(pointer);
+            Assert.That(scroll.horizontalNormalizedPosition, Is.EqualTo(0f).Within(0.001f));
+            Assert.That(scroll.content.anchoredPosition.y, Is.EqualTo(initialHeight).Within(0.001f));
+
+            pointer.position = center - new Vector2(10000f, 10000f);
+            scroll.OnDrag(pointer);
+            scroll.OnEndDrag(pointer);
+            Assert.That(scroll.horizontalNormalizedPosition, Is.EqualTo(1f).Within(0.001f));
+            Assert.That(scroll.content.anchoredPosition.y, Is.EqualTo(initialHeight).Within(0.001f));
         }
 
         [TestCase(DistrictName.CityCore)]

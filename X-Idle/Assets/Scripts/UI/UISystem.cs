@@ -116,7 +116,7 @@ namespace UI
             var canEnter = m_applicationData.CanEnterDistrict(args.DistrictName);
             var label = canEnter ? "ENTER DISTRICT" : args.DistrictName == DistrictName.Ironworks
                 ? "CITY CORE HQ LV. 3 REQUIRED"
-                : "DISTRICT LOCKED";
+                : "DISTRICT UNAVAILABLE";
             Action enter = canEnter ? () => _ = NavigateTo(args.DistrictName) : null;
             var counts = new int[4];
             foreach (var plot in m_applicationData.UserPlaceHolderData.Values)
