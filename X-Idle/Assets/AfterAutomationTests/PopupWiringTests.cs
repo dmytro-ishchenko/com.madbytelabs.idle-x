@@ -32,6 +32,17 @@ namespace MadByteLabs.After.Automation.Tests
                         .FindProperty("m_menuElement").intValue);
                 Assert.That(destinations, Is.SupersetOf(new[] { 0, 2 }));
 
+                var buttons = Enumerable.Range(0, items.arraySize).Select(index =>
+                    (Button)new SerializedObject(items.GetArrayElementAtIndex(index).objectReferenceValue)
+                        .FindProperty("m_elementButton").objectReferenceValue).ToArray();
+                var menuRows = (RectTransform)buttons[0].transform.parent;
+                var bounds = buttons.Select(button =>
+                    RectTransformUtility.CalculateRelativeRectTransformBounds(menuRows, button.transform)).ToArray();
+                for (int first = 0; first < bounds.Length; first++)
+                    for (int second = first + 1; second < bounds.Length; second++)
+                        Assert.That(bounds[first].Intersects(bounds[second]), Is.False,
+                            $"{buttons[first].name} and {buttons[second].name} overlap.");
+
                 var manager = new SerializedObject(components.Single(component => component.GetType().Name == "PopupManager"));
                 var map = manager.FindProperty("m_popupMap._serializedList");
                 var registration = Enumerable.Range(0, map.arraySize).Select(map.GetArrayElementAtIndex)
