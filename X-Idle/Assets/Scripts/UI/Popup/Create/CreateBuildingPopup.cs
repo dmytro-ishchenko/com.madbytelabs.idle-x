@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Data;
 using Data.Enum;
 using Data.Events;
@@ -75,21 +76,35 @@ namespace UI.Popup.Create
             m_buildingDescription.text = template.ShortDescription;
             ClearCosts();
 
-            var requirements = m_data.GetCreateBuildingContext(template);
-            string reason = GetUnavailableReason(requirements);
-            selection.SetLabelColor(reason == null ? Cream : Unmet);
-            ShowRequirements(requirements, reason);
+            RefreshAvailability(m_data.UserResources);
         }
 
         private void RefreshAvailability(UserResources _)
         {
+            bool orderChanged = false;
             foreach (var row in m_elements)
             {
                 var requirements = m_data.GetCreateBuildingContext(row.Template);
                 string reason = GetUnavailableReason(requirements);
-                row.SetLabelColor(reason == null ? Cream : Unmet);
+                bool available = reason == null;
+                orderChanged |= available != row.IsAvailable;
+                row.SetAvailability(available, available ? Cream : Unmet);
                 if (row == m_selected)
                     ShowRequirements(requirements, reason);
+            }
+
+            if (orderChanged)
+                SortBuildings();
+        }
+
+        private void SortBuildings()
+        {
+            int index = 0;
+            foreach (var row in m_elements.OrderByDescending(row => row.IsAvailable))
+            {
+                if (row.transform.GetSiblingIndex() != index)
+                    row.transform.SetSiblingIndex(index);
+                index++;
             }
         }
 

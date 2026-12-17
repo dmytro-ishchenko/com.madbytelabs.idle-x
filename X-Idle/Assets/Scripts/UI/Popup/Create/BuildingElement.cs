@@ -15,6 +15,7 @@ namespace UI.Popup.Create
 
         IBuildingTemplate m_template;
         public IBuildingTemplate Template => m_template;
+        public bool IsAvailable { get; private set; }
         public event Action<BuildingElement> OnSelect;
 
         void Awake()
@@ -29,7 +30,11 @@ namespace UI.Popup.Create
             m_name.text = template.Name;
         }
 
-        public void SetLabelColor(Color color) => m_name.color = color;
+        public void SetAvailability(bool available, Color color)
+        {
+            IsAvailable = available;
+            m_name.color = color;
+        }
 
         public void Select(bool select)
         {

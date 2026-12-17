@@ -80,6 +80,53 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
+        public void CreateBuildingPickerKeepsCatalogOrderWithinAvailabilityGroups()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "CreateBuildingPopup.prefab");
+            var instance = Object.Instantiate(prefab);
+            try
+            {
+                var controller = instance.GetComponents<MonoBehaviour>().Single(component =>
+                    component != null && component.GetType().Name == "CreateBuildingPopup");
+                var binding = new SerializedObject(controller);
+                var template = (Component)binding.FindProperty("m_source").objectReferenceValue;
+                var listRoot = (Transform)binding.FindProperty("m_buildingListRoot").objectReferenceValue;
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                var rows = (System.Collections.IList)controller.GetType().GetField("m_elements", flags).GetValue(controller);
+                var sort = controller.GetType().GetMethod("SortBuildings", flags);
+                var setAvailability = template.GetType().GetMethod("SetAvailability");
+
+                void Add(string name, bool available)
+                {
+                    var row = Object.Instantiate(template, listRoot);
+                    row.name = name;
+                    setAvailability.Invoke(row, new object[] { available, Color.white });
+                    rows.Add(row);
+                }
+
+                Add("Energy Farm", true);
+                Add("Water Extractor", false);
+                Add("Warehouse", true);
+                Add("Radio Tower", false);
+
+                void AssertOrder(params string[] expected)
+                {
+                    sort.Invoke(controller, null);
+                    Assert.That(listRoot.Cast<Transform>().Take(rows.Count).Select(row => row.name), Is.EqualTo(expected));
+                }
+
+                AssertOrder("Energy Farm", "Warehouse", "Water Extractor", "Radio Tower");
+                setAvailability.Invoke(rows[1], new object[] { true, Color.white });
+                setAvailability.Invoke(rows[0], new object[] { false, Color.white });
+                AssertOrder("Water Extractor", "Warehouse", "Energy Farm", "Radio Tower");
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
         public void UpgradeActionRemainsOutsideTheScrollableRequirements()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "UpgradeBuildingPopup.prefab");
