@@ -14,12 +14,16 @@ namespace UI.Popup.Info
         [SerializeField] private TMP_Text m_description;
         [SerializeField] private Image m_image;
         [SerializeField] private TMP_Text[] m_plotCounts;
+        [SerializeField] private Sprite m_unavailableSurface;
+        private Sprite m_availableSurface;
         private Action m_enter;
 
         private new void Awake()
         {
             base.Awake();
             m_enterButton.onClick.AddListener(EnterDistrict);
+            if (m_enterButton.targetGraphic is Image surface)
+                m_availableSurface = surface.sprite;
         }
 
         private void OnDestroy() => m_enterButton.onClick.RemoveListener(EnterDistrict);
@@ -38,6 +42,8 @@ namespace UI.Popup.Info
             m_enter = args.Enter;
             m_enterLabel.text = args.EntryLabel;
             m_enterButton.interactable = m_enter != null;
+            if (m_unavailableSurface != null && m_enterButton.targetGraphic is Image surface)
+                surface.sprite = m_enterButton.interactable ? m_availableSurface : m_unavailableSurface;
             for (int i = 0; i < m_plotCounts.Length; i++)
                 m_plotCounts[i].text = args.PlotCounts[i].ToString();
             base.Show(context, complete);

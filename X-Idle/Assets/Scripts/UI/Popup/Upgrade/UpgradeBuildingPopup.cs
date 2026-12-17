@@ -21,6 +21,7 @@ namespace UI.Popup.Upgrade
         [SerializeField] private Transform m_requirmentRoot;
         [SerializeField] private Button m_upgrade;
         [SerializeField] private GameObject m_notMeat;
+        [SerializeField] private ScrollRect m_scrollRect;
         private readonly List<RequiredElementView> m_requirementViews = new();
         private readonly List<UseInfoElement> m_infoElements = new();
 
@@ -145,6 +146,8 @@ namespace UI.Popup.Upgrade
                 base.Show(context, complete);
 
                 resizer.Recalculate();
+                if (m_scrollRect != null)
+                    m_scrollRect.verticalNormalizedPosition = 1f;
             }
         }
 

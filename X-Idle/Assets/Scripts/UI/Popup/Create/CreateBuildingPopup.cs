@@ -44,8 +44,7 @@ namespace UI.Popup.Create
 
                 foreach (var buildingTemplate in model.Buildings)
                 {
-                    var element = Instantiate(m_source);
-                    element.transform.SetParent(m_buildingListRoot);
+                    var element = Instantiate(m_source, m_buildingListRoot);
                     element.Init(buildingTemplate);
                     element.gameObject.SetActive(true);
                     m_elements.Add(element);
@@ -57,11 +56,6 @@ namespace UI.Popup.Create
                 m_selectedPlaceHolderId = model.PlaceholderId;
                 m_applicationData = model.ApplicationData;
 
-                RectTransform rootRect = m_buildingListRoot as RectTransform;
-
-                rootRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-                    m_scrollRect.GetComponent<RectTransform>().rect.height +
-                    2 * m_source.GetComponent<RectTransform>().rect.height);
 
                 base.Show(context, complete);
             }

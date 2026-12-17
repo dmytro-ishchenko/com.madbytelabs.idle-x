@@ -8,21 +8,28 @@ namespace UI.Event.Context
         public ShowCurtainsContext(PopupType popupType)
         {
             PopupType = popupType;
+            Message = "Loading city…";
             Time = 0;
             Immediately = true;
             OnStateChanged = null;
+            HoldForDistrict = false;
         }
 
-        public ShowCurtainsContext(PopupType popupType, float time, bool immediately, Action<CurtainsState> onStateChanged)
+        public ShowCurtainsContext(PopupType popupType, float time, bool immediately, Action<CurtainsState> onStateChanged,
+            string message = "Loading city…", bool holdForDistrict = false)
         {
             Time = time;
             OnStateChanged = onStateChanged;
             PopupType = popupType;
             Immediately = immediately;
+            Message = message;
+            HoldForDistrict = holdForDistrict;
         }
 
         public PopupType PopupType { get; }
         public float Time { get; }
+        public string Message { get; }
+        public bool HoldForDistrict { get; }
         public bool Immediately { get; }
         public Action<CurtainsState> OnStateChanged { get; }
     }
