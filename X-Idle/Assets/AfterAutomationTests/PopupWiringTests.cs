@@ -196,6 +196,11 @@ namespace MadByteLabs.After.Automation.Tests
                 var binding = new SerializedObject(controller);
                 var scroll = (ScrollRect)binding.FindProperty("m_lockedRequirementsScroll").objectReferenceValue;
                 var row = (Component)binding.FindProperty("m_lockedRow").objectReferenceValue;
+                var rowBinding = new SerializedObject(row);
+                var label = (Component)rowBinding.FindProperty("m_name").objectReferenceValue;
+                var value = (Component)rowBinding.FindProperty("m_value").objectReferenceValue;
+                Assert.That(label.transform.parent, Is.SameAs(value.transform.parent));
+                Assert.That(((RectTransform)label.transform).anchorMin.y, Is.EqualTo(((RectTransform)value.transform).anchorMin.y));
                 var fit = controller.GetType().GetMethod("FitLockedRequirements",
                     System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
                 var body = scroll.transform.parent.GetComponent<LayoutElement>();
@@ -213,7 +218,7 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(scroll.vertical, Is.False);
                 Assert.That(scroll.verticalScrollbar.gameObject.activeSelf, Is.False);
 
-                for (int i = 0; i < 3; i++)
+                for (int i = 0; i < 5; i++)
                     Object.Instantiate(row, scroll.content).gameObject.SetActive(true);
 
                 fit.Invoke(controller, null);
