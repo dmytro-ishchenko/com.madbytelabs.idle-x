@@ -250,13 +250,16 @@ namespace UI
                     m_currentDistrict = district;
                     if (district.HasValue)
                     {
+                        m_gameUIController.SetMapMode(null);
                         m_environment.BindDistrict(next, district.Value);
                         m_gameUIController.ShowUserInfo();
                     }
                     else
                     {
                         m_environment.ClearDistrict();
-                        next.GetComponent<IMapController>().Show(this, m_applicationData.CanEnterDistrict);
+                        var map = next.GetComponent<IMapController>();
+                        m_gameUIController.SetMapMode(map.TopDivider);
+                        map.Show(this, m_applicationData.CanEnterDistrict);
                         m_gameUIController.HideUserInfo();
                     }
                 }

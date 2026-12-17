@@ -10,24 +10,28 @@ namespace UI.Controller
 {
     internal class MapController : MonoBehaviour, IMapController
     {
-        [SerializeField] private ScrollRect m_mapScroll;
+        private const float FrameInset = 137.7f;
+
+        [SerializeField] private MapScrollRect m_mapScroll;
+        [SerializeField] private RectTransform m_headerBackground;
+        [SerializeField] private RectTransform m_footerBackground;
+        [SerializeField] private RectTransform m_topDivider;
         [SerializeField] private RectTransform m_bottomDivider;
         [SerializeField] private DistrictBlock[] m_districtBlocks;
 
         private Canvas m_canvas;
-        private RectTransform m_canvasRect;
         private Func<DistrictName, bool> m_canEnter;
         private Rect m_lastSafeArea;
         private Vector2Int m_lastScreenSize;
         private Vector2 m_lastCanvasSize;
-        private float m_previousOverflow;
+        private Vector2 m_lastEdgeInsets;
 
         public Node Node { get; } = new();
+        public RectTransform TopDivider => m_topDivider;
 
         private void Awake()
         {
             m_canvas = GetComponent<Canvas>();
-            m_canvasRect = (RectTransform)transform;
             m_canvas.enabled = false;
 
             var backdrop = new GameObject("Map Backdrop", typeof(RectTransform), typeof(Image));
@@ -54,10 +58,9 @@ namespace UI.Controller
                 element.Refresh(m_canEnter(element.DistrictName));
 
             m_canvas.enabled = true;
-            UpdateMapLayout();
         }
 
-        private void Update()
+        private void LateUpdate()
         {
             if (m_canvas.enabled)
                 UpdateMapLayout();
@@ -67,37 +70,62 @@ namespace UI.Controller
         {
             var screenSize = new Vector2Int(Screen.width, Screen.height);
             var safeArea = Screen.safeArea;
-            var canvasSize = m_canvasRect.rect.size;
+            var canvasSize = ((RectTransform)transform).rect.size;
+            var edgeInsets = m_mapScroll.EdgeInsets;
             if (screenSize.x <= 0 || screenSize.y <= 0 || canvasSize.x <= 0 || canvasSize.y <= 0 ||
                 safeArea.width <= 0 || safeArea.height <= 0 ||
-                (safeArea == m_lastSafeArea && screenSize == m_lastScreenSize && canvasSize == m_lastCanvasSize))
+                (safeArea == m_lastSafeArea && screenSize == m_lastScreenSize && canvasSize == m_lastCanvasSize &&
+                 edgeInsets == m_lastEdgeInsets))
                 return;
 
-            var bottom = Mathf.Max(safeArea.yMin / screenSize.y,
-                (m_bottomDivider.anchoredPosition.y + m_bottomDivider.rect.yMax) / canvasSize.y);
-            var top = safeArea.yMax / screenSize.y;
-            if (bottom >= top)
+            var normalizedSafeArea = new Rect(safeArea.position / (Vector2)screenSize,
+                safeArea.size / (Vector2)screenSize);
+            if (!ApplyViewportLayout(normalizedSafeArea))
                 return;
-
-            var content = m_mapScroll.content;
-            var fraction = m_previousOverflow > 0
-                ? Mathf.Clamp01(0.5f - content.anchoredPosition.x / m_previousOverflow)
-                : 0.5f;
-
-            var viewport = m_mapScroll.viewport;
-            viewport.anchorMin = new Vector2(safeArea.xMin / screenSize.x, bottom);
-            viewport.anchorMax = new Vector2(safeArea.xMax / screenSize.x, top);
-
-            var viewportSize = viewport.rect.size;
-            var squareSize = Mathf.Max(viewportSize.x, viewportSize.y);
-            content.sizeDelta = new Vector2(squareSize, squareSize);
-            m_previousOverflow = squareSize - viewportSize.x;
-            m_mapScroll.StopMovement();
-            content.anchoredPosition = new Vector2((0.5f - fraction) * m_previousOverflow, 0f);
 
             m_lastSafeArea = safeArea;
             m_lastScreenSize = screenSize;
             m_lastCanvasSize = canvasSize;
+            m_lastEdgeInsets = edgeInsets;
+        }
+
+        private bool ApplyViewportLayout(Rect safeArea)
+        {
+            var viewport = m_mapScroll.viewport;
+            var canvasSize = ((RectTransform)viewport.parent).rect.size;
+            var safeInset = Mathf.Max(safeArea.yMin, 1f - safeArea.yMax);
+            var frameScale = 1f - 2f * safeInset;
+            var margin = safeInset * canvasSize.y + FrameInset * frameScale;
+            var mapHeight = canvasSize.y - 2f * margin;
+            if (mapHeight <= 0f)
+                return false;
+
+            var bottom = margin / canvasSize.y;
+            viewport.anchorMin = new Vector2(0f, bottom);
+            viewport.anchorMax = new Vector2(1f, 1f - bottom);
+            viewport.offsetMin = Vector2.zero;
+            viewport.offsetMax = Vector2.zero;
+
+            SetDivider(m_topDivider, margin, frameScale, -1f);
+            SetDivider(m_bottomDivider, margin, frameScale, 1f);
+            var backgroundDepth = margin + m_bottomDivider.rect.height * frameScale * 0.25f;
+            m_headerBackground.offsetMin = new Vector2(0f, -backgroundDepth);
+            m_headerBackground.offsetMax = Vector2.zero;
+            m_footerBackground.offsetMin = Vector2.zero;
+            m_footerBackground.offsetMax = new Vector2(0f, backgroundDepth);
+
+            viewport.ForceUpdateRectTransforms();
+            m_mapScroll.ResizeToViewport();
+            return true;
+        }
+
+        private static void SetDivider(RectTransform divider, float margin, float scale, float direction)
+        {
+            divider.anchorMin = new Vector2(0f, divider.anchorMin.y);
+            divider.anchorMax = new Vector2(1f, divider.anchorMax.y);
+            divider.localScale = new Vector3(1f, scale, 1f);
+            divider.anchoredPosition = new Vector2(0f, direction * (margin + divider.rect.height * scale * 0.5f));
+            divider.sizeDelta = new Vector2(0f, divider.sizeDelta.y);
         }
 
         private void ShowSelectedDistrict(DistrictName districtName)
@@ -108,6 +136,7 @@ namespace UI.Controller
             foreach (var element in m_districtBlocks)
                 element.SetSelected(element.DistrictName == districtName);
 
+            m_mapScroll.StopMovement();
             Node.TriggerEvent(new OpenDistrictInfoEventArgs(districtName));
         }
 

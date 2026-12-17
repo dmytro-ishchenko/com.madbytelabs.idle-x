@@ -13,11 +13,34 @@ namespace UI.Controller
         [SerializeField] private PlaceholderViewController m_placeholderView;
         [SerializeField] private MenuController m_menuController;
         [SerializeField] private RectTransform m_safeArea;
+        [SerializeField] private RectTransform m_headerBackground;
+        [SerializeField] private RectTransform m_topDivider;
+        private RectTransform m_mapDivider;
         private Rect m_lastSafeArea;
         private Vector2Int m_lastScreenSize;
         public Node Node { get; } = new();
 
         public PopupManager PopupManager => m_popupManager;
+
+        public void SetMapMode(RectTransform mapDivider)
+        {
+            m_mapDivider = mapDivider;
+            var mapActive = m_mapDivider != null;
+            m_headerBackground.gameObject.SetActive(!mapActive);
+            m_topDivider.gameObject.SetActive(!mapActive);
+            if (!mapActive)
+                m_menuController.RestoreToggleLayout();
+        }
+
+        private void OnEnable() => Canvas.preWillRenderCanvases += PositionMapMenu;
+
+        private void OnDisable() => Canvas.preWillRenderCanvases -= PositionMapMenu;
+
+        private void PositionMapMenu()
+        {
+            if (m_mapDivider != null)
+                m_menuController.PositionToggleBelow(m_mapDivider);
+        }
 
         private void Awake()
         {

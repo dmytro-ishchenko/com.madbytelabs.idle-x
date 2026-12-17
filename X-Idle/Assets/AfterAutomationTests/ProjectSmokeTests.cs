@@ -1,8 +1,10 @@
 using System.Linq;
+using System.Reflection;
 using Data.ContentLibrary.Templates;
 using Data.Enum;
 using GameEnvironment.Controller;
 using NUnit.Framework;
+using UI.Controller;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -44,15 +46,16 @@ namespace MadByteLabs.After.Automation.Tests
             try
             {
                 var scroll = scene.GetRootGameObjects()
-                    .SelectMany(root => root.GetComponentsInChildren<ScrollRect>()).Single();
+                    .SelectMany(root => root.GetComponentsInChildren<MapScrollRect>()).Single();
                 Assert.That(scroll.horizontal, Is.True);
                 Assert.That(scroll.vertical, Is.False);
-                Assert.That(scroll.movementType, Is.EqualTo(ScrollRect.MovementType.Clamped));
+                Assert.That(scroll.movementType, Is.EqualTo(ScrollRect.MovementType.Elastic));
+                Assert.That(scroll.inertia, Is.True);
                 Assert.That(scroll.viewport.GetComponent<RectMask2D>(), Is.Not.Null);
 
-                var artwork = scroll.content.Find("Map").GetComponent<Image>();
+                var artwork = scroll.content.Find("Map Artwork/Map").GetComponent<Image>();
                 Assert.That(AssetDatabase.GetAssetPath(artwork.sprite),
-                    Is.EqualTo("Assets/Source/UI/Map/Map 2.2.png"));
+                    Is.EqualTo("Assets/Source/UI/Map/Map 2.3.png"));
                 Assert.That(artwork.raycastTarget, Is.True);
                 Assert.That(ExecuteEvents.GetEventHandler<IDragHandler>(artwork.gameObject),
                     Is.SameAs(scroll.gameObject));
@@ -67,8 +70,6 @@ namespace MadByteLabs.After.Automation.Tests
                     Assert.That(ExecuteEvents.GetEventHandler<IDragHandler>(button.gameObject),
                         Is.SameAs(scroll.gameObject), button.name);
                 }
-
-                VerifyClampedHorizontalDrag(scroll);
             }
             finally
             {
@@ -76,15 +77,175 @@ namespace MadByteLabs.After.Automation.Tests
             }
         }
 
-        private static void VerifyClampedHorizontalDrag(ScrollRect scroll)
+        [TestCase(1080, 1920, 120f, 120f)]
+        [TestCase(1440, 2960, 120f, 120f)]
+        [TestCase(2054, 2752, 120f, 120f)]
+        [TestCase(2054, 2752, 70f, 170f)]
+        [TestCase(1920, 1920, 70f, 170f)]
+        [TestCase(2560, 1440, 120f, 120f)]
+        [TestCase(1440, 2960, 120f, 120f, 0.035f, 0.075f, 0.03f)]
+        public void StrategicMapCoversViewportDuringAnExtremeSwipe(int width, int height,
+            float leftInset, float rightInset, float safeBottom = 0f, float safeTop = 0f, float safeLeft = 0f)
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/Map.unity", OpenSceneMode.Additive);
+            try
+            {
+                var scroll = scene.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<MapScrollRect>()).Single();
+                var artwork = (RectTransform)scroll.content.Find("Map Artwork/Map");
+                var settings = new SerializedObject(scroll);
+                settings.FindProperty("m_leftEdgeInset").floatValue = leftInset;
+                settings.FindProperty("m_rightEdgeInset").floatValue = rightInset;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+
+                var viewport = scroll.viewport;
+                var canvas = (RectTransform)viewport.parent;
+                var screenSize = new Vector2(width, height);
+                EmulateScreenCanvas(canvas.GetComponent<Canvas>(), screenSize);
+                Canvas.ForceUpdateCanvases();
+
+                var controller = canvas.GetComponent("MapController");
+                var applyViewportLayout = controller.GetType().GetMethod("ApplyViewportLayout",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                var safeRect = Rect.MinMaxRect(safeLeft, safeBottom, 1f, 1f - safeTop);
+                Assert.That(applyViewportLayout.Invoke(controller, new object[] { safeRect }),
+                    Is.True);
+
+                var bottomDivider = (RectTransform)canvas.Find("BottomDivider");
+                var topDivider = (RectTransform)canvas.Find("TopDivider");
+                var header = (RectTransform)canvas.Find("HeaderBackgroundTexture");
+                var footer = (RectTransform)canvas.Find("FooterBackgroundTexture");
+                var mapEdges = GetScreenVerticalBounds(viewport);
+                var artworkEdges = GetScreenVerticalBounds(artwork);
+                var topDividerEdges = GetScreenVerticalBounds(topDivider);
+                var bottomDividerEdges = GetScreenVerticalBounds(bottomDivider);
+                Assert.That(mapEdges.x, Is.EqualTo(height - mapEdges.y).Within(0.002f));
+                Assert.That(mapEdges.x, Is.EqualTo(bottomDividerEdges.x).Within(0.002f));
+                Assert.That(mapEdges.y, Is.EqualTo(topDividerEdges.y).Within(0.002f));
+                Assert.That(bottomDividerEdges.y, Is.EqualTo(height - topDividerEdges.x).Within(0.002f));
+                Assert.That(GetScreenVerticalBounds(footer).y,
+                    Is.EqualTo(height - GetScreenVerticalBounds(header).x).Within(0.002f));
+                Assert.That(mapEdges.x, Is.EqualTo(artworkEdges.x).Within(0.002f));
+                Assert.That(mapEdges.y, Is.EqualTo(artworkEdges.y).Within(0.002f));
+                const float referenceDividerCoverage = 32f / 1644.6f;
+                var artScreenHeight = artworkEdges.y - artworkEdges.x;
+                Assert.That((topDividerEdges.y - topDividerEdges.x) / artScreenHeight,
+                    Is.EqualTo(referenceDividerCoverage).Within(0.00001f));
+                AssertSpansScreenWidth(viewport, width);
+                AssertSpansScreenWidth(topDivider, width);
+                AssertSpansScreenWidth(bottomDivider, width);
+                if (width / (float)height <= 1080f / 1920f)
+                    Assert.That(artwork.parent.localScale.x, Is.EqualTo(artwork.parent.localScale.y).Within(0.002f));
+
+                VerifyHiddenEdges(scroll, artwork, new Vector2(leftInset, rightInset));
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, removeScene: true);
+            }
+        }
+
+        [TestCase(1080, 1920)]
+        [TestCase(1440, 2960)]
+        [TestCase(2054, 2752)]
+        public void StrategicMapMenuFollowsTheTopDivider(int width, int height)
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/Map.unity", OpenSceneMode.Additive);
+            var uiScene = EditorSceneManager.OpenScene("Assets/Scenes/UI.unity", OpenSceneMode.Additive);
+            try
+            {
+                var mapCanvas = scene.GetRootGameObjects().Select(root => root.GetComponent<Canvas>())
+                    .Single(canvas => canvas != null);
+                var uiCanvas = uiScene.GetRootGameObjects().Select(root => root.GetComponent<Canvas>())
+                    .Single(canvas => canvas != null);
+                var screenSize = new Vector2(width, height);
+                EmulateScreenCanvas(mapCanvas, screenSize);
+                EmulateScreenCanvas(uiCanvas, screenSize);
+                Canvas.ForceUpdateCanvases();
+
+                var map = mapCanvas.GetComponent("MapController");
+                var ui = uiCanvas.GetComponent("GameUIController");
+                var divider = (RectTransform)mapCanvas.transform.Find("TopDivider");
+                var toggle = (RectTransform)uiCanvas.transform.Find("Safe Area/MenuController/Button_Menu");
+                var originalPosition = toggle.anchoredPosition;
+                var originalScale = toggle.localScale;
+                var setMapMode = ui.GetType().GetMethod("SetMapMode");
+                var positionMenu = ui.GetType().GetMethod("PositionMapMenu", BindingFlags.Instance | BindingFlags.NonPublic);
+                var applyLayout = map.GetType().GetMethod("ApplyViewportLayout", BindingFlags.Instance | BindingFlags.NonPublic);
+
+                setMapMode.Invoke(ui, new object[] { divider });
+                Assert.That(applyLayout.Invoke(map, new object[] { new Rect(0f, 0f, 1f, 1f) }), Is.True);
+                positionMenu.Invoke(ui, null);
+
+                var toggleBounds = GetScreenVerticalBounds(toggle);
+                Assert.That(toggleBounds.y, Is.EqualTo(GetScreenVerticalBounds(divider).x).Within(0.002f));
+                var mapUnits = height / 1920f;
+                Assert.That(toggleBounds.y - toggleBounds.x, Is.EqualTo(80f * mapUnits).Within(0.002f));
+                Assert.That(toggle.position.x, Is.EqualTo(121.7f * mapUnits).Within(0.002f));
+                if (width == 1080 && height == 1920)
+                    Assert.That(toggle.anchoredPosition.y, Is.EqualTo(originalPosition.y).Within(0.15f));
+
+                setMapMode.Invoke(ui, new object[] { null });
+                Assert.That(toggle.anchoredPosition, Is.EqualTo(originalPosition));
+                Assert.That(toggle.localScale, Is.EqualTo(originalScale));
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(uiScene, removeScene: true);
+                EditorSceneManager.CloseScene(scene, removeScene: true);
+            }
+        }
+
+        private static void EmulateScreenCanvas(Canvas canvas, Vector2 screenSize)
+        {
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            var scale = Mathf.Pow(screenSize.x / scaler.referenceResolution.x, 1f - scaler.matchWidthOrHeight) *
+                        Mathf.Pow(screenSize.y / scaler.referenceResolution.y, scaler.matchWidthOrHeight);
+            canvas.renderMode = RenderMode.WorldSpace;
+            var rect = (RectTransform)canvas.transform;
+            rect.localScale = Vector3.one * scale;
+            rect.sizeDelta = screenSize / scale;
+            rect.position = screenSize * rect.pivot;
+        }
+
+        private static Vector2 GetScreenVerticalBounds(RectTransform rect)
+        {
+            var first = rect.TransformPoint(new Vector3(0f, rect.rect.yMin)).y;
+            var second = rect.TransformPoint(new Vector3(0f, rect.rect.yMax)).y;
+            return new Vector2(Mathf.Min(first, second), Mathf.Max(first, second));
+        }
+
+        private static void AssertSpansScreenWidth(RectTransform rect, float screenWidth)
+        {
+            var left = rect.TransformPoint(new Vector3(rect.rect.xMin, 0f)).x;
+            var right = rect.TransformPoint(new Vector3(rect.rect.xMax, 0f)).x;
+            Assert.That(left, Is.EqualTo(0f).Within(0.002f), rect.name);
+            Assert.That(right, Is.EqualTo(screenWidth).Within(0.002f), rect.name);
+        }
+
+        private static void VerifyHiddenEdges(MapScrollRect scroll, RectTransform artwork, Vector2 minimumInsets)
         {
             var viewport = scroll.viewport;
-            viewport.anchorMin = viewport.anchorMax = new Vector2(0.5f, 0.5f);
-            viewport.sizeDelta = new Vector2(320f, 560f);
-            scroll.content.sizeDelta = new Vector2(600f, 600f);
-            scroll.content.anchoredPosition = Vector2.zero;
-            Canvas.ForceUpdateCanvases();
+            scroll.horizontalNormalizedPosition = 0f;
 
+            Vector2 GetHiddenMargins()
+            {
+                var left = viewport.InverseTransformPoint(artwork.TransformPoint(new Vector3(artwork.rect.xMin, 0f)));
+                var right = viewport.InverseTransformPoint(artwork.TransformPoint(new Vector3(artwork.rect.xMax, 0f)));
+                return new Vector2(viewport.rect.xMin - left.x, right.x - viewport.rect.xMax);
+            }
+
+            void AssertVerticalCoverage()
+            {
+                var bottom = viewport.InverseTransformPoint(
+                    artwork.TransformPoint(new Vector3(0f, artwork.rect.yMin))).y;
+                var top = viewport.InverseTransformPoint(
+                    artwork.TransformPoint(new Vector3(0f, artwork.rect.yMax))).y;
+                Assert.That(bottom, Is.LessThanOrEqualTo(viewport.rect.yMin + 0.002f));
+                Assert.That(top, Is.GreaterThanOrEqualTo(viewport.rect.yMax - 0.002f));
+            }
+
+            var leftAtRest = GetHiddenMargins().x;
             var center = RectTransformUtility.WorldToScreenPoint(null, viewport.position);
             var pointer = new PointerEventData(null)
             {
@@ -95,16 +256,25 @@ namespace MadByteLabs.After.Automation.Tests
             scroll.OnInitializePotentialDrag(pointer);
             scroll.OnBeginDrag(pointer);
 
+            Assert.That(leftAtRest, Is.GreaterThan(minimumInsets.x + 0.02f));
+            pointer.position = RectTransformUtility.WorldToScreenPoint(null, viewport.TransformPoint(new Vector3(10f, 0f)));
+            scroll.OnDrag(pointer);
+            Assert.That(GetHiddenMargins().x, Is.InRange(minimumInsets.x + 0.01f, leftAtRest - 0.01f));
+
             pointer.position = center + new Vector2(10000f, 10000f);
             scroll.OnDrag(pointer);
-            Assert.That(scroll.horizontalNormalizedPosition, Is.EqualTo(0f).Within(0.001f));
+            Assert.That(GetHiddenMargins().x, Is.EqualTo(minimumInsets.x).Within(0.001f));
+            Assert.That(GetHiddenMargins().y, Is.GreaterThanOrEqualTo(minimumInsets.y - 0.001f));
             Assert.That(scroll.content.anchoredPosition.y, Is.EqualTo(initialHeight).Within(0.001f));
+            AssertVerticalCoverage();
 
             pointer.position = center - new Vector2(10000f, 10000f);
             scroll.OnDrag(pointer);
             scroll.OnEndDrag(pointer);
-            Assert.That(scroll.horizontalNormalizedPosition, Is.EqualTo(1f).Within(0.001f));
+            Assert.That(GetHiddenMargins().x, Is.GreaterThanOrEqualTo(minimumInsets.x - 0.001f));
+            Assert.That(GetHiddenMargins().y, Is.EqualTo(minimumInsets.y).Within(0.001f));
             Assert.That(scroll.content.anchoredPosition.y, Is.EqualTo(initialHeight).Within(0.001f));
+            AssertVerticalCoverage();
         }
 
         [TestCase(DistrictName.CityCore)]
