@@ -39,7 +39,9 @@ namespace UI.Popup.Info
             };
             m_status.text = args.Enter != null ? "District Available" : args.District.DistrictName ==
                 Data.Enum.DistrictName.Ironworks ? "District Locked" : "District Unavailable";
-            m_image.sprite = args.District.BigIcon;
+            m_image.sprite = PopupSprite(args.District.BigIcon);
+            if (m_image.sprite != null && m_image.TryGetComponent(out AspectRatioFitter panorama))
+                panorama.aspectRatio = m_image.sprite.rect.width / m_image.sprite.rect.height;
             m_enter = args.Enter;
             m_enterLabel.text = args.EntryLabel;
             m_enterButton.interactable = m_enter != null;

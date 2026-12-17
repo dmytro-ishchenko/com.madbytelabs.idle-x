@@ -22,10 +22,10 @@ namespace UI.Popup.Create
             m_elementButton.onClick.AddListener(() => OnSelect?.Invoke(this));
         }
 
-        public void Init(IBuildingTemplate template)
+        public void Init(IBuildingTemplate template, Sprite icon)
         {
             m_template = template;
-            m_icon.sprite = template.Icon;
+            m_icon.sprite = icon;
             m_name.text = template.Name;
         }
 

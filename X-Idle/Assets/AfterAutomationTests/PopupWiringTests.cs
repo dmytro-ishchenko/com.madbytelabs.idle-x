@@ -102,12 +102,21 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
-        public void CurtainHasAContextDrivenMessageSlot()
+        public void CurtainStatusMovesWithTheUpperPanel()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Curtains.prefab");
             var curtain = prefab.GetComponents<MonoBehaviour>().Single(component =>
                 component != null && component.GetType().Name == "CurtainsPopup");
-            Assert.That(new SerializedObject(curtain).FindProperty("m_message").objectReferenceValue, Is.Not.Null);
+            var binding = new SerializedObject(curtain);
+            var upperPanel = (RectTransform)binding.FindProperty("m_topPart").objectReferenceValue;
+            var message = (Component)binding.FindProperty("m_message").objectReferenceValue;
+            var progress = (Slider)binding.FindProperty("m_slider").objectReferenceValue;
+            Assert.That(upperPanel, Is.Not.Null);
+            Assert.That(message, Is.Not.Null);
+            Assert.That(progress, Is.Not.Null);
+            Assert.That(message.transform.IsChildOf(upperPanel), Is.True);
+            Assert.That(progress.transform.IsChildOf(upperPanel), Is.True);
+            Assert.That(progress.fillRect.gameObject.activeSelf, Is.True);
         }
     }
 }

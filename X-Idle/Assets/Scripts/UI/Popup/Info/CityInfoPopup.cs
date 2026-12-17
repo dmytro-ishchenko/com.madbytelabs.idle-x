@@ -47,7 +47,7 @@ namespace UI.Popup.Info
             m_headquartersLevel.text = headquarters == null ? "—" : $"Lv. {headquarters.Level}";
 
             for (int i = 0; i < Resources.Length; i++)
-                m_resourceIcons[i].sprite = m_data.GetResourceInfoContext(Resources[i]).ResourceIcon;
+                m_resourceIcons[i].sprite = PopupSprite(m_data.GetResourceInfoContext(Resources[i]).ResourceIcon);
 
             for (int i = 0; i < Districts.Length; i++)
             {

@@ -12,7 +12,7 @@ namespace UI.Popup.Locked
 {
     internal class LockedPlaceholderPopup : BasePopup
     {
-        private static readonly Color Cream = new Color32(242, 221, 186, 255);
+        private static readonly Color Cream = new Color32(235, 211, 177, 255);
         private static readonly Color Unmet = new Color32(218, 126, 99, 255);
         [SerializeField] private TMP_Text m_title;
         [SerializeField] private GameObject m_locked;
@@ -20,8 +20,11 @@ namespace UI.Popup.Locked
         [SerializeField] private Transform m_lockedRequirements;
         [SerializeField] private Transform m_rubbleRequirements;
         [SerializeField] private InfoElement m_row;
+        [SerializeField] private InfoElement m_lockedRow;
         [SerializeField] private Button m_unlock;
         [SerializeField] private TMP_Text m_reason;
+        [SerializeField] private Sprite m_requirementMet;
+        [SerializeField] private Sprite m_requirementUnmet;
         private readonly List<InfoElement> m_rows = new();
 
         public override void Show(IShowPopupContext context, Action complete = null)
@@ -42,7 +45,7 @@ namespace UI.Popup.Locked
                 foreach (var building in requirements.Buildings)
                 {
                     bool met = building.Level >= building.RequireLevel;
-                    Add(root, building.Name, $"Lv. {building.Level} / {building.RequireLevel}", met);
+                    Add(root, Artwork?.BuildingRequirement, building.Name, $"Lv. {building.Level} / {building.RequireLevel}", met);
                     if (!met)
                         reason ??= rubble ? $"{building.Name} Lv. {building.RequireLevel} required" :
                             $"Upgrade the {building.Name} to unlock this plot.";
@@ -51,7 +54,7 @@ namespace UI.Popup.Locked
                 foreach (var resource in requirements.Resources)
                 {
                     bool met = resource.Count >= resource.RequireAmount;
-                    Add(root, resource.Name, $"{DataUtility.ValueToString(resource.Count)} / {DataUtility.ValueToString(resource.RequireAmount)}", met);
+                    Add(root, Artwork?.GetResource(resource.ResourceType), resource.Name, $"{DataUtility.ValueToString(resource.Count)} / {DataUtility.ValueToString(resource.RequireAmount)}", met);
                     if (!met)
                         reason ??= $"Need {DataUtility.ValueToString(resource.RequireAmount - resource.Count)} more {resource.Name}";
                 }
@@ -86,10 +89,12 @@ namespace UI.Popup.Locked
             m_unlock.onClick.RemoveAllListeners();
         }
 
-        private void Add(Transform parent, string label, string value, bool met)
+        private void Add(Transform parent, Sprite icon, string label, string value, bool met)
         {
-            var row = Instantiate(m_row, parent);
-            row.Init(null, label, value, met ? Cream : Unmet);
+            var row = Instantiate(parent == m_lockedRequirements && m_lockedRow != null ? m_lockedRow : m_row, parent);
+            row.Init(PopupSprite(icon), label, value, met ? Cream : Unmet);
+            row.ShowStatus(parent == m_rubbleRequirements ? (met ? m_requirementMet : m_requirementUnmet) : null);
+            row.ShowSeparator(m_rows.Count > 0);
             row.gameObject.SetActive(true);
             m_rows.Add(row);
         }

@@ -67,7 +67,8 @@ namespace UI.Popup.Offline
         private void AddRow(BlockModel block, Sprite icon, string name, string value)
         {
             InfoElement view = Instantiate(block.ResourceSource, block.Root);
-            view.Init(icon, name, value, Cream);
+            view.Init(PopupSprite(icon), name, value, Cream);
+            view.ShowSeparator(m_views.Exists(item => item.transform.parent == block.Root));
             view.gameObject.SetActive(true);
             m_views.Add(view);
         }

@@ -13,7 +13,7 @@ namespace UI.Popup.Upgrade
 {
     internal class UpgradeBuildingPopup : BasePopup
     {
-        private static readonly Color Cream = new Color32(242, 221, 186, 255);
+        private static readonly Color Cream = new Color32(235, 211, 177, 255);
         private static readonly Color Unmet = new Color32(220, 126, 99, 255);
         [SerializeField] private Image m_icon;
         [SerializeField] private TMP_Text m_buildingName;
@@ -24,6 +24,8 @@ namespace UI.Popup.Upgrade
         [SerializeField] private Button m_upgrade;
         [SerializeField] private TMP_Text m_reason;
         [SerializeField] private ScrollRect m_scrollRect;
+        [SerializeField] private Sprite m_requirementMet;
+        [SerializeField] private Sprite m_requirementUnmet;
         private readonly List<InfoElement> m_rows = new();
 
         public override void Show(IShowPopupContext context, Action complete = null)
@@ -33,12 +35,16 @@ namespace UI.Popup.Upgrade
 
             ClearPopup();
             var model = upgrade.UpgradeBuildingContext;
-            m_icon.sprite = model.Icon;
+            m_icon.sprite = PopupSprite(model.Icon);
             m_buildingName.text = model.Name;
             m_levels.text = $"Lv. {model.Level} → Lv. {model.Level + 1}";
             var output = model.OutputModel;
             if (output.Resource != null)
-                Add(m_effects, output.Icon, output.ResourceName, $"{output.Resource.CurrentOutput} → {output.Resource.NextOutput}");
+            {
+                string name = output.ShowAsBonus ? output.ResourceName : $"{output.ResourceName} / min";
+                Add(m_effects, output.Icon, name,
+                    $"{output.Resource.CurrentOutput.Replace("/m", "")} → {output.Resource.NextOutput.Replace("/m", "")}");
+            }
             if (output.Storage != null && (!output.ShowAsBonus || output.Resource == null))
                 Add(m_effects, output.Icon, "Storage", output.ShowAsBonus
                     ? $"{output.Storage.CurrentOutput} → {output.Storage.NextOutput}" : output.Storage.CurrentOutput);
@@ -51,8 +57,7 @@ namespace UI.Popup.Upgrade
                 foreach (var building in model.RequirementsModel.Buildings)
                 {
                     bool met = building.Level >= building.RequireLevel;
-                    Add(m_requirementRows, null, $"{building.Name} Lv. {building.RequireLevel}",
-                        met ? "✓" : "×", met);
+                    Add(m_requirementRows, Artwork?.BuildingRequirement, building.Name, $"Lv. {building.RequireLevel}", met);
                     if (!met)
                         reason ??= $"{building.Name} Lv. {building.RequireLevel} required";
                 }
@@ -61,8 +66,8 @@ namespace UI.Popup.Upgrade
                 foreach (var resource in model.RequirementsModel.Resources)
                 {
                     bool met = resource.Count >= resource.RequireAmount;
-                    Add(m_requirementRows, null, resource.Name,
-                        $"{DataUtility.ValueToString(resource.Count)} / {DataUtility.ValueToString(resource.RequireAmount)}  {(met ? "✓" : "×")}", met);
+                    Add(m_requirementRows, Artwork?.GetResource(resource.ResourceType), resource.Name,
+                        $"{DataUtility.ValueToString(resource.Count)} / {DataUtility.ValueToString(resource.RequireAmount)}", met);
                     if (!met)
                         reason ??= $"Need {DataUtility.ValueToString(resource.RequireAmount - resource.Count)} more {resource.Name}";
                 }
@@ -111,7 +116,12 @@ namespace UI.Popup.Upgrade
         private void Add(Transform parent, Sprite icon, string label, string value, bool met = true)
         {
             var row = Instantiate(m_row, parent);
-            row.Init(icon, label, value, met ? Cream : Unmet);
+            row.Init(PopupSprite(icon), label, value, met ? Cream : Unmet);
+            if (parent == m_requirementRows)
+            {
+                row.ShowStatus(met ? m_requirementMet : m_requirementUnmet);
+                row.ShowSeparator(m_rows.Exists(item => item.transform.parent == parent));
+            }
             row.gameObject.SetActive(true);
             m_rows.Add(row);
         }

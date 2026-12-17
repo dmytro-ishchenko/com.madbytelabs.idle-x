@@ -25,11 +25,11 @@ namespace UI.Popup.Info
             {
                 var model = showContext.ResourceInfoContext;
                 m_resourceName.text = model.ResourceName.ToUpperInvariant();
-                m_resourceIcon.sprite = model.ResourceIcon;
+                m_resourceIcon.sprite = PopupSprite(model.ResourceIcon);
                 m_resourceDescription.text = model.ResourceDescription;
 
                 m_buildingNameName.text = model.ProductionBuildingName;
-                m_buildingIcon.sprite = model.ProductionBuildingIcon;
+                m_buildingIcon.sprite = PopupSprite(model.ProductionBuildingIcon);
 
                 m_productionLabel.text = $"{DataUtility.ValueToString(model.CurrentProduction)} / min";
                 if (model.CurrentUse == 0)

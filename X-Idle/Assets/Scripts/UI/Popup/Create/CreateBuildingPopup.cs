@@ -15,7 +15,7 @@ namespace UI.Popup.Create
 {
     internal class CreateBuildingPopup : BasePopup
     {
-        private static readonly Color Cream = new Color32(242, 221, 186, 255);
+        private static readonly Color Cream = new Color32(235, 211, 177, 255);
         private static readonly Color Unmet = new Color32(220, 126, 99, 255);
         [SerializeField] private BuildingElement m_source;
         [SerializeField] private Transform m_buildingListRoot;
@@ -28,6 +28,8 @@ namespace UI.Popup.Create
         [SerializeField] private Button m_createButton;
         [SerializeField] private TMP_Text m_reason;
         private readonly List<BuildingElement> m_elements = new();
+        [SerializeField] private Sprite m_requirementMet;
+        [SerializeField] private Sprite m_requirementUnmet;
         private readonly List<InfoElement> m_costs = new();
         private string m_plotId;
         private BuildingElement m_selected;
@@ -45,7 +47,7 @@ namespace UI.Popup.Create
             foreach (var template in model.Buildings)
             {
                 var row = Instantiate(m_source, m_buildingListRoot);
-                row.Init(template);
+                row.Init(template, PopupSprite(template.Icon));
                 row.Select(false);
                 row.OnSelect += Select;
                 row.gameObject.SetActive(true);
@@ -75,7 +77,7 @@ namespace UI.Popup.Create
                 foreach (var building in requirements.Buildings)
                 {
                     bool met = building.Level >= building.RequireLevel;
-                    Add($"{building.Name} Lv. {building.RequireLevel}", met ? "✓" : "×", met);
+                    Add(Artwork?.BuildingRequirement, building.Name, $"Lv. {building.RequireLevel}", met, true);
                     if (!met)
                         reason ??= $"{building.Name} Lv. {building.RequireLevel} required";
                 }
@@ -86,13 +88,14 @@ namespace UI.Popup.Create
                 {
                     hasCost |= resource.RequireAmount > 0;
                     bool met = resource.Count >= resource.RequireAmount;
-                    Add(resource.Name, DataUtility.ValueToString(resource.RequireAmount), met);
+                    Add(Artwork?.GetResource(resource.ResourceType), "Cost",
+                        $"{DataUtility.ValueToString(resource.RequireAmount)} {resource.Name}", met, !met);
                     if (!met)
                         reason ??= $"Need {DataUtility.ValueToString(resource.RequireAmount - resource.Count)} more {resource.Name}";
                 }
 
             if (!hasCost)
-                Add("Cost", "Free", true);
+                Add(null, "Cost", "Free", true, false);
             m_createButton.gameObject.SetActive(reason == null);
             m_reason.transform.parent.gameObject.SetActive(reason != null);
             m_reason.text = reason ?? string.Empty;
@@ -140,10 +143,12 @@ namespace UI.Popup.Create
             m_costs.Clear();
         }
 
-        private void Add(string label, string value, bool met)
+        private void Add(Sprite icon, string label, string value, bool met, bool showStatus)
         {
             var row = Instantiate(m_row, m_costRows);
-            row.Init(null, label, value, met ? Cream : Unmet);
+            row.Init(PopupSprite(icon), label, value, met ? Cream : Unmet);
+            row.ShowStatus(showStatus ? (met ? m_requirementMet : m_requirementUnmet) : null);
+            row.ShowSeparator(m_costs.Count > 0);
             row.gameObject.SetActive(true);
             m_costs.Add(row);
         }

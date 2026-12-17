@@ -27,7 +27,7 @@ namespace UI.Popup.Select
             {
                 m_name.text = model.BuildingModel.Template.Name;
                 m_level.text = $"Lv. {model.BuildingModel.Level}";
-                m_buildingImage.sprite = model.BuildingModel.Template.Icon;
+                m_buildingImage.sprite = PopupSprite(model.BuildingModel.Template.Icon);
 
                 m_upgrade.onClick.AddListener(() =>
                 {

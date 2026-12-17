@@ -12,6 +12,10 @@ namespace UI.Popup
     {
         [SerializeField] private OpenContext m_openContext;
         [SerializeField] protected ContentSizer resizer;
+        [SerializeField] private PopupArtwork m_artwork;
+
+        protected PopupArtwork Artwork => m_artwork;
+        protected Sprite PopupSprite(Sprite source) => m_artwork != null ? m_artwork.Resolve(source) : source;
         [SerializeField] private Button[] m_closeButtons;
         private CanvasGroup m_canvasGroup;
         private Vector2 m_targetPosition = Vector2.zero;
