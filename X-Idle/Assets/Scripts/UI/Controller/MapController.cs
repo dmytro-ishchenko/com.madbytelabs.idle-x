@@ -2,6 +2,7 @@ using System;
 using Common.Pattern.BobbleEvent;
 using Data.Enum;
 using UI.Event;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
@@ -17,6 +18,9 @@ namespace UI.Controller
         [SerializeField] private RectTransform m_footerBackground;
         [SerializeField] private RectTransform m_topDivider;
         [SerializeField] private RectTransform m_bottomDivider;
+        [SerializeField] private Sprite m_availableDistrictSurface;
+        [SerializeField] private Sprite m_lockedDistrictSurface;
+        [SerializeField] private Sprite m_unavailableDistrictSurface;
         [SerializeField] private DistrictBlock[] m_districtBlocks;
 
         private Canvas m_canvas;
@@ -43,7 +47,7 @@ namespace UI.Controller
             backdropRect.offsetMin = Vector2.zero;
             backdropRect.offsetMax = Vector2.zero;
             var background = backdrop.GetComponent<Image>();
-            background.color = new Color32(43, 48, 36, 255);
+            background.color = new Color32(34, 31, 28, 255);
             background.raycastTarget = false;
 
             foreach (var element in m_districtBlocks)
@@ -55,7 +59,8 @@ namespace UI.Controller
             Node.SetDispatcher(dispatcher);
             m_canEnter = canEnter;
             foreach (var element in m_districtBlocks)
-                element.Refresh(m_canEnter(element.DistrictName));
+                element.Refresh(m_canEnter(element.DistrictName), m_availableDistrictSurface,
+                    m_lockedDistrictSurface, m_unavailableDistrictSurface);
 
             m_canvas.enabled = true;
         }
@@ -153,25 +158,27 @@ namespace UI.Controller
             public Button Button;
 
             private Outline m_outline;
+            private TMP_Text m_label;
             private UnityAction m_onClick;
 
             public void Bind(UnityAction onClick)
             {
                 m_onClick = onClick;
                 Button.onClick.AddListener(m_onClick);
+                m_label = Button.GetComponentInChildren<TMP_Text>();
                 m_outline = Button.gameObject.AddComponent<Outline>();
                 m_outline.effectColor = new Color32(242, 206, 139, 255);
                 m_outline.effectDistance = new Vector2(2f, -2f);
                 m_outline.enabled = false;
             }
 
-            public void Refresh(bool canEnter)
+            public void Refresh(bool canEnter, Sprite availableSurface, Sprite lockedSurface, Sprite unavailableSurface)
             {
-                Button.image.color = canEnter
-                    ? new Color32(204, 242, 218, 255)
-                    : DistrictName == Data.Enum.DistrictName.Ironworks
-                        ? new Color32(244, 201, 133, 255)
-                        : new Color32(156, 156, 156, 255);
+                bool locked = !canEnter && DistrictName == Data.Enum.DistrictName.Ironworks;
+                Button.image.sprite = canEnter ? availableSurface : locked ? lockedSurface : unavailableSurface;
+                Button.image.color = Color.white;
+                m_label.color = canEnter ? new Color32(235, 211, 177, 255)
+                    : locked ? new Color32(243, 204, 133, 255) : new Color32(185, 166, 139, 255);
                 SetSelected(false);
             }
 

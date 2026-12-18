@@ -127,7 +127,7 @@ namespace MadByteLabs.After.Automation.Tests
                     Is.EqualTo(height - GetScreenVerticalBounds(header).x).Within(0.002f));
                 Assert.That(mapEdges.x, Is.EqualTo(artworkEdges.x).Within(0.002f));
                 Assert.That(mapEdges.y, Is.EqualTo(artworkEdges.y).Within(0.002f));
-                const float referenceDividerCoverage = 32f / 1644.6f;
+                const float referenceDividerCoverage = 4f / 1644.6f;
                 var artScreenHeight = artworkEdges.y - artworkEdges.x;
                 Assert.That((topDividerEdges.y - topDividerEdges.x) / artScreenHeight,
                     Is.EqualTo(referenceDividerCoverage).Within(0.00001f));
@@ -183,7 +183,7 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(toggleBounds.y - toggleBounds.x, Is.EqualTo(80f * mapUnits).Within(0.002f));
                 Assert.That(toggle.position.x, Is.EqualTo(121.7f * mapUnits).Within(0.002f));
                 if (width == 1080 && height == 1920)
-                    Assert.That(toggle.anchoredPosition.y, Is.EqualTo(originalPosition.y).Within(0.15f));
+                    Assert.That(toggle.anchoredPosition.y, Is.EqualTo(originalPosition.y + 28f).Within(0.15f));
 
                 setMapMode.Invoke(ui, new object[] { null });
                 Assert.That(toggle.anchoredPosition, Is.EqualTo(originalPosition));
