@@ -11,6 +11,7 @@ namespace Data.ContentLibrary.Templates
         [SerializeField] private string m_description;
         [SerializeField] private bool isActive;
         [SerializeField] private Sprite m_bigIcon;
+        [SerializeField] private Sprite m_cityInfoIcon;
         [SerializeField] private Sprite m_activeIcon;
         [SerializeField] private Sprite m_lockedIcon;
         [SerializeField] private List<SceneBuildingContext> sceneBuildings = new();
@@ -20,6 +21,7 @@ namespace Data.ContentLibrary.Templates
         public bool IsActive => isActive;
 
         public Sprite BigIcon => m_bigIcon;
+        public Sprite CityInfoIcon => m_cityInfoIcon != null ? m_cityInfoIcon : m_bigIcon;
         public Sprite ActiveIcon => m_activeIcon;
         public Sprite LockedIcon => m_lockedIcon;
         public List<SceneBuildingContext> SceneBuildings => sceneBuildings;
