@@ -50,12 +50,12 @@ namespace UI.Popup.Info
                 else if (hasProductionBonus)
                 {
                     m_description.text = "Increases production";
-                    m_producedResource.sprite = Artwork?.Production ?? PopupSprite(primaryEffect.Icon);
+                    m_producedResource.sprite = PopupSprite(primaryEffect.Icon);
                 }
                 else if (hasStorageBonus)
                 {
                     m_description.text = "Increases storage capacity";
-                    m_producedResource.sprite = Artwork?.Storage ?? PopupSprite(primaryEffect.Icon);
+                    m_producedResource.sprite = PopupSprite(primaryEffect.Icon);
                 }
                 else
                 {
@@ -75,10 +75,8 @@ namespace UI.Popup.Info
                     bool isProductionBonus = hasProductionBonus && effect == primaryEffect;
                     bool isStorageBonus = hasStorageBonus && effect == primaryEffect;
                     Sprite icon = PopupSprite(effect.Icon);
-                    if (isProduction || isProductionBonus)
+                    if (isProduction)
                         icon = Artwork?.Production ?? icon;
-                    else if (isStorageBonus)
-                        icon = Artwork?.Storage ?? icon;
                     string value = isProduction ? effect.Value.TrimStart('+') : effect.Value;
                     if (value.EndsWith(" /m", StringComparison.Ordinal))
                         value = value.Replace(" /m", " / min");

@@ -46,7 +46,8 @@ namespace UI.Popup.Upgrade
                     $"{output.Resource.CurrentOutput.Replace("/m", "")} → {output.Resource.NextOutput.Replace("/m", "")}");
             }
             if (output.Storage != null && (!output.ShowAsBonus || output.Resource == null))
-                Add(m_effects, Artwork?.Storage ?? output.Icon, output.ShowAsBonus ? "Storage bonus" : "Storage", output.ShowAsBonus
+                Add(m_effects, output.ShowAsBonus ? output.Icon : Artwork?.Storage ?? output.Icon,
+                    output.ShowAsBonus ? "Storage bonus" : "Storage", output.ShowAsBonus
                     ? $"{output.Storage.CurrentOutput} → {output.Storage.NextOutput}" : output.Storage.CurrentOutput);
             if (model.UseResourcesModels != null)
                 foreach (var use in model.UseResourcesModels)

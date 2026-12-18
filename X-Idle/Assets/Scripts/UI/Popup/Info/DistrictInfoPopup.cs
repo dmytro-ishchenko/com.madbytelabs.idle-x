@@ -14,6 +14,7 @@ namespace UI.Popup.Info
         [SerializeField] private TMP_Text m_status;
         [SerializeField] private Image m_image;
         [SerializeField] private TMP_Text[] m_plotCounts;
+        [SerializeField] private Image[] m_plotIcons;
         [SerializeField] private Sprite m_unavailableSurface;
         private Sprite m_availableSurface;
         private Action m_enter;
@@ -21,6 +22,8 @@ namespace UI.Popup.Info
         private new void Awake()
         {
             base.Awake();
+            foreach (var icon in m_plotIcons)
+                icon.color = Color.white;
             m_enterButton.onClick.AddListener(EnterDistrict);
             if (m_enterButton.targetGraphic is Image surface)
                 m_availableSurface = surface.sprite;

@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Reflection;
 using Data.ContentLibrary.Templates;
+using Data.ContentLibrary.Templates.GameResources;
 using Data.Enum;
 using GameEnvironment.Controller;
 using NUnit.Framework;
@@ -36,6 +37,38 @@ namespace MadByteLabs.After.Automation.Tests
             {
                 Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(scene.path), Is.Not.Null, scene.path);
                 Assert.That(AssetDatabase.AssetPathToGUID(scene.path), Is.EqualTo(scene.guid.ToString()), scene.path);
+            }
+        }
+
+        [Test]
+        public void ResourceIconsAreSharedByHudAndPopups()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/UI.unity", OpenSceneMode.Additive);
+            try
+            {
+                var artwork = AssetDatabase.LoadAssetAtPath<ScriptableObject>(
+                    "Assets/Source/UI/Popup/Components/PopupArtwork.asset");
+                var getResource = artwork.GetType().GetMethod("GetResource");
+                var resolve = artwork.GetType().GetMethod("Resolve");
+                var hudGroup = scene.GetRootGameObjects().Select(root => root.transform.Find(
+                    "Safe Area/UserInfoViewController/Status_Group")).Single(group => group != null);
+                var resources = new[] { GameResourceType.Scrap, GameResourceType.Energy, GameResourceType.Food,
+                    GameResourceType.Water, GameResourceType.Data, GameResourceType.Parts };
+
+                foreach (var resource in resources)
+                {
+                    var template = AssetDatabase.LoadAssetAtPath<GameResourcesTemplate>(
+                        $"Assets/AssetDataBase/Game Resources/{resource}.asset");
+                    var hudIcon = hudGroup.Find($"Status_{resource}/Item").GetComponent<Image>().sprite;
+                    Assert.That(template.Icon, Is.Not.Null, resource.ToString());
+                    Assert.That(hudIcon, Is.EqualTo(template.Icon), resource.ToString());
+                    Assert.That(getResource.Invoke(artwork, new object[] { resource }), Is.EqualTo(template.Icon));
+                    Assert.That(resolve.Invoke(artwork, new object[] { template.Icon }), Is.EqualTo(template.Icon));
+                }
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, removeScene: true);
             }
         }
 
