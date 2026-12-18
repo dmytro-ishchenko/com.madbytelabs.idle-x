@@ -249,5 +249,30 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(progress.transform.IsChildOf(upperPanel), Is.True);
             Assert.That(progress.fillRect.gameObject.activeSelf, Is.True);
         }
+
+        [Test]
+        public void CurtainsInitializeWithHiddenStatus()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Curtains.prefab");
+            var instance = Object.Instantiate(prefab);
+            try
+            {
+                var curtain = instance.GetComponents<MonoBehaviour>().Single(component =>
+                    component != null && component.GetType().Name == "CurtainsPopup");
+                var binding = new SerializedObject(curtain);
+                var message = (Component)binding.FindProperty("m_message").objectReferenceValue;
+                var slider = (Slider)binding.FindProperty("m_slider").objectReferenceValue;
+
+                curtain.GetType().GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(curtain, null);
+
+                Assert.That(message.GetComponent<CanvasGroup>().alpha, Is.Zero);
+                Assert.That(slider.GetComponent<CanvasGroup>().alpha, Is.Zero);
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
     }
 }

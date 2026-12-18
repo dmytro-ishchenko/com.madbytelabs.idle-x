@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using AYellowpaper.SerializedCollections;
 using Common.Pattern.BobbleEvent;
 using Data;
@@ -18,6 +19,7 @@ namespace UI.Popup
         [SerializeField] private SerializedDictionary<PopupType, BasePopup> m_popupMap;
         private BasePopup m_openedPopup;
         private MenuController m_menuController;
+        private TaskCompletionSource<bool> m_navigationCoverage;
         public Node Node { get; } = new();
 
         private void Awake()
@@ -86,21 +88,35 @@ namespace UI.Popup
             m_menuController.HideMenu();
         }
 
-        public void ShowDistrictCurtain(DistrictName district)
+        public Task<bool> ShowNavigationCurtain(DistrictName? district)
         {
-            string districtName = district == DistrictName.CityCore ? "City Core" : district.ToString();
-            ShowPopup(new ShowCurtainsContext(PopupType.Curtains, 0, true, null,
-                $"Entering {districtName}…", holdForDistrict: true));
+            var coverage = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            string message = district switch
+            {
+                DistrictName.CityCore => "Entering City Core…",
+                null => "Loading city…",
+                _ => $"Entering {district}…"
+            };
+            ShowPopup(new ShowCurtainsContext(PopupType.Curtains, 0, false, state =>
+            {
+                if (state == CurtainsState.Showing)
+                    coverage.TrySetResult(true);
+            }, message, holdForNavigation: true));
+            m_navigationCoverage = coverage;
+            return coverage.Task;
         }
 
-        public void FinishDistrictCurtain()
+        public void FinishNavigationCurtain()
         {
-            if (m_openedPopup is CurtainsPopup curtain)
-                curtain.FinishDistrictTransition();
+            if (m_navigationCoverage != null && m_openedPopup is CurtainsPopup curtain)
+                curtain.FinishNavigationTransition();
+            m_navigationCoverage = null;
         }
 
         public void CloseAllPopups()
         {
+            m_navigationCoverage?.TrySetResult(false);
+            m_navigationCoverage = null;
             if (m_openedPopup == null)
                 return;
 

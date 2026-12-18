@@ -250,13 +250,15 @@ namespace UI
             };
 
             m_navigating = true;
+            var useCurtains = m_contentScene.isLoaded;
             try
             {
-                if (m_contentScene.isLoaded)
+                if (useCurtains)
+                {
                     m_gameUIController.Pause();
-
-                if (district.HasValue)
-                    m_gameUIController.PopupManager.ShowDistrictCurtain(district.Value);
+                    if (!await m_gameUIController.PopupManager.ShowNavigationCurtain(district))
+                        return;
+                }
 
                 var next = await m_sceneLoader.ReplaceScene(m_contentScene, destination, scene =>
                     district.HasValue ? m_environment.HasDistrictController(scene) :
@@ -291,8 +293,8 @@ namespace UI
             }
             finally
             {
-                if (district.HasValue)
-                    m_gameUIController.PopupManager.FinishDistrictCurtain();
+                if (useCurtains)
+                    m_gameUIController.PopupManager.FinishNavigationCurtain();
                 m_navigating = false;
             }
         }

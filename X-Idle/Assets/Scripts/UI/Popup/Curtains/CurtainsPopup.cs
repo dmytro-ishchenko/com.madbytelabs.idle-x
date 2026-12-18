@@ -11,105 +11,140 @@ namespace UI.Popup.Curtains
 {
     internal class CurtainsPopup : BasePopup
     {
+        private const float StatusFadeTime = 0.25f;
+        private const float NavigationProgressTime = 0.35f;
+        private const float CompletedProgressTime = 0.15f;
+
         [SerializeField] private Slider m_slider;
         [SerializeField] private float m_openCloseTime;
         [SerializeField] private RectTransform m_topPart;
         [SerializeField] private RectTransform m_bottomPart;
         [SerializeField] private TMP_Text m_message;
-        private Coroutine m_sliderRoutine;
-        private ShowCurtainsContext? m_districtTransition;
+
+        private CanvasGroup m_messageGroup;
+        private CanvasGroup m_sliderGroup;
+        private Coroutine m_transitionRoutine;
+        private Sequence m_animation;
+        private bool m_navigationFinished;
+
+        protected new void Awake()
+        {
+            base.Awake();
+            if (!m_message.TryGetComponent(out m_messageGroup))
+                m_messageGroup = m_message.gameObject.AddComponent<CanvasGroup>();
+            if (!m_slider.TryGetComponent(out m_sliderGroup))
+                m_sliderGroup = m_slider.gameObject.AddComponent<CanvasGroup>();
+            m_messageGroup.alpha = 0;
+            m_sliderGroup.alpha = 0;
+        }
 
         public override void Show(IShowPopupContext context, Action complete = null)
         {
-            if (context is ShowCurtainsContext args)
-            {
-                m_slider.value = 0;
-                m_message.text = args.Message;
-                m_districtTransition = args.HoldForDistrict ? args : null;
-                ShowCurtains(args, complete);
-            }
+            if (context is not ShowCurtainsContext args)
+                return;
+
+            ClearPopup();
+            m_slider.value = m_slider.minValue;
+            m_message.text = args.Message;
+            m_transitionRoutine = StartCoroutine(PlayTransition(args, complete));
         }
 
-        private void ShowCurtains(ShowCurtainsContext args, Action complete)
+        private IEnumerator PlayTransition(ShowCurtainsContext args, Action complete)
         {
-            var topTargetPosition = new Vector2(m_topPart.anchoredPosition.x, 0);
-            var bottomTargetPosition = new Vector2(m_bottomPart.anchoredPosition.x, 0);
+            SetCurtainPositions(args.Immediately);
+            EnablePopup(true);
 
-            if (args.Immediately)
+            if (!args.Immediately)
             {
-                m_topPart.anchoredPosition = topTargetPosition;
-                m_bottomPart.anchoredPosition = bottomTargetPosition;
-                EnablePopup(true);
-                args.OnStateChanged?.Invoke(CurtainsState.Showing);
+                args.OnStateChanged?.Invoke(CurtainsState.StartShow);
+                yield return MoveCurtains(true).WaitForCompletion();
+            }
 
-                if (args.Time > 0)
-                    m_sliderRoutine = StartCoroutine(ShowSlider(args, complete));
+            args.OnStateChanged?.Invoke(CurtainsState.Showing);
+            yield return FadeStatus(1).WaitForCompletion();
+
+            if (args.HoldForNavigation)
+            {
+                yield return new WaitUntil(() => m_navigationFinished);
+                yield return FillProgress(NavigationProgressTime).WaitForCompletion();
+            }
+            else if (args.Time > 0)
+            {
+                yield return FillProgress(args.Time).WaitForCompletion();
             }
             else
             {
-                args.OnStateChanged?.Invoke(CurtainsState.StartShow);
-                m_topPart.anchoredPosition = new Vector2(m_topPart.anchoredPosition.x, (Screen.height / 2f) * 1.2f);
-                m_bottomPart.anchoredPosition =
-                    new Vector2(m_bottomPart.anchoredPosition.x, (-Screen.height / 2f) * 1.2f);
-                EnablePopup(true);
-
-                m_topPart.DOAnchorPos(topTargetPosition, m_openCloseTime);
-                m_bottomPart.DOAnchorPos(bottomTargetPosition, m_openCloseTime).OnComplete(() =>
-                {
-                    args.OnStateChanged?.Invoke(CurtainsState.Showing);
-                    m_sliderRoutine = StartCoroutine(ShowSlider(args, complete));
-                });
-            }
-        }
-
-        private IEnumerator ShowSlider(ShowCurtainsContext args, Action complete)
-        {
-            float cashedTime = args.Time;
-            while (cashedTime > 0)
-            {
-                cashedTime -= Time.deltaTime;
-                yield return null;
-                m_slider.value = (args.Time - cashedTime) / args.Time;
+                // The app is paused. Keep the curtains closed until the resume transition.
+                m_transitionRoutine = null;
+                yield break;
             }
 
-            CloseCurtains(args, complete);
-        }
-
-        private void CloseCurtains(ShowCurtainsContext args, Action complete)
-        {
-            args.OnStateChanged?.Invoke(CurtainsState.StartClose);
-            var topTargetPosition = new Vector2(m_topPart.anchoredPosition.x, (Screen.height / 2f) * 1.2f);
-            var bottomTargetPosition = new Vector2(m_bottomPart.anchoredPosition.x, (-Screen.height / 2f) * 1.2f);
-
-            m_topPart.DOAnchorPos(topTargetPosition, m_openCloseTime);
-            m_bottomPart.DOAnchorPos(bottomTargetPosition, m_openCloseTime).OnComplete(() =>
-            {
-                EnablePopup(false);
-                args.OnStateChanged?.Invoke(CurtainsState.Close);
-                complete?.Invoke();
-            });
-        }
-
-        public void FinishDistrictTransition()
-        {
-            if (m_districtTransition is not { } transition)
-                return;
-
-            m_districtTransition = null;
             m_slider.value = m_slider.maxValue;
-            CloseCurtains(transition, null);
+            yield return new WaitForSecondsRealtime(CompletedProgressTime);
+            yield return FadeStatus(0).WaitForCompletion();
+
+            args.OnStateChanged?.Invoke(CurtainsState.StartClose);
+            yield return MoveCurtains(false).WaitForCompletion();
+
+            m_transitionRoutine = null;
+            EnablePopup(false);
+            args.OnStateChanged?.Invoke(CurtainsState.Close);
+            complete?.Invoke();
+        }
+
+        private void SetCurtainPositions(bool closed)
+        {
+            m_topPart.anchoredPosition = GetCurtainPosition(m_topPart, closed, true);
+            m_bottomPart.anchoredPosition = GetCurtainPosition(m_bottomPart, closed, false);
+        }
+
+        private static Vector2 GetCurtainPosition(RectTransform part, bool closed, bool upper)
+        {
+            float offset = closed ? 0 : (upper ? 1 : -1) * Screen.height * 0.6f;
+            return new Vector2(part.anchoredPosition.x, offset);
+        }
+
+        private Sequence MoveCurtains(bool closed)
+        {
+            m_animation = DOTween.Sequence().SetUpdate(true)
+                .Join(m_topPart.DOAnchorPos(GetCurtainPosition(m_topPart, closed, true), m_openCloseTime))
+                .Join(m_bottomPart.DOAnchorPos(GetCurtainPosition(m_bottomPart, closed, false), m_openCloseTime));
+            return m_animation;
+        }
+
+        private Sequence FadeStatus(float alpha)
+        {
+            m_animation = DOTween.Sequence().SetUpdate(true)
+                .Join(m_messageGroup.DOFade(alpha, StatusFadeTime))
+                .Join(m_sliderGroup.DOFade(alpha, StatusFadeTime));
+            return m_animation;
+        }
+
+        private Sequence FillProgress(float time)
+        {
+            m_animation = DOTween.Sequence().SetUpdate(true)
+                .Append(m_slider.DOValue(m_slider.maxValue, time).SetEase(Ease.Linear));
+            return m_animation;
+        }
+
+        public void FinishNavigationTransition()
+        {
+            m_navigationFinished = true;
         }
 
         protected override void ClearPopup()
         {
-            m_districtTransition = null;
-            m_topPart.DOKill();
-            m_bottomPart.DOKill();
-            if (m_sliderRoutine != null)
+            if (m_transitionRoutine != null)
             {
-                StopCoroutine(m_sliderRoutine);
-                m_sliderRoutine = null;
+                StopCoroutine(m_transitionRoutine);
+                m_transitionRoutine = null;
             }
+
+            m_animation?.Kill();
+            m_animation = null;
+            m_navigationFinished = false;
+            m_messageGroup.alpha = 0;
+            m_sliderGroup.alpha = 0;
 
             base.ClearPopup();
         }
