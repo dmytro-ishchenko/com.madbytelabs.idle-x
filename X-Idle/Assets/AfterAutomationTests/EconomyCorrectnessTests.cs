@@ -69,28 +69,35 @@ namespace MadByteLabs.After.Automation.Tests
                 Is.EqualTo(PlaceHolderStatus.Unlocked));
             Assert.That(DataUtility.TryUnlockPlaceHolder(locked.Id, requirements, user), Is.False);
 
-            AdvanceChecked(user, processor, 30);
+            AdvanceChecked(user, processor, 80);
             var prePurchase = Stock(user, GameResourceType.Scrap);
             Assert.That(prePurchase, Is.GreaterThanOrEqualTo(cost));
-            Assert.That(Stock(user, GameResourceType.Energy), Is.Positive);
             Assert.That(m_factory.TryCreateBuilding(DistrictName.CityCore, user, create, out var depot), Is.True);
             Assert.That(Stock(user, GameResourceType.Scrap), Is.EqualTo(prePurchase - cost).Within(0.001));
             Assert.That(m_factory.TryCreateBuilding(DistrictName.CityCore, user, create, out _), Is.False);
             Assert.That(Stock(user, GameResourceType.Scrap), Is.EqualTo(prePurchase - cost).Within(0.001));
 
-            AdvanceChecked(user, processor, 65);
-            Upgrade(user, depot);
-            Assert.That(m_factory.TryCreateBuilding(DistrictName.CityCore, user,
-                Request(open[1].Id, warehouse, BuildingActionType.CreateBuildingRequest), out _), Is.True);
-            AdvanceChecked(user, processor, 600);
+            var scrapYard = user.UserBuildingsData.BuildingsMap.Values.Single(item =>
+                item.Template.BuildingContext.BuildingType == BuildingType.ScrapYard);
+            AdvanceChecked(user, processor, 44);
+            Upgrade(user, scrapYard);
+            AdvanceChecked(user, processor, 252);
             Upgrade(user, hq);
-            AdvanceChecked(user, processor, 600);
-            Upgrade(user, hq);
+            Assert.That(hq.Level, Is.EqualTo(2));
 
-            var workshop = Template(BuildingType.Workshop);
-            Assert.That(m_factory.TryCreateBuilding(DistrictName.CityCore, user,
-                Request(open[2].Id, workshop, BuildingActionType.CreateBuildingRequest), out _), Is.True);
-            AdvanceChecked(user, processor, 600);
+            AdvanceChecked(user, processor, 73);
+            Construct(user, DistrictName.CityCore, open[1].Id, BuildingType.WaterExtractor);
+            AdvanceChecked(user, processor, 94);
+            Construct(user, DistrictName.CityCore, open[2].Id, BuildingType.Greenhouse);
+            AdvanceChecked(user, processor, 96);
+            Upgrade(user, depot);
+            AdvanceChecked(user, processor, 481);
+            Upgrade(user, hq);
+            Assert.That(hq.Level, Is.EqualTo(3));
+
+            AdvanceChecked(user, processor, 160);
+            Construct(user, DistrictName.CityCore, open[3].Id, BuildingType.Workshop);
+            AdvanceChecked(user, processor, 394);
             var scrap = Stock(user, GameResourceType.Scrap);
             var parts = Stock(user, GameResourceType.Parts);
             Assert.That(DataUtility.TryUnlockPlaceHolder(locked.Id, requirements, user), Is.True);
@@ -98,9 +105,31 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(Stock(user, GameResourceType.Scrap), Is.EqualTo(scrap - 150).Within(0.001));
             Assert.That(Stock(user, GameResourceType.Parts), Is.EqualTo(parts - 10).Within(0.001));
 
-            AdvanceChecked(user, processor, 3600 - 1895);
+            var ironworks = user.UserPlaceHolderData.PlaceHolderDataMap.Values.Where(plot =>
+                plot.DistrictOwner == DistrictName.Ironworks && plot.Status == PlaceHolderStatus.Unlocked).ToArray();
+            AdvanceChecked(user, processor, 66);
+            Construct(user, DistrictName.Ironworks, ironworks[0].Id, BuildingType.Warehouse);
+            AdvanceChecked(user, processor, 92);
+            Construct(user, DistrictName.Ironworks, ironworks[1].Id, BuildingType.WaterExtractor);
+            AdvanceChecked(user, processor, 806);
+            Upgrade(user, hq);
+            AdvanceChecked(user, processor, 299);
+            Construct(user, DistrictName.Ironworks, ironworks[2].Id, BuildingType.RadioTower);
 
-            TestContext.WriteLine($"Paid {cost} Scrap at 30 seconds, HQ L{hq.Level}, unlocked {locked.Id}; stocks bounded for the 60-minute route.");
+            var dataGate = user.UserPlaceHolderData.PlaceHolderDataMap.Values.Single(plot =>
+                plot.DistrictOwner == DistrictName.Ironworks && plot.PlaceHolderType == PlaceHolderType.IronworksDataGate);
+            Assert.That(DataUtility.TryUnlockPlaceHolder(dataGate.Id, requirements, user), Is.False);
+            AdvanceChecked(user, processor, 373);
+            var data = Stock(user, GameResourceType.Data);
+            Assert.That(DataUtility.TryUnlockPlaceHolder(dataGate.Id, requirements, user), Is.True);
+            Assert.That(Stock(user, GameResourceType.Data), Is.EqualTo(data - 10).Within(0.001));
+            Assert.That(DataUtility.TryUnlockPlaceHolder(dataGate.Id, requirements, user), Is.False);
+
+            AdvanceChecked(user, processor, 290);
+            var reloaded = new UserData(m_assets, user.ToSave(3601));
+            Assert.That(reloaded.UserResources.Resources, Is.EquivalentTo(user.UserResources.Resources));
+            Assert.That(reloaded.UserPlaceHolderData.PlaceHolderDataMap[dataGate.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
+            TestContext.WriteLine("Candidate 02 route reached HQ4, two cleared plots and all six stored resources at 60 minutes.");
         }
 
         [TestCase(0)]
@@ -111,7 +140,7 @@ namespace MadByteLabs.After.Automation.Tests
             BuildStarterProducers(user);
             user.UserResources.SetGameResource(GameResourceType.Scrap, scrap);
             ProcessorFor(user).Advance(1);
-            Assert.That(Stock(user, GameResourceType.Scrap) - scrap, Is.EqualTo(1.05f).Within(0.001f));
+            Assert.That(Stock(user, GameResourceType.Scrap) - scrap, Is.EqualTo(0.315f).Within(0.001f));
         }
 
         [Test]
@@ -149,10 +178,15 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(m_assets.TryGetGameResource(GameResourceType.Scrap, out var scrap), Is.True);
                 var serialized = new SerializedObject(workshop);
                 var inputs = serialized.FindProperty("m_buildingContext.m_resourcesUse");
-                var index = inputs.arraySize++;
-                var extra = inputs.GetArrayElementAtIndex(index);
-                extra.FindPropertyRelative("m_gameResource").objectReferenceValue = scrap;
-                extra.FindPropertyRelative("m_amount").floatValue = 4;
+                Assert.That(m_assets.TryGetGameResource(GameResourceType.Energy, out var energy), Is.True);
+                inputs.arraySize = 2;
+                var energyInput = inputs.GetArrayElementAtIndex(0);
+                energyInput.FindPropertyRelative("m_gameResource").objectReferenceValue = energy;
+                energyInput.FindPropertyRelative("m_amount").floatValue = 2;
+                var scrapInput = inputs.GetArrayElementAtIndex(1);
+                scrapInput.FindPropertyRelative("m_gameResource").objectReferenceValue = scrap;
+                scrapInput.FindPropertyRelative("m_amount").floatValue = 4;
+                serialized.FindProperty("m_buildingContext.m_buildingProduction.m_amount").floatValue = 1;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
                 var user = new UserData(new UserPlaceHolderData(), new List<BuildingModel>
@@ -163,6 +197,9 @@ namespace MadByteLabs.After.Automation.Tests
                 user.UserResources.SetGameResource(GameResourceType.Energy, 10);
                 user.UserResources.SetGameResource(GameResourceType.Scrap, 2);
                 var processor = ProcessorFor(user);
+                Assert.That(processor.GetBuildingEfficiency(user.UserBuildingsData.BuildingsMap["workshop"]),
+                    Is.EqualTo(0.5f).Within(0.001f));
+                Assert.That(Stock(user, GameResourceType.Scrap), Is.EqualTo(2));
                 var caps = processor.Advance(1);
                 Assert.That(Stock(user, GameResourceType.Parts), Is.EqualTo(0.525f).Within(0.001));
                 Assert.That(Stock(user, GameResourceType.Energy), Is.EqualTo(9).Within(0.001));
@@ -295,6 +332,73 @@ namespace MadByteLabs.After.Automation.Tests
             {
                 Directory.Delete(folder, true);
             }
+        }
+
+        [Test]
+        public void DismantlingWarehouseDiscardsExcessAndMakesOnlyMissingStarterFree()
+        {
+            var user = UserData.CreateFresh(m_assets);
+            BuildStarterProducers(user);
+            var open = user.UserPlaceHolderData.PlaceHolderDataMap.Values.Where(plot =>
+                plot.DistrictOwner == DistrictName.CityCore && plot.Status == PlaceHolderStatus.Unlocked).ToArray();
+            var secondFarm = Request(open[0].Id, Template(BuildingType.EnergyFarm),
+                BuildingActionType.CreateBuildingRequest);
+            Assert.That(m_factory.TryCreateBuilding(DistrictName.CityCore, user, secondFarm, out _), Is.False);
+            Assert.That(DataUtility.GetCreateCosts(user.UserBuildingsData, Template(BuildingType.EnergyFarm))
+                .Single().Cost, Is.EqualTo(60));
+            var processor = ProcessorFor(user);
+            AdvanceChecked(user, processor, 80);
+            Construct(user, DistrictName.CityCore, open[0].Id, BuildingType.Warehouse);
+            AdvanceChecked(user, processor, 1200);
+            var warehouse = user.UserBuildingsData.BuildingsMap[open[0].Id];
+            var loss = DataUtility.GetDismantleResourceLoss(m_assets, user.UserBuildingsData,
+                user.UserResources, warehouse).ToDictionary(item => item.Type, item => item.Amount);
+            Assert.That(loss[GameResourceType.Scrap], Is.EqualTo(100));
+            Assert.That(loss[GameResourceType.Energy], Is.EqualTo(35));
+            var dismantle = Request(warehouse.Id, warehouse.Template, BuildingActionType.DismantleBuildingRequest);
+            Assert.That(m_factory.TryDismantleBuilding(m_assets, user, dismantle, out _), Is.True);
+            Assert.That(Stock(user, GameResourceType.Scrap), Is.EqualTo(100));
+            Assert.That(Stock(user, GameResourceType.Energy), Is.EqualTo(40));
+            Assert.That(m_factory.TryDismantleBuilding(m_assets, user, dismantle, out _), Is.False);
+
+            var farm = user.UserBuildingsData.BuildingsMap.Values.Single(item =>
+                item.Template.BuildingContext.BuildingType == BuildingType.EnergyFarm);
+            Assert.That(m_factory.TryDismantleBuilding(m_assets, user,
+                Request(farm.Id, farm.Template, BuildingActionType.DismantleBuildingRequest), out _), Is.True);
+            Assert.That(DataUtility.GetCreateCosts(user.UserBuildingsData, Template(BuildingType.EnergyFarm)).Count,
+                Is.Zero);
+            var stockBefore = Stock(user, GameResourceType.Scrap);
+            Assert.That(m_factory.TryCreateBuilding(DistrictName.CityCore, user, secondFarm, out _), Is.True);
+            Assert.That(Stock(user, GameResourceType.Scrap), Is.EqualTo(stockBefore));
+        }
+
+        [Test]
+        public void ExistingLockedIronworksPlotUsesNewRequirementWithoutResettingProgress()
+        {
+            var city = UserData.CreateFresh(m_assets);
+            var save = city.ToSave(10);
+            var index = save.PlaceHolders.FindIndex(item =>
+                item.DistrictOwner == DistrictName.Ironworks && item.PlaceHolderType == PlaceHolderType.IronworksDataGate);
+            Assert.That(index, Is.GreaterThanOrEqualTo(0));
+            var plot = save.PlaceHolders[index];
+            save.PlaceHolders[index] = new PlaceHolderSaveModel(plot.DistrictOwner, plot.Id, plot.BuildingTemplateId,
+                PlaceHolderType.InnerRingB, PlaceHolderStatus.Blocked);
+            var reloaded = new UserData(m_assets, save);
+            Assert.That(reloaded.UserPlaceHolderData.PlaceHolderDataMap[plot.Id].PlaceHolderType,
+                Is.EqualTo(PlaceHolderType.IronworksDataGate));
+            Assert.That(reloaded.UserPlaceHolderData.PlaceHolderDataMap[plot.Id].Status,
+                Is.EqualTo(PlaceHolderStatus.Blocked));
+            save.PlaceHolders[index] = new PlaceHolderSaveModel(plot.DistrictOwner, plot.Id, plot.BuildingTemplateId,
+                PlaceHolderType.InnerRingB, PlaceHolderStatus.Unlocked);
+            reloaded = new UserData(m_assets, save);
+            Assert.That(reloaded.UserPlaceHolderData.PlaceHolderDataMap[plot.Id].Status,
+                Is.EqualTo(PlaceHolderStatus.Unlocked));
+        }
+
+        private void Construct(UserData user, DistrictName district, string id, BuildingType type)
+        {
+            Assert.That(m_factory.TryCreateBuilding(district, user,
+                Request(id, Template(type), BuildingActionType.CreateBuildingRequest), out _), Is.True, type.ToString());
         }
 
         private void BuildStarterProducers(UserData user)

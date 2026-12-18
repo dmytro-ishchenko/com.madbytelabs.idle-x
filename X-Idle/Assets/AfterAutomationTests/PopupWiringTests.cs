@@ -17,6 +17,33 @@ namespace MadByteLabs.After.Automation.Tests
     {
         private const string Prefabs = "Assets/Scripts/UI/Prefabs/";
 
+        [Test]
+        public void DismantleConfirmationShowsResourceLossQuantities()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "DismantleBuilding.prefab");
+            var instance = UnityEngine.Object.Instantiate(prefab);
+            try
+            {
+                var popup = instance.GetComponents<MonoBehaviour>().Single(component =>
+                    component != null && component.GetType().Name == "ConfirmDismantlePopup");
+                var description = new SerializedObject(popup).FindProperty("m_description").objectReferenceValue;
+                Assert.That(description, Is.Not.Null);
+                var provider = popup.GetType().GetField("m_getDismantleLoss",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                var refresh = popup.GetType().GetMethod("RefreshDescription",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                provider.SetValue(popup, new System.Func<IReadOnlyList<ResourceRewardModel>>(() =>
+                    new[] { new ResourceRewardModel(null, "Scrap", 100), new ResourceRewardModel(null, "Energy", 35) }));
+                refresh.Invoke(popup, null);
+                var value = (string)description.GetType().GetProperty("text").GetValue(description);
+                Assert.That(value, Does.Contain("100 Scrap").And.Contain("35 Energy"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(instance);
+            }
+        }
+
         [TestCase(1440f, 2960f, 0.85f)]
         [TestCase(1080f, 1920f, 0.85f)]
         [TestCase(2054f, 2752f, 0.634f)]

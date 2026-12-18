@@ -29,8 +29,12 @@ MonoBehaviour:
     m_createBuildingRequirements:
     - m_buildingType: 1
       m_requredLevel: 1
+    m_freeIfNoneOwned: 1
     m_createCost:
-      m_costModels: []
+      m_costModels:
+      - m_gameResourceTemplate: {fileID: 11400000, guid: 6368b11a4a9db4721860806690447aff, type: 2}
+        m_cost: 60
+        m_costGrowth: 0
       m_timeCost: 0
     m_upgradeBuildingRequirements:
     - m_buildingType: 1
@@ -43,7 +47,7 @@ MonoBehaviour:
       m_timeCost: 0
     m_buildingProduction:
       m_resourcesTemplate: {fileID: 11400000, guid: 319e6a361bd4f45b3b18dd67f12f1374, type: 2}
-      m_amount: 10
+      m_amount: 4
       m_levelMultiplier: 1.12
     m_resourcesUse: []
     m_buildingLevelsView: []

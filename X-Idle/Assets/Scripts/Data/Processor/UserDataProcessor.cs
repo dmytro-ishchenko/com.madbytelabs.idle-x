@@ -72,9 +72,24 @@ namespace Data.Processor
         }
 
         internal IReadOnlyList<(GameResourcesTemplate Resource, float Capacity)> Advance(int ticks)
+            => SimulateTicks(ticks, m_userData.UserResources, null, out _);
+
+        internal float GetBuildingEfficiency(BuildingModel building)
         {
+            if (building.Template.BuildingContext.BuildingType is BuildingType.MainBuilding or BuildingType.Warehouse)
+                return 1;
+            var preview = new UserResources();
+            foreach (var (type, amount) in m_userData.UserResources.Resources)
+                preview.SetGameResource(type, amount);
+            SimulateTicks(1, preview, building.Id, out var efficiency);
+            return efficiency;
+        }
+
+        private IReadOnlyList<(GameResourcesTemplate Resource, float Capacity)> SimulateTicks(
+            int ticks, UserResources stocks, string previewBuildingId, out float previewEfficiency)
+        {
+            previewEfficiency = 0;
             var buildings = m_userData.UserBuildingsData;
-            var stocks = m_userData.UserResources;
             buildings.TryGetBuildingsByType(BuildingType.Warehouse, out var warehouses);
             var hq = GetHeadquarters(buildings);
             var capacities = new List<(GameResourcesTemplate Resource, float Capacity)>();
@@ -120,6 +135,8 @@ namespace Data.Processor
                 if (output <= 0 || current + output == current)
                     continue;
 
+                if (recipe.BuildingId == previewBuildingId)
+                    previewEfficiency = coverage;
                 foreach (var (type, amount) in recipe.Inputs)
                     stocks.SetGameResource(type, stocks.GetGameResourceValue(type) - amount * coverage);
                 stocks.SetGameResource(recipe.Output, Math.Min(capacityByType[recipe.Output], current + output));
@@ -175,7 +192,7 @@ namespace Data.Processor
                 if (inputs == null || inputs.ContainsKey(type))
                     continue;
 
-                yield return new Recipe(type, amount, inputs);
+                yield return new Recipe(building.Id, type, amount, inputs);
             }
         }
 
@@ -218,13 +235,15 @@ namespace Data.Processor
 
         private sealed class Recipe
         {
-            public Recipe(GameResourceType output, float amount, Dictionary<GameResourceType, float> inputs)
+            public Recipe(string buildingId, GameResourceType output, float amount, Dictionary<GameResourceType, float> inputs)
             {
+                BuildingId = buildingId;
                 Output = output;
                 Amount = amount;
                 Inputs = inputs;
             }
 
+            public string BuildingId { get; }
             public GameResourceType Output { get; }
             public float Amount { get; }
             public Dictionary<GameResourceType, float> Inputs { get; }

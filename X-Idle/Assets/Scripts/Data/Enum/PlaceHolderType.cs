@@ -8,6 +8,7 @@ namespace Data.Enum
         MiddleRing = 3,
         OuterRingA = 4,
         OuterRingB = 5,
-        Ruins = 6
+        Ruins = 6,
+        IronworksDataGate = 7
     }
 }

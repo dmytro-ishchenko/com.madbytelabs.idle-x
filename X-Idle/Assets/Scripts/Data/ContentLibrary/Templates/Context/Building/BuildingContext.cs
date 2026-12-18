@@ -12,6 +12,7 @@ namespace Data.ContentLibrary.Templates.Context.Building
         [SerializeField] private int m_maxLevel;
         [SerializeField] private DuplicateModel m_duplicateModel;
         [SerializeField] private List<CreateBuildingRequirementModel> m_createBuildingRequirements;
+        [SerializeField] private bool m_freeIfNoneOwned;
         [SerializeField] private BuildingCostModel m_createCost;
         [SerializeField] private List<UpgradeBuildingRequirementModel> m_upgradeBuildingRequirements;
         [SerializeField] private BuildingCostModel m_upgradeCost;
@@ -25,6 +26,7 @@ namespace Data.ContentLibrary.Templates.Context.Building
         public BuildingProductionModel BuildingProduction => m_buildingProduction;
         public ICollection<ResourcesUseModel> ResourcesUse => m_resourcesUse;
         public ICollection<CreateBuildingRequirementModel> CreateBuildingRequirements => m_createBuildingRequirements;
+        public bool FreeIfNoneOwned => m_freeIfNoneOwned;
         public BuildingCostModel CreateCost => m_createCost;
         public ICollection<UpgradeBuildingRequirementModel> UpgradeBuildingRequirements => m_upgradeBuildingRequirements;
         public BuildingCostModel UpgradeCost => m_upgradeCost;

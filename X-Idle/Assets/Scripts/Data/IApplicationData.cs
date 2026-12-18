@@ -30,6 +30,7 @@ namespace Data
         PlaceHolderRequirementsModel GetPlaceHolderRequirements(string id);
         void UnlockPlaceHolder(UnlockPlaceholderEventArgs args);
         SelectBuildingInfo GetBuildingInfo(string id);
+        IReadOnlyList<ResourceRewardModel> GetDismantleLoss(BuildingModel building);
         CreateBuildingRequirementsContext GetCreateBuildingContext(IBuildingTemplate template);
         OfflineReward GetOfflineReward();
         void ResetProgress();

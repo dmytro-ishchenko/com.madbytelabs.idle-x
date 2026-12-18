@@ -56,6 +56,12 @@ namespace UI
 
         private void ShowPopupEventHandler(ShowPopupEventArgs args)
         {
+            if (args.Context is ShowBuildingContext building && building.PopupType == PopupType.ConfirmDismantle)
+            {
+                m_gameUIController.PopupManager.ShowPopup(new ShowBuildingContext(building.PopupType,
+                    building.BuildingModel, m_applicationData));
+                return;
+            }
             m_gameUIController.PopupManager.ShowPopup(args.Context);
         }
 

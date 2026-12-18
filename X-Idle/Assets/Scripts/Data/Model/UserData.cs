@@ -68,10 +68,17 @@ namespace Data.Model
 
             foreach (var placeholder in saveModel.PlaceHolders)
             {
+                var placeholderType = placeholder.PlaceHolderType;
+                if (assetLibrary.TryGetDistrict(placeholder.DistrictOwner, out var district))
+                {
+                    var configured = district.SceneBuildings.Find(plot => plot.Id == placeholder.Id);
+                    if (configured != null && placeholder.PlaceHolderStatus is PlaceHolderStatus.Locked or PlaceHolderStatus.Blocked)
+                        placeholderType = configured.PlaceHolderType;
+                }
                 UserPlaceHolderData.AddPlaceHolder(placeholder.Id,
                     new PlaceholderModel(placeholder.Id, placeholder.DistrictOwner,
                         UserBuildingsData.BuildingsMap[placeholder.Id].Template.Id,
-                        placeholder.PlaceHolderStatus, placeholder.PlaceHolderType));
+                        placeholder.PlaceHolderStatus, placeholderType));
             }
         }
 

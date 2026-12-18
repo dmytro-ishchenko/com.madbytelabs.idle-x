@@ -230,9 +230,23 @@ namespace Data
                 SaveUserData();
         }
 
+        public IReadOnlyList<ResourceRewardModel> GetDismantleLoss(BuildingModel building)
+        {
+            var losses = new List<ResourceRewardModel>();
+            foreach (var (type, amount, _) in DataUtility.GetDismantleResourceLoss(m_assetLibrary,
+                         m_userData.UserBuildingsData, m_userData.UserResources, building))
+            {
+                if (m_assetLibrary.TryGetGameResource(type, out var resource))
+                    losses.Add(new ResourceRewardModel(resource.Icon, resource.Name, amount));
+            }
+            return losses;
+        }
+
         public SelectBuildingInfo GetBuildingInfo(string id)
         {
-            return BuildingInfoBuilder.GetBuildingInfo(id, m_assetLibrary, m_userData.UserBuildingsData);
+            m_userData.UserBuildingsData.TryGetBuildingModel(id, out var building);
+            return BuildingInfoBuilder.GetBuildingInfo(id, m_assetLibrary, m_userData.UserBuildingsData,
+                m_userDataProcessor.GetBuildingEfficiency(building));
         }
 
         public CreateBuildingRequirementsContext GetCreateBuildingContext(IBuildingTemplate template)

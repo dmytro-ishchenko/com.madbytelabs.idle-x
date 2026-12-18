@@ -11,7 +11,7 @@ namespace Data.Utility
     internal static class BuildingInfoBuilder
     {
         public static SelectBuildingInfo GetBuildingInfo(string buildingId, IAssetLibrary assetLibrary,
-            UserBuildingsData userBuildingsData)
+            UserBuildingsData userBuildingsData, float efficiency)
         {
             userBuildingsData.TryGetBuildingModel(buildingId, out BuildingModel buildingModel);
 
@@ -23,7 +23,7 @@ namespace Data.Utility
             effects = context.effects;
             storage = context.storage;
 
-            int conditionValue = (int)(DataUtility.GetBuildingEfficiency(buildingModel, userBuildingsData) * 100);
+            int conditionValue = (int)(efficiency * 100);
             condition = new ConditionModel(conditionValue);
 
 
@@ -60,7 +60,7 @@ namespace Data.Utility
                     effects.Add(new InfoElementModel(
                         buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.Icon,
                         $"{buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.Name}"
-                        , $"+{DataUtility.ValueToString(DataUtility.GetProductionAmount(mainBuildings.ElementAt(0), buildingModel) * 60)} /m",
+                        , $"+{DataUtility.ValueToString(DataUtility.GetProductionAmount(mainBuildings.ElementAt(0), buildingModel, level) * 60)} /m",
                         true));
 
                     if (buildingModel.Template.BuildingContext.ResourcesUse is { Count: > 0 })

@@ -32,7 +32,7 @@ namespace Data.Factory
                 !DataUtility.CanCreateBuilding(buildings, template))
                 return false;
 
-            var costs = template.BuildingContext.CreateCost?.CostModels
+            var costs = DataUtility.GetCreateCosts(buildings, template)
                 ?.Select(model => (model.GameResource?.GameResourceType ?? GameResourceType.None, model.Cost));
             if (!userData.UserResources.TrySpend(costs))
                 return false;
@@ -94,7 +94,11 @@ namespace Data.Factory
                 }
             }
 
+            var losses = DataUtility.GetDismantleResourceLoss(assetLibrary, buildings,
+                userData.UserResources, building).ToArray();
             buildings.DeleteBuilding(building.Id, template);
+            foreach (var (type, _, capacity) in losses)
+                userData.UserResources.SetGameResource(type, capacity);
             building.SetLevel(1);
             buildings.TryGetBuildingsByType(BuildingType.Warehouse, out var warehouses);
             foreach (var (type, refund) in refunds)
