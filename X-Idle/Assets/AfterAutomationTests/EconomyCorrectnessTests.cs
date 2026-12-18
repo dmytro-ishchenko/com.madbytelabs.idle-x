@@ -129,6 +129,9 @@ namespace MadByteLabs.After.Automation.Tests
             var reloaded = new UserData(m_assets, user.ToSave(3601));
             Assert.That(reloaded.UserResources.Resources, Is.EquivalentTo(user.UserResources.Resources));
             Assert.That(reloaded.UserPlaceHolderData.PlaceHolderDataMap[dataGate.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
+            processor.Advance(300);
+            Assert.That(ProcessorFor(reloaded).UpdateAccordingCurrentTime(3601, 3901).Time, Is.EqualTo(300));
+            Assert.That(reloaded.UserResources.Resources, Is.EquivalentTo(user.UserResources.Resources));
             TestContext.WriteLine("Candidate 02 route reached HQ4, two cleared plots and all six stored resources at 60 minutes.");
         }
 
@@ -346,6 +349,9 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(m_factory.TryCreateBuilding(DistrictName.CityCore, user, secondFarm, out _), Is.False);
             Assert.That(DataUtility.GetCreateCosts(user.UserBuildingsData, Template(BuildingType.EnergyFarm))
                 .Single().Cost, Is.EqualTo(60));
+            var paidPreview = DataUtility.GetCreateBuildingRequirementContext(user.UserResources,
+                user.UserBuildingsData, Template(BuildingType.EnergyFarm), m_assets);
+            Assert.That(paidPreview.Resources.Single().RequireAmount, Is.EqualTo(60));
             var processor = ProcessorFor(user);
             AdvanceChecked(user, processor, 80);
             Construct(user, DistrictName.CityCore, open[0].Id, BuildingType.Warehouse);
@@ -367,9 +373,47 @@ namespace MadByteLabs.After.Automation.Tests
                 Request(farm.Id, farm.Template, BuildingActionType.DismantleBuildingRequest), out _), Is.True);
             Assert.That(DataUtility.GetCreateCosts(user.UserBuildingsData, Template(BuildingType.EnergyFarm)).Count,
                 Is.Zero);
+            var freePreview = DataUtility.GetCreateBuildingRequirementContext(user.UserResources,
+                user.UserBuildingsData, Template(BuildingType.EnergyFarm), m_assets);
+            Assert.That(freePreview.Resources, Is.Null.Or.Empty);
             var stockBefore = Stock(user, GameResourceType.Scrap);
             Assert.That(m_factory.TryCreateBuilding(DistrictName.CityCore, user, secondFarm, out _), Is.True);
             Assert.That(Stock(user, GameResourceType.Scrap), Is.EqualTo(stockBefore));
+        }
+
+        [Test]
+        public void RemovingSecondProducerDiscardsStockAboveReducedCapacity()
+        {
+            var user = UserData.CreateFresh(m_assets);
+            BuildStarterProducers(user);
+            user.UserResources.SetGameResource(GameResourceType.Scrap, 100);
+            var plot = user.UserPlaceHolderData.PlaceHolderDataMap.Values.First(item =>
+                item.DistrictOwner == DistrictName.CityCore && item.Status == PlaceHolderStatus.Unlocked);
+            Construct(user, DistrictName.CityCore, plot.Id, BuildingType.ScrapYard);
+            user.UserResources.SetGameResource(GameResourceType.Scrap, 200);
+            var building = user.UserBuildingsData.BuildingsMap[plot.Id];
+            var losses = DataUtility.GetDismantleResourceLoss(m_assets, user.UserBuildingsData,
+                user.UserResources, building).ToArray();
+            Assert.That(losses.Length, Is.EqualTo(1));
+            Assert.That(losses[0].Type, Is.EqualTo(GameResourceType.Scrap));
+            Assert.That(losses[0].Amount, Is.EqualTo(100));
+            Assert.That(m_factory.TryDismantleBuilding(m_assets, user,
+                Request(building.Id, building.Template, BuildingActionType.DismantleBuildingRequest), out _), Is.True);
+            Assert.That(Stock(user, GameResourceType.Scrap), Is.EqualTo(100));
+        }
+
+        [Test]
+        public void ProductionPreviewUsesRequestedLevel()
+        {
+            var user = UserData.CreateFresh(m_assets);
+            BuildStarterProducers(user);
+            var scrap = user.UserBuildingsData.BuildingsMap.Values.Single(item =>
+                item.Template.BuildingContext.BuildingType == BuildingType.ScrapYard);
+            var current = BuildingInfoBuilder.GetBuildingInfo(scrap, m_assets, user.UserBuildingsData, 1);
+            var next = BuildingInfoBuilder.GetBuildingInfo(scrap, m_assets, user.UserBuildingsData, 2);
+            Assert.That(current.effects.First().Value, Is.EqualTo("+19 /m"));
+            Assert.That(next.effects.First().Value, Is.EqualTo("+27 /m"));
+            Assert.That(scrap.Level, Is.EqualTo(1));
         }
 
         [Test]

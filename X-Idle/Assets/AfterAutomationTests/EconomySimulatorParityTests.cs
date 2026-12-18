@@ -143,4 +143,3 @@ namespace MadByteLabs.After.Automation.Tests
         }
     }
 }
-
