@@ -19,6 +19,7 @@ namespace UI.Popup
         [SerializeField] private Button[] m_closeButtons;
         private CanvasGroup m_canvasGroup;
         private Vector2 m_targetPosition = Vector2.zero;
+        protected virtual bool UseResponsiveSizing => true;
         public Node Node { get; } = new();
         public event Action OnCloseRequest;
 
@@ -35,7 +36,51 @@ namespace UI.Popup
         {
             if (m_targetPosition == Vector2.zero)
                 m_targetPosition = m_openContext.RectTransform.anchoredPosition;
+
+            // Dynamic popup content must be laid out before measuring its frame.
+            Canvas.ForceUpdateCanvases();
+            ApplyResponsiveSize();
             ShowPopup(complete);
+        }
+
+        protected void LateUpdate()
+        {
+            if (m_canvasGroup != null && IsActive)
+                ApplyResponsiveSize();
+        }
+
+        private void ApplyResponsiveSize()
+        {
+            if (!UseResponsiveSizing || m_openContext.RectTransform == null)
+                return;
+
+            RectTransform panel = m_openContext.RectTransform;
+            // All modal roots stretch to the shared safe area in the UI scene.
+            if (panel.parent is not RectTransform viewport)
+                return;
+
+            float scale = CalculateResponsiveScale(viewport.rect.size, panel.rect.size);
+            Vector3 targetScale = new Vector3(scale, scale, 1f);
+            if (panel.localScale != targetScale)
+                panel.localScale = targetScale;
+        }
+
+        private static float CalculateResponsiveScale(Vector2 viewport, Vector2 panel)
+        {
+            if (viewport.x <= 0f || viewport.y <= 0f || panel.x <= 0f || panel.y <= 0f)
+                return 1f;
+
+            float aspect = viewport.x / viewport.y;
+            const float phoneAspect = 9f / 16f;
+            const float tabletAspect = 3f / 4f;
+            const float maxHeightFraction = 0.85f;
+
+            // District Info's frame is the shared width for every modal.
+            float widthFraction = Mathf.Lerp(0.85f, 0.63f,
+                Mathf.InverseLerp(phoneAspect, tabletAspect, aspect));
+
+            return Mathf.Min(viewport.x * widthFraction / panel.x,
+                viewport.y * maxHeightFraction / panel.y);
         }
 
         public virtual void Close(Action complete = null)

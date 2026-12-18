@@ -11,6 +11,8 @@ namespace UI.Popup.Curtains
 {
     internal class CurtainsPopup : BasePopup
     {
+        protected override bool UseResponsiveSizing => false;
+
         private const float StatusFadeTime = 0.25f;
         private const float NavigationProgressTime = 0.35f;
         private const float CompletedProgressTime = 0.15f;

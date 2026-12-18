@@ -17,6 +17,30 @@ namespace MadByteLabs.After.Automation.Tests
     {
         private const string Prefabs = "Assets/Scripts/UI/Prefabs/";
 
+        [TestCase(1440f, 2960f, 0.85f)]
+        [TestCase(1080f, 1920f, 0.85f)]
+        [TestCase(2054f, 2752f, 0.634f)]
+        public void ModalSizingUsesDistrictInfoWidthAndLimitsHeight(float width, float height, float standardWidth)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "OfflineReward.prefab");
+            var popup = prefab.GetComponents<MonoBehaviour>().Single(component =>
+                component != null && component.GetType().Name == "OfflineRewardPopup");
+            var sizing = popup.GetType().BaseType.GetMethod("CalculateResponsiveScale",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            var viewport = new Vector2(width, height);
+
+            float Scale(Vector2 panel) => (float)sizing.Invoke(null, new object[] { viewport, panel });
+
+            foreach (float originalWidth in new[] { 0.80f, 0.85f, 0.972f })
+            {
+                var panel = new Vector2(width * originalWidth, height * 0.65f);
+                Assert.That(panel.x * Scale(panel) / width, Is.EqualTo(standardWidth).Within(0.002f));
+            }
+
+            var tallPanel = new Vector2(width * 0.972f, height * 2f);
+            Assert.That(tallPanel.y * Scale(tallPanel) / height, Is.EqualTo(0.85f).Within(0.001f));
+        }
+
         [Test]
         public void CityInfoAndCityMapHaveSeparateMenuEntries()
         {

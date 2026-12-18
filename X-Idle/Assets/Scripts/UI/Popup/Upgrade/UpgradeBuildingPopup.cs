@@ -41,16 +41,17 @@ namespace UI.Popup.Upgrade
             var output = model.OutputModel;
             if (output.Resource != null)
             {
-                string name = output.ShowAsBonus ? output.ResourceName : $"{output.ResourceName} / min";
+                string name = output.ShowAsBonus ? "Production bonus" : $"{output.ResourceName} / min";
                 Add(m_effects, output.Icon, name,
                     $"{output.Resource.CurrentOutput.Replace("/m", "")} → {output.Resource.NextOutput.Replace("/m", "")}");
             }
             if (output.Storage != null && (!output.ShowAsBonus || output.Resource == null))
-                Add(m_effects, output.Icon, "Storage", output.ShowAsBonus
+                Add(m_effects, Artwork?.Storage ?? output.Icon, output.ShowAsBonus ? "Storage bonus" : "Storage", output.ShowAsBonus
                     ? $"{output.Storage.CurrentOutput} → {output.Storage.NextOutput}" : output.Storage.CurrentOutput);
             if (model.UseResourcesModels != null)
                 foreach (var use in model.UseResourcesModels)
-                    Add(m_effects, use.Icon, $"{use.ResourceName} use", $"{use.CurrentUse} → {use.NextUse}");
+                    Add(m_effects, use.Icon, $"{use.ResourceName} use / min",
+                        $"{use.CurrentUse.Replace("/m", "")} → {use.NextUse.Replace("/m", "")}");
 
             string reason = null;
             if (model.RequirementsModel.Buildings != null)
@@ -93,7 +94,7 @@ namespace UI.Popup.Upgrade
             var viewport = m_scrollRect.GetComponent<LayoutElement>();
             LayoutRebuilder.ForceRebuildLayoutImmediate(m_scrollRect.content);
             viewport.minHeight = viewport.preferredHeight =
-                Mathf.Clamp(LayoutUtility.GetPreferredHeight(m_scrollRect.content), 380f, 938f);
+                Mathf.Clamp(LayoutUtility.GetPreferredHeight(m_scrollRect.content), 380f, 1280f);
         }
 
         public override void Close(Action complete = null)
@@ -117,11 +118,8 @@ namespace UI.Popup.Upgrade
         {
             var row = Instantiate(m_row, parent);
             row.Init(PopupSprite(icon), label, value, met ? Cream : Unmet);
-            if (parent == m_requirementRows)
-            {
-                row.ShowStatus(met ? m_requirementMet : m_requirementUnmet);
-                row.ShowSeparator(m_rows.Exists(item => item.transform.parent == parent));
-            }
+            row.ShowStatus(parent == m_requirementRows ? (met ? m_requirementMet : m_requirementUnmet) : null);
+            row.ShowSeparator(m_rows.Exists(item => item.transform.parent == parent));
             row.gameObject.SetActive(true);
             m_rows.Add(row);
         }

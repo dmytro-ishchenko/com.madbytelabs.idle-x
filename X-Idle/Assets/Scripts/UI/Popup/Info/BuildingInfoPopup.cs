@@ -37,10 +37,32 @@ namespace UI.Popup.Info
                 var model = obj.SelectBuildingInfo;
                 m_name.text = model.Name;
                 m_level.text = $"Lv. {model.Level}";
-                bool hasProduction = model.Effects.Count > 0 && model.Effects[0].Value.EndsWith("/m", StringComparison.Ordinal);
-                var production = hasProduction ? model.Effects[0] : null;
-                m_description.text = hasProduction ? $"Produces {production.Text}" : model.Description;
-                m_producedResource.sprite = PopupSprite(production?.Icon);
+                var primaryEffect = model.Effects.Count > 0 ? model.Effects[0] : null;
+                bool hasProduction = primaryEffect != null && primaryEffect.Value.EndsWith("/m", StringComparison.Ordinal);
+                bool hasProductionBonus = !hasProduction && primaryEffect?.Text == "Production";
+                bool hasStorageBonus = !hasProduction && primaryEffect?.Text == "Storage";
+
+                if (hasProduction)
+                {
+                    m_description.text = $"Produces {primaryEffect.Text}";
+                    m_producedResource.sprite = PopupSprite(primaryEffect.Icon);
+                }
+                else if (hasProductionBonus)
+                {
+                    m_description.text = "Increases production";
+                    m_producedResource.sprite = Artwork?.Production ?? PopupSprite(primaryEffect.Icon);
+                }
+                else if (hasStorageBonus)
+                {
+                    m_description.text = "Increases storage capacity";
+                    m_producedResource.sprite = Artwork?.Storage ?? PopupSprite(primaryEffect.Icon);
+                }
+                else
+                {
+                    m_description.text = model.Description;
+                    m_producedResource.sprite = null;
+                }
+
                 m_producedResource.gameObject.SetActive(m_producedResource.sprite != null);
                 m_icon.sprite = PopupSprite(model.Icon);
 
@@ -49,10 +71,19 @@ namespace UI.Popup.Info
                 foreach (var effect in model.Effects)
                 {
                     view = Instantiate(m_infoElement, m_effectRoot);
-                    bool isProduction = effect == production;
-                    Sprite icon = isProduction ? Artwork?.Production : PopupSprite(effect.Icon);
-                    string value = isProduction ? effect.Value.TrimStart('+').Replace(" /m", " / min") : effect.Value;
-                    view.Init(icon, isProduction ? "Production" : effect.Text, value,
+                    bool isProduction = hasProduction && effect == primaryEffect;
+                    bool isProductionBonus = hasProductionBonus && effect == primaryEffect;
+                    bool isStorageBonus = hasStorageBonus && effect == primaryEffect;
+                    Sprite icon = PopupSprite(effect.Icon);
+                    if (isProduction || isProductionBonus)
+                        icon = Artwork?.Production ?? icon;
+                    else if (isStorageBonus)
+                        icon = Artwork?.Storage ?? icon;
+                    string value = isProduction ? effect.Value.TrimStart('+') : effect.Value;
+                    if (value.EndsWith(" /m", StringComparison.Ordinal))
+                        value = value.Replace(" /m", " / min");
+                    string label = isProduction ? "Production" : isProductionBonus ? "Production bonus" : isStorageBonus ? "Storage bonus" : effect.Text;
+                    view.Init(icon, label, value,
                         effect.IsPositive ? m_positiveColor : m_negativeColor);
                     view.ShowSeparator(m_elements.Count > 0);
                     m_elements.Add(view);
