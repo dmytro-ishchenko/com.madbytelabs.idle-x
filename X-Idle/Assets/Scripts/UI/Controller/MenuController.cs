@@ -10,6 +10,7 @@ namespace UI.Controller
         private const float RowGap = 16f;
         private const float PanelPadding = 24f;
         private const float ToggleGap = 10f;
+        private const float HeaderGap = 28f;
 
         [SerializeField] private Toggle m_menuToggle;
         [SerializeField] private GameObject m_menu;
@@ -18,9 +19,6 @@ namespace UI.Controller
         [SerializeField] private RectTransform m_menuPanel;
         [SerializeField] private RectTransform m_menuRows;
         [SerializeField] private MenuElementController[] m_menuElements;
-        private Vector2 m_defaultTogglePosition;
-        private Vector3 m_defaultToggleScale;
-        private bool m_toggleAlignedToMap;
         public Node Node { get; } = new();
 
         private void Awake()
@@ -86,35 +84,13 @@ namespace UI.Controller
         public void PositionToggleBelow(RectTransform divider)
         {
             var toggle = (RectTransform)m_menuToggle.transform;
-            if (!m_toggleAlignedToMap)
-            {
-                m_defaultTogglePosition = toggle.anchoredPosition;
-                m_defaultToggleScale = toggle.localScale;
-                m_toggleAlignedToMap = true;
-            }
-
             // Measure from the divider edge facing the map in the menu canvas's coordinate space.
             var parent = (RectTransform)toggle.parent;
-            var frame = divider.parent;
-            var scale = parent.InverseTransformVector(frame.TransformVector(Vector3.one));
             var dividerBottom = parent.InverseTransformPoint(
                 divider.TransformPoint(new Vector3(0f, divider.rect.yMax))).y;
-            var topOffset = toggle.rect.yMax * m_defaultToggleScale.y * scale.y;
-            toggle.localScale = Vector3.Scale(m_defaultToggleScale, new Vector3(scale.x, scale.y, 1f));
-            toggle.anchoredPosition = new Vector2(m_defaultTogglePosition.x * scale.x,
-                dividerBottom - parent.rect.yMax - topOffset);
-            PositionMenuPanel();
-        }
-
-        public void RestoreToggleLayout()
-        {
-            if (!m_toggleAlignedToMap)
-                return;
-
-            var toggle = (RectTransform)m_menuToggle.transform;
-            toggle.anchoredPosition = m_defaultTogglePosition;
-            toggle.localScale = m_defaultToggleScale;
-            m_toggleAlignedToMap = false;
+            var topOffset = toggle.rect.yMax * toggle.localScale.y;
+            toggle.anchoredPosition = new Vector2(toggle.anchoredPosition.x,
+                dividerBottom - parent.rect.yMax - topOffset - HeaderGap);
             PositionMenuPanel();
         }
     }

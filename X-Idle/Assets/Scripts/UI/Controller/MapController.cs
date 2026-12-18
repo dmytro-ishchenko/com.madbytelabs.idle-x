@@ -98,9 +98,7 @@ namespace UI.Controller
         {
             var viewport = m_mapScroll.viewport;
             var canvasSize = ((RectTransform)viewport.parent).rect.size;
-            var safeInset = Mathf.Max(safeArea.yMin, 1f - safeArea.yMax);
-            var frameScale = 1f - 2f * safeInset;
-            var margin = safeInset * canvasSize.y + FrameInset * frameScale;
+            var (margin, frameScale) = CalculateFrameLayout(safeArea, canvasSize.y);
             var mapHeight = canvasSize.y - 2f * margin;
             if (mapHeight <= 0f)
                 return false;
@@ -122,6 +120,14 @@ namespace UI.Controller
             viewport.ForceUpdateRectTransforms();
             m_mapScroll.ResizeToViewport();
             return true;
+        }
+
+        internal static (float Margin, float Scale) CalculateFrameLayout(Rect safeArea, float canvasHeight)
+        {
+            const float referenceHeight = 1920f;
+            var safeInset = Mathf.Max(safeArea.yMin, 1f - safeArea.yMax);
+            var frameScale = (1f - 2f * safeInset) * canvasHeight / referenceHeight;
+            return (safeInset * canvasHeight + FrameInset * frameScale, frameScale);
         }
 
         private static void SetDivider(RectTransform divider, float margin, float scale, float direction)

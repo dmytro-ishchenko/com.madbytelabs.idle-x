@@ -148,7 +148,9 @@ namespace MadByteLabs.After.Automation.Tests
         [TestCase(1080, 1920)]
         [TestCase(1440, 2960)]
         [TestCase(2054, 2752)]
-        public void StrategicMapMenuFollowsTheTopDivider(int width, int height)
+        [TestCase(1440, 2960, 0.03f, 0.035f, 0.075f)]
+        public void SceneHeadersAndMenusShareScreenLayout(int width, int height,
+            float safeLeft = 0f, float safeBottom = 0f, float safeTop = 0f)
         {
             var scene = EditorSceneManager.OpenScene("Assets/Scenes/Map.unity", OpenSceneMode.Additive);
             var uiScene = EditorSceneManager.OpenScene("Assets/Scenes/UI.unity", OpenSceneMode.Additive);
@@ -161,32 +163,59 @@ namespace MadByteLabs.After.Automation.Tests
                 var screenSize = new Vector2(width, height);
                 EmulateScreenCanvas(mapCanvas, screenSize);
                 EmulateScreenCanvas(uiCanvas, screenSize);
+                var safeArea = (RectTransform)uiCanvas.transform.Find("Safe Area");
+                var safeRect = Rect.MinMaxRect(safeLeft, safeBottom, 1f, 1f - safeTop);
+                safeArea.anchorMin = safeRect.min;
+                safeArea.anchorMax = safeRect.max;
                 Canvas.ForceUpdateCanvases();
 
                 var map = mapCanvas.GetComponent("MapController");
                 var ui = uiCanvas.GetComponent("GameUIController");
                 var divider = (RectTransform)mapCanvas.transform.Find("TopDivider");
+                var mapHeader = (RectTransform)mapCanvas.transform.Find("HeaderBackgroundTexture");
+                var districtHeader = (RectTransform)safeArea.Find("HeaderBackgroundTexture");
+                var districtDivider = (RectTransform)safeArea.Find("TopDivider");
                 var toggle = (RectTransform)uiCanvas.transform.Find("Safe Area/MenuController/Button_Menu");
-                var originalPosition = toggle.anchoredPosition;
                 var originalScale = toggle.localScale;
+                var originalScreenPosition = toggle.position;
+                var originalBounds = GetScreenVerticalBounds(toggle);
+                var menu = ui.GetType().GetField("m_menuController", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .GetValue(ui);
+                var panel = (RectTransform)menu.GetType().GetField("m_menuPanel", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .GetValue(menu);
+                var originalPanelScale = panel.localScale;
                 var setMapMode = ui.GetType().GetMethod("SetMapMode");
-                var positionMenu = ui.GetType().GetMethod("PositionMapMenu", BindingFlags.Instance | BindingFlags.NonPublic);
+                var updateHeader = ui.GetType().GetMethod("UpdateHeaderLayout", BindingFlags.Instance | BindingFlags.NonPublic);
                 var applyLayout = map.GetType().GetMethod("ApplyViewportLayout", BindingFlags.Instance | BindingFlags.NonPublic);
 
                 setMapMode.Invoke(ui, new object[] { divider });
-                Assert.That(applyLayout.Invoke(map, new object[] { new Rect(0f, 0f, 1f, 1f) }), Is.True);
-                positionMenu.Invoke(ui, null);
+                Assert.That(applyLayout.Invoke(map, new object[] { safeRect }), Is.True);
+                updateHeader.Invoke(ui, null);
 
                 var toggleBounds = GetScreenVerticalBounds(toggle);
-                Assert.That(toggleBounds.y, Is.EqualTo(GetScreenVerticalBounds(divider).x).Within(0.002f));
-                var mapUnits = height / 1920f;
-                Assert.That(toggleBounds.y - toggleBounds.x, Is.EqualTo(80f * mapUnits).Within(0.002f));
-                Assert.That(toggle.position.x, Is.EqualTo(121.7f * mapUnits).Within(0.002f));
-                if (width == 1080 && height == 1920)
-                    Assert.That(toggle.anchoredPosition.y, Is.EqualTo(originalPosition.y + 28f).Within(0.15f));
+                var menuGap = 28f * ((RectTransform)uiCanvas.transform).lossyScale.y;
+                Assert.That(toggleBounds.y, Is.EqualTo(GetScreenVerticalBounds(divider).x - menuGap).Within(0.002f));
+                Assert.That(toggleBounds.y - toggleBounds.x, Is.EqualTo(originalBounds.y - originalBounds.x).Within(0.002f));
+                Assert.That(toggle.position.x, Is.EqualTo(originalScreenPosition.x).Within(0.002f));
+                Assert.That(toggle.localScale, Is.EqualTo(originalScale));
+                Assert.That(panel.localScale, Is.EqualTo(originalPanelScale));
 
                 setMapMode.Invoke(ui, new object[] { null });
-                Assert.That(toggle.anchoredPosition, Is.EqualTo(originalPosition));
+                updateHeader.Invoke(ui, null);
+                var districtDividerBounds = GetScreenVerticalBounds(districtDivider);
+                var mapDividerBounds = GetScreenVerticalBounds(divider);
+                var districtHeaderBounds = GetScreenVerticalBounds(districtHeader);
+                var mapHeaderBounds = GetScreenVerticalBounds(mapHeader);
+                Assert.That(districtDividerBounds.x, Is.EqualTo(mapDividerBounds.x).Within(0.002f));
+                Assert.That(districtDividerBounds.y, Is.EqualTo(mapDividerBounds.y).Within(0.002f));
+                Assert.That(districtHeaderBounds.x, Is.EqualTo(mapHeaderBounds.x).Within(0.002f));
+                Assert.That(districtHeaderBounds.y, Is.EqualTo(mapHeaderBounds.y).Within(0.002f));
+                AssertSpansScreenWidth(districtDivider, width);
+                AssertSpansScreenWidth(districtHeader, width);
+                var districtToggleBounds = GetScreenVerticalBounds(toggle);
+                Assert.That(districtToggleBounds.x, Is.EqualTo(toggleBounds.x).Within(0.002f));
+                Assert.That(districtToggleBounds.y, Is.EqualTo(toggleBounds.y).Within(0.002f));
+                Assert.That(toggle.position.x, Is.EqualTo(originalScreenPosition.x).Within(0.002f));
                 Assert.That(toggle.localScale, Is.EqualTo(originalScale));
             }
             finally

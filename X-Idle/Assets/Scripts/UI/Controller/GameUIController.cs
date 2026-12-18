@@ -29,18 +29,50 @@ namespace UI.Controller
             m_headerBackground.gameObject.SetActive(!mapActive);
             m_topDivider.gameObject.SetActive(!mapActive);
             m_menuController.SetMapMode(mapActive);
-            if (!mapActive)
-                m_menuController.RestoreToggleLayout();
         }
 
-        private void OnEnable() => Canvas.preWillRenderCanvases += PositionMapMenu;
+        private void OnEnable() => Canvas.preWillRenderCanvases += UpdateHeaderLayout;
 
-        private void OnDisable() => Canvas.preWillRenderCanvases -= PositionMapMenu;
+        private void OnDisable() => Canvas.preWillRenderCanvases -= UpdateHeaderLayout;
 
-        private void PositionMapMenu()
+        private void UpdateHeaderLayout()
         {
             if (m_mapDivider != null)
+            {
                 m_menuController.PositionToggleBelow(m_mapDivider);
+                return;
+            }
+
+            var safeArea = Rect.MinMaxRect(m_safeArea.anchorMin.x, m_safeArea.anchorMin.y,
+                m_safeArea.anchorMax.x, m_safeArea.anchorMax.y);
+            ApplyDistrictHeaderLayout(safeArea);
+            m_menuController.PositionToggleBelow(m_topDivider);
+        }
+
+        private void ApplyDistrictHeaderLayout(Rect safeArea)
+        {
+            var canvasSize = ((RectTransform)transform).rect.size;
+            if (canvasSize.x <= 0f || canvasSize.y <= 0f)
+                return;
+
+            var (margin, scale) = MapController.CalculateFrameLayout(safeArea, canvasSize.y);
+            var safeTop = (1f - safeArea.yMax) * canvasSize.y;
+            var headerDepth = margin - safeTop;
+            var dividerHeight = m_topDivider.rect.height * scale;
+            var leftInset = -safeArea.xMin * canvasSize.x;
+            var rightInset = (1f - safeArea.xMax) * canvasSize.x;
+
+            m_topDivider.localScale = new Vector3(1f, scale, 1f);
+            m_topDivider.anchoredPosition = new Vector2((leftInset + rightInset) * 0.5f,
+                -headerDepth - dividerHeight * 0.5f);
+            m_topDivider.sizeDelta = new Vector2(rightInset - leftInset, m_topDivider.sizeDelta.y);
+            m_headerBackground.offsetMin = new Vector2(leftInset, -headerDepth - dividerHeight * 0.25f);
+            m_headerBackground.offsetMax = new Vector2(rightInset, safeTop);
+
+            const float resourceGap = 11.1f;
+            var resources = (RectTransform)m_resourcesViewController.transform;
+            resources.anchoredPosition = new Vector2(resources.anchoredPosition.x,
+                -headerDepth - dividerHeight - resourceGap);
         }
 
         private void Awake()
