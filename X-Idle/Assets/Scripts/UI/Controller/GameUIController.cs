@@ -69,10 +69,16 @@ namespace UI.Controller
             m_headerBackground.offsetMin = new Vector2(leftInset, -headerDepth - dividerHeight * 0.25f);
             m_headerBackground.offsetMax = new Vector2(rightInset, safeTop);
 
-            const float resourceGap = 11.1f;
             var resources = (RectTransform)m_resourcesViewController.transform;
+            // Limit resource cards by the available height as well as the width beside the menu.
+            const float resourceScale = 0.8f;
+            const float reservedWidth = 265f;
+            var availableWidth = Mathf.Max(0f, safeArea.width * canvasSize.x - reservedWidth);
+            var widthScale = availableWidth / resources.rect.width;
+            var hudScale = Mathf.Min(resourceScale * Mathf.Min(1f, scale), widthScale);
+            resources.localScale = new Vector3(hudScale, hudScale, 1f);
             resources.anchoredPosition = new Vector2(resources.anchoredPosition.x,
-                -headerDepth - dividerHeight - resourceGap);
+                -headerDepth - dividerHeight - MenuController.HeaderGap);
         }
 
         private void Awake()

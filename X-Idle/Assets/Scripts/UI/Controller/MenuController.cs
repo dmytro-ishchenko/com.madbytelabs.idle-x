@@ -10,7 +10,7 @@ namespace UI.Controller
         private const float RowGap = 16f;
         private const float PanelPadding = 24f;
         private const float ToggleGap = 10f;
-        private const float HeaderGap = 28f;
+        internal const float HeaderGap = 28f;
 
         [SerializeField] private Toggle m_menuToggle;
         [SerializeField] private GameObject m_menu;
