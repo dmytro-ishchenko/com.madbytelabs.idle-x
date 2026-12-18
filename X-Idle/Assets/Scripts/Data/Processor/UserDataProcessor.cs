@@ -76,8 +76,7 @@ namespace Data.Processor
             var buildings = m_userData.UserBuildingsData;
             var stocks = m_userData.UserResources;
             buildings.TryGetBuildingsByType(BuildingType.Warehouse, out var warehouses);
-            buildings.TryGetBuildingsByType(BuildingType.MainBuilding, out var headquarters);
-            var hq = headquarters?.FirstOrDefault(building => building.DistrictOwner == DistrictName.CityCore);
+            var hq = GetHeadquarters(buildings);
             var capacities = new List<(GameResourcesTemplate Resource, float Capacity)>();
             var capacityByType = new Dictionary<GameResourceType, float>();
             var producers = new Dictionary<GameResourceType, List<Recipe>>();
@@ -95,26 +94,9 @@ namespace Data.Processor
 
                 capacities.Add((resource, capacity));
                 capacityByType.Add(type, capacity);
-                if (hq == null || matching == null)
-                    continue;
-
-                foreach (var building in matching.OrderBy(model => model.Id, StringComparer.Ordinal))
-                {
-                    var amount = DataUtility.GetProductionAmount(hq, building);
-                    if (!float.IsFinite(amount) || amount <= 0)
-                        continue;
-
-                    var inputs = GetInputs(building);
-                    if (inputs == null || inputs.ContainsKey(type))
-                        continue;
-                    if (!producers.TryGetValue(type, out var recipes))
-                    {
-                        recipes = new List<Recipe>();
-                        producers.Add(type, recipes);
-                    }
-
-                    recipes.Add(new Recipe(type, amount, inputs));
-                }
+                var recipes = GetRecipes(type, hq, matching).ToList();
+                if (recipes.Count > 0)
+                    producers.Add(type, recipes);
             }
 
             var ordered = new List<Recipe>();
@@ -144,6 +126,57 @@ namespace Data.Processor
             }
 
             return capacities;
+        }
+
+        internal (float Production, float Use) GetResourceRates(GameResourceType resourceType)
+        {
+            var buildings = m_userData.UserBuildingsData;
+            var hq = GetHeadquarters(buildings);
+            float production = 0;
+            float use = 0;
+
+            // Rates describe the installed production and input demand per minute.
+            foreach (var type in s_resources)
+            {
+                if (!m_assetLibrary.TryGetGameResource(type, out _))
+                    continue;
+
+                buildings.TryGetBuildingsByResourceType(type, out var matching);
+                foreach (var recipe in GetRecipes(type, hq, matching))
+                {
+                    if (recipe.Output == resourceType)
+                        production += recipe.Amount;
+                    use += recipe.Inputs.GetValueOrDefault(resourceType);
+                }
+            }
+
+            return (production * 60, use * 60);
+        }
+
+        private static BuildingModel GetHeadquarters(UserBuildingsData buildings)
+        {
+            buildings.TryGetBuildingsByType(BuildingType.MainBuilding, out var headquarters);
+            return headquarters?.FirstOrDefault(building => building.DistrictOwner == DistrictName.CityCore);
+        }
+
+        private static IEnumerable<Recipe> GetRecipes(GameResourceType type, BuildingModel hq,
+            ICollection<BuildingModel> matching)
+        {
+            if (hq == null || matching == null)
+                yield break;
+
+            foreach (var building in matching.OrderBy(model => model.Id, StringComparer.Ordinal))
+            {
+                var amount = DataUtility.GetProductionAmount(hq, building);
+                if (!float.IsFinite(amount) || amount <= 0)
+                    continue;
+
+                var inputs = GetInputs(building);
+                if (inputs == null || inputs.ContainsKey(type))
+                    continue;
+
+                yield return new Recipe(type, amount, inputs);
+            }
         }
 
         private static Dictionary<GameResourceType, float> GetInputs(BuildingModel building)

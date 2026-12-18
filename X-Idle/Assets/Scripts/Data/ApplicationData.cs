@@ -271,11 +271,8 @@ namespace Data
             m_assetLibrary.TryGetBuildingTemplateByResourceType(resourceType, out var buildingTemplate);
             UserBuildingsData.TryGetBuildingsByType(BuildingType.Warehouse, out var warehouses);
 
-            float currentProduction = 0;
-            float currentUse = 0;
-
+            var (currentProduction, currentUse) = m_userDataProcessor.GetResourceRates(resourceType);
             UserBuildingsData.TryGetBuildingsByResourceType(gameResource.GameResourceType, out var productionBuildings);
-
 
             float capacity =
                 DataUtility.GetResourceMaxCapacity(gameResource, productionBuildings?.Count ?? 0, warehouses);

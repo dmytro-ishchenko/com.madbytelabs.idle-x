@@ -115,6 +115,32 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
+        public void ResourceInfoRatesIncludeProducersAndConsumersAcrossDistricts()
+        {
+            var headquarters = new BuildingModel("hq", DistrictName.CityCore, Template(BuildingType.MainBuilding), 2);
+            var cityScrap = new BuildingModel("city-scrap", DistrictName.CityCore, Template(BuildingType.ScrapYard), 1);
+            var ironworksScrap = new BuildingModel("ironworks-scrap", DistrictName.Ironworks, Template(BuildingType.ScrapYard), 3);
+            var workshop = new BuildingModel("workshop", DistrictName.Ironworks, Template(BuildingType.Workshop), 1);
+            var user = new UserData(new UserPlaceHolderData(), new List<BuildingModel>
+            {
+                headquarters, cityScrap, ironworksScrap, workshop
+            });
+            var processor = ProcessorFor(user);
+
+            float expectedProduction = 60 * (DataUtility.GetProductionAmount(headquarters, cityScrap) +
+                DataUtility.GetProductionAmount(headquarters, ironworksScrap));
+            var scrap = processor.GetResourceRates(GameResourceType.Scrap);
+            Assert.That(scrap.Production, Is.EqualTo(expectedProduction).Within(0.001f));
+            Assert.That(processor.GetResourceRates(GameResourceType.Energy).Use, Is.Positive);
+            Assert.That(processor.GetResourceRates(GameResourceType.Water).Production, Is.Zero);
+            Assert.That(Stock(user, GameResourceType.Scrap), Is.Zero);
+
+            ironworksScrap.SetLevel(4);
+            Assert.That(processor.GetResourceRates(GameResourceType.Scrap).Production,
+                Is.GreaterThan(scrap.Production));
+        }
+
+        [Test]
         public void StarvedRecipeUsesTheSameFractionOfEveryInputAndStopsWhenFull()
         {
             var workshop = UnityEngine.Object.Instantiate(Template(BuildingType.Workshop));
