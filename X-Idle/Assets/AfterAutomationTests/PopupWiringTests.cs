@@ -43,6 +43,22 @@ namespace MadByteLabs.After.Automation.Tests
                         Assert.That(bounds[first].Intersects(bounds[second]), Is.False,
                             $"{buttons[first].name} and {buttons[second].name} overlap.");
 
+                var controller = (MonoBehaviour)menu.targetObject;
+                var setMapMode = controller.GetType().GetMethod("SetMapMode");
+                var panel = (RectTransform)menu.FindProperty("m_menuPanel").objectReferenceValue;
+                Assert.That(destinations, Is.EqualTo(new[] { 0, 2, 1 }));
+                setMapMode.Invoke(controller, new object[] { false });
+                float districtHeight = panel.rect.height;
+                setMapMode.Invoke(controller, new object[] { true });
+                Assert.That(buttons[0].gameObject.activeSelf, Is.False);
+                Assert.That(buttons[1].gameObject.activeSelf, Is.True);
+                Assert.That(buttons[2].gameObject.activeSelf, Is.True);
+                Assert.That(panel.rect.height, Is.EqualTo(districtHeight - 116f).Within(0.01f));
+                Assert.That(((RectTransform)buttons[1].transform).anchoredPosition.y, Is.EqualTo(-50f));
+                setMapMode.Invoke(controller, new object[] { false });
+                Assert.That(buttons[0].gameObject.activeSelf, Is.True);
+                Assert.That(panel.rect.height, Is.EqualTo(districtHeight).Within(0.01f));
+
                 var manager = new SerializedObject(components.Single(component => component.GetType().Name == "PopupManager"));
                 var map = manager.FindProperty("m_popupMap._serializedList");
                 var registration = Enumerable.Range(0, map.arraySize).Select(map.GetArrayElementAtIndex)

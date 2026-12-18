@@ -13,6 +13,7 @@ namespace UI.Controller
         [SerializeField] private Button m_elementButton;
 
         public Node Node { get; } = new();
+        internal bool IsCityMap => m_menuElement == MenuElement.CityOverview;
 
         private void Awake()
         {

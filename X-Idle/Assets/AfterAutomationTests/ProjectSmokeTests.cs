@@ -125,17 +125,17 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(bottomDividerEdges.y, Is.EqualTo(height - topDividerEdges.x).Within(0.002f));
                 Assert.That(GetScreenVerticalBounds(footer).y,
                     Is.EqualTo(height - GetScreenVerticalBounds(header).x).Within(0.002f));
-                Assert.That(mapEdges.x, Is.EqualTo(artworkEdges.x).Within(0.002f));
-                Assert.That(mapEdges.y, Is.EqualTo(artworkEdges.y).Within(0.002f));
+                Assert.That(artworkEdges.x, Is.LessThanOrEqualTo(mapEdges.x + 0.002f));
+                Assert.That(artworkEdges.y, Is.GreaterThanOrEqualTo(mapEdges.y - 0.002f));
                 const float referenceDividerCoverage = 4f / 1644.6f;
-                var artScreenHeight = artworkEdges.y - artworkEdges.x;
-                Assert.That((topDividerEdges.y - topDividerEdges.x) / artScreenHeight,
+                var mapScreenHeight = mapEdges.y - mapEdges.x;
+                Assert.That((topDividerEdges.y - topDividerEdges.x) / mapScreenHeight,
                     Is.EqualTo(referenceDividerCoverage).Within(0.00001f));
                 AssertSpansScreenWidth(viewport, width);
                 AssertSpansScreenWidth(topDivider, width);
                 AssertSpansScreenWidth(bottomDivider, width);
-                if (width / (float)height <= 1080f / 1920f)
-                    Assert.That(artwork.parent.localScale.x, Is.EqualTo(artwork.parent.localScale.y).Within(0.002f));
+                Assert.That(artwork.parent.localScale.x, Is.EqualTo(artwork.parent.localScale.y).Within(0.002f));
+                Assert.That(scroll.vertical, Is.EqualTo(artworkEdges.y - artworkEdges.x > mapScreenHeight + 0.01f));
 
                 VerifyHiddenEdges(scroll, artwork, new Vector2(leftInset, rightInset));
             }
@@ -265,7 +265,10 @@ namespace MadByteLabs.After.Automation.Tests
             scroll.OnDrag(pointer);
             Assert.That(GetHiddenMargins().x, Is.EqualTo(minimumInsets.x).Within(0.001f));
             Assert.That(GetHiddenMargins().y, Is.GreaterThanOrEqualTo(minimumInsets.y - 0.001f));
-            Assert.That(scroll.content.anchoredPosition.y, Is.EqualTo(initialHeight).Within(0.001f));
+            if (scroll.vertical)
+                Assert.That(scroll.content.anchoredPosition.y, Is.GreaterThan(initialHeight));
+            else
+                Assert.That(scroll.content.anchoredPosition.y, Is.EqualTo(initialHeight).Within(0.001f));
             AssertVerticalCoverage();
 
             pointer.position = center - new Vector2(10000f, 10000f);
@@ -273,7 +276,10 @@ namespace MadByteLabs.After.Automation.Tests
             scroll.OnEndDrag(pointer);
             Assert.That(GetHiddenMargins().x, Is.GreaterThanOrEqualTo(minimumInsets.x - 0.001f));
             Assert.That(GetHiddenMargins().y, Is.EqualTo(minimumInsets.y).Within(0.001f));
-            Assert.That(scroll.content.anchoredPosition.y, Is.EqualTo(initialHeight).Within(0.001f));
+            if (scroll.vertical)
+                Assert.That(scroll.content.anchoredPosition.y, Is.LessThan(initialHeight));
+            else
+                Assert.That(scroll.content.anchoredPosition.y, Is.EqualTo(initialHeight).Within(0.001f));
             AssertVerticalCoverage();
         }
 

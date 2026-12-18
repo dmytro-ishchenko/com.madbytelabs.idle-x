@@ -22,6 +22,7 @@ namespace UI.Controller
 
         private float m_previousArtworkOverflow;
         private float m_horizontalLimit;
+        private float m_verticalLimit;
 
         internal Vector2 EdgeInsets => new Vector2(m_leftEdgeInset, m_rightEdgeInset);
 
@@ -32,7 +33,9 @@ namespace UI.Controller
             var artworkRect = m_artwork.rect;
             var verticalScale = viewSize.y / artworkRect.height;
             var widthForSwipe = viewSize.x + insets.x + insets.y + MinimumSwipeTravel;
-            var artworkWidth = Mathf.Max(artworkRect.width * verticalScale, widthForSwipe);
+            var artworkScale = Mathf.Max(verticalScale, widthForSwipe / artworkRect.width);
+            var artworkWidth = artworkRect.width * artworkScale;
+            var artworkHeight = artworkRect.height * artworkScale;
             var overflow = artworkWidth - viewSize.x;
             var oldArtworkPosition = content.anchoredPosition.x + m_artwork.anchoredPosition.x;
             var fraction = m_previousArtworkOverflow > 0f
@@ -42,17 +45,21 @@ namespace UI.Controller
             m_horizontalLimit = Mathf.Max(0f, (overflow - insets.x - insets.y) * 0.5f);
             var springTravel = Mathf.Min(MaximumSpringTravel, m_horizontalLimit * 0.5f);
             var halfRestingTravel = m_horizontalLimit - springTravel;
+            var verticalFraction = m_verticalLimit > 0f
+                ? Mathf.Clamp(content.anchoredPosition.y / m_verticalLimit, -1f, 1f)
+                : 0f;
+            m_verticalLimit = Mathf.Max(0f, (artworkHeight - viewSize.y) * 0.5f);
+            vertical = m_verticalLimit > 0.01f;
 
-            // The scroll bounds are inside the illustration, so elastic motion never exposes its edges.
+            // The artwork and its district controls share a uniform scale at every aspect ratio.
             var artworkOffset = (insets.y - insets.x) * 0.5f;
-            content.sizeDelta = new Vector2(viewSize.x + 2f * halfRestingTravel, viewSize.y);
-            // Keep the phone's vertical framing and expand only the horizontal axis when needed.
-            m_artwork.localScale = new Vector3(artworkWidth / artworkRect.width, verticalScale, 1f);
+            content.sizeDelta = new Vector2(viewSize.x + 2f * halfRestingTravel, artworkHeight);
+            m_artwork.localScale = new Vector3(artworkScale, artworkScale, 1f);
             m_artwork.anchoredPosition = new Vector2(artworkOffset, 0f);
             StopMovement();
             var restingPosition = Mathf.Clamp((0.5f - fraction) * overflow - artworkOffset,
                 -halfRestingTravel, halfRestingTravel);
-            content.anchoredPosition = new Vector2(restingPosition, 0f);
+            content.anchoredPosition = new Vector2(restingPosition, verticalFraction * m_verticalLimit);
             m_previousArtworkOverflow = overflow;
         }
 
@@ -60,6 +67,8 @@ namespace UI.Controller
         {
             if (horizontal && movementType == MovementType.Elastic && m_previousArtworkOverflow > 0f)
                 position.x = Mathf.Clamp(position.x, -m_horizontalLimit, m_horizontalLimit);
+            if (vertical && movementType == MovementType.Elastic)
+                position.y = Mathf.Clamp(position.y, -m_verticalLimit, m_verticalLimit);
 
             base.SetContentAnchoredPosition(position);
         }

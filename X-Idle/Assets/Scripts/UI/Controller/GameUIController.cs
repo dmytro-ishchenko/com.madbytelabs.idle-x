@@ -28,6 +28,7 @@ namespace UI.Controller
             var mapActive = m_mapDivider != null;
             m_headerBackground.gameObject.SetActive(!mapActive);
             m_topDivider.gameObject.SetActive(!mapActive);
+            m_menuController.SetMapMode(mapActive);
             if (!mapActive)
                 m_menuController.RestoreToggleLayout();
         }
