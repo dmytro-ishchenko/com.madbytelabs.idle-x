@@ -160,7 +160,7 @@ namespace Data.Utility
 
             return
                 new UpgradeBuildingContext(buildingModel.Template.Name, buildingModel.Template.Description,
-                    buildingModel.Level, buildingModel.Template.Icon,
+                    buildingModel.Level, buildingModel.Template.IconWide,
                     buildingModel.Id, buildingModel.Template.Id, outputModel, useResourcesModels,
                     new RequirementsModel(buildings, resources),
                     notMeetRequirements == 0 && MeetsUpgradeRequirements(userBuildingsData, buildingModel));

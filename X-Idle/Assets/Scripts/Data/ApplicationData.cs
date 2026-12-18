@@ -278,7 +278,7 @@ namespace Data
                 DataUtility.GetResourceMaxCapacity(gameResource, productionBuildings?.Count ?? 0, warehouses);
 
             ResourceInfoContext context = new ResourceInfoContext(gameResource.Name, gameResource.Icon,
-                gameResource.Description, buildingTemplate.Name, buildingTemplate.Icon,
+                gameResource.Description, buildingTemplate.Name, buildingTemplate.IconSmall,
                 currentProduction, UserResources.GetGameResourceValue(resourceType), capacity, currentUse);
 
             return context;

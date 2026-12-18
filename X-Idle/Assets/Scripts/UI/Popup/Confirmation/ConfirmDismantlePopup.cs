@@ -21,7 +21,7 @@ namespace UI.Popup.Confirmation
             if (context is ShowBuildingContext model)
             {
                 m_name.text = model.BuildingModel.Template.Name;
-                m_icon.sprite = PopupSprite(model.BuildingModel.Template.Icon);
+                m_icon.sprite = PopupSprite(model.BuildingModel.Template.IconWide);
                 m_level.text = $"Lv. {model.BuildingModel.Level}";
                 m_dismantleButton.onClick.AddListener(() =>
                 {

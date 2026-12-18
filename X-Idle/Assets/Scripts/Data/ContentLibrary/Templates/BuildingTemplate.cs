@@ -14,6 +14,7 @@ namespace Data.ContentLibrary.Templates
         [SerializeField] private GameObject m_view;
         [SerializeField] private Sprite m_icon;
         [SerializeField] private Sprite m_iconWide;
+        [SerializeField] private Sprite m_iconSmall;
         [SerializeField] BuildingContext m_buildingContext;
         public string Id => m_id;
 
@@ -23,6 +24,7 @@ namespace Data.ContentLibrary.Templates
         public GameObject View => m_view;
         public Sprite Icon => m_icon;
         public Sprite IconWide => m_iconWide;
+        public Sprite IconSmall => m_iconSmall != null ? m_iconSmall : m_icon;
         public BuildingContext BuildingContext => m_buildingContext;
 
 
