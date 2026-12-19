@@ -24,6 +24,7 @@ namespace GameEnvironment
             m_applicationData = data;
             data.OnBuildingCreated += OnBuildingChanged;
             data.OnBuildingDeleted += OnBuildingChanged;
+            data.OnPlaceHolderStatusChanged += OnPlotChanged;
             data.OnProgressReset += RefreshDistrict;
             Subscribe<BuildingRequestEventArgs>(args => OnBuildingActionRequest?.Invoke(args));
         }
@@ -45,8 +46,17 @@ namespace GameEnvironment
 
         public void ClearDistrict() => m_sceneController = null;
 
+        private void OnPlotChanged(PlaceholderModel plot)
+        {
+            if (plot.DistrictOwner == m_district && m_sceneController is IWorldPlotController world)
+                world.ShowPlot(plot);
+        }
+
         private void RefreshDistrict()
         {
+            if (m_sceneController is IWorldPlotController)
+                foreach (var plot in m_applicationData.UserPlaceHolderData.Values)
+                    OnPlotChanged(plot);
             m_sceneController?.InitContent(m_district, m_applicationData.UserBuildings, m_factory);
         }
 

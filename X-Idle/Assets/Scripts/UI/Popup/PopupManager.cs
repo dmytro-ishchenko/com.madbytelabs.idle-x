@@ -18,6 +18,7 @@ namespace UI.Popup
     {
         [SerializeField] private SerializedDictionary<PopupType, BasePopup> m_popupMap;
         private BasePopup m_openedPopup;
+        public bool IsPopupOpen => m_openedPopup != null && m_openedPopup.IsActive;
         private MenuController m_menuController;
         private TaskCompletionSource<bool> m_navigationCoverage;
         public Node Node { get; } = new();
@@ -44,7 +45,8 @@ namespace UI.Popup
                     ShowPopup(new ShowPlaceHolderContext(PopupType.LockedPlaceHolder,
                         new PlaceHolderContext(args.PlaceHolderId,
                             applicationData.GetPlaceHolderRequirements(args.PlaceHolderId)),
-                        args.PlaceHolderStatus == PlaceHolderStatus.Blocked));
+                        args.PlaceHolderStatus == PlaceHolderStatus.Blocked ||
+                        applicationData.UserPlaceHolderData[args.PlaceHolderId].DistrictOwner == DistrictName.CityCore));
                     break;
             }
         }

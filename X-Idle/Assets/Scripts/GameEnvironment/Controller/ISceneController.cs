@@ -8,6 +8,13 @@ using UnityEngine;
 
 namespace GameEnvironment.Controller
 {
+    // Districts with world-space controls own the vacant and blocked plot visuals.
+    public interface IWorldPlotController : ISceneController
+    {
+        void ShowPlot(PlaceholderModel plot);
+        Func<bool> InputBlocked { get; set; }
+    }
+
     public interface ISceneController : IMonoNode
     {
         event Action OnSceneInitialized;

@@ -3,6 +3,7 @@ using Common.Pattern.BobbleEvent;
 using Data.Enum;
 using Data.Model;
 using UI.Model;
+using GameEnvironment.Controller;
 using UnityEngine;
 
 namespace UI.Controller
@@ -40,7 +41,7 @@ namespace UI.Controller
 
             foreach (var data in userPlaceHolderData)
             {
-                if (data.Value.Transform == null)
+                if (data.Value.Transform == null || data.Value.Transform.GetComponentInParent<IWorldPlotController>() != null)
                     continue;
 
                 m_placeholderTransforms.Add(data.Key, data.Value.Transform);

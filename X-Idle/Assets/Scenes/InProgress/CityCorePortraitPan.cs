@@ -17,6 +17,7 @@ public sealed class CityCorePortraitPan : MonoBehaviour
     private const float SpringTravel = 48f;
 
     public GameObject populatedPreview;
+    public bool InputBlocked { get; set; }
     public float Offset { get; private set; }
 
     private Camera _camera;
@@ -83,7 +84,14 @@ public sealed class CityCorePortraitPan : MonoBehaviour
         if (!_camera || _halfWidth != _camera.orthographicSize * _camera.aspect)
             SetPan(Offset);
 
-        var keyboard = Keyboard.current;
+        if (InputBlocked)
+        {
+            StopMotion();
+            MoveTo(Rest(Offset));
+            return;
+        }
+
+        var keyboard = populatedPreview ? Keyboard.current : null;
         if (keyboard != null)
         {
             if (keyboard.bKey.wasPressedThisFrame && populatedPreview != null)
@@ -199,4 +207,3 @@ public sealed class CityCorePortraitPan : MonoBehaviour
         return mouse != null && mouse.leftButton.isPressed ? mouse.position : null;
     }
 }
-

@@ -10,6 +10,7 @@ using Data.Events;
 using Data.Model;
 using Data.Model.Popup;
 using GameEnvironment;
+using GameEnvironment.Controller;
 using SceneLoader;
 using UI.Controller;
 using UI.Enum;
@@ -97,7 +98,16 @@ namespace UI
 
         private void OnBuildingActionRequestHandler(BuildingRequestEventArgs args)
         {
-            m_applicationData.UserBuildingsData.TryGetBuildingModel(args.BuildingId, out BuildingModel buildingModel);
+            if (m_navigating || !m_applicationData.UserPlaceHolderData.TryGetValue(args.BuildingId, out var plot) ||
+                plot.DistrictOwner != m_currentDistrict)
+                return;
+            if (plot.Status != PlaceHolderStatus.Occupied)
+            {
+                SelectPlaceHolderHandler(new SelectPlaceHolderEventArgs(plot.Id, plot.Status));
+                return;
+            }
+            if (!m_applicationData.UserBuildingsData.TryGetBuildingModel(args.BuildingId, out BuildingModel buildingModel))
+                return;
             m_gameUIController.PopupManager.ShowPopup(new ShowBuildingContext(PopupType.SelectBuilding, buildingModel));
         }
 
@@ -277,6 +287,9 @@ namespace UI
                     if (district.HasValue)
                     {
                         m_gameUIController.SetMapMode(null);
+                        if (next.GetComponent<IWorldPlotController>() is { } world)
+                            world.InputBlocked = () => m_navigating || m_gameUIController.PopupManager.IsPopupOpen ||
+                                m_applicationData.AppStatus != AppStatus.Running;
                         m_environment.BindDistrict(next, district.Value);
                         m_gameUIController.ShowUserInfo();
                     }

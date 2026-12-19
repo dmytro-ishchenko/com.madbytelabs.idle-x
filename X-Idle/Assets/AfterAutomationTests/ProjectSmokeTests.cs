@@ -345,6 +345,47 @@ namespace MadByteLabs.After.Automation.Tests
             AssertVerticalCoverage();
         }
 
+        [Test]
+        public void CityCoreWorldPlotsCanChangeIndependently()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/District/CityCore.unity", OpenSceneMode.Additive);
+            try
+            {
+                var roots = scene.GetRootGameObjects();
+                var world = roots.SelectMany(r => r.GetComponents<IWorldPlotController>()).Single();
+                var plots = roots.SelectMany(r => r.GetComponentsInChildren<PlaceHolder>(true)).ToArray();
+                var cameras = roots.SelectMany(r => r.GetComponentsInChildren<Camera>(true)).ToArray();
+                Assert.That(plots, Has.Length.EqualTo(8));
+                Assert.That(cameras, Has.Length.EqualTo(2));
+                var main = cameras.Single(c => c.CompareTag("MainCamera"));
+                Assert.That(cameras.Single(c => c != main).transform.parent, Is.EqualTo(main.transform));
+                var objects = roots.SelectMany(r => r.GetComponentsInChildren<Transform>(true)).ToArray();
+                Assert.That(objects.Any(t => t.name.Contains("Crossroads") ||
+                    t.GetComponent("CityCoreDaylightReview") != null), Is.False);
+                var rubble = objects.Single(t => t.name == "Scorched paving 08").gameObject;
+                var cleared = objects.Single(t => t.name == "Vacant 08").gameObject;
+                var yard = objects.Single(t => t.name.StartsWith("Yard 08 ")).gameObject;
+                var eighth = plots.Single(p => p.Type == PlaceHolderType.InnerRingB);
+                var empty = plots.First(p => p.Type == PlaceHolderType.InnerRingA);
+                void Show(PlaceHolder p, PlaceHolderStatus status) =>
+                    world.ShowPlot(new Data.Model.PlaceholderModel(p.Id, DistrictName.CityCore, p.ContentId, status, p.Type));
+                Show(empty, PlaceHolderStatus.Unlocked);
+                foreach (var status in new[] { PlaceHolderStatus.Locked, PlaceHolderStatus.Unlocked,
+                             PlaceHolderStatus.Occupied, PlaceHolderStatus.Unlocked })
+                {
+                    Show(eighth, status);
+                    Assert.That(rubble.activeInHierarchy, Is.EqualTo(status == PlaceHolderStatus.Locked));
+                    Assert.That(cleared.activeInHierarchy, Is.EqualTo(status == PlaceHolderStatus.Unlocked));
+                    Assert.That(yard.activeInHierarchy, Is.EqualTo(status == PlaceHolderStatus.Occupied));
+                    Assert.That(objects.Single(t => t.name.StartsWith("Vacant 02 ")).gameObject.activeInHierarchy, Is.True);
+                }
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, removeScene: true);
+            }
+        }
+
         [TestCase(DistrictName.CityCore)]
         [TestCase(DistrictName.Ironworks)]
         public void SliceDistrictSavedPlotsResolveToUniqueScenePads(DistrictName district)
