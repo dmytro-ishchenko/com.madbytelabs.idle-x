@@ -598,6 +598,108 @@ namespace MadByteLabs.After.Automation.Tests
                 Is.EqualTo(PlaceHolderStatus.Unlocked));
         }
 
+        private void AssertUpgradeRejected(UserData user, BuildingProcessEventArgs request)
+        {
+            var serializer = new JsonSerializer();
+            var before = serializer.Serialize(user.ToSave(100));
+            var notifications = 0;
+            user.UserResources.OnUserResourcesChanged += _ => notifications++;
+            user.UserPlaceHolderData.OnPlaceHolderStatusChanged += _ => notifications++;
+
+            Assert.That(m_factory.TryUpgradeBuilding(user, request, out var result), Is.False);
+            Assert.That(result, Is.Null);
+            Assert.That(notifications, Is.Zero);
+            Assert.That(serializer.Serialize(user.ToSave(100)), Is.EqualTo(before));
+        }
+
+        private UserData TowerCity(int level, bool includeHeadquarters, out BuildingModel tower)
+        {
+            var plots = new UserPlaceHolderData();
+            var buildings = new List<BuildingModel>();
+            BuildingModel Add(string id, BuildingType type, int currentLevel)
+            {
+                var model = new BuildingModel(id, DistrictName.CityCore, Template(type), currentLevel);
+                buildings.Add(model);
+                plots.AddPlaceHolder(id, new PlaceholderModel(id, model.DistrictOwner, model.Template.Id,
+                    PlaceHolderStatus.Occupied, PlaceHolderType.Core));
+                return model;
+            }
+
+            if (includeHeadquarters)
+            {
+                Add("hq", BuildingType.MainBuilding, 1);
+            }
+
+            tower = Add("tower", BuildingType.RadioTower, level);
+            var user = new UserData(plots, buildings);
+            user.UserResources.SetGameResource(GameResourceType.Scrap, 10000);
+            user.UserResources.SetGameResource(GameResourceType.Parts, 10000);
+            return user;
+        }
+
+        [TestCase(GameResourceType.Scrap)]
+        [TestCase(GameResourceType.Parts)]
+        public void UpgradeRechecksEveryBalanceAfterOpeningPopup(GameResourceType depleted)
+        {
+            var user = TowerCity(1, true, out var tower);
+            var popup = DataUtility.GetUpgradeBuildingContext(tower, m_assets, user);
+            Assert.That(popup.CanUpgrade, Is.True);
+            user.UserResources.SetGameResource(depleted, 0);
+            Assert.That(DataUtility.GetUpgradeBuildingContext(tower, m_assets, user).CanUpgrade, Is.False);
+            AssertUpgradeRejected(user, popup.Request);
+        }
+
+        [TestCase(1, false)]
+        [TestCase(4, true)]
+        public void MissingOrUnderleveledHeadquartersBlocksUpgrade(int level, bool includeHeadquarters)
+        {
+            var user = TowerCity(level, includeHeadquarters, out var tower);
+            var plot = user.UserPlaceHolderData.PlaceHolderDataMap[tower.Id];
+            AssertUpgradeRejected(user, new BuildingProcessEventArgs(plot, tower.Level));
+        }
+
+        [Test]
+        public void ExactUpgradeBudgetIsChargedOnceAndReplayCannotSpendAgain()
+        {
+            var user = TowerCity(1, true, out var tower);
+            foreach (var item in tower.Template.BuildingContext.UpgradeCost.CostModels)
+            {
+                user.UserResources.SetGameResource(item.GameResource.GameResourceType, item.Cost * item.CostGrowth);
+            }
+
+            var popup = DataUtility.GetUpgradeBuildingContext(tower, m_assets, user);
+            Assert.That(popup.CanUpgrade, Is.True);
+            int changes = 0;
+            user.UserResources.OnUserResourcesChanged += _ => changes++;
+            Assert.That(m_factory.TryUpgradeBuilding(user, popup.Request, out var upgraded), Is.True);
+            Assert.That(upgraded.Level, Is.EqualTo(2));
+            Assert.That(Stock(user, GameResourceType.Scrap), Is.Zero);
+            Assert.That(Stock(user, GameResourceType.Parts), Is.Zero);
+            Assert.That(changes, Is.EqualTo(1));
+            user.UserResources.SetGameResource(GameResourceType.Scrap, 10000);
+            user.UserResources.SetGameResource(GameResourceType.Parts, 10000);
+            AssertUpgradeRejected(user, popup.Request);
+        }
+
+        [Test]
+        public void RebuildingIdenticalFarmInvalidatesOldUpgradePopup()
+        {
+            var user = UserData.CreateFresh(m_assets);
+            BuildStarterProducers(user);
+            var farm = user.UserBuildingsData.BuildingsMap.Values.Single(building =>
+                building.Template.BuildingContext.BuildingType == BuildingType.EnergyFarm);
+            user.UserResources.SetGameResource(GameResourceType.Scrap, 1000);
+            var popup = DataUtility.GetUpgradeBuildingContext(farm, m_assets, user);
+            Assert.That(popup.CanUpgrade, Is.True);
+            var remove = Request(farm.Id, farm.Template, BuildingActionType.DismantleBuildingRequest);
+            Assert.That(m_factory.TryDismantleBuilding(m_assets, user, remove, out _), Is.True);
+            Construct(user, farm.DistrictOwner, farm.Id, BuildingType.EnergyFarm);
+            user.UserResources.SetGameResource(GameResourceType.Scrap, 1000);
+            AssertUpgradeRejected(user, popup.Request);
+            var fresh = DataUtility.GetUpgradeBuildingContext(farm, m_assets, user);
+            Assert.That(m_factory.TryUpgradeBuilding(user, fresh.Request, out _), Is.True);
+        }
+
         private void Construct(UserData user, DistrictName district, string id, BuildingType type)
         {
             Assert.That(m_factory.TryCreateBuilding(district, user,
@@ -619,7 +721,7 @@ namespace MadByteLabs.After.Automation.Tests
 
         private void Upgrade(UserData user, BuildingModel building)
         {
-            var request = Request(building.Id, building.Template, BuildingActionType.UpgradeBuildingRequest,
+            var request = new BuildingProcessEventArgs(user.UserPlaceHolderData.PlaceHolderDataMap[building.Id],
                 building.Level);
             Assert.That(m_factory.TryUpgradeBuilding(user, request, out _), Is.True, building.Template.Name);
             Assert.That(m_factory.TryUpgradeBuilding(user, request, out _), Is.False);
@@ -647,7 +749,7 @@ namespace MadByteLabs.After.Automation.Tests
 
         private static float Stock(UserData user, GameResourceType type) => user.UserResources.GetGameResourceValue(type);
 
-        private static BuildingProcessEventArgs Request(string plot, Data.Interface.IBuildingTemplate template, BuildingActionType action,
-            int? level = null) => new(plot, template.Id, action, level);
+        private static BuildingProcessEventArgs Request(string plot, Data.Interface.IBuildingTemplate template,
+            BuildingActionType action) => new(plot, template.Id, action);
     }
 }

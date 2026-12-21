@@ -36,13 +36,47 @@ namespace Data.Utility
             return data.TryGetBuildingsByType(type, out var buildings) ? buildings.Max(building => building.Level) : 0;
         }
 
+        private static int RequiredLevel(int level, int multiplier) => level / multiplier + 1;
+
         internal static bool MeetsUpgradeRequirements(UserBuildingsData data, BuildingModel building)
         {
             var context = building.Template.BuildingContext;
-            return building.Level < context.MaxLevel && (context.UpgradeBuildingRequirements == null ||
-                context.UpgradeBuildingRequirements.All(requirement => requirement.LevelMultiplier > 0 &&
-                    HighestLevel(data, requirement.BuildingType) >=
-                    Mathf.CeilToInt((float)(building.Level + 1) / requirement.LevelMultiplier)));
+            return building.Level > 0 && building.Level < context.MaxLevel &&
+                   context.BuildingType != BuildingType.DestroyedBuilding &&
+                   (context.UpgradeBuildingRequirements == null ||
+                    context.UpgradeBuildingRequirements.All(requirement => requirement is { LevelMultiplier: > 0 } &&
+                        HighestLevel(data, requirement.BuildingType) >=
+                        RequiredLevel(building.Level, requirement.LevelMultiplier)));
+        }
+
+        internal static bool TryGetUpgradeCosts(BuildingModel building, out Dictionary<GameResourceType, float> costs)
+        {
+            costs = new Dictionary<GameResourceType, float>();
+            var items = building.Template.BuildingContext.UpgradeCost?.CostModels;
+            if (items == null)
+            {
+                return false;
+            }
+
+            foreach (var item in items)
+            {
+                var type = item?.GameResource?.GameResourceType ?? GameResourceType.None;
+                if (type == GameResourceType.None || item.Cost < 0 || item.CostGrowth < 0)
+                {
+                    return false;
+                }
+
+                var amount = UpgradeResourceCost(item.Cost, building.Level, item.CostGrowth);
+                var total = costs.GetValueOrDefault(type) + amount;
+                if (!float.IsFinite(total))
+                {
+                    return false;
+                }
+
+                costs[type] = total;
+            }
+
+            return true;
         }
 
         internal static ICollection<ResourceCostModel> GetCreateCosts(UserBuildingsData data, IBuildingTemplate template)
@@ -91,90 +125,45 @@ namespace Data.Utility
         }
 
         internal static UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel,
-            IAssetLibrary assetLibrary, UserResources userResources, UserBuildingsData userBuildingsData)
+            IAssetLibrary assetLibrary, UserData user)
         {
-            List<BuildingContextModel> buildings = null;
-            List<ResourceContextModel> resources = null;
-            IList<InfoElementModel> currentLevelInfoElements = null;
-            IList<InfoElementModel> nextLevelInfoElements = null;
-
-            int notMeetRequirements = 0;
-
-            currentLevelInfoElements = BuildingInfoBuilder
-                .GetBuildingInfo(buildingModel, assetLibrary, userBuildingsData, buildingModel.Level).effects;
-            nextLevelInfoElements = BuildingInfoBuilder
-                .GetBuildingInfo(buildingModel, assetLibrary, userBuildingsData, buildingModel.Level + 1).effects;
-
-            if (buildingModel.Template.BuildingContext.UpgradeBuildingRequirements != null)
+            var data = user.UserBuildingsData;
+            var plot = user.UserPlaceHolderData.PlaceHolderDataMap[buildingModel.Id];
+            var buildings = new List<BuildingContextModel>();
+            var resources = new List<ResourceContextModel>();
+            var requirements = buildingModel.Template.BuildingContext.UpgradeBuildingRequirements;
+            if (requirements != null)
             {
-                buildings = new List<BuildingContextModel>();
-                foreach (var element in buildingModel.Template.BuildingContext.UpgradeBuildingRequirements)
+                foreach (var requirement in requirements)
                 {
-                    if (userBuildingsData.TryGetBuildingsByType(element.BuildingType, out var requiredBuildings))
+                    if (requirement is not { LevelMultiplier: > 0 })
                     {
-                        int level = 0;
-
-                        foreach (var requiredElement in requiredBuildings)
-                        {
-                            if (requiredElement.Level > level)
-                            {
-                                level = requiredElement.Level;
-                            }
-                        }
-
-                        var building = requiredBuildings.ElementAt(0);
-
-                        int requireLevel = Mathf.CeilToInt((float)(buildingModel.Level + 1) / element.LevelMultiplier);
-
-                        buildings.Add(new BuildingContextModel(building.Template.BuildingContext.BuildingType,
-                            building.Template.Name, level, requireLevel));
-
-                        if (requireLevel > level)
-                        {
-                            notMeetRequirements += 1;
-                        }
+                        continue;
                     }
-                    else
-                    {
-                        assetLibrary.TryGetBuildingTemplateByType(element.BuildingType, out var buildingTemplate);
 
-                        int requireLevel = Mathf.CeilToInt((float)(buildingModel.Level + 1) / element.LevelMultiplier);
-                        buildings.Add(new BuildingContextModel(element.BuildingType, buildingTemplate.Name, 0,
-                            requireLevel));
-                        notMeetRequirements += 1;
-                    }
+                    var type = requirement.BuildingType;
+                    assetLibrary.TryGetBuildingTemplateByType(type, out var template);
+                    buildings.Add(new BuildingContextModel(type, template?.Name ?? type.ToString(),
+                        HighestLevel(data, type), RequiredLevel(buildingModel.Level, requirement.LevelMultiplier)));
                 }
             }
 
-            if (buildingModel.Template.BuildingContext.UpgradeCost.CostModels != null)
+            var validCosts = TryGetUpgradeCosts(buildingModel, out var costs);
+            foreach (var (type, amount) in costs)
             {
-                resources = new List<ResourceContextModel>();
-                foreach (var element in buildingModel.Template.BuildingContext.UpgradeCost.CostModels)
-                {
-                    float requiredResource = UpgradeResourceCost(element.Cost, buildingModel.Level, element.CostGrowth);
-
-                    if (userResources.GetGameResourceValue(element.GameResource.GameResourceType) < requiredResource)
-                    {
-                        notMeetRequirements += 1;
-                    }
-
-                    resources.Add(new ResourceContextModel(element.GameResource.GameResourceType,
-                        element.GameResource.Name,
-                        userResources.GetGameResourceValue(element.GameResource.GameResourceType),
-                        requiredResource));
-                }
+                assetLibrary.TryGetGameResource(type, out var resource);
+                resources.Add(new ResourceContextModel(type, resource?.Name ?? type.ToString(),
+                    user.UserResources.GetGameResourceValue(type), amount));
             }
 
-            OutputInfoModel outputModel = BuildingInfoBuilder.GetProductionInfoModel(buildingModel, userBuildingsData);
-
-            IList<UseResourcesModel> useResourcesModels = BuildingInfoBuilder.GetUseResourcesModels(buildingModel);
-
-            return
-                new UpgradeBuildingContext(buildingModel.Template.Name, buildingModel.Template.Description,
-                    buildingModel.Level, buildingModel.Template.IconWide,
-                    buildingModel.Id, buildingModel.Template.Id, outputModel, useResourcesModels,
-                    new RequirementsModel(buildings, resources),
-                    notMeetRequirements == 0 && MeetsUpgradeRequirements(userBuildingsData, buildingModel));
+            var canUpgrade = validCosts && plot.Status == PlaceHolderStatus.Occupied &&
+                             MeetsUpgradeRequirements(data, buildingModel) &&
+                             resources.All(resource => resource.Count >= resource.RequireAmount);
+            return new UpgradeBuildingContext(buildingModel.Template.Name, buildingModel.Template.Description,
+                buildingModel.Level, buildingModel.Template.IconWide, plot,
+                BuildingInfoBuilder.GetProductionInfoModel(buildingModel, data),
+                BuildingInfoBuilder.GetUseResourcesModels(buildingModel),
+                new RequirementsModel(buildings, resources), canUpgrade);
         }
 
         internal static float UpgradeResourceCost(float cost, int buildingLevel, float costGrowth)

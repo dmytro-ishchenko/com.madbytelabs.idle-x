@@ -230,6 +230,29 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
+        public void RejectedUpgradeDoesNotRotateCheckpoints()
+        {
+            var app = StartSession();
+            var id = Build(app, BuildingType.EnergyFarm);
+            var farm = app.UserBuildings.Single(building => building.Id == id);
+            app.UserResources.SetGameResource(GameResourceType.Scrap, 100);
+            var popup = app.GetUpgradeBuildingContext(farm);
+            Assert.That(popup.CanUpgrade, Is.True);
+            app.UserResources.SetGameResource(GameResourceType.Scrap, 0);
+            var primary = File.ReadAllText(m_path);
+            var backup = File.ReadAllText(m_path + ".bak");
+            var changes = 0;
+            app.OnUserResourcesChanged += _ => changes++;
+
+            app.BuildingProcess(popup.Request);
+
+            Assert.That(changes, Is.Zero);
+            Assert.That(farm.Level, Is.EqualTo(1));
+            Assert.That(File.ReadAllText(m_path), Is.EqualTo(primary));
+            Assert.That(File.ReadAllText(m_path + ".bak"), Is.EqualTo(backup));
+        }
+
+        [Test]
         public void TransactionAtDeadlineKeepsThePreviousBackupAndRestartsTimer()
         {
             var app = StartSession();

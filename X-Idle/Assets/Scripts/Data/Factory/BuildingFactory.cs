@@ -49,17 +49,22 @@ namespace Data.Factory
         {
             buildingModel = null;
             var buildings = userData.UserBuildingsData;
-            if (!buildings.TryGetBuildingModel(args.BuildingId, out var building) ||
+            if (args?.BuildingActionType != BuildingActionType.UpgradeBuildingRequest ||
+                string.IsNullOrEmpty(args.BuildingId) ||
+                !buildings.TryGetBuildingModel(args.BuildingId, out var building) ||
                 args.TemplateId != building.Template.Id || args.ExpectedLevel != building.Level ||
                 !userData.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id, out var plot) ||
+                !ReferenceEquals(plot, args.ExpectedPlot) || plot.DistrictOwner != building.DistrictOwner ||
                 plot.Status != PlaceHolderStatus.Occupied || !DataUtility.MeetsUpgradeRequirements(buildings, building))
+            {
                 return false;
+            }
 
-            var costs = building.Template.BuildingContext.UpgradeCost?.CostModels
-                ?.Select(model => (model.GameResource?.GameResourceType ?? GameResourceType.None,
-                    DataUtility.UpgradeResourceCost(model.Cost, building.Level, model.CostGrowth)));
-            if (!userData.UserResources.TrySpend(costs))
+            if (!DataUtility.TryGetUpgradeCosts(building, out var costs) ||
+                !userData.UserResources.TrySpend(costs.Select(cost => (cost.Key, cost.Value))))
+            {
                 return false;
+            }
 
             building.SetLevel(building.Level + 1);
             buildingModel = building;

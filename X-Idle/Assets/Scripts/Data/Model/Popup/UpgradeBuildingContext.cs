@@ -1,18 +1,20 @@
 using System.Collections.Generic;
+using Data.Events;
 using UnityEngine;
 
 namespace Data.Model.Popup
 {
     public struct UpgradeBuildingContext : IPopupContext
     {
-        public UpgradeBuildingContext(string name, string description, int level, Sprite icon, string id, string templateId, OutputInfoModel outputModel, IList<UseResourcesModel> useResourcesModels, RequirementsModel requirementsModel, bool canUpgrade)
+        internal UpgradeBuildingContext(string name, string description, int level, Sprite icon,
+            PlaceholderModel plot, OutputInfoModel outputModel, IList<UseResourcesModel> useResourcesModels,
+            RequirementsModel requirementsModel, bool canUpgrade)
         {
             Name = name;
             Description = description;
             Level = level;
             Icon = icon;
-            Id = id;
-            TemplateId = templateId;
+            Request = new BuildingProcessEventArgs(plot, level);
 
             CanUpgrade = canUpgrade;
             RequirementsModel = requirementsModel;
@@ -24,8 +26,7 @@ namespace Data.Model.Popup
         public string Description { get; }
         public int Level { get; }
         public Sprite Icon { get; }
-        public string Id { get; }
-        public string TemplateId { get; }
+        public BuildingProcessEventArgs Request { get; }
         public OutputInfoModel OutputModel { get; }
         public IList<UseResourcesModel> UseResourcesModels { get; }
 

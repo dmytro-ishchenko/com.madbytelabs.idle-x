@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Data.Enum;
-using Data.Events;
 using Data.Utility;
 using TMPro;
 using UI.Event.Context;
@@ -80,8 +78,7 @@ namespace UI.Popup.Upgrade
             if (model.CanUpgrade)
                 m_upgrade.onClick.AddListener(() =>
                 {
-                    Node.TriggerEvent(new BuildingProcessEventArgs(model.Id, model.TemplateId,
-                        BuildingActionType.UpgradeBuildingRequest, model.Level));
+                    Node.TriggerEvent(model.Request);
                     Close();
                 });
             FitRequirements();

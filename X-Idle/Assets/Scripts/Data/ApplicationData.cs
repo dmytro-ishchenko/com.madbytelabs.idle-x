@@ -242,8 +242,7 @@ namespace Data
 
 
         public UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel) =>
-            DataUtility.GetUpgradeBuildingContext(buildingModel, m_assetLibrary, m_userData.UserResources,
-                m_userData.UserBuildingsData);
+            DataUtility.GetUpgradeBuildingContext(buildingModel, m_assetLibrary, m_userData);
 
         public PlaceHolderRequirementsModel GetPlaceHolderRequirements(string id)
         {

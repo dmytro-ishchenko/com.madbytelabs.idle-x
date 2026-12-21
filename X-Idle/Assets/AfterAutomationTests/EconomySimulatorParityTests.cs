@@ -131,10 +131,9 @@ namespace MadByteLabs.After.Automation.Tests
                         new BuildingProcessEventArgs(action.plot, template.Id, BuildingActionType.CreateBuildingRequest),
                         out _);
                 case "upgrade":
-                    Assert.That(user.UserBuildingsData.TryGetBuildingModel(action.plot, out var building), Is.True);
+                    var target = user.UserPlaceHolderData.PlaceHolderDataMap[action.plot];
                     return factory.TryUpgradeBuilding(user,
-                        new BuildingProcessEventArgs(action.plot, building.Template.Id,
-                            BuildingActionType.UpgradeBuildingRequest, action.expected_level), out _);
+                        new BuildingProcessEventArgs(target, action.expected_level), out _);
                 case "clear":
                     return DataUtility.TryUnlockPlaceHolder(action.plot, requirements, user);
                 default:
