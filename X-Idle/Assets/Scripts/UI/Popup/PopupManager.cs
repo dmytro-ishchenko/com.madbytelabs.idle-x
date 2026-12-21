@@ -53,6 +53,12 @@ namespace UI.Popup
 
         public void ShowPopup(IShowPopupContext args)
         {
+            if (args.PopupType == PopupType.ResourceBalance && !m_popupMap.ContainsKey(args.PopupType))
+            {
+                var balance = Info.ResourceBalancePopup.Create(m_popupMap[PopupType.CityInfo]);
+                Node.AddChild(balance.Node);
+                m_popupMap.Add(args.PopupType, balance);
+            }
             if (!m_popupMap.TryGetValue(args.PopupType, out BasePopup popup))
                 return;
 

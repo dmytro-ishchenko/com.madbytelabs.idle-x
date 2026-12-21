@@ -3,6 +3,7 @@ using Data.Enum;
 
 namespace UI.Event
 {
+    internal sealed class OpenBalanceEventArgs : IEventArgs { }
     internal sealed class OpenMapEventArgs : IEventArgs { }
     internal sealed class OpenCityInfoEventArgs : IEventArgs { }
 

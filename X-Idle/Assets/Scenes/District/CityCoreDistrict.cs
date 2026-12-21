@@ -32,6 +32,8 @@ public sealed class CityCoreDistrict : HybridDistrict
     protected override Site[] Sites => sites;
     protected override Camera PanCamera => pan.GetComponent<Camera>();
     protected override float PanOffset => pan.Offset;
+    protected override void SetPan(float offset) => pan.SetPan(offset);
+    protected override float ClampPan(float offset) => pan.ClampPan(offset);
 
     protected override void BlockPan(bool blocked)
     {

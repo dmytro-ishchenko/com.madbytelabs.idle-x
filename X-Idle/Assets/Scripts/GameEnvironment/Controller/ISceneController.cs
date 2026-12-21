@@ -11,6 +11,7 @@ namespace GameEnvironment.Controller
     // Districts with world-space controls own the vacant and blocked plot visuals.
     public interface IWorldPlotController : ISceneController
     {
+        System.Threading.Tasks.Task<bool> FocusBuilding(string id, Func<bool> cancelled);
         void ShowPlot(PlaceholderModel plot);
         Func<bool> InputBlocked { get; set; }
     }

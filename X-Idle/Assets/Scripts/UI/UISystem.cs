@@ -42,6 +42,7 @@ namespace UI
             Subscribe<OpenResourcesInfoEventArgs>(OpenResourcesInfoEventHandler);
             Subscribe<ShowPopupEventArgs>(ShowPopupEventHandler);
             Subscribe<OpenDistrictInfoEventArgs>(OpenDistrictInfoEventHandler);
+            Subscribe<OpenBalanceEventArgs>(_ => OpenBalance());
             Subscribe<OpenCityInfoEventArgs>(OpenCityInfoEventHandler);
             Subscribe<OpenMapEventArgs>(args =>
             {
@@ -124,6 +125,57 @@ namespace UI
                 m_applicationData.GetUpgradeBuildingContext(args.BuildingModel)));
         }
 
+        private int m_pauseVersion;
+        private bool m_visiting;
+
+        private void OpenBalance()
+        {
+            if (m_navigating || m_visiting || m_applicationData.AppStatus != AppStatus.Running)
+                return;
+            m_gameUIController.PopupManager.ShowPopup(new ShowBalanceContext(m_applicationData,
+                building => _ = VisitBuilding(building)));
+        }
+
+        private async Task VisitBuilding(BuildingModel building)
+        {
+            if (m_visiting || m_navigating || !m_applicationData.CanEnterDistrict(building.DistrictOwner))
+                return;
+
+            var manager = m_gameUIController.PopupManager;
+            int version = m_pauseVersion;
+            bool Cancelled() => version != m_pauseVersion || !manager ||
+                m_applicationData.AppStatus != AppStatus.Running;
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            m_visiting = true;
+            try
+            {
+                if (events) events.enabled = false;
+                manager.CloseAllPopups();
+                if (m_currentDistrict != building.DistrictOwner)
+                {
+                    await NavigateTo(building.DistrictOwner, Cancelled);
+                    if (Cancelled() || m_currentDistrict != building.DistrictOwner) return;
+                    while (!Cancelled() && manager.IsPopupOpen)
+                        await Awaitable.NextFrameAsync();
+                }
+
+                if (Cancelled() || m_contentScene.GetComponent<IWorldPlotController>() is not { } world)
+                    return;
+                if (await world.FocusBuilding(building.Id, Cancelled) && !Cancelled())
+                    manager.ShowPopup(new ShowSelectBuildingInfoContext(PopupType.BuildingInfo,
+                        m_applicationData.GetBuildingInfo(building.Id)));
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+            finally
+            {
+                m_visiting = false;
+                if (events) events.enabled = true;
+            }
+        }
+
         private void OpenCityInfoEventHandler(OpenCityInfoEventArgs args)
         {
             if (m_navigating || m_applicationData.AppStatus == AppStatus.Pause)
@@ -203,6 +255,7 @@ namespace UI
 
             if (status == AppStatus.Pause)
             {
+                m_pauseVersion++;
                 m_gameUIController.Pause();
                 m_gameUIController.PopupManager.ShowCurtains();
             }
@@ -249,7 +302,7 @@ namespace UI
             }
         }
 
-        private async Task NavigateTo(DistrictName? district)
+        private async Task NavigateTo(DistrictName? district, Func<bool> cancelled = null)
         {
             if (m_navigating || (m_contentScene.isLoaded && (m_currentDistrict == district ||
                 m_applicationData.AppStatus == AppStatus.Pause)))
@@ -277,8 +330,8 @@ namespace UI
                 }
 
                 var next = await m_sceneLoader.ReplaceScene(m_contentScene, destination, scene =>
-                    district.HasValue ? m_environment.HasDistrictController(scene) :
-                    scene.GetComponent<IMapController>() != null);
+                    cancelled?.Invoke() != true && (district.HasValue ? m_environment.HasDistrictController(scene) :
+                    scene.GetComponent<IMapController>() != null));
 
                 if (next.isLoaded)
                 {
@@ -288,7 +341,7 @@ namespace UI
                     {
                         m_gameUIController.SetMapMode(null);
                         if (next.GetComponent<IWorldPlotController>() is { } world)
-                            world.InputBlocked = () => m_navigating || m_gameUIController.PopupManager.IsPopupOpen ||
+                            world.InputBlocked = () => m_visiting || m_navigating || m_gameUIController.PopupManager.IsPopupOpen ||
                                 m_applicationData.AppStatus != AppStatus.Running;
                         m_environment.BindDistrict(next, district.Value);
                         m_gameUIController.ShowUserInfo();

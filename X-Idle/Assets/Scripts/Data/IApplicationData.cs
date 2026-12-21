@@ -35,6 +35,7 @@ namespace Data
         OfflineReward GetOfflineReward();
         void ResetProgress();
         AppStatus AppStatus { get; }
+        IReadOnlyList<ResourceBalance> GetResourceBalance();
         ResourceInfoContext GetResourceInfoContext(GameResourceType resourceType);
     }
 }

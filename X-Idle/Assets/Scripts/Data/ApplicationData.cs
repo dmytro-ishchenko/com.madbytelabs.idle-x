@@ -279,6 +279,8 @@ namespace Data
 
         public AppStatus AppStatus => m_currentStatus;
 
+        public IReadOnlyList<ResourceBalance> GetResourceBalance() => m_userDataProcessor.GetResourceBalance();
+
         public ResourceInfoContext GetResourceInfoContext(GameResourceType resourceType)
         {
             m_assetLibrary.TryGetGameResource(resourceType, out var gameResource);

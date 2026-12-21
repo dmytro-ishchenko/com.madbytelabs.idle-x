@@ -62,6 +62,8 @@ public sealed class CityCorePortraitPan : MonoBehaviour
         transform.position = _center.Value + transform.right * Offset;
     }
 
+    public float ClampPan(float offset) => Rest(offset);
+
     private float Rest(float offset) => Mathf.Clamp(offset, _min + _spring, _max - _spring);
 
     private void StopMotion()

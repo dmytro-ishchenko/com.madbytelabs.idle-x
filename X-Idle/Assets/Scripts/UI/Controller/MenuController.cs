@@ -23,6 +23,11 @@ namespace UI.Controller
 
         private void Awake()
         {
+            var items = new System.Collections.Generic.List<MenuElementController>(m_menuElements);
+            int index = items.FindIndex(item => item.IsCityInfo);
+            if (index >= 0)
+                items.Insert(index + 1, items[index].CreateBalanceItem());
+            m_menuElements = items.ToArray();
             foreach (var element in m_menuElements)
             {
                 Node.AddChild(element.Node);

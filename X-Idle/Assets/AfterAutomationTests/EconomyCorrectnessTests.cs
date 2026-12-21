@@ -173,6 +173,54 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
+        public void BalanceIncludesSameTickSupplyFromBothDistrictsWithoutChangingStocks()
+        {
+            var yard = UnityEngine.Object.Instantiate(Template(BuildingType.ScrapYard));
+            var workshop = UnityEngine.Object.Instantiate(Template(BuildingType.Workshop));
+            try
+            {
+                var source = new SerializedObject(yard);
+                source.FindProperty("m_buildingContext.m_resourcesUse").arraySize = 0;
+                source.FindProperty("m_buildingContext.m_buildingProduction.m_amount").floatValue = 1;
+                source.ApplyModifiedPropertiesWithoutUndo();
+
+                var sink = new SerializedObject(workshop);
+                var inputs = sink.FindProperty("m_buildingContext.m_resourcesUse");
+                inputs.arraySize = 1;
+                var input = inputs.GetArrayElementAtIndex(0);
+                Assert.That(m_assets.TryGetGameResource(GameResourceType.Scrap, out var scrap), Is.True);
+                input.FindPropertyRelative("m_gameResource").objectReferenceValue = scrap;
+                input.FindPropertyRelative("m_amount").floatValue = 4;
+                sink.ApplyModifiedPropertiesWithoutUndo();
+
+                var user = new UserData(new UserPlaceHolderData(), new List<BuildingModel>
+                {
+                    new BuildingModel("hq", DistrictName.CityCore, Template(BuildingType.MainBuilding), 1),
+                    new BuildingModel("city", DistrictName.CityCore, yard, 1),
+                    new BuildingModel("iron", DistrictName.Ironworks, yard, 1),
+                    new BuildingModel("sink", DistrictName.Ironworks, workshop, 1)
+                });
+                var processor = ProcessorFor(user);
+                var rows = processor.GetResourceBalance().ToDictionary(row => row.Type);
+                var supply = rows[GameResourceType.Scrap];
+                Assert.That(supply.Producers.Select(model => model.Id), Is.EquivalentTo(new[] { "city", "iron" }));
+                Assert.That(supply.Consumers.Single().Id, Is.EqualTo("sink"));
+                Assert.That(supply.Production, Is.Positive);
+                Assert.That(supply.Net, Is.Zero.Within(0.001f));
+                Assert.That(rows[GameResourceType.Parts].Net, Is.Positive);
+                Assert.That(Stock(user, GameResourceType.Parts), Is.Zero);
+                processor.Advance(1);
+                Assert.That(Stock(user, GameResourceType.Parts) * 60,
+                    Is.EqualTo(rows[GameResourceType.Parts].Net).Within(0.001f));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(yard);
+                UnityEngine.Object.DestroyImmediate(workshop);
+            }
+        }
+
+        [Test]
         public void StarvedRecipeUsesTheSameFractionOfEveryInputAndStopsWhenFull()
         {
             var workshop = UnityEngine.Object.Instantiate(Template(BuildingType.Workshop));
@@ -203,7 +251,19 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(processor.GetBuildingEfficiency(user.UserBuildingsData.BuildingsMap["workshop"]),
                     Is.EqualTo(0.5f).Within(0.001f));
                 Assert.That(Stock(user, GameResourceType.Scrap), Is.EqualTo(2));
+                var balance = processor.GetResourceBalance().ToDictionary(row => row.Type);
+                var parts = balance[GameResourceType.Parts];
+                var scrapFlow = balance[GameResourceType.Scrap];
+                Assert.That(parts.Net, Is.EqualTo(31.5f).Within(0.001f));
+                Assert.That(parts.Producers.Single().Id, Is.EqualTo("workshop"));
+                Assert.That(scrapFlow.Consumers.Single(), Is.SameAs(parts.Producers.Single()));
+                Assert.That(scrapFlow.Net, Is.EqualTo(-120f).Within(0.001f));
+                Assert.That(scrapFlow.Stored, Is.EqualTo(2));
+                Assert.That(Stock(user, GameResourceType.Scrap), Is.EqualTo(2));
+                Assert.That(Stock(user, GameResourceType.Parts), Is.Zero);
                 var caps = processor.Advance(1);
+                Assert.That(processor.GetResourceBalance().Single(row => row.Type == GameResourceType.Parts)
+                    .Production, Is.Zero);
                 Assert.That(Stock(user, GameResourceType.Parts), Is.EqualTo(0.525f).Within(0.001));
                 Assert.That(Stock(user, GameResourceType.Energy), Is.EqualTo(9).Within(0.001));
                 Assert.That(Stock(user, GameResourceType.Scrap), Is.Zero);
@@ -213,6 +273,10 @@ namespace MadByteLabs.After.Automation.Tests
                 user.UserResources.SetGameResource(GameResourceType.Parts,
                     caps.Single(item => item.Resource.GameResourceType == GameResourceType.Parts).Capacity);
                 user.UserResources.SetGameResource(GameResourceType.Scrap, 4);
+                var full = processor.GetResourceBalance().Single(row => row.Type == GameResourceType.Parts);
+                Assert.That(full.Stored, Is.EqualTo(full.Capacity));
+                Assert.That(full.Producers, Is.Empty);
+                Assert.That(full.Production, Is.Zero);
                 processor.Advance(1);
                 Assert.That(Stock(user, GameResourceType.Scrap), Is.EqualTo(4));
                 Assert.That(Stock(user, GameResourceType.Energy), Is.EqualTo(9));

@@ -16,5 +16,6 @@ namespace UI.Enum
         ResourceInfo = 11,
         DistrictInfo = 12,
         CityInfo = 13,
+        ResourceBalance = 14,
     }
 }

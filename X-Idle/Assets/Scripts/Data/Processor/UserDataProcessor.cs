@@ -78,15 +78,29 @@ namespace Data.Processor
         {
             if (building.Template.BuildingContext.BuildingType is BuildingType.MainBuilding or BuildingType.Warehouse)
                 return 1;
-            var preview = new UserResources();
-            foreach (var (type, amount) in m_userData.UserResources.Resources)
-                preview.SetGameResource(type, amount);
-            SimulateTicks(1, preview, building.Id, out var efficiency);
+            SimulateTicks(1, CopyStocks(), building.Id, out var efficiency);
             return efficiency;
         }
 
+        internal IReadOnlyList<ResourceBalance> GetResourceBalance()
+        {
+            // Preview the same ordered tick as live production, including upstream inputs.
+            var balances = new Dictionary<GameResourceType, ResourceBalance>();
+            var capacities = SimulateTicks(1, CopyStocks(), null, out _, balances);
+            return capacities.Select(item => balances[item.Resource.GameResourceType]).ToList();
+        }
+
+        private UserResources CopyStocks()
+        {
+            var preview = new UserResources();
+            foreach (var (type, amount) in m_userData.UserResources.Resources)
+                preview.SetGameResource(type, amount);
+            return preview;
+        }
+
         private IReadOnlyList<(GameResourcesTemplate Resource, float Capacity)> SimulateTicks(
-            int ticks, UserResources stocks, string previewBuildingId, out float previewEfficiency)
+            int ticks, UserResources stocks, string previewBuildingId, out float previewEfficiency,
+            Dictionary<GameResourceType, ResourceBalance> balances = null)
         {
             previewEfficiency = 0;
             var buildings = m_userData.UserBuildingsData;
@@ -107,6 +121,8 @@ namespace Data.Processor
                 if (!float.IsFinite(capacity) || capacity < 0)
                     capacity = 0;
 
+                balances?.Add(type, new ResourceBalance(type, resource.Name, resource.Icon,
+                    stocks.GetGameResourceValue(type), capacity));
                 capacities.Add((resource, capacity));
                 capacityByType.Add(type, capacity);
                 var recipes = GetRecipes(type, hq, matching).ToList();
@@ -134,6 +150,15 @@ namespace Data.Processor
                 var output = Math.Min(free, recipe.Amount * coverage);
                 if (output <= 0 || current + output == current)
                     continue;
+
+                if (balances != null)
+                {
+                    var building = buildings.BuildingsMap[recipe.BuildingId];
+                    balances[recipe.Output].Produce(building, output);
+                    foreach (var (type, amount) in recipe.Inputs)
+                        if (balances.TryGetValue(type, out var input))
+                            input.Consume(building, amount * coverage);
+                }
 
                 if (recipe.BuildingId == previewBuildingId)
                     previewEfficiency = coverage;

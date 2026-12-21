@@ -22,6 +22,38 @@ public abstract class HybridDistrict : MonoBehaviour, IWorldPlotController
     protected abstract Site[] Sites { get; }
     protected abstract Camera PanCamera { get; }
     protected abstract float PanOffset { get; }
+    protected abstract void SetPan(float offset);
+    protected abstract float ClampPan(float offset);
+    [SerializeField, Min(0)] private float focusDuration = .5f;
+
+    public async System.Threading.Tasks.Task<bool> FocusBuilding(string id, Func<bool> cancelled)
+    {
+        var site = Find(id);
+        if (site == null || cancelled()) return false;
+        Select(null);
+        var point = site.anchor.transform.position;
+        if (site.renderers is { Length: > 0 })
+        {
+            var bounds = site.renderers[0].bounds;
+            foreach (var part in site.renderers) bounds.Encapsulate(part.bounds);
+            point = bounds.center;
+        }
+
+        var cameraTransform = PanCamera.transform;
+        float start = PanOffset;
+        SetPan(start);
+        float end = ClampPan(start + Vector3.Dot(point - cameraTransform.position, cameraTransform.right));
+        float elapsed = 0;
+        while (elapsed < focusDuration && !Mathf.Approximately(start, end))
+        {
+            await Awaitable.NextFrameAsync();
+            if (!this || cancelled()) return false;
+            elapsed += Time.unscaledDeltaTime;
+            SetPan(Mathf.SmoothStep(start, end, elapsed / focusDuration));
+        }
+        SetPan(end);
+        return true;
+    }
     protected abstract void BlockPan(bool blocked);
 
     public Node Node { get; } = new();
