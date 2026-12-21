@@ -24,11 +24,13 @@ namespace Data.Utility
                 return false;
 
             if (buildingsData.TryGetBuildingsByType(context.BuildingType, out var existing) &&
-                (!context.DuplicateModel.CanDuplicate || existing.Count >= context.DuplicateModel.MaxDuplicateAmount))
+                (context.DuplicateModel is not { CanDuplicate: true } ||
+                 existing.Count >= context.DuplicateModel.MaxDuplicateAmount))
                 return false;
 
             return context.CreateBuildingRequirements == null || context.CreateBuildingRequirements.All(
-                requirement => HighestLevel(buildingsData, requirement.BuildingType) >= requirement.RequiredLevel);
+                requirement => requirement is { RequiredLevel: > 0 } &&
+                               HighestLevel(buildingsData, requirement.BuildingType) >= requirement.RequiredLevel);
         }
 
         private static int HighestLevel(UserBuildingsData data, BuildingType type)
@@ -79,13 +81,41 @@ namespace Data.Utility
             return true;
         }
 
-        internal static ICollection<ResourceCostModel> GetCreateCosts(UserBuildingsData data, IBuildingTemplate template)
+        // An empty list is an explicit starter waiver. Missing or malformed prices cannot authorize a purchase.
+        internal static IReadOnlyList<(GameResourceType Type, float Cost)> GetCreateCosts(
+            UserBuildingsData data, IBuildingTemplate template)
         {
             var context = template.BuildingContext;
             if (context.FreeIfNoneOwned &&
                 (!data.TryGetBuildingsByType(context.BuildingType, out var existing) || existing.Count == 0))
-                return Array.Empty<ResourceCostModel>();
-            return context.CreateCost?.CostModels;
+            {
+                return Array.Empty<(GameResourceType, float)>();
+            }
+
+            if (context.CreateCost?.CostModels is not { Count: > 0 } items)
+            {
+                return null;
+            }
+
+            var totals = new Dictionary<GameResourceType, float>();
+            foreach (var item in items)
+            {
+                var type = item?.GameResource?.GameResourceType ?? GameResourceType.None;
+                if (type == GameResourceType.None || item.Cost <= 0)
+                {
+                    return null;
+                }
+
+                var total = totals.GetValueOrDefault(type) + item.Cost;
+                if (!float.IsFinite(total))
+                {
+                    return null;
+                }
+
+                totals[type] = total;
+            }
+
+            return totals.Select(pair => (pair.Key, pair.Value)).ToArray();
         }
 
         internal static CreateBuildingRequirementsContext GetCreateBuildingRequirementContext(
@@ -101,6 +131,11 @@ namespace Data.Utility
                 buildings = new List<BuildingContextModel>();
                 foreach (var requirement in context.CreateBuildingRequirements)
                 {
+                    if (requirement == null)
+                    {
+                        continue;
+                    }
+
                     assetLibrary.TryGetBuildingTemplateByType(requirement.BuildingType, out var requiredTemplate);
                     buildings.Add(new BuildingContextModel(requirement.BuildingType,
                         requiredTemplate?.Name ?? requirement.BuildingType.ToString(),
@@ -112,16 +147,17 @@ namespace Data.Utility
             if (createCosts is { Count: > 0 })
             {
                 resources = new List<ResourceContextModel>();
-                foreach (var group in createCosts.Where(model => model.GameResource != null)
-                             .GroupBy(model => model.GameResource.GameResourceType))
+                foreach (var (type, cost) in createCosts)
                 {
-                    resources.Add(new ResourceContextModel(group.Key, group.First().GameResource.Name,
-                        userResources.GetGameResourceValue(group.Key), group.Sum(model => model.Cost)));
+                    assetLibrary.TryGetGameResource(type, out var resource);
+                    resources.Add(new ResourceContextModel(type, resource?.Name ?? type.ToString(),
+                        userResources.GetGameResourceValue(type), cost));
                 }
             }
 
             return new CreateBuildingRequirementsContext(buildingTemplate.Name, buildingTemplate.Description,
-                buildingTemplate.Icon, buildings, resources);
+                buildingTemplate.Icon, buildings, resources, createCosts != null,
+                CanCreateBuilding(userBuildingsData, buildingTemplate));
         }
 
         internal static UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel,

@@ -120,7 +120,12 @@ namespace UI.Popup.Create
                     if (resource.Count < resource.RequireAmount)
                         return $"Need {DataUtility.ValueToString(resource.RequireAmount - resource.Count)} more {resource.Name}";
 
-            return null;
+            if (!requirements.HasValidCost)
+            {
+                return "Construction cost unavailable";
+            }
+
+            return requirements.MeetsRequirements ? null : "Construction unavailable";
         }
 
         private void ShowRequirements(CreateBuildingRequirementsContext requirements, string reason)
@@ -143,7 +148,7 @@ namespace UI.Popup.Create
                         $"{DataUtility.ValueToString(resource.RequireAmount)} {resource.Name}", met, !met);
                 }
 
-            if (!hasCost)
+            if (!hasCost && requirements.HasValidCost)
                 SetCost(row, null, "Cost", "Free", true, false);
             m_createButton.gameObject.SetActive(reason == null);
             m_reason.transform.parent.gameObject.SetActive(reason != null);

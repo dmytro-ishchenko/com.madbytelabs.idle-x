@@ -598,6 +598,126 @@ namespace MadByteLabs.After.Automation.Tests
                 Is.EqualTo(PlaceHolderStatus.Unlocked));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void InvalidConstructionPriceIsNotAFreeOffer(bool missingResource)
+        {
+            var user = UserData.CreateFresh(m_assets);
+            var warehouse = UnityEngine.Object.Instantiate(Template(BuildingType.Warehouse));
+            try
+            {
+                var costs = warehouse.BuildingContext.CreateCost.CostModels;
+                costs.Clear();
+                if (missingResource)
+                {
+                    costs.Add(new Data.ContentLibrary.Templates.Context.Building.ResourceCostModel());
+                }
+
+                var preview = DataUtility.GetCreateBuildingRequirementContext(user.UserResources,
+                    user.UserBuildingsData, warehouse, m_assets);
+                Assert.That(preview.HasValidCost, Is.False);
+                Assert.That(DataUtility.GetCreateCosts(user.UserBuildingsData, warehouse), Is.Null);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(warehouse);
+            }
+        }
+
+        private static PlaceholderModel OpenCityPlot(UserData user) =>
+            user.UserPlaceHolderData.PlaceHolderDataMap.Values.First(plot =>
+                plot.DistrictOwner == DistrictName.CityCore && plot.Status == PlaceHolderStatus.Unlocked);
+
+        private static BuildingModel Headquarters(UserData user) =>
+            user.UserBuildingsData.BuildingsMap.Values.Single(building =>
+                building.Template.BuildingContext.BuildingType == BuildingType.MainBuilding);
+
+        [TestCase(BuildingType.EnergyFarm)]
+        [TestCase(BuildingType.ScrapYard)]
+        [TestCase(BuildingType.Warehouse)]
+        [TestCase(BuildingType.WaterExtractor)]
+        [TestCase(BuildingType.Greenhouse)]
+        [TestCase(BuildingType.Workshop)]
+        [TestCase(BuildingType.RadioTower)]
+        public void ConstructionChargesDisplayedPriceExactlyOnce(BuildingType type)
+        {
+            var user = UserData.CreateFresh(m_assets);
+            Headquarters(user).SetLevel(4);
+            var template = Template(type);
+            if (type is BuildingType.EnergyFarm or BuildingType.ScrapYard)
+            {
+                var free = DataUtility.GetCreateBuildingRequirementContext(user.UserResources,
+                    user.UserBuildingsData, template, m_assets);
+                Assert.That(free.HasValidCost, Is.True);
+                Assert.That(free.Resources, Is.Null.Or.Empty);
+                Construct(user, DistrictName.CityCore, OpenCityPlot(user).Id, type);
+                Assert.That(user.UserResources.Resources, Is.Empty);
+            }
+
+            var preview = DataUtility.GetCreateBuildingRequirementContext(user.UserResources,
+                user.UserBuildingsData, template, m_assets);
+            Assert.That(preview.HasValidCost && preview.MeetsRequirements, Is.True);
+            Assert.That(preview.Resources, Is.Not.Empty);
+            var expected = template.BuildingContext.CreateCost.CostModels
+                .GroupBy(item => item.GameResource.GameResourceType)
+                .ToDictionary(group => group.Key, group => group.Sum(item => item.Cost));
+            Assert.That(preview.Resources.Count, Is.EqualTo(expected.Count));
+            foreach (var row in preview.Resources)
+            {
+                Assert.That(row.RequireAmount, Is.EqualTo(expected[row.ResourceType]).And.Positive);
+                user.UserResources.SetGameResource(row.ResourceType, row.RequireAmount);
+            }
+
+            var plot = OpenCityPlot(user);
+            var request = Request(plot.Id, template, BuildingActionType.CreateBuildingRequest);
+            var changes = 0;
+            user.UserResources.OnUserResourcesChanged += _ => changes++;
+            Assert.That(m_factory.TryCreateBuilding(plot.DistrictOwner, user, request, out var built), Is.True);
+            Assert.That(built.Template.Id, Is.EqualTo(template.Id));
+            Assert.That(user.UserPlaceHolderData.PlaceHolderDataMap[plot.Id].Status,
+                Is.EqualTo(PlaceHolderStatus.Occupied));
+            foreach (var (resource, amount) in expected)
+            {
+                Assert.That(Stock(user, resource), Is.Zero);
+                user.UserResources.SetGameResource(resource, amount);
+            }
+
+            var serializer = new JsonSerializer();
+            var beforeReplay = serializer.Serialize(user.ToSave(100));
+            Assert.That(m_factory.TryCreateBuilding(plot.DistrictOwner, user, request, out _), Is.False);
+            Assert.That(serializer.Serialize(user.ToSave(100)), Is.EqualTo(beforeReplay));
+            Assert.That(changes, Is.EqualTo(1));
+        }
+
+        [TestCase("missing food")]
+        [TestCase("low HQ")]
+        [TestCase("wrong district")]
+        [TestCase("wrong action")]
+        public void RejectedConstructionLeavesAllResourcesAndPlotsIntact(string failure)
+        {
+            var user = UserData.CreateFresh(m_assets);
+            Headquarters(user).SetLevel(failure == "low HQ" ? 3 : 4);
+            var template = Template(BuildingType.RadioTower);
+            var plot = OpenCityPlot(user);
+            var district = failure == "wrong district" ? DistrictName.Ironworks : plot.DistrictOwner;
+            var action = failure == "wrong action" ? BuildingActionType.DismantleBuildingRequest :
+                BuildingActionType.CreateBuildingRequest;
+            var request = Request(plot.Id, template, action);
+            user.UserResources.SetGameResource(GameResourceType.Scrap, 120);
+            user.UserResources.SetGameResource(GameResourceType.Parts, 30);
+            user.UserResources.SetGameResource(GameResourceType.Food, failure == "missing food" ? 19 : 20);
+            var serializer = new JsonSerializer();
+            var before = serializer.Serialize(user.ToSave(100));
+            var changes = 0;
+            user.UserResources.OnUserResourcesChanged += _ => changes++;
+            user.UserPlaceHolderData.OnPlaceHolderStatusChanged += _ => changes++;
+
+            Assert.That(m_factory.TryCreateBuilding(district, user, request, out var result), Is.False);
+            Assert.That(result, Is.Null);
+            Assert.That(changes, Is.Zero);
+            Assert.That(serializer.Serialize(user.ToSave(100)), Is.EqualTo(before));
+        }
+
         private void AssertUpgradeRejected(UserData user, BuildingProcessEventArgs request)
         {
             var serializer = new JsonSerializer();

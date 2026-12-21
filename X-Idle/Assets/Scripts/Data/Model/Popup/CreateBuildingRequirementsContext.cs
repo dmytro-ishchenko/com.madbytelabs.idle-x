@@ -5,8 +5,12 @@ namespace Data.Model.Popup
 {
     public struct CreateBuildingRequirementsContext : IPopupContext
     {
-        public CreateBuildingRequirementsContext(string name, string description, Sprite icon, List<BuildingContextModel> buildings, List<ResourceContextModel> resources)
+        public CreateBuildingRequirementsContext(string name, string description, Sprite icon,
+            List<BuildingContextModel> buildings, List<ResourceContextModel> resources,
+            bool hasValidCost = true, bool meetsRequirements = true)
         {
+            HasValidCost = hasValidCost;
+            MeetsRequirements = meetsRequirements;
             Name = name;
             Icon = icon;
             Buildings = buildings;
@@ -14,6 +18,8 @@ namespace Data.Model.Popup
             Description = description;
         }
 
+        public bool HasValidCost { get; }
+        public bool MeetsRequirements { get; }
         public string Name { get; }
         public string Description { get; }
         public Sprite Icon { get; }

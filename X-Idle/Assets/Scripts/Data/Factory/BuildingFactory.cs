@@ -24,18 +24,24 @@ namespace Data.Factory
             buildingModel = null;
             var buildings = userData.UserBuildingsData;
             var plots = userData.UserPlaceHolderData;
-            if (!m_assetLibrary.TryGetBuildingTemplate(args.TemplateId, out var template) ||
+            if (args?.BuildingActionType != BuildingActionType.CreateBuildingRequest ||
+                string.IsNullOrEmpty(args.TemplateId) || string.IsNullOrEmpty(args.BuildingId) ||
+                !m_assetLibrary.TryGetBuildingTemplate(args.TemplateId, out var template) ||
                 !plots.PlaceHolderDataMap.TryGetValue(args.BuildingId, out var plot) ||
                 plot.DistrictOwner != districtName || plot.Status != PlaceHolderStatus.Unlocked ||
                 !buildings.TryGetBuildingModel(args.BuildingId, out var building) ||
+                building.DistrictOwner != districtName || building.Template.Id != plot.TemplateId ||
                 building.Template.BuildingContext.BuildingType != BuildingType.DestroyedBuilding ||
                 !DataUtility.CanCreateBuilding(buildings, template))
+            {
                 return false;
+            }
 
-            var costs = DataUtility.GetCreateCosts(buildings, template)
-                ?.Select(model => (model.GameResource?.GameResourceType ?? GameResourceType.None, model.Cost));
-            if (!userData.UserResources.TrySpend(costs))
+            var costs = DataUtility.GetCreateCosts(buildings, template);
+            if (costs == null || !userData.UserResources.TrySpend(costs))
+            {
                 return false;
+            }
 
             buildings.CreateBuilding(districtName, building.Id, template);
             plots.UpdatePlaceHolderStatus(plot.Id, new PlaceholderModel(plot.Id, districtName, template.Id,
