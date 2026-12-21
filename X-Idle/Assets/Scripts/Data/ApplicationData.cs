@@ -21,20 +21,39 @@ namespace Data
 {
     internal class ApplicationData : IApplicationData, ILifecycleDelegate
     {
-        public ApplicationData()
+        internal const int CheckpointIntervalSeconds = 30;
+        internal const int RetryIntervalSeconds = 5;
+
+        public ApplicationData() : this(new UserDataLoader(), new Processor.Processor(),
+            () => DateTimeOffset.UtcNow.ToUnixTimeSeconds(), () => Time.realtimeSinceStartupAsDouble)
         {
             LifecycleManager.Instance.AddDelegate(this);
         }
 
+        internal ApplicationData(UserDataLoader loader, IProcessor ticks, Func<long> utcSeconds,
+            Func<double> realtime, IAssetLibrary assets = null, IPlaceholderMapTemplate placeholders = null)
+        {
+            m_userDataLoader = loader;
+            m_ticks = ticks;
+            m_ticks.OnProcess += OnProductionTick;
+            m_utcSeconds = utcSeconds;
+            m_realtime = realtime;
+            m_assetLibrary = assets;
+            m_placeholderMapTemplate = placeholders;
+        }
+
+        private readonly IProcessor m_ticks;
+        private readonly Func<long> m_utcSeconds;
+        private readonly Func<double> m_realtime;
         private IAssetLibrary m_assetLibrary;
         private IPlaceholderMapTemplate m_placeholderMapTemplate;
         private UserData m_userData;
         private IBuildingFactory m_buildingFactory;
         private readonly UserDataProcessor m_userDataProcessor = new();
-        private readonly UserDataLoader m_userDataLoader = new();
+        private readonly UserDataLoader m_userDataLoader;
         private long m_timeWatermark;
         private long m_suspendedAt;
-        private double m_lastCheckpoint;
+        private double m_nextCheckpoint;
         private bool m_applicationPaused;
         private bool m_applicationUnfocused;
         private OfflineReward m_offlineReward;
@@ -83,7 +102,7 @@ namespace Data
             m_currentStatus = AppStatus.Init;
             OnAppStatusChanged?.Invoke(m_currentStatus);
 
-            m_userDataProcessor.StartProcessing();
+            m_ticks.StartProcess(1);
 
             m_currentStatus = AppStatus.Running;
             OnAppStatusChanged?.Invoke(m_currentStatus);
@@ -101,9 +120,7 @@ namespace Data
 
                 m_userDataProcessor.Init(m_assetLibrary, m_userData);
                 m_timeWatermark = save.Time;
-                m_offlineReward = m_userDataProcessor.UpdateAccordingCurrentTime(save.Time,
-                    DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-                SaveUserData();
+                ApplyOfflineProgress(save.Time);
             }
         }
 
@@ -117,13 +134,19 @@ namespace Data
             SaveUserData();
         }
 
-        private void OnResourcesChangedHandler(UserResources data)
+        private void OnProductionTick()
         {
-            if (m_currentStatus == AppStatus.Running && Time.realtimeSinceStartupAsDouble - m_lastCheckpoint >= 30)
-                SaveUserData();
+            if (m_currentStatus != AppStatus.Running)
+                return;
 
-            OnUserResourcesChanged?.Invoke(data);
+            m_userDataProcessor.Advance(1);
+            // Transactions checkpoint themselves. Only production ticks drive the periodic save.
+            if (m_realtime() >= m_nextCheckpoint)
+                SaveUserData();
+            m_userData.UserResources.InvokeUpdateResources();
         }
+
+        private void OnResourcesChangedHandler(UserResources data) => OnUserResourcesChanged?.Invoke(data);
 
         private void OnPlaceHolderStatusChangedHandler(PlaceholderModel model)
         {
@@ -263,7 +286,7 @@ namespace Data
         public void ResetProgress()
         {
             var resetCity = UserData.CreateFresh(m_assetLibrary);
-            m_userDataProcessor.StopProcessing();
+            m_ticks.StopProcess();
 
             m_userData.UserResources.OnUserResourcesChanged -= OnResourcesChangedHandler;
             m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged -= OnPlaceHolderStatusChangedHandler;
@@ -273,7 +296,7 @@ namespace Data
             m_userData.UserResources.OnUserResourcesChanged += OnResourcesChangedHandler;
             m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
 
-            m_userDataProcessor.StartProcessing();
+            m_ticks.StartProcess(1);
             OnProgressReset?.Invoke();
         }
 
@@ -300,12 +323,22 @@ namespace Data
             return context;
         }
 
-        private void SaveUserData()
+        private void ApplyOfflineProgress(long since)
         {
-            var time = Math.Max(m_timeWatermark, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-            if (m_userDataLoader.Save(m_userData.ToSave(time)))
+            // Persist exactly the interval that was simulated, even across a clock rollback.
+            long now = Math.Max(since, m_utcSeconds());
+            m_offlineReward = m_userDataProcessor.UpdateAccordingCurrentTime(since, now);
+            SaveUserData(now);
+        }
+
+        private void SaveUserData() => SaveUserData(Math.Max(m_timeWatermark, m_utcSeconds()));
+
+        private void SaveUserData(long time)
+        {
+            bool saved = m_userDataLoader.Save(m_userData.ToSave(time));
+            if (saved)
                 m_timeWatermark = time;
-            m_lastCheckpoint = Time.realtimeSinceStartupAsDouble;
+            m_nextCheckpoint = m_realtime() + (saved ? CheckpointIntervalSeconds : RetryIntervalSeconds);
         }
 
         public void OnApplicationQuit()
@@ -313,7 +346,7 @@ namespace Data
             if (m_userData == null)
                 return;
 
-            m_userDataProcessor.StopProcessing();
+            m_ticks.StopProcess();
             if (m_currentStatus != AppStatus.Pause)
                 SaveUserData();
         }
@@ -321,17 +354,27 @@ namespace Data
         public void OnApplicationFocus(bool hasFocus)
         {
 #if !UNITY_EDITOR
-            m_applicationUnfocused = !hasFocus;
-            ReconcileLifecycle();
+            SetFocus(hasFocus);
 #endif
         }
 
         public void OnApplicationPause(bool pauseStatus)
         {
 #if !UNITY_EDITOR
-            m_applicationPaused = pauseStatus;
-            ReconcileLifecycle();
+            SetPaused(pauseStatus);
 #endif
+        }
+
+        internal void SetFocus(bool hasFocus)
+        {
+            m_applicationUnfocused = !hasFocus;
+            ReconcileLifecycle();
+        }
+
+        internal void SetPaused(bool paused)
+        {
+            m_applicationPaused = paused;
+            ReconcileLifecycle();
         }
 
         private void ReconcileLifecycle()
@@ -348,9 +391,9 @@ namespace Data
             {
                 m_userData.UserResources.OnUserResourcesChanged -= OnResourcesChangedHandler;
                 m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged -= OnPlaceHolderStatusChangedHandler;
-                m_userDataProcessor.StopProcessing();
-                SaveUserData();
-                m_suspendedAt = Math.Max(m_timeWatermark, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+                m_ticks.StopProcess();
+                m_suspendedAt = Math.Max(m_timeWatermark, m_utcSeconds());
+                SaveUserData(m_suspendedAt);
                 m_currentStatus = AppStatus.Pause;
                 OnAppStatusChanged?.Invoke(m_currentStatus);
             }
@@ -360,14 +403,12 @@ namespace Data
         {
             if (m_currentStatus == AppStatus.Pause)
             {
-                m_offlineReward = m_userDataProcessor.UpdateAccordingCurrentTime(m_suspendedAt,
-                    DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-                SaveUserData();
+                ApplyOfflineProgress(m_suspendedAt);
 
                 m_userData.UserResources.OnUserResourcesChanged += OnResourcesChangedHandler;
                 m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
 
-                m_userDataProcessor.StartProcessing();
+                m_ticks.StartProcess(1);
 
                 m_currentStatus = AppStatus.Resuming;
                 OnAppStatusChanged?.Invoke(m_currentStatus);

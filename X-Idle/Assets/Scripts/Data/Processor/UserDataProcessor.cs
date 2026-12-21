@@ -20,7 +20,6 @@ namespace Data.Processor
             GameResourceType.Water, GameResourceType.Data, GameResourceType.Parts
         };
 
-        private readonly IProcessor m_resourcesProcessor = new Processor();
         private IAssetLibrary m_assetLibrary;
         private UserData m_userData;
 
@@ -28,24 +27,6 @@ namespace Data.Processor
         {
             m_assetLibrary = assetLibrary;
             m_userData = userData;
-        }
-
-        public void StartProcessing()
-        {
-            m_resourcesProcessor.OnProcess += OnProcessHandler;
-            m_resourcesProcessor.StartProcess(1);
-        }
-
-        public void StopProcessing()
-        {
-            m_resourcesProcessor.StopProcess();
-            m_resourcesProcessor.OnProcess -= OnProcessHandler;
-        }
-
-        private void OnProcessHandler()
-        {
-            Advance(1);
-            m_userData.UserResources.InvokeUpdateResources();
         }
 
         internal OfflineReward UpdateAccordingCurrentTime(long previousTime, long currentTime)
