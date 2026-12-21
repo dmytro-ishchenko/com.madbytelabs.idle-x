@@ -6,5 +6,6 @@ namespace UI.Enum
         Settings,
         CityInfo,
         ResourceBalance,
+        Buildings,
     }
 }

@@ -13,20 +13,27 @@ namespace UI.Controller
         [SerializeField] private Button m_elementButton;
         [SerializeField] private Image m_itemIcon;
         [SerializeField] private Sprite m_balanceIcon;
+        [SerializeField] private Sprite m_buildingsIcon;
 
         public Node Node { get; } = new();
         internal bool IsCityMap => m_menuElement == MenuElement.CityOverview;
 
         internal bool IsCityInfo => m_menuElement == MenuElement.CityInfo;
 
-        internal MenuElementController CreateBalanceItem()
+        internal MenuElementController CreateBalanceItem() =>
+            CreateItem(MenuElement.ResourceBalance, "Balance", m_balanceIcon);
+
+        internal MenuElementController CreateBuildingsItem() =>
+            CreateItem(MenuElement.Buildings, "Buildings", m_buildingsIcon);
+
+        private MenuElementController CreateItem(MenuElement type, string title, Sprite icon)
         {
             var item = Instantiate(this, transform.parent);
-            item.name = "Resource Balance";
-            item.m_menuElement = MenuElement.ResourceBalance;
-            item.m_itemIcon.sprite = m_balanceIcon;
+            item.name = title;
+            item.m_menuElement = type;
+            item.m_itemIcon.sprite = icon;
             var label = item.GetComponentInChildren<TMPro.TMP_Text>(true);
-            label.text = "Balance";
+            label.text = title;
             return item;
         }
 
@@ -44,6 +51,9 @@ namespace UI.Controller
                         break;
                     case MenuElement.ResourceBalance:
                         Node.TriggerEvent(new OpenBalanceEventArgs());
+                        break;
+                    case MenuElement.Buildings:
+                        Node.TriggerEvent(new OpenBuildingsEventArgs());
                         break;
                     case MenuElement.Settings:
                         Node.TriggerEvent(new ShowPopupEventArgs(new ShowEmptyContext(PopupType.Settings)));

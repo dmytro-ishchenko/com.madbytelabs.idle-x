@@ -8,6 +8,7 @@ namespace SceneLoader
     public interface IAppSceneLoader
     {
         Task<Scene> SwitchToScene(SceneName sceneName);
-        Task<Scene> ReplaceScene(Scene previous, SceneName sceneName, Func<Scene, bool> validate);
+        Task<Scene> ReplaceScene(Scene previous, SceneName sceneName, Func<Scene, bool> validate,
+            Func<bool> cancelled = null);
     }
 }

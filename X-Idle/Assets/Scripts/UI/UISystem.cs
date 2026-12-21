@@ -42,7 +42,8 @@ namespace UI
             Subscribe<OpenResourcesInfoEventArgs>(OpenResourcesInfoEventHandler);
             Subscribe<ShowPopupEventArgs>(ShowPopupEventHandler);
             Subscribe<OpenDistrictInfoEventArgs>(OpenDistrictInfoEventHandler);
-            Subscribe<OpenBalanceEventArgs>(_ => OpenBalance());
+            Subscribe<OpenBalanceEventArgs>(_ => OpenBuildingList(PopupType.ResourceBalance));
+            Subscribe<OpenBuildingsEventArgs>(_ => OpenBuildingList(PopupType.Buildings));
             Subscribe<OpenCityInfoEventArgs>(OpenCityInfoEventHandler);
             Subscribe<OpenMapEventArgs>(args =>
             {
@@ -127,12 +128,13 @@ namespace UI
 
         private int m_pauseVersion;
         private bool m_visiting;
+        private bool m_interruptedVisit;
 
-        private void OpenBalance()
+        private void OpenBuildingList(PopupType type)
         {
             if (m_navigating || m_visiting || m_applicationData.AppStatus != AppStatus.Running)
                 return;
-            m_gameUIController.PopupManager.ShowPopup(new ShowBalanceContext(m_applicationData,
+            m_gameUIController.PopupManager.ShowPopup(new ShowBuildingListContext(type, m_applicationData,
                 building => _ = VisitBuilding(building)));
         }
 
@@ -155,15 +157,19 @@ namespace UI
                 {
                     await NavigateTo(building.DistrictOwner, Cancelled);
                     if (Cancelled() || m_currentDistrict != building.DistrictOwner) return;
-                    while (!Cancelled() && manager.IsPopupOpen)
+                    while (!Cancelled() && manager.IsShowing(PopupType.Curtains))
                         await Awaitable.NextFrameAsync();
                 }
 
                 if (Cancelled() || m_contentScene.GetComponent<IWorldPlotController>() is not { } world)
                     return;
-                if (await world.FocusBuilding(building.Id, Cancelled) && !Cancelled())
-                    manager.ShowPopup(new ShowSelectBuildingInfoContext(PopupType.BuildingInfo,
-                        m_applicationData.GetBuildingInfo(building.Id)));
+                if (!await world.FocusBuilding(building.Id, Cancelled) || Cancelled()) return;
+
+                bool shown = false;
+                manager.ShowPopup(new ShowSelectBuildingInfoContext(PopupType.BuildingInfo,
+                    m_applicationData.GetBuildingInfo(building.Id)), () => shown = true);
+                while (!shown && !Cancelled() && manager.IsShowing(PopupType.BuildingInfo))
+                    await Awaitable.NextFrameAsync();
             }
             catch (Exception exception)
             {
@@ -255,6 +261,7 @@ namespace UI
 
             if (status == AppStatus.Pause)
             {
+                m_interruptedVisit = m_visiting;
                 m_pauseVersion++;
                 m_gameUIController.Pause();
                 m_gameUIController.PopupManager.ShowCurtains();
@@ -263,6 +270,13 @@ namespace UI
             {
                 if (!m_navigating)
                     InitControllers();
+
+                if (m_interruptedVisit)
+                {
+                    m_interruptedVisit = false;
+                    m_gameUIController.PopupManager.CloseAllPopups();
+                    return;
+                }
 
                 m_gameUIController.PopupManager.ShowCurtainImmediately(3, (state) =>
                 {
@@ -330,8 +344,8 @@ namespace UI
                 }
 
                 var next = await m_sceneLoader.ReplaceScene(m_contentScene, destination, scene =>
-                    cancelled?.Invoke() != true && (district.HasValue ? m_environment.HasDistrictController(scene) :
-                    scene.GetComponent<IMapController>() != null));
+                    district.HasValue ? m_environment.HasDistrictController(scene) :
+                    scene.GetComponent<IMapController>() != null, cancelled);
 
                 if (next.isLoaded)
                 {

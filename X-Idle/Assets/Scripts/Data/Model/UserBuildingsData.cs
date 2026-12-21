@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Data.ContentLibrary.Templates;
@@ -145,6 +146,20 @@ namespace Data.Model
                     }
                 }
             }
+        }
+
+        public IGrouping<BuildingType, BuildingModel>[] GetBuiltGroups(
+            IReadOnlyDictionary<string, PlaceholderModel> plots)
+        {
+            return m_buildingsMap.Values.Where(building =>
+                    building.Template.BuildingContext.BuildingType != BuildingType.DestroyedBuilding &&
+                    plots.TryGetValue(building.Id, out var plot) && plot.Status == PlaceHolderStatus.Occupied)
+                .OrderBy(building => building.DistrictOwner)
+                .ThenByDescending(building => building.Level)
+                .ThenBy(building => building.Id, StringComparer.Ordinal)
+                .GroupBy(building => building.Template.BuildingContext.BuildingType)
+                .OrderBy(group => group.Key)
+                .ToArray();
         }
 
         public bool TryGetBuildingsByType(BuildingType type, out ICollection<BuildingModel> buildings)

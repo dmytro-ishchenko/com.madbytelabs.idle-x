@@ -26,7 +26,10 @@ namespace UI.Controller
             var items = new System.Collections.Generic.List<MenuElementController>(m_menuElements);
             int index = items.FindIndex(item => item.IsCityInfo);
             if (index >= 0)
-                items.Insert(index + 1, items[index].CreateBalanceItem());
+            {
+                items.Insert(index + 1, items[index].CreateBuildingsItem());
+                items.Insert(index + 2, items[index].CreateBalanceItem());
+            }
             m_menuElements = items.ToArray();
             foreach (var element in m_menuElements)
             {

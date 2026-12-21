@@ -19,6 +19,9 @@ namespace UI.Popup
         [SerializeField] private SerializedDictionary<PopupType, BasePopup> m_popupMap;
         private BasePopup m_openedPopup;
         public bool IsPopupOpen => m_openedPopup != null && m_openedPopup.IsActive;
+        internal bool IsShowing(PopupType type) =>
+            IsPopupOpen && m_popupMap.TryGetValue(type, out var popup) && m_openedPopup == popup;
+
         private MenuController m_menuController;
         private TaskCompletionSource<bool> m_navigationCoverage;
         public Node Node { get; } = new();
@@ -51,13 +54,16 @@ namespace UI.Popup
             }
         }
 
-        public void ShowPopup(IShowPopupContext args)
+        public void ShowPopup(IShowPopupContext args, Action complete = null)
         {
-            if (args.PopupType == PopupType.ResourceBalance && !m_popupMap.ContainsKey(args.PopupType))
+            if (args is ShowBuildingListContext && !m_popupMap.ContainsKey(args.PopupType))
             {
-                var balance = Info.ResourceBalancePopup.Create(m_popupMap[PopupType.CityInfo]);
-                Node.AddChild(balance.Node);
-                m_popupMap.Add(args.PopupType, balance);
+                var reference = m_popupMap[PopupType.CityInfo];
+                Info.BuildingListPopup list = args.PopupType == PopupType.Buildings
+                    ? Info.BuildingListPopup.Create<Info.BuildingsPopup>(reference)
+                    : Info.BuildingListPopup.Create<Info.ResourceBalancePopup>(reference);
+                Node.AddChild(list.Node);
+                m_popupMap.Add(args.PopupType, list);
             }
             if (!m_popupMap.TryGetValue(args.PopupType, out BasePopup popup))
                 return;
@@ -65,7 +71,7 @@ namespace UI.Popup
             CloseAllPopups();
             m_openedPopup = popup;
             popup.OnCloseRequest += OnClosePopupRequestHandler;
-            popup.Show(args);
+            popup.Show(args, complete);
             m_menuController.HideMenu();
         }
 

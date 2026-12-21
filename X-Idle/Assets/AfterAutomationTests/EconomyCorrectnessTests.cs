@@ -33,6 +33,36 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
+        public void BuildingDirectoryIncludesHeadquartersAndStorageButSkipsEmptyPlots()
+        {
+            var fresh = UserData.CreateFresh(m_assets);
+            var initial = fresh.UserBuildingsData.GetBuiltGroups(fresh.UserPlaceHolderData.PlaceHolderDataMap);
+            Assert.That(initial.Single().Key, Is.EqualTo(BuildingType.MainBuilding));
+
+            var buildings = new UserBuildingsData();
+            var plots = new Dictionary<string, PlaceholderModel>();
+            void Add(string id, DistrictName district, BuildingType type, int level, PlaceHolderStatus status)
+            {
+                var template = Template(type);
+                buildings.AddStartBuildingModel(id, new BuildingModel(id, district, template, level));
+                plots.Add(id, new PlaceholderModel(id, district, template.Id, status, default));
+            }
+
+            Add("iron", DistrictName.Ironworks, BuildingType.Warehouse, 4, PlaceHolderStatus.Occupied);
+            Add("east", DistrictName.CityCore, BuildingType.Warehouse, 1, PlaceHolderStatus.Occupied);
+            Add("west", DistrictName.CityCore, BuildingType.Warehouse, 3, PlaceHolderStatus.Occupied);
+            Add("idle", DistrictName.CityCore, BuildingType.Workshop, 1, PlaceHolderStatus.Occupied);
+            Add("vacant", DistrictName.CityCore, BuildingType.DestroyedBuilding, 1, PlaceHolderStatus.Unlocked);
+            Add("locked", DistrictName.Ironworks, BuildingType.Workshop, 1, PlaceHolderStatus.Locked);
+
+            var groups = buildings.GetBuiltGroups(plots);
+            Assert.That(groups.Select(group => group.Key),
+                Is.EqualTo(new[] { BuildingType.Warehouse, BuildingType.Workshop }));
+            Assert.That(groups[0].Select(building => building.Id), Is.EqualTo(new[] { "west", "east", "iron" }));
+            Assert.That(groups[1].Single().Id, Is.EqualTo("idle"));
+        }
+
+        [Test]
         public void FreshCityStartsWithOnlyHeadquartersAndCanProgressWithoutGrants()
         {
             var user = UserData.CreateFresh(m_assets);

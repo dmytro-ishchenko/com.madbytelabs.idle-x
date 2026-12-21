@@ -82,6 +82,12 @@ namespace MadByteLabs.After.Automation.Tests
                     new SerializedObject(items.GetArrayElementAtIndex(index).objectReferenceValue)
                         .FindProperty("m_menuElement").intValue);
                 Assert.That(destinations, Is.SupersetOf(new[] { 0, 2 }));
+                var cityInfo = new SerializedObject(items.GetArrayElementAtIndex(1).objectReferenceValue);
+                var buildingIcon = cityInfo.FindProperty("m_buildingsIcon").objectReferenceValue;
+                Assert.That(buildingIcon, Is.Not.Null);
+                Assert.That(buildingIcon, Is.Not.EqualTo(cityInfo.FindProperty("m_balanceIcon").objectReferenceValue));
+                Assert.That(buildingIcon, Is.Not.EqualTo(((Image)cityInfo.FindProperty("m_itemIcon")
+                    .objectReferenceValue).sprite));
 
                 var buttons = Enumerable.Range(0, items.arraySize).Select(index =>
                     (Button)new SerializedObject(items.GetArrayElementAtIndex(index).objectReferenceValue)

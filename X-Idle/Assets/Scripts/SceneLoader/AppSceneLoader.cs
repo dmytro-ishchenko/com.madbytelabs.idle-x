@@ -31,7 +31,8 @@ namespace SceneLoader
             }
         }
 
-        public async Task<Scene> ReplaceScene(Scene previous, SceneName sceneName, Func<Scene, bool> validate)
+        public async Task<Scene> ReplaceScene(Scene previous, SceneName sceneName, Func<Scene, bool> validate,
+            Func<bool> cancelled = null)
         {
             if (m_loading)
                 return default;
@@ -43,6 +44,13 @@ namespace SceneLoader
                 next = await LoadScene(sceneName, LoadSceneMode.Additive);
                 if (!next.isLoaded)
                     return default;
+
+                // An additive load cannot be stopped. Discard it before switching the active scene.
+                if (cancelled?.Invoke() == true)
+                {
+                    await SceneManager.UnloadSceneAsync(next);
+                    return default;
+                }
 
                 if (!validate(next) || !SceneManager.SetActiveScene(next))
                     throw new InvalidOperationException($"Could not initialize scene {sceneName}.");
