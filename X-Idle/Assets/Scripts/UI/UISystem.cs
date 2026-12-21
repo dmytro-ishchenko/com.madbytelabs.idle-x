@@ -46,7 +46,7 @@ namespace UI
             Subscribe<OpenMapEventArgs>(args =>
             {
                 if (m_currentDistrict.HasValue)
-                    _ = NavigateTo(null);
+                    _ = NavigateFromUI(null);
             });
         }
 
@@ -127,6 +127,7 @@ namespace UI
         private int m_pauseVersion;
         private bool m_visiting;
         private bool m_interruptedVisit;
+        private bool m_resumePending;
 
         private void OpenBuildingList(PopupType type)
         {
@@ -190,7 +191,7 @@ namespace UI
                 if (m_currentDistrict == district)
                     m_gameUIController.PopupManager.CloseAllPopups();
                 else
-                    _ = NavigateTo(district);
+                    _ = NavigateFromUI(district);
             }));
         }
 
@@ -204,7 +205,7 @@ namespace UI
             var label = canEnter ? "Enter district" : args.DistrictName == DistrictName.Ironworks
                 ? "CITY CORE HQ LV. 3 REQUIRED"
                 : "DISTRICT UNAVAILABLE";
-            Action enter = canEnter ? () => _ = NavigateTo(args.DistrictName) : null;
+            Action enter = canEnter ? () => _ = NavigateFromUI(args.DistrictName) : null;
             var counts = new int[4];
             foreach (var plot in m_applicationData.UserPlaceHolderData.Values)
             {
@@ -241,7 +242,7 @@ namespace UI
                 }
                 else if (curtState == CurtainsState.Close && m_currentDistrict == DistrictName.Ironworks)
                 {
-                    _ = NavigateTo(null);
+                    _ = NavigateFromUI(null);
                 }
             });
         }
@@ -259,6 +260,7 @@ namespace UI
 
             if (status == AppStatus.Pause)
             {
+                m_resumePending = false;
                 m_interruptedVisit = m_visiting;
                 m_pauseVersion++;
                 m_gameUIController.Pause();
@@ -266,18 +268,28 @@ namespace UI
             }
             else if (status == AppStatus.Resuming)
             {
-                if (!m_navigating)
-                    InitControllers();
-
-                if (m_interruptedVisit)
+                if (m_navigating)
                 {
-                    m_interruptedVisit = false;
-                    m_gameUIController.PopupManager.CloseAllPopups();
+                    m_resumePending = true;
                     return;
                 }
 
-                RevealCity();
+                InitControllers();
+                FinishResume();
             }
+        }
+
+        private void FinishResume()
+        {
+            m_resumePending = false;
+            if (m_interruptedVisit)
+            {
+                m_interruptedVisit = false;
+                m_gameUIController.PopupManager.CloseAllPopups();
+                return;
+            }
+
+            RevealCity();
         }
 
         private void RevealCity()
@@ -307,11 +319,15 @@ namespace UI
 
             // During the initial map load only ApplicationData handles lifecycle events.
             // Reconcile once with the latest state instead of replaying stale transitions.
-            await NavigateTo(null);
-            if (!m_contentScene.isLoaded)
+            try
+            {
+                await NavigateTo(null);
+            }
+            catch
             {
                 controller.PopupManager.CloseAllPopups();
-                throw new InvalidOperationException("The initial map did not load.");
+                m_gameUIController = null;
+                throw;
             }
 
             m_applicationData.OnUserResourcesChanged += OnUserResourcesChangedHandler;
@@ -320,6 +336,18 @@ namespace UI
             m_applicationData.OnAppStatusChanged += OnAppStatusChangedHandler;
             if (m_applicationData.AppStatus == AppStatus.Running)
                 RevealCity();
+        }
+
+        private async Task NavigateFromUI(DistrictName? district)
+        {
+            try
+            {
+                await NavigateTo(district);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
         }
 
         private async Task NavigateTo(DistrictName? district, Func<bool> cancelled = null)
@@ -353,41 +381,56 @@ namespace UI
                     district.HasValue ? m_environment.HasDistrictController(scene) :
                     scene.GetComponent<IMapController>() != null, cancelled);
 
-                if (next.isLoaded)
+                if (!next.isLoaded)
                 {
-                    m_contentScene = next;
-                    m_currentDistrict = district;
-                    if (district.HasValue)
-                    {
-                        m_gameUIController.SetMapMode(null);
-                        if (next.GetComponent<IWorldPlotController>() is { } world)
-                            world.InputBlocked = () => m_visiting || m_navigating || m_gameUIController.PopupManager.IsPopupOpen ||
-                                m_applicationData.AppStatus != AppStatus.Running;
-                        m_environment.BindDistrict(next, district.Value);
-                        m_gameUIController.ShowUserInfo();
-                    }
-                    else
-                    {
-                        m_environment.ClearDistrict();
-                        var map = next.GetComponent<IMapController>();
-                        m_gameUIController.SetMapMode(map.TopDivider);
-                        map.Show(this, m_applicationData.CanEnterDistrict);
-                        m_gameUIController.HideUserInfo();
-                    }
+                    throw new InvalidOperationException($"Scene {destination} is not loaded.");
                 }
 
-                if (m_applicationData.AppStatus != AppStatus.Pause)
-                    InitControllers();
+                m_contentScene = next;
+                m_currentDistrict = district;
+                if (district.HasValue)
+                {
+                    m_gameUIController.SetMapMode(null);
+                    if (next.GetComponent<IWorldPlotController>() is { } world)
+                        world.InputBlocked = () => m_visiting || m_navigating || m_gameUIController.PopupManager.IsPopupOpen ||
+                            m_applicationData.AppStatus != AppStatus.Running;
+                    m_environment.BindDistrict(next, district.Value);
+                    m_gameUIController.ShowUserInfo();
+                }
+                else
+                {
+                    m_environment.ClearDistrict();
+                    var map = next.GetComponent<IMapController>();
+                    m_gameUIController.SetMapMode(map.TopDivider);
+                    map.Show(this, m_applicationData.CanEnterDistrict);
+                    m_gameUIController.HideUserInfo();
+                }
             }
-            catch (Exception exception)
+            catch (OperationCanceledException) when (cancelled != null)
             {
-                Debug.LogException(exception);
+                // A building visit was interrupted. The loader has already finished cleanup.
             }
             finally
             {
-                if (useCurtains)
-                    m_gameUIController.PopupManager.FinishNavigationCurtain();
-                m_navigating = false;
+                FinishNavigation(useCurtains);
+            }
+        }
+
+        private void FinishNavigation(bool useCurtains)
+        {
+            m_navigating = false;
+            if (useCurtains)
+            {
+                m_gameUIController.PopupManager.FinishNavigationCurtain();
+            }
+
+            if (m_contentScene.isLoaded && m_applicationData.AppStatus != AppStatus.Pause)
+            {
+                InitControllers();
+                if (m_resumePending)
+                {
+                    FinishResume();
+                }
             }
         }
     }
