@@ -83,6 +83,9 @@ namespace Data.Model
             {
                 foreach (var resourcesUseModel in buildingModel.Template.BuildingContext.ResourcesUse)
                 {
+                    if (resourcesUseModel?.GameResource == null)
+                        continue;
+
                     if (!m_buildingsMapByUseResourcesType.TryGetValue(resourcesUseModel.GameResource.GameResourceType,
                             out List<BuildingModel> byUseResourceModels))
                     {
@@ -132,6 +135,9 @@ namespace Data.Model
             {
                 foreach (var resourcesUseModel in buildingModel.Template.BuildingContext.ResourcesUse)
                 {
+                    if (resourcesUseModel?.GameResource == null)
+                        continue;
+
                     if (m_buildingsMapByUseResourcesType.TryGetValue(resourcesUseModel.GameResource.GameResourceType,
                             out list))
                     {

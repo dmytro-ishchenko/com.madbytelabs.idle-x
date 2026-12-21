@@ -35,6 +35,8 @@ namespace Data.Utility
         {
             List<InfoElementModel> effects = null;
             InfoElementModel storage = null;
+            if (buildingModel.Template.BuildingContext.BuildingProduction?.ResourcesTemplate == null)
+                return (new List<InfoElementModel>(), null);
 
             switch (buildingModel.Template.BuildingContext.BuildingType)
             {
@@ -67,6 +69,9 @@ namespace Data.Utility
                     {
                         foreach (var resourcesUseModel in buildingModel.Template.BuildingContext.ResourcesUse)
                         {
+                            if (resourcesUseModel?.GameResource == null)
+                                continue;
+
                             effects.Add(new InfoElementModel(resourcesUseModel.GameResource.Icon,
                                 $"{resourcesUseModel.GameResource.Name}"
                                 , $"-{DataUtility.ValueToString(DataUtility.GetResourceUse(resourcesUseModel.Amount, level, buildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier) * 60)} /m",
@@ -93,6 +98,9 @@ namespace Data.Utility
 
         public static OutputInfoModel GetProductionInfoModel(BuildingModel buildingModel, UserBuildingsData userBuildingsData)
         {
+            if (buildingModel.Template.BuildingContext.BuildingProduction?.ResourcesTemplate == null)
+                return new OutputInfoModel("Output", "—", null, new OutputElement("—", "—"), null, false);
+
             OutputElement resource = null, storage = null;
 
             string blockName = string.Empty, current = string.Empty, next = string.Empty;
@@ -157,7 +165,9 @@ namespace Data.Utility
                 IList<UseResourcesModel> models = new List<UseResourcesModel>();
                 foreach (var resource in buildingModel.Template.BuildingContext.ResourcesUse)
                 {
-                    ;
+                    if (resource?.GameResource == null)
+                        continue;
+
                     float currentUse = DataUtility.GetResourceUse(resource.Amount, buildingModel.Level, buildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier) * 60;
                     float nextUse = DataUtility.GetResourceUse(resource.Amount, buildingModel.Level + 1, buildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier) * 60;
 

@@ -93,7 +93,7 @@ namespace Data.Processor
 
             foreach (var type in s_resources)
             {
-                if (!m_assetLibrary.TryGetGameResource(type, out var resource))
+                if (!TryGetResource(type, out var resource))
                     continue;
 
                 buildings.TryGetBuildingsByResourceType(type, out var matching);
@@ -121,9 +121,9 @@ namespace Data.Processor
             {
                 var current = stocks.GetGameResourceValue(recipe.Output);
                 var free = Math.Max(0, capacityByType[recipe.Output] - current);
-                var coverage = Math.Min(1, free / recipe.Amount);
+                var coverage = Coverage(free, recipe.Amount);
                 foreach (var (type, amount) in recipe.Inputs)
-                    coverage = Math.Min(coverage, stocks.GetGameResourceValue(type) / amount);
+                    coverage = Math.Min(coverage, Coverage(stocks.GetGameResourceValue(type), amount));
 
                 if (coverage <= 0)
                     continue;
@@ -161,7 +161,7 @@ namespace Data.Processor
             // Rates describe the installed production and input demand per minute.
             foreach (var type in s_resources)
             {
-                if (!m_assetLibrary.TryGetGameResource(type, out _))
+                if (!TryGetResource(type, out _))
                     continue;
 
                 buildings.TryGetBuildingsByResourceType(type, out var matching);
@@ -173,7 +173,20 @@ namespace Data.Processor
                 }
             }
 
-            return (production * 60, use * 60);
+            return (ResourceBalance.PerMinute(production), ResourceBalance.PerMinute(use));
+        }
+
+        private bool TryGetResource(GameResourceType type, out GameResourcesTemplate resource)
+            => m_assetLibrary.TryGetGameResource(type, out resource) && resource != null &&
+               resource.GameResourceType == type;
+
+        private static float Coverage(float available, float required)
+        {
+            // Recipes omit zero-cost inputs. Missing producers can still be covered by stored stock.
+            if (available <= 0 || required <= 0 || !float.IsFinite(available) || !float.IsFinite(required))
+                return 0;
+
+            return available >= required ? 1 : available / required;
         }
 
         private static BuildingModel GetHeadquarters(UserBuildingsData buildings)
@@ -182,7 +195,7 @@ namespace Data.Processor
             return headquarters?.FirstOrDefault(building => building.DistrictOwner == DistrictName.CityCore);
         }
 
-        private static IEnumerable<Recipe> GetRecipes(GameResourceType type, BuildingModel hq,
+        private IEnumerable<Recipe> GetRecipes(GameResourceType type, BuildingModel hq,
             ICollection<BuildingModel> matching)
         {
             if (hq == null || matching == null)
@@ -191,7 +204,7 @@ namespace Data.Processor
             foreach (var building in matching.OrderBy(model => model.Id, StringComparer.Ordinal))
             {
                 var amount = DataUtility.GetProductionAmount(hq, building);
-                if (!float.IsFinite(amount) || amount <= 0)
+                if (ResourceBalance.PerMinute(amount) <= 0)
                     continue;
 
                 var inputs = GetInputs(building);
@@ -202,7 +215,7 @@ namespace Data.Processor
             }
         }
 
-        private static Dictionary<GameResourceType, float> GetInputs(BuildingModel building)
+        private Dictionary<GameResourceType, float> GetInputs(BuildingModel building)
         {
             var context = building.Template.BuildingContext;
             var inputs = new Dictionary<GameResourceType, float>();
@@ -211,16 +224,20 @@ namespace Data.Processor
 
             foreach (var requirement in context.ResourcesUse)
             {
-                if (requirement.GameResource == null)
+                if (requirement?.GameResource == null)
                     return null;
                 var type = requirement.GameResource.GameResourceType;
+                if (Array.IndexOf(s_resources, type) < 0 || !TryGetResource(type, out _))
+                    return null;
+                if (requirement.Amount == 0)
+                    continue;
+
                 var amount = DataUtility.GetResourceUse(requirement.Amount, building.Level,
                     context.BuildingProduction.LevelMultiplier);
                 var total = inputs.GetValueOrDefault(type) + amount;
-                if (!float.IsFinite(total) || amount < 0)
+                if (amount <= 0 || ResourceBalance.PerMinute(total) <= 0)
                     return null;
-                if (total > 0)
-                    inputs[type] = total;
+                inputs[type] = total;
             }
 
             return inputs;

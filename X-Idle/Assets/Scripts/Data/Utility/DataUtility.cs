@@ -409,6 +409,9 @@ namespace Data.Utility
 
         public static string ValueToString(float value)
         {
+            if (!float.IsFinite(value))
+                return "—";
+
             value = (float)Math.Round(value);
 
             if (value < 1000)
@@ -458,60 +461,6 @@ namespace Data.Utility
             }
 
             return $"{number}{suffix}";
-        }
-
-        public static float GetBuildingEfficiency(BuildingModel buildingModel, UserBuildingsData userBuildingsData)
-        {
-            float efficiency = 1;
-            if (buildingModel.Template.BuildingContext.ResourcesUse is { Count: > 0 })
-            {
-                userBuildingsData.TryGetBuildingsByType(BuildingType.MainBuilding, out var mainBuildings);
-
-                foreach (var useResource in buildingModel.Template.BuildingContext.ResourcesUse)
-                {
-                    float useAmount = 0;
-                    float productAmount = 0;
-
-                    userBuildingsData.TryGetBuildingsByUseResourceType(useResource.GameResource.GameResourceType,
-                        out var buildingsUse);
-
-                    foreach (var buildingUse in buildingsUse)
-                    {
-                        foreach (var resourcesUseModel in buildingUse.Template.BuildingContext.ResourcesUse)
-                        {
-                            if (resourcesUseModel.GameResource.GameResourceType ==
-                                useResource.GameResource.GameResourceType)
-                            {
-                                useAmount += GetResourceUse(resourcesUseModel.Amount, buildingUse.Level,
-                                    buildingUse.Template.BuildingContext.BuildingProduction.LevelMultiplier);
-                            }
-                        }
-                    }
-
-                    if (userBuildingsData.TryGetBuildingsByResourceType(useResource.GameResource.GameResourceType,
-                            out var buildingsProduct))
-                    {
-                        if (buildingsProduct != null)
-                        {
-                            foreach (var buildingProduct in buildingsProduct)
-                            {
-                                productAmount += GetProductionAmount(mainBuildings.ElementAt(0), buildingProduct);
-                            }
-                        }
-                    }
-
-                    efficiency *= (productAmount / useAmount);
-                    if (efficiency > 1)
-                        efficiency = 1;
-                }
-
-
-                return efficiency;
-            }
-            else
-            {
-                return efficiency;
-            }
         }
 
         public static string SecondsToTime(long totalSeconds)

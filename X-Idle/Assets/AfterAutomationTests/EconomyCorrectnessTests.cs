@@ -402,6 +402,136 @@ namespace MadByteLabs.After.Automation.Tests
                 Is.EqualTo(UserDataProcessor.OfflineLimitSeconds));
         }
 
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        [TestCase(float.NegativeInfinity)]
+        public void NonFiniteStockAndCostsCannotChangeBalances(float invalid)
+        {
+            Assert.That(DataUtility.ValueToString(invalid), Is.EqualTo("—"));
+            var stocks = new UserResources();
+            stocks.SetGameResource(GameResourceType.Scrap, 42);
+            stocks.SetGameResource(GameResourceType.Scrap, invalid);
+            stocks.SetGameResource(GameResourceType.Energy, invalid);
+            Assert.That(stocks.TrySpend(new[] { (GameResourceType.Scrap, 1f), (GameResourceType.Energy, invalid) }),
+                Is.False);
+            Assert.That(stocks.Resources.Count, Is.EqualTo(1));
+            Assert.That(stocks.GetGameResourceValue(GameResourceType.Scrap), Is.EqualTo(42));
+        }
+
+        [TestCase(0f, 0f, 1f)]
+        [TestCase(2f, 0f, 0f)]
+        [TestCase(2f, 1f, 0.5f)]
+        [TestCase(2f, 3f, 1f)]
+        public void ProductionWithoutAnInputProducerUsesOnlyStoredStock(float usage, float stock, float expected)
+        {
+            var yard = UnityEngine.Object.Instantiate(Template(BuildingType.ScrapYard));
+            try
+            {
+                SetYardInput(yard, usage);
+                var (user, building) = CityWithYard(yard);
+                user.UserResources.SetGameResource(GameResourceType.Energy, stock);
+                var processor = ProcessorFor(user);
+                Assert.That(processor.GetBuildingEfficiency(building), Is.EqualTo(expected));
+                var rows = processor.GetResourceBalance().ToDictionary(row => row.Type);
+                var energy = rows[GameResourceType.Energy];
+                Assert.That(energy.Production, Is.Zero);
+                Assert.That(energy.Consumption, Is.EqualTo(usage * expected * 60).Within(0.001f));
+                Assert.That(Stock(user, GameResourceType.Energy), Is.EqualTo(stock));
+                processor.Advance(1);
+                Assert.That(Stock(user, GameResourceType.Energy), Is.EqualTo(stock - usage * expected));
+                Assert.That(Stock(user, GameResourceType.Scrap), Is.EqualTo(0.315f * expected).Within(0.0001f));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(yard);
+            }
+        }
+
+        [TestCase("missing input")]
+        [TestCase("missing output")]
+        [TestCase("invalid input")]
+        [TestCase("invalid output")]
+        [TestCase("overflow input")]
+        [TestCase("overflow output")]
+        public void InvalidRecipeCannotSpendOrPublishInvalidRates(string failure)
+        {
+            var yard = UnityEngine.Object.Instantiate(Template(BuildingType.ScrapYard));
+            try
+            {
+                var serialized = new SerializedObject(yard);
+                var context = serialized.FindProperty("m_buildingContext");
+                var input = context.FindPropertyRelative("m_resourcesUse").GetArrayElementAtIndex(0);
+                var output = context.FindPropertyRelative("m_buildingProduction");
+                switch (failure)
+                {
+                    case "missing input":
+                        input.FindPropertyRelative("m_gameResource").objectReferenceValue = null;
+                        break;
+                    case "missing output":
+                        output.FindPropertyRelative("m_resourcesTemplate").objectReferenceValue = null;
+                        break;
+                    case "invalid input":
+                        input.FindPropertyRelative("m_amount").floatValue = float.NaN;
+                        break;
+                    case "invalid output":
+                        output.FindPropertyRelative("m_amount").floatValue = float.PositiveInfinity;
+                        break;
+                    case "overflow input":
+                        input.FindPropertyRelative("m_amount").floatValue = 1e37f;
+                        break;
+                    case "overflow output":
+                        output.FindPropertyRelative("m_amount").floatValue = 1e37f;
+                        break;
+                }
+
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                var (user, building) = CityWithYard(yard);
+                BuildingInfoBuilder.GetBuildingInfo(building, m_assets, user.UserBuildingsData, 1);
+                BuildingInfoBuilder.GetProductionInfoModel(building, user.UserBuildingsData);
+                BuildingInfoBuilder.GetUseResourcesModels(building);
+                user.UserResources.SetGameResource(GameResourceType.Energy, 10);
+                var processor = ProcessorFor(user);
+                Assert.That(processor.GetResourceRates(GameResourceType.Scrap).Production, Is.Zero);
+                Assert.That(processor.GetResourceRates(GameResourceType.Energy).Use, Is.Zero);
+                Assert.That(processor.GetBuildingEfficiency(building), Is.Zero);
+                foreach (var row in processor.GetResourceBalance())
+                {
+                    Assert.That(row.Production, Is.Zero);
+                    Assert.That(row.Consumption, Is.Zero);
+                    Assert.That(float.IsFinite(row.Net) && float.IsFinite(row.Stored), Is.True);
+                }
+
+                processor.Advance(1);
+                processor.UpdateAccordingCurrentTime(1, 61);
+                Assert.That(Stock(user, GameResourceType.Energy), Is.EqualTo(10));
+                Assert.That(Stock(user, GameResourceType.Scrap), Is.Zero);
+                Assert.That(user.ToSave(61).Resources.All(item => float.IsFinite(item.Amount)), Is.True);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(yard);
+            }
+        }
+
+        private static void SetYardInput(BuildingTemplate yard, float amount)
+        {
+            var serialized = new SerializedObject(yard);
+            serialized.FindProperty("m_buildingContext.m_resourcesUse").GetArrayElementAtIndex(0)
+                .FindPropertyRelative("m_amount").floatValue = amount;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private (UserData User, BuildingModel Building) CityWithYard(BuildingTemplate yard)
+        {
+            var building = new BuildingModel("yard", DistrictName.CityCore, yard, 1);
+            var user = new UserData(new UserPlaceHolderData(), new List<BuildingModel>
+            {
+                new BuildingModel("hq", DistrictName.CityCore, Template(BuildingType.MainBuilding), 1),
+                building
+            });
+            return (user, building);
+        }
+
         [Test]
         public void MultiResourceCostsAreAtomicAndRejectNonFiniteValues()
         {

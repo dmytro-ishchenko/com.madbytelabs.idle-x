@@ -29,15 +29,29 @@ namespace Data.Model
         private readonly List<BuildingModel> m_producers = new();
         private readonly List<BuildingModel> m_consumers = new();
 
+        internal static float PerMinute(float amount)
+        {
+            var rate = amount * 60;
+            return float.IsFinite(rate) && rate > 0 ? rate : 0;
+        }
+
         internal void Produce(BuildingModel building, float amount)
         {
-            Production += amount * 60;
+            var rate = PerMinute(amount);
+            if (rate == 0 || !float.IsFinite(Production + rate))
+                return;
+
+            Production += rate;
             m_producers.Add(building);
         }
 
         internal void Consume(BuildingModel building, float amount)
         {
-            Consumption += amount * 60;
+            var rate = PerMinute(amount);
+            if (rate == 0 || !float.IsFinite(Consumption + rate))
+                return;
+
+            Consumption += rate;
             m_consumers.Add(building);
         }
     }
