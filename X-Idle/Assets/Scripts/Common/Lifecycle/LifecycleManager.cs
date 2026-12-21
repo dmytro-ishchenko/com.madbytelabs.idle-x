@@ -5,13 +5,10 @@ namespace Common.Lifecycle
 {
     public class LifecycleManager : MonoSingleton<LifecycleManager>
     {
-        private List<ILifecycleDelegate> m_subscribers;
-
-        protected override void Awake()
-        {
-            base.Awake();
-            m_subscribers = new List<ILifecycleDelegate>();
-        }
+        // Another component's Awake can register before this component's Awake.
+        private readonly List<ILifecycleDelegate> m_subscribers = new();
+        private bool m_paused;
+        private bool m_focused = true;
 
         protected override void OnApplicationQuit()
         {
@@ -31,19 +28,26 @@ namespace Common.Lifecycle
 
         private void InvokeApplicationPause(bool pauseStatus)
         {
+            m_paused = pauseStatus;
             foreach (var subscriber in m_subscribers)
                 subscriber.OnApplicationPause(pauseStatus);
         }
 
         private void InvokeApplicationFocus(bool hasFocus)
         {
+            m_focused = hasFocus;
             foreach (var subscriber in m_subscribers)
                 subscriber.OnApplicationFocus(hasFocus);
         }
 
         public void AddDelegate(ILifecycleDelegate del)
         {
+            if (m_subscribers.Contains(del))
+                return;
+
             m_subscribers.Add(del);
+            if (m_paused) del.OnApplicationPause(true);
+            if (!m_focused) del.OnApplicationFocus(false);
         }
 
         public void RemoveDelegate(ILifecycleDelegate del)

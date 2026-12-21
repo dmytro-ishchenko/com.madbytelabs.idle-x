@@ -20,11 +20,13 @@ namespace MadByteLabs.After.Automation.Tests
         private sealed class ManualTicks : IProcessor
         {
             public bool IsStarted { get; private set; }
+            public int Starts { get; private set; }
             public event Action OnProcess;
             public void StartProcess(float tickTime)
             {
                 Assert.That(IsStarted, Is.False);
                 Assert.That(tickTime, Is.EqualTo(1));
+                Starts++;
                 IsStarted = true;
             }
 
@@ -60,11 +62,16 @@ namespace MadByteLabs.After.Automation.Tests
             if (Directory.Exists(m_folder)) Directory.Delete(m_folder, true);
         }
 
-        private ApplicationData StartSession()
+        private ApplicationData CreateSession()
         {
             m_ticks = new ManualTicks();
-            var app = new ApplicationData(new UserDataLoader(m_path), m_ticks, () => m_now,
+            return new ApplicationData(new UserDataLoader(m_path), m_ticks, () => m_now,
                 () => m_realtime, m_assets, m_placeholders);
+        }
+
+        private ApplicationData StartSession()
+        {
+            var app = CreateSession();
             app.InitApplicationData(null);
             app.SetCurrentDistrict(DistrictName.CityCore);
             return app;
@@ -92,6 +99,113 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         private SaveModel Read(string suffix = "") => new UserDataLoader(m_path + suffix).Load(m_assets);
+
+        [TestCase(AppStatus.None)]
+        [TestCase(AppStatus.Initializing)]
+        [TestCase(AppStatus.Init)]
+        public void EarlyPauseDoesNotStartTicksOrOverwriteTheStartupCheckpoint(AppStatus when)
+        {
+            var app = CreateSession();
+            int completions = 0;
+            var states = new List<AppStatus>();
+            void Suspend()
+            {
+                app.SetFocus(false);
+                app.SetPaused(true);
+                app.SetPaused(true);
+            }
+
+            app.OnAppStatusChanged += status =>
+            {
+                states.Add(status);
+                if (status == when) Suspend();
+                if (status == AppStatus.Init) Advance(1); // Time between the checkpoint and UI startup.
+            };
+            if (when == AppStatus.None) Suspend();
+            app.InitApplicationData(() =>
+            {
+                completions++;
+                Assert.That(app.AppStatus, Is.EqualTo(AppStatus.Pause));
+                Assert.That(m_ticks.IsStarted, Is.False);
+                Assert.That(app.UserBuildings, Is.Not.Empty);
+            });
+            app.InitApplicationData(() => completions++);
+            Assert.That(completions, Is.EqualTo(1));
+            Assert.That(states, Is.EqualTo(new[] { AppStatus.Initializing, AppStatus.Init, AppStatus.Pause }));
+            Assert.That(m_ticks.Starts, Is.Zero);
+            Assert.That(File.Exists(m_path + ".bak"), Is.False);
+            Advance(3);
+            app.SetPaused(false);
+            Assert.That(app.AppStatus, Is.EqualTo(AppStatus.Pause));
+            Advance(4);
+            app.SetFocus(true);
+            app.SetFocus(true);
+            Assert.That(app.AppStatus, Is.EqualTo(AppStatus.Running));
+            Assert.That(m_ticks.Starts, Is.EqualTo(1));
+            Assert.That(app.GetOfflineReward().Time, Is.EqualTo(8));
+            Assert.That(Read().Time, Is.EqualTo(1008));
+        }
+
+        [Test]
+        public void FocusRestoredDuringInitDoesNotCreatePhantomOfflineProgress()
+        {
+            var app = CreateSession();
+            app.SetFocus(false);
+            app.OnAppStatusChanged += status =>
+            {
+                if (status == AppStatus.Init) app.SetFocus(true);
+            };
+            app.InitApplicationData(null);
+            Assert.That(app.AppStatus, Is.EqualTo(AppStatus.Running));
+            Assert.That(m_ticks.Starts, Is.EqualTo(1));
+            Assert.That(app.GetOfflineReward(), Is.Null);
+            Assert.That(File.Exists(m_path + ".bak"), Is.False);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void SuspendDuringUiLoadPreservesProgressAndAppliesEachIntervalOnce(bool focusFirst)
+        {
+            var first = StartSession();
+            Build(first, BuildingType.EnergyFarm);
+            var yard = Build(first, BuildingType.ScrapYard);
+            first.OnApplicationQuit();
+            var expected = new Data.Model.UserData(m_assets, Read());
+            Advance(5);
+
+            var app = CreateSession();
+            int completions = 0;
+            app.InitApplicationData(() =>
+            {
+                completions++;
+                Assert.That(app.GetOfflineReward().Time, Is.EqualTo(5));
+                if (focusFirst) app.SetFocus(false);
+                else app.SetPaused(true);
+            });
+            Assert.That(app.AppStatus, Is.EqualTo(AppStatus.Pause));
+            Advance(2);
+            app.SetFocus(false);
+            app.SetPaused(true);
+            Advance(3);
+            if (focusFirst) app.SetFocus(true);
+            else app.SetPaused(false);
+            Assert.That(m_ticks.IsStarted, Is.False);
+            Advance(2);
+            app.SetPaused(false);
+            app.SetFocus(true);
+            app.SetPaused(false);
+            Assert.That(completions, Is.EqualTo(1));
+            Assert.That(m_ticks.Starts, Is.EqualTo(2));
+            Assert.That(app.GetOfflineReward().Time, Is.EqualTo(7));
+            Assert.That(app.UserPlaceHolderData[yard].Status, Is.EqualTo(PlaceHolderStatus.Occupied));
+            var simulation = new UserDataProcessor();
+            simulation.Init(m_assets, expected);
+            simulation.Advance(12);
+            Assert.That(app.UserResources.Resources, Is.EquivalentTo(expected.UserResources.Resources));
+            var restarted = StartSession();
+            Assert.That(restarted.GetOfflineReward().Time, Is.Zero);
+            Assert.That(restarted.UserResources.Resources, Is.EquivalentTo(expected.UserResources.Resources));
+        }
 
         [Test]
         public void RestartWithoutQuitReplaysOnlyTicksSinceLastSuccessfulCheckpoint()

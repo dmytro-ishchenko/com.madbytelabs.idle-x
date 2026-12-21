@@ -31,8 +31,6 @@ namespace UI
 
             m_environment.OnBuildingActionRequest += OnBuildingActionRequestHandler;
 
-            m_applicationData.OnAppStatusChanged += OnAppStatusChangedHandler;
-
             Subscribe<BuildingProcessEventArgs>(BuildingProcessHandler);
             Subscribe<SelectPlaceHolderEventArgs>(SelectPlaceHolderHandler);
             Subscribe<UnlockPlaceholderEventArgs>(UnlockPlaceholderHandler);
@@ -278,42 +276,50 @@ namespace UI
                     return;
                 }
 
-                m_gameUIController.PopupManager.ShowCurtainImmediately(3, (state) =>
-                {
-                    if (state == CurtainsState.Close)
-                    {
-                        var offlineReward = m_applicationData.GetOfflineReward();
-                        if (offlineReward != null)
-                            m_gameUIController.PopupManager.ShowPopup(
-                                new ShowOfflineRewardContext(PopupType.OfflineReward, offlineReward));
-                    }
-                });
+                RevealCity();
             }
+        }
+
+        private void RevealCity()
+        {
+            m_gameUIController.PopupManager.ShowCurtainImmediately(3, state =>
+            {
+                if (state == CurtainsState.Close && m_applicationData.AppStatus == AppStatus.Running &&
+                    m_applicationData.GetOfflineReward() is { } reward)
+                    m_gameUIController.PopupManager.ShowPopup(
+                        new ShowOfflineRewardContext(PopupType.OfflineReward, reward));
+            });
         }
 
         public async Task ShowUI(Scene scene)
         {
-            m_gameUIController = scene.GetComponent<IGameUIController>();
-            m_gameUIController.Node.SetDispatcher(this);
+            if (m_gameUIController != null)
+                return;
+
+            var controller = scene.GetComponent<IGameUIController>();
+            if (controller == null || !controller.PopupManager)
+                throw new InvalidOperationException("The UI scene requires a game controller and popup manager.");
+
+            m_gameUIController = controller;
+            controller.Node.SetDispatcher(this);
+            controller.HideUserInfo();
+            controller.PopupManager.ShowCurtains();
+
+            // During the initial map load only ApplicationData handles lifecycle events.
+            // Reconcile once with the latest state instead of replaying stale transitions.
+            await NavigateTo(null);
+            if (!m_contentScene.isLoaded)
+            {
+                controller.PopupManager.CloseAllPopups();
+                throw new InvalidOperationException("The initial map did not load.");
+            }
+
             m_applicationData.OnUserResourcesChanged += OnUserResourcesChangedHandler;
             m_applicationData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
             m_applicationData.OnProgressReset += InitControllers;
-
-            m_gameUIController.HideUserInfo();
-            var startupCurtain = m_applicationData.AppStatus == AppStatus.Pause;
-            if (startupCurtain)
-                m_gameUIController.PopupManager.ShowCurtains();
-
-            await NavigateTo(null);
-            if (!startupCurtain && m_applicationData.AppStatus != AppStatus.Pause)
-            {
-                m_gameUIController.PopupManager.ShowCurtainImmediately(3, state =>
-                {
-                    if (state == CurtainsState.Close && m_applicationData.GetOfflineReward() is { } reward)
-                        m_gameUIController.PopupManager.ShowPopup(
-                            new ShowOfflineRewardContext(PopupType.OfflineReward, reward));
-                });
-            }
+            m_applicationData.OnAppStatusChanged += OnAppStatusChangedHandler;
+            if (m_applicationData.AppStatus == AppStatus.Running)
+                RevealCity();
         }
 
         private async Task NavigateTo(DistrictName? district, Func<bool> cancelled = null)

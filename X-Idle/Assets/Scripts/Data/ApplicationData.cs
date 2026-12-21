@@ -96,18 +96,22 @@ namespace Data
 
             m_buildingFactory = new BuildingFactory(m_assetLibrary);
 
-            m_userData.UserResources.OnUserResourcesChanged += OnResourcesChangedHandler;
-            m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
-
             m_currentStatus = AppStatus.Init;
             OnAppStatusChanged?.Invoke(m_currentStatus);
 
-            m_ticks.StartProcess(1);
-
-            m_currentStatus = AppStatus.Running;
-            OnAppStatusChanged?.Invoke(m_currentStatus);
+            // Loading or creating progress has already checkpointed the initial state.
+            // Let UI loading proceed while suspended, without starting a production tick.
+            if (ShouldSuspend)
+            {
+                m_suspendedAt = m_timeWatermark;
+                m_currentStatus = AppStatus.Pause;
+                OnAppStatusChanged?.Invoke(m_currentStatus);
+            }
+            else
+            {
+                StartRunning();
+            }
             complete?.Invoke();
-            ReconcileLifecycle();
         }
 
         private void LoadSaveData()
@@ -336,8 +340,8 @@ namespace Data
         private void SaveUserData(long time)
         {
             bool saved = m_userDataLoader.Save(m_userData.ToSave(time));
-            if (saved)
-                m_timeWatermark = time;
+            // In-memory progress covers this instant even when the disk write needs a retry.
+            m_timeWatermark = time;
             m_nextCheckpoint = m_realtime() + (saved ? CheckpointIntervalSeconds : RetryIntervalSeconds);
         }
 
@@ -377,45 +381,44 @@ namespace Data
             ReconcileLifecycle();
         }
 
+        private bool ShouldSuspend => m_applicationPaused || m_applicationUnfocused;
+
         private void ReconcileLifecycle()
         {
-            if (m_applicationPaused || m_applicationUnfocused)
+            // Before Init completes, only remember the latest focus and pause flags.
+            if (ShouldSuspend && m_currentStatus == AppStatus.Running)
                 PauseGame();
-            else
+            else if (!ShouldSuspend && m_currentStatus == AppStatus.Pause)
                 ResumeGame();
         }
 
-        void PauseGame()
+        private void PauseGame()
         {
-            if (m_currentStatus == AppStatus.Running)
-            {
-                m_userData.UserResources.OnUserResourcesChanged -= OnResourcesChangedHandler;
-                m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged -= OnPlaceHolderStatusChangedHandler;
-                m_ticks.StopProcess();
-                m_suspendedAt = Math.Max(m_timeWatermark, m_utcSeconds());
-                SaveUserData(m_suspendedAt);
-                m_currentStatus = AppStatus.Pause;
-                OnAppStatusChanged?.Invoke(m_currentStatus);
-            }
+            m_userData.UserResources.OnUserResourcesChanged -= OnResourcesChangedHandler;
+            m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged -= OnPlaceHolderStatusChangedHandler;
+            m_ticks.StopProcess();
+            m_suspendedAt = Math.Max(m_timeWatermark, m_utcSeconds());
+            SaveUserData(m_suspendedAt);
+            m_currentStatus = AppStatus.Pause;
+            OnAppStatusChanged?.Invoke(m_currentStatus);
         }
 
-        void ResumeGame()
+        private void ResumeGame()
         {
-            if (m_currentStatus == AppStatus.Pause)
-            {
-                ApplyOfflineProgress(m_suspendedAt);
+            ApplyOfflineProgress(m_suspendedAt);
+            m_currentStatus = AppStatus.Resuming;
+            OnAppStatusChanged?.Invoke(m_currentStatus);
+            StartRunning();
+            ReconcileLifecycle();
+        }
 
-                m_userData.UserResources.OnUserResourcesChanged += OnResourcesChangedHandler;
-                m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
-
-                m_ticks.StartProcess(1);
-
-                m_currentStatus = AppStatus.Resuming;
-                OnAppStatusChanged?.Invoke(m_currentStatus);
-
-                m_currentStatus = AppStatus.Running;
-                OnAppStatusChanged?.Invoke(m_currentStatus);
-            }
+        private void StartRunning()
+        {
+            m_userData.UserResources.OnUserResourcesChanged += OnResourcesChangedHandler;
+            m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
+            m_ticks.StartProcess(1);
+            m_currentStatus = AppStatus.Running;
+            OnAppStatusChanged?.Invoke(m_currentStatus);
         }
     }
 }
