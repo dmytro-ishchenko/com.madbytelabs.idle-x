@@ -250,6 +250,71 @@ namespace MadByteLabs.After.Automation.Tests
             }
         }
 
+        [TestCase(BuildingType.WaterExtractor, GameResourceType.Energy, GameResourceType.Water, 0.25f)]
+        [TestCase(BuildingType.Greenhouse, GameResourceType.Energy, GameResourceType.Food, 0.18f)]
+        [TestCase(BuildingType.Greenhouse, GameResourceType.Water, GameResourceType.Food, 0.18f)]
+        [TestCase(BuildingType.Workshop, GameResourceType.Energy, GameResourceType.Parts, 0.12f)]
+        [TestCase(BuildingType.Workshop, GameResourceType.Scrap, GameResourceType.Parts, 0.12f)]
+        public void ActiveRecipeScalesStopsAndRestarts(BuildingType type, GameResourceType limiting,
+            GameResourceType output, float baseAmount)
+        {
+            var building = new BuildingModel("producer", DistrictName.Ironworks, Template(type), 1);
+            var user = new UserData(new UserPlaceHolderData(), new List<BuildingModel>
+            {
+                new BuildingModel("hq", DistrictName.CityCore, Template(BuildingType.MainBuilding), 4),
+                building
+            });
+            var processor = ProcessorFor(user);
+            var inputs = building.Template.BuildingContext.ResourcesUse
+                .ToDictionary(input => input.GameResource.GameResourceType, input => input.Amount);
+            Assert.That(inputs.ContainsKey(limiting), Is.True);
+            foreach (var input in inputs)
+                user.UserResources.SetGameResource(input.Key, input.Value * (input.Key == limiting ? 0.5f : 2f));
+
+            processor.Advance(1);
+            Assert.That(Stock(user, output), Is.EqualTo(baseAmount * 1.2f * 0.5f).Within(0.00001f));
+            foreach (var input in inputs)
+                Assert.That(Stock(user, input.Key), Is.EqualTo(input.Key == limiting ? 0f : input.Value * 1.5f)
+                    .Within(0.00001f));
+
+            var stopped = user.UserResources.Resources.ToDictionary(pair => pair.Key, pair => pair.Value);
+            processor.Advance(1);
+            foreach (var pair in stopped)
+                Assert.That(Stock(user, pair.Key), Is.EqualTo(pair.Value));
+
+            user.UserResources.SetGameResource(limiting, inputs[limiting]);
+            processor.Advance(1);
+            Assert.That(Stock(user, output), Is.EqualTo(baseAmount * 1.2f * 1.5f).Within(0.00001f));
+            foreach (var input in inputs)
+                Assert.That(Stock(user, input.Key), Is.EqualTo(input.Key == limiting ? 0f : input.Value * 0.5f)
+                    .Within(0.00001f));
+        }
+
+        [Test]
+        public void RadioTowerScalesDataAndBothInputsByFivePercentPerLevel()
+        {
+            var tower = new BuildingModel("tower", DistrictName.Ironworks, Template(BuildingType.RadioTower), 1);
+            var user = new UserData(new UserPlaceHolderData(), new List<BuildingModel>
+            {
+                new BuildingModel("hq", DistrictName.CityCore, Template(BuildingType.MainBuilding), 4),
+                tower
+            });
+            var processor = ProcessorFor(user);
+            Assert.That(tower.Template.BuildingContext.MaxLevel, Is.EqualTo(5));
+            for (int level = 1; level <= 5; level++)
+            {
+                tower.SetLevel(level);
+                user.UserResources.SetGameResource(GameResourceType.Data, 0);
+                user.UserResources.SetGameResource(GameResourceType.Energy, 5);
+                user.UserResources.SetGameResource(GameResourceType.Parts, 1);
+                processor.Advance(1);
+                float factor = Mathf.Pow(1.05f, level - 1);
+                Assert.That(Stock(user, GameResourceType.Data), Is.EqualTo(0.12f * factor).Within(0.00001f));
+                Assert.That(Stock(user, GameResourceType.Energy), Is.EqualTo(5 - factor).Within(0.00001f));
+                Assert.That(Stock(user, GameResourceType.Parts), Is.EqualTo(1 - 0.04f * factor).Within(0.00001f));
+            }
+        }
+
         [Test]
         public void StarvedRecipeUsesTheSameFractionOfEveryInputAndStopsWhenFull()
         {
