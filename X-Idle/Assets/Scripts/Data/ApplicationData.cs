@@ -247,13 +247,16 @@ namespace Data
         public PlaceHolderRequirementsModel GetPlaceHolderRequirements(string id)
         {
             return DataUtility.GetPlaceHolderRequirements(id, m_assetLibrary, m_placeholderMapTemplate,
-                m_userData.UserPlaceHolderData, m_userData.UserBuildingsData, m_userData.UserResources);
+                m_userData, m_currentDistrict);
         }
 
         public void UnlockPlaceHolder(UnlockPlaceholderEventArgs args)
         {
-            if (DataUtility.TryUnlockPlaceHolder(args.PlaceHolderId, m_placeholderMapTemplate, m_userData))
+            if (DataUtility.TryUnlockPlaceHolder(args.PlaceHolderId, m_placeholderMapTemplate, m_userData,
+                    m_currentDistrict))
+            {
                 SaveUserData();
+            }
         }
 
         public IReadOnlyList<ResourceRewardModel> GetDismantleLoss(BuildingModel building)

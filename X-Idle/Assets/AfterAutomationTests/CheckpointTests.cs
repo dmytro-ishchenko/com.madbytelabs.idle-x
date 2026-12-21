@@ -229,6 +229,152 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(StartSession().GetOfflineReward().Time, Is.Zero);
         }
 
+        private sealed class MissingUnlockRules : IPlaceholderMapTemplate
+        {
+            public bool TryGetRequirementsByType(PlaceHolderType type,
+                out PlaceholderStatusRequirementModel requirementModel)
+            {
+                requirementModel = null;
+                return false;
+            }
+        }
+
+        [Test]
+        public void MissingUnlockRulesDisablePreviewAndPayment()
+        {
+            m_placeholders = new MissingUnlockRules();
+            var app = PrepareUnlock(DistrictName.CityCore);
+            var plot = app.UserPlaceHolderData.Values.Single(p =>
+                p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Locked);
+            Assert.That(app.GetPlaceHolderRequirements(plot.Id).CanUpgrade, Is.False);
+            app.UnlockPlaceHolder(new UnlockPlaceholderEventArgs(plot.Id));
+            Assert.That(app.UserPlaceHolderData[plot.Id], Is.SameAs(plot));
+            Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Scrap), Is.EqualTo(300));
+            Assert.That(File.Exists(m_path + ".bak"), Is.False);
+        }
+
+        private ApplicationData PrepareUnlock(DistrictName district, bool buildTower = true)
+        {
+            var app = StartSession();
+            var headquarters = app.UserBuildings.Single(building =>
+                building.Template.BuildingContext.BuildingType == BuildingType.MainBuilding);
+            headquarters.SetLevel(4);
+            if (district == DistrictName.Ironworks && buildTower)
+            {
+                app.UserResources.SetGameResource(GameResourceType.Scrap, 120);
+                app.UserResources.SetGameResource(GameResourceType.Parts, 30);
+                app.UserResources.SetGameResource(GameResourceType.Food, 20);
+                Build(app, BuildingType.RadioTower);
+            }
+
+            app.SetCurrentDistrict(district);
+            app.UserResources.SetGameResource(GameResourceType.Scrap, 300);
+            app.UserResources.SetGameResource(GameResourceType.Parts, 20);
+            app.UserResources.SetGameResource(GameResourceType.Data, 20);
+            return app;
+        }
+
+        [TestCase(DistrictName.CityCore, PlaceHolderStatus.Locked)]
+        [TestCase(DistrictName.Ironworks, PlaceHolderStatus.Blocked)]
+        public void UnlockChargesOnceAndSurvivesRestart(DistrictName district, PlaceHolderStatus status)
+        {
+            var app = PrepareUnlock(district);
+            var plot = app.UserPlaceHolderData.Values.Single(p => p.DistrictOwner == district && p.Status == status);
+            var request = new UnlockPlaceholderEventArgs(plot.Id);
+            var preview = app.GetPlaceHolderRequirements(plot.Id);
+            Assert.That(preview.CanUpgrade, Is.True);
+            Assert.That(preview.Resources.Count, Is.EqualTo(district == DistrictName.CityCore ? 2 : 3));
+            var resourceChanges = 0;
+            var plotChanges = 0;
+            app.OnUserResourcesChanged += _ => resourceChanges++;
+            app.OnPlaceHolderStatusChanged += _ => plotChanges++;
+
+            app.UnlockPlaceHolder(request);
+            Assert.That(app.UserPlaceHolderData[plot.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
+            Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Scrap), Is.EqualTo(150));
+            Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Parts), Is.EqualTo(10));
+            Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Data),
+                Is.EqualTo(district == DistrictName.CityCore ? 20 : 10));
+            var primary = File.ReadAllText(m_path);
+            var backup = File.ReadAllText(m_path + ".bak");
+
+            // The remaining stock can pay the full price again.
+            app.UnlockPlaceHolder(request);
+            Assert.That(app.GetPlaceHolderRequirements(plot.Id).CanUpgrade, Is.False);
+            Assert.That(resourceChanges, Is.EqualTo(1));
+            Assert.That(plotChanges, Is.EqualTo(1));
+            Assert.That(File.ReadAllText(m_path), Is.EqualTo(primary));
+            Assert.That(File.ReadAllText(m_path + ".bak"), Is.EqualTo(backup));
+
+            var restarted = StartSession();
+            restarted.SetCurrentDistrict(district);
+            restarted.UnlockPlaceHolder(request);
+            Assert.That(restarted.UserPlaceHolderData[plot.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
+            foreach (var cost in preview.Resources)
+            {
+                Assert.That(restarted.UserResources.GetGameResourceValue(cost.ResourceType),
+                    Is.EqualTo(cost.Count - cost.RequireAmount));
+            }
+        }
+
+        [TestCase(DistrictName.CityCore, "insufficient")]
+        [TestCase(DistrictName.Ironworks, "insufficient")]
+        [TestCase(DistrictName.Ironworks, "missing tower")]
+        [TestCase(DistrictName.CityCore, "low HQ")]
+        [TestCase(DistrictName.CityCore, "wrong district")]
+        [TestCase(DistrictName.CityCore, "occupied")]
+        [TestCase(DistrictName.CityCore, "unlocked")]
+        [TestCase(DistrictName.CityCore, "unknown")]
+        [TestCase(DistrictName.CityCore, "null")]
+        public void RejectedUnlockLeavesStateAndCheckpointsIntact(DistrictName district, string failure)
+        {
+            var app = PrepareUnlock(district, failure != "missing tower");
+            var id = app.UserPlaceHolderData.Values.Single(p => p.DistrictOwner == district &&
+                p.Status is PlaceHolderStatus.Locked or PlaceHolderStatus.Blocked).Id;
+            switch (failure)
+            {
+                case "insufficient":
+                    Assert.That(app.GetPlaceHolderRequirements(id).CanUpgrade, Is.True);
+                    var last = district == DistrictName.CityCore ? GameResourceType.Parts : GameResourceType.Data;
+                    app.UserResources.SetGameResource(last, 9);
+                    break;
+                case "low HQ":
+                    app.UserBuildings.Single(b => b.Template.BuildingContext.BuildingType == BuildingType.MainBuilding)
+                        .SetLevel(1);
+                    break;
+                case "wrong district":
+                    app.SetCurrentDistrict(DistrictName.Ironworks);
+                    break;
+                case "occupied":
+                    id = app.UserPlaceHolderData.Values.First(p => p.Status == PlaceHolderStatus.Occupied).Id;
+                    break;
+                case "unlocked":
+                    id = app.UserPlaceHolderData.Values.First(p => p.Status == PlaceHolderStatus.Unlocked).Id;
+                    break;
+                case "unknown":
+                    id = "unknown-plot";
+                    break;
+                case "null":
+                    id = null;
+                    break;
+            }
+
+            var primary = File.ReadAllText(m_path);
+            var backup = File.Exists(m_path + ".bak") ? File.ReadAllText(m_path + ".bak") : null;
+            var balances = app.UserResources.Resources.ToArray();
+            var plots = app.UserPlaceHolderData.ToArray();
+            var changes = 0;
+            app.OnUserResourcesChanged += _ => changes++;
+            app.OnPlaceHolderStatusChanged += _ => changes++;
+            Assert.That(app.GetPlaceHolderRequirements(id).CanUpgrade, Is.False);
+            app.UnlockPlaceHolder(new UnlockPlaceholderEventArgs(id));
+            Assert.That(changes, Is.Zero);
+            Assert.That(app.UserResources.Resources.ToArray(), Is.EquivalentTo(balances));
+            Assert.That(app.UserPlaceHolderData.ToArray(), Is.EquivalentTo(plots));
+            Assert.That(File.ReadAllText(m_path), Is.EqualTo(primary));
+            Assert.That(File.Exists(m_path + ".bak") ? File.ReadAllText(m_path + ".bak") : null, Is.EqualTo(backup));
+        }
+
         [Test]
         public void RejectedUpgradeDoesNotRotateCheckpoints()
         {

@@ -295,107 +295,115 @@ namespace Data.Utility
             };
         }
 
-        internal static PlaceHolderRequirementsModel GetPlaceHolderRequirements(string placeHolderId,
-            IAssetLibrary assetLibrary,
-            IPlaceholderMapTemplate placeholderMapTemplate,
-            UserPlaceHolderData userPlaceHolderData,
-            UserBuildingsData userBuildingsData,
-            UserResources userResources)
+        private static bool TryGetUnlockTerms(string id, IPlaceholderMapTemplate templates, UserData user,
+            DistrictName? district, out PlaceholderModel plot, out PlaceholderStatusRequirementModel requirements,
+            out Dictionary<GameResourceType, float> costs)
         {
-            var placeHolder = userPlaceHolderData.PlaceHolderDataMap[placeHolderId];
-
-            List<BuildingContextModel> buildingsContext = null;
-            List<ResourceContextModel> resourcesContext = null;
-
-            int notMeetRequirements = 0;
-
-            if (placeholderMapTemplate.TryGetRequirementsByType(placeHolder.PlaceHolderType, out var requirements))
+            plot = null;
+            requirements = null;
+            costs = null;
+            if (string.IsNullOrEmpty(id) || templates == null ||
+                !user.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(id, out plot) ||
+                (district.HasValue && plot.DistrictOwner != district.Value) ||
+                plot.Status is not (PlaceHolderStatus.Locked or PlaceHolderStatus.Blocked) ||
+                !user.UserBuildingsData.TryGetBuildingModel(id, out var site) ||
+                site.DistrictOwner != plot.DistrictOwner || site.Template.Id != plot.TemplateId ||
+                site.Template.BuildingContext.BuildingType != BuildingType.DestroyedBuilding)
             {
-                if (requirements.RequiredBuildings is { Count: > 0 })
+                return false;
+            }
+
+            if (!templates.TryGetRequirementsByType(plot.PlaceHolderType, out requirements) ||
+                requirements == null || requirements.PlaceHolderType != plot.PlaceHolderType ||
+                requirements.RequiredBuildings == null || requirements.RequiredResources == null ||
+                (requirements.RequiredBuildings.Count == 0 && requirements.RequiredResources.Count == 0) ||
+                requirements.RequiredBuildings.Any(item => item == null || item.RequireLevel <= 0 ||
+                    item.BuildingType == BuildingType.DestroyedBuilding))
+            {
+                return false;
+            }
+
+            costs = new Dictionary<GameResourceType, float>();
+            foreach (var item in requirements.RequiredResources)
+            {
+                if (item == null || item.ResourceType == GameResourceType.None || item.RequireAmount <= 0)
                 {
-                    BuildingContextModel model = null;
-                    buildingsContext = new();
-
-                    foreach (var requiredBuilding in requirements.RequiredBuildings)
-                    {
-                        if (userBuildingsData.TryGetBuildingsByType(requiredBuilding.BuildingType,
-                                out var requiredBuildings))
-                        {
-                            int level = 0;
-
-                            foreach (var requiredElement in requiredBuildings)
-                            {
-                                if (requiredElement.Level > level)
-                                {
-                                    level = requiredElement.Level;
-                                }
-                            }
-
-                            var building = requiredBuildings.ElementAt(0);
-
-
-                            model = new BuildingContextModel(building.Template.BuildingContext.BuildingType,
-                                building.Template.Name, level, requiredBuilding.RequireLevel);
-
-                            if (requiredBuilding.RequireLevel > level)
-                            {
-                                notMeetRequirements += 1;
-                            }
-                        }
-                        else
-                        {
-                            assetLibrary.TryGetBuildingTemplateByType(requiredBuilding.BuildingType,
-                                out var buildingTemplate);
-                            model = new BuildingContextModel(requiredBuilding.BuildingType, buildingTemplate.Name, 0,
-                                requiredBuilding.RequireLevel);
-                            notMeetRequirements += 1;
-                        }
-
-
-                        buildingsContext.Add(model);
-                    }
+                    return false;
                 }
 
-                if (requirements.RequiredResources is { Count: > 0 })
+                costs[item.ResourceType] = costs.GetValueOrDefault(item.ResourceType) + item.RequireAmount;
+            }
+
+            return true;
+        }
+
+        private static int HighestOccupiedLevel(UserData user, BuildingType type)
+        {
+            if (!user.UserBuildingsData.TryGetBuildingsByType(type, out var buildings))
+            {
+                return 0;
+            }
+
+            var highest = 0;
+            foreach (var building in buildings)
+            {
+                if (user.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id, out var plot) &&
+                    plot.Status == PlaceHolderStatus.Occupied && plot.TemplateId == building.Template.Id &&
+                    plot.DistrictOwner == building.DistrictOwner)
                 {
-                    resourcesContext = new();
-
-                    foreach (var element in requirements.RequiredResources)
-                    {
-                        if (userResources.GetGameResourceValue(element.ResourceType) < element.RequireAmount)
-                        {
-                            notMeetRequirements += 1;
-                        }
-
-                        assetLibrary.TryGetGameResource(element.ResourceType, out var gameResource);
-                        resourcesContext.Add(new ResourceContextModel(element.ResourceType, gameResource.Name,
-                            userResources.GetGameResourceValue(element.ResourceType), element.RequireAmount));
-                    }
+                    highest = Math.Max(highest, building.Level);
                 }
             }
 
-            return new PlaceHolderRequirementsModel("", buildingsContext, resourcesContext,
-                (placeHolder.Status is PlaceHolderStatus.Locked or PlaceHolderStatus.Blocked) &&
-                notMeetRequirements == 0);
+            return highest;
         }
 
-        internal static bool TryUnlockPlaceHolder(string id, IPlaceholderMapTemplate templates, UserData userData)
+        internal static PlaceHolderRequirementsModel GetPlaceHolderRequirements(string id, IAssetLibrary assets,
+            IPlaceholderMapTemplate templates, UserData user, DistrictName district)
         {
-            var plots = userData.UserPlaceHolderData;
-            if (!plots.PlaceHolderDataMap.TryGetValue(id, out var plot) ||
-                plot.Status is not (PlaceHolderStatus.Locked or PlaceHolderStatus.Blocked) ||
-                !templates.TryGetRequirementsByType(plot.PlaceHolderType, out var requirements) ||
-                (requirements.RequiredBuildings != null && requirements.RequiredBuildings.Any(requirement =>
-                    HighestLevel(userData.UserBuildingsData, requirement.BuildingType) < requirement.RequireLevel)))
-                return false;
+            if (!TryGetUnlockTerms(id, templates, user, district, out _, out var requirements, out var costs))
+            {
+                return new PlaceHolderRequirementsModel("", null, null, false);
+            }
 
-            var costs = requirements.RequiredResources?.Select(resource => (resource.ResourceType, resource.RequireAmount));
-            if (!userData.UserResources.TrySpend(costs))
-                return false;
+            var buildings = new List<BuildingContextModel>();
+            var resources = new List<ResourceContextModel>();
+            foreach (var item in requirements.RequiredBuildings)
+            {
+                assets.TryGetBuildingTemplateByType(item.BuildingType, out var template);
+                buildings.Add(new BuildingContextModel(item.BuildingType,
+                    template?.Name ?? item.BuildingType.ToString(), HighestOccupiedLevel(user, item.BuildingType),
+                    item.RequireLevel));
+            }
 
-            plots.UpdatePlaceHolderStatus(id, new PlaceholderModel(id, plot.DistrictOwner, plot.TemplateId,
-                PlaceHolderStatus.Unlocked, plot.PlaceHolderType));
-            userData.UserResources.InvokeUpdateResources();
+            foreach (var (type, cost) in costs)
+            {
+                assets.TryGetGameResource(type, out var resource);
+                resources.Add(new ResourceContextModel(type, resource?.Name ?? type.ToString(),
+                    user.UserResources.GetGameResourceValue(type), cost));
+            }
+
+            var canUnlock = buildings.All(item => item.Level >= item.RequireLevel) &&
+                            resources.All(item => item.Count >= item.RequireAmount);
+            return new PlaceHolderRequirementsModel("", buildings, resources, canUnlock);
+        }
+
+        internal static bool TryUnlockPlaceHolder(string id, IPlaceholderMapTemplate templates, UserData user,
+            DistrictName? district = null)
+        {
+            if (!TryGetUnlockTerms(id, templates, user, district, out var plot, out var requirements, out var costs) ||
+                requirements.RequiredBuildings.Any(item =>
+                    HighestOccupiedLevel(user, item.BuildingType) < item.RequireLevel) ||
+                !user.UserResources.TrySpend(costs.Select(pair => (pair.Key, pair.Value))))
+            {
+                return false;
+            }
+
+            var unlocked = new PlaceholderModel(id, plot.DistrictOwner, plot.TemplateId,
+                PlaceHolderStatus.Unlocked, plot.PlaceHolderType);
+            unlocked.SetTransform(plot.Transform);
+            user.UserPlaceHolderData.UpdatePlaceHolderStatus(id, unlocked);
+            user.UserResources.InvokeUpdateResources();
             return true;
         }
 
