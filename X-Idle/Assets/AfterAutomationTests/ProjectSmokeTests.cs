@@ -88,7 +88,7 @@ namespace MadByteLabs.After.Automation.Tests
 
                 var artwork = scroll.content.Find("Map Artwork/Map").GetComponent<Image>();
                 Assert.That(AssetDatabase.GetAssetPath(artwork.sprite),
-                    Is.EqualTo("Assets/Source/UI/Map/Map 2.3.png"));
+                    Is.EqualTo("Assets/Source/UI/Map/2.7.png"));
                 Assert.That(artwork.raycastTarget, Is.True);
                 Assert.That(ExecuteEvents.GetEventHandler<IDragHandler>(artwork.gameObject),
                     Is.SameAs(scroll.gameObject));

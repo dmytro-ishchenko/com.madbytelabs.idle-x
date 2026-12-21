@@ -7,9 +7,9 @@ using Data.Model;
 using Data.Interface;
 using GameEnvironment.Controller;
 using GameEnvironment.Factory;
+using GameEnvironment.View;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 
 using Site = CityCoreDistrict.Site;
 using BuildingArt = CityCoreDistrict.BuildingArt;
@@ -62,8 +62,8 @@ public abstract class HybridDistrict : MonoBehaviour, IWorldPlotController
 
     private readonly List<RaycastResult> hits = new();
     private Camera view;
-    private bool ready, tracking, uiGesture;
-    private Vector2 down;
+    private bool ready, uiGesture;
+    private readonly PointerTap tap = new();
     private float initialOffset;
     private Site selected;
 
@@ -77,8 +77,22 @@ public abstract class HybridDistrict : MonoBehaviour, IWorldPlotController
     protected void OnDisable()
     {
         DistrictRenderSettings.Release();
-        tracking = uiGesture = false;
+        CancelGesture();
         BlockPan(true);
+    }
+
+    private void CancelGesture()
+    {
+        tap.Cancel();
+        uiGesture = false;
+    }
+
+    protected void OnApplicationFocus(bool focused)
+    {
+        if (!focused)
+        {
+            CancelGesture();
+        }
     }
 
     private Site Find(string id) => Array.Find(Sites, s => s.anchor.Id == id);
@@ -147,38 +161,39 @@ public abstract class HybridDistrict : MonoBehaviour, IWorldPlotController
         BlockPan(blocked);
         if (blocked)
         {
-            tracking = uiGesture = false;
+            CancelGesture();
             return;
         }
         if (selected != null) Select(null);
-        var screen = Touchscreen.current;
-        var finger = screen?.primaryTouch;
-        bool touch = finger != null && (finger.press.isPressed || finger.press.wasReleasedThisFrame);
-        var mouse = Mouse.current;
-        if (!touch && mouse == null) return;
-        var button = touch ? finger.press : mouse.leftButton;
-        Vector2 position = touch ? finger.position.ReadValue() : mouse.position.ReadValue();
+        if (!DistrictPointer.TryRead(out var button, out var position))
+        {
+            CancelGesture();
+            return;
+        }
+
+        int pointerId = button.device.deviceId;
         if (button.wasPressedThisFrame)
         {
             uiGesture = OverUI(position);
-            down = position;
             initialOffset = PanOffset;
-            tracking = !uiGesture;
+            if (uiGesture)
+            {
+                tap.Cancel();
+            }
+            else
+            {
+                tap.Begin(pointerId, position, Mathf.Max(5, view.pixelHeight * .009f));
+            }
         }
         BlockPan(uiGesture && button.isPressed);
-        if (!tracking) return;
-        if (touch)
+        if (!tap.Tracking) return;
+        if (Mathf.Abs(initialOffset - PanOffset) > 1.2f)
         {
-            int contacts = 0;
-            foreach (var contact in screen.touches)
-                if (contact.press.isPressed) contacts++;
-            if (contacts > 1 || finger.phase.ReadValue() == UnityEngine.InputSystem.TouchPhase.Canceled)
-                tracking = false;
+            tap.Cancel();
+            return;
         }
-        if (Vector2.Distance(position, down) > Mathf.Max(5, view.pixelHeight * .009f) ||
-            Mathf.Abs(initialOffset - PanOffset) > 1.2f) tracking = false;
-        if (!tracking || !button.wasReleasedThisFrame) return;
-        tracking = false;
+
+        if (!tap.Sample(pointerId, position, button.wasReleasedThisFrame)) return;
         if (OverUI(position)) return;
         var hit = HitTest(view.ScreenPointToRay(position));
         if (hit == null) return;
