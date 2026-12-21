@@ -16,7 +16,9 @@ namespace Data.Loader
         private readonly ISerializer<string> m_serializer = new JsonSerializer();
         private readonly string m_path;
         private bool m_primaryValid;
-        private bool m_newerPrimary;
+        private bool m_recoveredTemporary;
+        // A later read cannot make progress from a fallback session safe to write.
+        private bool m_writeBlocked;
 
         public UserDataLoader(string path = null)
         {
@@ -25,66 +27,110 @@ namespace Data.Loader
 
         public SaveModel Load(IAssetLibrary assets)
         {
-            m_newerPrimary = false;
-            var primary = Read(m_path, assets, primary: true);
+            m_recoveredTemporary = false;
+            var primary = Read(m_path, assets);
             m_primaryValid = primary != null;
-            return primary ?? Read(m_path + ".bak", assets) ?? Read(m_path + ".tmp", assets);
+            if (m_primaryValid)
+            {
+                return primary;
+            }
+
+            var backup = Read(m_path + ".bak", assets);
+            if (backup != null)
+            {
+                return backup;
+            }
+
+            var temporary = Read(m_path + ".tmp", assets);
+            m_recoveredTemporary = temporary != null;
+            return temporary;
         }
 
         public bool Save(SaveModel data)
         {
-            if (m_newerPrimary)
+            if (m_writeBlocked)
+            {
                 return false;
+            }
 
             var temporary = m_path + ".tmp";
+            var backup = m_path + ".bak";
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(m_path));
                 var bytes = Encoding.UTF8.GetBytes(m_serializer.Serialize(data));
+                if (m_recoveredTemporary)
+                {
+                    // Protect the only readable checkpoint before reusing the staging path.
+                    Commit(temporary, backup, null);
+                    m_recoveredTemporary = false;
+                }
+
                 using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
                 {
                     stream.Write(bytes, 0, bytes.Length);
                     stream.Flush(true);
                 }
 
-                if (File.Exists(m_path))
-                    File.Replace(temporary, m_path, m_primaryValid ? m_path + ".bak" : null);
-                else
-                    File.Move(temporary, m_path);
-
+                Commit(temporary, m_path, m_primaryValid ? backup : null);
                 m_primaryValid = true;
                 return true;
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
+                                               JsonException or NotSupportedException)
             {
                 Debug.LogWarning($"Could not save game progress: {exception.Message}");
                 return false;
             }
         }
 
-        private SaveModel Read(string path, IAssetLibrary assets, bool primary = false)
+        private static void Commit(string source, string destination, string backup)
+        {
+            if (File.Exists(destination))
+            {
+                File.Replace(source, destination, backup);
+            }
+            else
+            {
+                File.Move(source, destination);
+            }
+        }
+
+        private SaveModel Read(string path, IAssetLibrary assets)
         {
             try
             {
-                if (!File.Exists(path))
-                    return null;
-
+                // File.Exists also returns false for access errors. Only missing files are safe to ignore.
                 var save = m_serializer.Deserialize(File.ReadAllText(path));
-                if (primary && save?.SchemaVersion > SaveModel.CurrentSchemaVersion)
+                if (save?.SchemaVersion > SaveModel.CurrentSchemaVersion)
                 {
-                    m_newerPrimary = true;
-                    Debug.LogWarning("The primary save requires a newer game version. Saving is disabled for this session.");
+                    m_writeBlocked = true;
+                    Debug.LogWarning($"{Path.GetFileName(path)} requires a newer game version. " +
+                                     "Saving is disabled for this session.");
                     return null;
                 }
 
                 if (IsValid(save, assets))
+                {
                     return save;
+                }
 
                 Debug.LogWarning($"Rejected invalid game save {Path.GetFileName(path)}.");
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+            catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
             {
-                Debug.LogWarning($"Could not read game save {Path.GetFileName(path)}: {exception.Message}");
+                return null;
+            }
+            catch (JsonException exception)
+            {
+                Debug.LogWarning($"Invalid JSON in {Path.GetFileName(path)}: {exception.Message}");
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
+                                               NotSupportedException)
+            {
+                m_writeBlocked = true;
+                Debug.LogWarning($"Could not read {Path.GetFileName(path)}. " +
+                                 $"Saving is disabled for this session: {exception.Message}");
             }
 
             return null;

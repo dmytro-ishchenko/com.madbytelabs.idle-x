@@ -289,6 +289,117 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(StartSession().GetOfflineReward().Time, Is.EqualTo(8));
         }
 
+        [TestCase("{")]
+        [TestCase("this is not JSON")]
+        [TestCase("{\"Time\":1000,\"Buildings\":[")]
+        public void InvalidPrimaryIsRepairedWithoutReplacingTheValidBackup(string invalid)
+        {
+            StartSession();
+            Advance(30);
+            var backup = File.ReadAllText(m_path + ".bak");
+            File.WriteAllText(m_path, invalid);
+            var loader = new UserDataLoader(m_path);
+            var recovered = loader.Load(m_assets);
+            Assert.That(recovered.Time, Is.EqualTo(1000));
+            Assert.That(loader.Save(recovered), Is.True);
+            Assert.That(File.ReadAllText(m_path + ".bak"), Is.EqualTo(backup));
+            Assert.That(File.ReadAllText(m_path), Is.EqualTo(backup));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void OnlyValidTemporarySaveSurvivesAnotherInterruptedWrite(bool corruptFiles)
+        {
+            StartSession();
+            var original = File.ReadAllText(m_path);
+            File.Move(m_path, m_path + ".tmp");
+            if (corruptFiles)
+            {
+                File.WriteAllText(m_path, "{");
+                File.WriteAllText(m_path + ".bak", "invalid");
+            }
+
+            var loader = new UserDataLoader(m_path);
+            var recovered = loader.Load(m_assets);
+            Assert.That(recovered.Time, Is.EqualTo(1000));
+            Assert.That(loader.Save(new Data.Model.UserData(m_assets, recovered).ToSave(1010)), Is.True);
+            Assert.That(Read().Time, Is.EqualTo(1010));
+            Assert.That(File.ReadAllText(m_path + ".bak"), Is.EqualTo(original));
+            File.WriteAllText(m_path, "{");
+            Assert.That(Read().Time, Is.EqualTo(1000));
+        }
+
+        [Test]
+        public void FailedBackupPromotionLeavesTemporaryCheckpointAvailableForRetry()
+        {
+            StartSession();
+            File.Move(m_path, m_path + ".tmp");
+            var loader = new UserDataLoader(m_path);
+            var recovered = loader.Load(m_assets);
+            var next = new Data.Model.UserData(m_assets, recovered).ToSave(1020);
+
+            Directory.CreateDirectory(m_path + ".bak");
+            Assert.That(loader.Save(next), Is.False);
+            Assert.That(Read(".tmp").Time, Is.EqualTo(1000));
+            Directory.Delete(m_path + ".bak");
+            Assert.That(loader.Save(next), Is.True);
+            Assert.That(Read().Time, Is.EqualTo(1020));
+            Assert.That(Read(".bak").Time, Is.EqualTo(1000));
+        }
+
+        [Test]
+        public void FirstLaunchFallbackCannotOverwriteAnUnreadableSave()
+        {
+            StartSession();
+            var original = File.ReadAllText(m_path);
+            ApplicationData fallback;
+            using (File.Open(m_path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                fallback = StartSession();
+            }
+
+            Advance(30);
+            fallback.OnApplicationQuit();
+            Assert.That(File.ReadAllText(m_path), Is.EqualTo(original));
+            Assert.That(File.Exists(m_path + ".bak"), Is.False);
+        }
+
+        [Test]
+        public void UnreadablePrimaryCannotBeOverwrittenByAnOlderBackup()
+        {
+            StartSession();
+            Advance(30);
+            var original = File.ReadAllText(m_path);
+            var loader = new UserDataLoader(m_path);
+            SaveModel recovered;
+            using (File.Open(m_path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                recovered = loader.Load(m_assets);
+            }
+
+            Assert.That(recovered.Time, Is.EqualTo(1000));
+            Assert.That(loader.Save(recovered), Is.False);
+            Assert.That(File.ReadAllText(m_path), Is.EqualTo(original));
+            Assert.That(loader.Load(m_assets).Time, Is.EqualTo(1030));
+            Assert.That(loader.Save(recovered), Is.False);
+
+            var restarted = new UserDataLoader(m_path);
+            var latest = restarted.Load(m_assets);
+            Assert.That(latest.Time, Is.EqualTo(1030));
+            Assert.That(restarted.Save(latest), Is.True);
+        }
+
+        [Test]
+        public void InterruptedReplacementKeepsCommittedProgressAheadOfTemporaryData()
+        {
+            StartSession();
+            Advance(30);
+            File.WriteAllText(m_path + ".tmp", new JsonSerializer().Serialize(
+                new Data.Model.UserData(m_assets, Read()).ToSave(1040)));
+            Assert.That(Read().Time, Is.EqualTo(1030));
+            Assert.That(Read(".bak").Time, Is.EqualTo(1000));
+        }
+
         [Test]
         public void FailedWriteRetriesWithoutReplacingTheLastGoodSave()
         {
