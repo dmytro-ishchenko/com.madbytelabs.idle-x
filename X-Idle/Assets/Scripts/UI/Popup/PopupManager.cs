@@ -50,8 +50,7 @@ namespace UI.Popup
                     ShowPopup(new ShowPlaceHolderContext(PopupType.LockedPlaceHolder,
                         new PlaceHolderContext(args.PlaceHolderId,
                             applicationData.GetPlaceHolderRequirements(args.PlaceHolderId)),
-                        args.PlaceHolderStatus == PlaceHolderStatus.Blocked ||
-                        applicationData.UserPlaceHolderData[args.PlaceHolderId].DistrictOwner == DistrictName.CityCore));
+                        applicationData.UserPlaceHolderData[args.PlaceHolderId].HasRubble));
                     break;
             }
         }

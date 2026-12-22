@@ -4,6 +4,7 @@ using System.Reflection;
 using Data.Enum;
 using Data.Model;
 using Data.Model.Popup;
+using Data.Utility;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -17,8 +18,10 @@ namespace MadByteLabs.After.Automation.Tests
     {
         private const string Prefabs = "Assets/Scripts/UI/Prefabs/";
 
-        [Test]
-        public void DismantleConfirmationShowsResourceLossQuantities()
+        [TestCase(100f, 35f)]
+        [TestCase(35.7f, 1508.58f)]
+        [TestCase(999.6f, 1250000f)]
+        public void DismantleConfirmationShowsResourceLossQuantities(float scrap, float energy)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "DismantleBuilding.prefab");
             var instance = UnityEngine.Object.Instantiate(prefab);
@@ -33,10 +36,11 @@ namespace MadByteLabs.After.Automation.Tests
                 var refresh = popup.GetType().GetMethod("RefreshDescription",
                     BindingFlags.Instance | BindingFlags.NonPublic);
                 provider.SetValue(popup, new System.Func<IReadOnlyList<ResourceRewardModel>>(() =>
-                    new[] { new ResourceRewardModel(null, "Scrap", 100), new ResourceRewardModel(null, "Energy", 35) }));
+                    new[] { new ResourceRewardModel(null, "Scrap", scrap), new ResourceRewardModel(null, "Energy", energy) }));
                 refresh.Invoke(popup, null);
                 var value = (string)description.GetType().GetProperty("text").GetValue(description);
-                Assert.That(value, Does.Contain("100 Scrap").And.Contain("35 Energy"));
+                Assert.That(value, Does.EndWith(
+                    $"\n{DataUtility.ValueToString(scrap)} Scrap, {DataUtility.ValueToString(energy)} Energy"));
             }
             finally
             {

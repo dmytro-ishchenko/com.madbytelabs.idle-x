@@ -105,8 +105,7 @@ public abstract class HybridDistrict : MonoBehaviour, IWorldPlotController
         bool occupied = plot.Status == PlaceHolderStatus.Occupied;
         site.yard.SetActive(occupied);
         if (site.vacant) site.vacant.SetActive(plot.Status == PlaceHolderStatus.Unlocked);
-        foreach (var item in site.blocked)
-            item.SetActive(plot.Status == PlaceHolderStatus.Blocked || plot.Status == PlaceHolderStatus.Locked);
+        site.anchor.ShowObstacles(plot, site.blocked);
         if (site == selected) Select(null);
     }
 

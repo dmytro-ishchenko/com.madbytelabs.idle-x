@@ -1,5 +1,6 @@
 using Data.Enum;
 using Data.Interface;
+using Data.Model;
 using UnityEditor;
 using UnityEngine;
 
@@ -16,6 +17,14 @@ namespace GameEnvironment.Controller
         public PlaceHolderType Type => m_placeholderType;
         public PlaceHolderStatus Status => m_placeholderStatus;
         public IBuildingView View { get; private set; }
+        internal GameObject[] Rubble { get; private set; }
+
+        public void ShowObstacles(PlaceholderModel plot, GameObject[] obstacles)
+        {
+            Rubble = plot.HasRubble ? obstacles : null;
+            foreach (var item in obstacles)
+                item.SetActive(plot.Status is PlaceHolderStatus.Blocked or PlaceHolderStatus.Locked);
+        }
 
 #if UNITY_EDITOR
         public void SetId(string id)

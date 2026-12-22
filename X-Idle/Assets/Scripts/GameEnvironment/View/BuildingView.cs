@@ -15,6 +15,7 @@ namespace GameEnvironment.View
         private readonly PointerTap m_tap = new();
         private string m_id;
         private Sequence m_construction;
+        private ParticleSystem m_completion;
         private BuildingModel m_work;
 
         public GameObject GameObject => gameObject;
@@ -29,12 +30,13 @@ namespace GameEnvironment.View
 
         internal void PlayConstruction(BuildingModel model, bool headquarters, long nowUtcMs)
         {
-            m_construction?.Kill(complete: true);
+            ClearEffects();
             var effects = Resources.Load<BuildingEffects>(nameof(BuildingEffects));
             if (isActiveAndEnabled && effects)
             {
                 m_work = model;
-                m_construction = effects.Play(transform, model.Construction == ConstructionStatus.Upgrading, headquarters);
+                m_construction = effects.Play(transform, model.Construction == ConstructionStatus.Upgrading,
+                    headquarters, out m_completion);
                 if (m_construction == null)
                     return;
 
@@ -50,9 +52,19 @@ namespace GameEnvironment.View
         {
             if (m_work != null && !m_work.IsBusy)
             {
+                // Completing the tween also happens on cancellation. Celebrate only a confirmed finish.
+                if (m_completion)
+                {
+                    m_completion.transform.SetParent(transform, true);
+                    m_completion.Play();
+                }
                 m_construction?.Kill(complete: true);
                 m_work = null;
                 m_construction = null;
+            }
+            else if (m_work == null && m_completion && !m_completion.IsAlive())
+            {
+                ClearEffects();
             }
         }
 
@@ -88,6 +100,17 @@ namespace GameEnvironment.View
         private void OnDisable()
         {
             m_tap.Cancel();
+            ClearEffects();
+        }
+
+        private void ClearEffects()
+        {
+            if (m_completion)
+            {
+                m_completion.gameObject.SetActive(false);
+                Destroy(m_completion.gameObject);
+                m_completion = null;
+            }
             m_construction?.Kill(complete: true);
             m_construction = null;
             m_work = null;

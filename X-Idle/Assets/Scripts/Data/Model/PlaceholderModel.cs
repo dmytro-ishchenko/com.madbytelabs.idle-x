@@ -21,6 +21,8 @@ namespace Data.Model
         public DistrictName DistrictOwner { get; }
         public string TemplateId { get; }
         public PlaceHolderStatus Status { get; }
+        public bool HasRubble => Status == PlaceHolderStatus.Blocked ||
+                                 (Status == PlaceHolderStatus.Locked && DistrictOwner == DistrictName.CityCore);
         public PlaceHolderType PlaceHolderType { get; }
         public Transform Transform { get; private set; }
 

@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Data;
 using Data.Model;
 using Data.Model.Popup;
 using Data.Enum;
 using Data.Events;
+using Data.Utility;
 using TMPro;
 using UI.Event;
 using UI.Event.Context;
@@ -36,7 +36,7 @@ namespace UI.Popup.Confirmation
             if (losses is { Count: > 0 })
             {
                 var amounts = losses.Select(loss =>
-                    $"{loss.Amount.ToString("0.##", CultureInfo.InvariantCulture)} {loss.ResourceName}");
+                    $"{DataUtility.ValueToString(loss.Amount)} {loss.ResourceName}");
                 message += "\nResources lost on dismantle\n" + string.Join(", ", amounts);
             }
             if (message == m_description.text)

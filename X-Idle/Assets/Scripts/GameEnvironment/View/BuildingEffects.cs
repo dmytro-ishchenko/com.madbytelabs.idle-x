@@ -1,4 +1,5 @@
 using DG.Tweening;
+using GameEnvironment.Controller;
 using UnityEngine;
 
 namespace GameEnvironment.View
@@ -7,57 +8,124 @@ namespace GameEnvironment.View
     {
         [SerializeField] private Transform m_crane;
         [SerializeField] private Transform m_scaffold;
+        [SerializeField] private ParticleSystem m_dust;
+        [SerializeField] private ParticleSystem m_stone;
         [SerializeField] private ParticleSystem m_sparks;
+        [SerializeField] private ParticleSystem m_levelUp;
+        [SerializeField] private Material m_dustMaterial;
         [SerializeField] private Material m_sparkMaterial;
+        private MaterialPropertyBlock m_layerProperties;
 
         // The popup takes 0.3 s to slide off the plot. Keep the action visible after it closes.
         private const float StartTime = .3f;
 
-        internal Sequence Play(Transform building, bool upgrade, bool headquarters)
+        internal Sequence Play(Transform building, bool upgrade, bool headquarters, out ParticleSystem completion)
         {
+            completion = null;
             var art = building.Find("View");
-            if (!art || !m_crane || !m_scaffold || !m_sparks || !m_sparkMaterial)
+            if (!art || !(upgrade ? m_scaffold : m_crane))
             {
                 return null;
             }
 
             // Keep props outside the authored parts and the district's cached hit targets.
-            var site = new GameObject("Construction").transform;
-            site.SetParent(building, false);
+            var sequence = CreateSite(building, "Construction", out var site);
             site.localScale = Vector3.one * (headquarters ? 1.5f : 1f);
-            var sequence = DOTween.Sequence().SetUpdate(true).OnKill(() =>
-            {
-                if (site)
-                {
-                    site.gameObject.SetActive(false);
-                    Destroy(site.gameObject);
-                }
-            });
-            // Use Synty's URP material on the instance. The original prefab uses a legacy shader.
-            var sparks = Instantiate(m_sparks, site);
-            sparks.GetComponent<ParticleSystemRenderer>().sharedMaterial = m_sparkMaterial;
-            sparks.transform.localScale = Vector3.one * (4f * site.localScale.x);
-            var main = sparks.main;
-            main.useUnscaledTime = true;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.simulationSpeed = 1.6f;
-            main.startSizeMultiplier *= 2f;
-            var emission = sparks.emission;
-            emission.enabled = false;
 
             if (upgrade)
             {
-                Upgrade(sequence, art, site, sparks);
+                Upgrade(sequence, art, site);
             }
             else
             {
-                Assemble(sequence, art, site, sparks);
+                Assemble(sequence, art, site);
             }
 
+            // Keep this stopped until the model completes, including when seeking a restored job.
+            completion = Prepare(m_levelUp, m_sparkMaterial, site, Vector3.up * .8f, upgrade ? 7.5f : 6f, 2.6f);
             return sequence;
         }
 
-        private void Assemble(Sequence sequence, Transform art, Transform site, ParticleSystem sparks)
+        private static Sequence CreateSite(Transform parent, string name, out Transform site)
+        {
+            var root = new GameObject(name);
+            site = root.transform;
+            site.SetParent(parent, false);
+            return DOTween.Sequence().SetUpdate(true).OnKill(() =>
+            {
+                if (root)
+                {
+                    root.SetActive(false);
+                    Destroy(root);
+                }
+            });
+        }
+
+        internal static void StopDismantle(PlaceHolder plot)
+        {
+            if (plot)
+                DOTween.Kill(plot);
+        }
+
+        internal void ClearRubble(PlaceHolder plot)
+        {
+            if (!plot.isActiveAndEnabled)
+                return;
+
+            // Keep the scene originals for resets and center each copy on the lot.
+            var art = new GameObject("View").transform;
+            art.SetParent(plot.transform, false);
+            foreach (var group in plot.Rubble)
+            {
+                if (!group.activeInHierarchy || group.transform.childCount == 0)
+                    continue;
+
+                var section = new GameObject(group.name).transform;
+                section.SetParent(art, false);
+                var copy = Instantiate(group, section, true);
+                // Leave paving and painted markings on the ground when the wreckage collapses.
+                foreach (var mesh in copy.GetComponentsInChildren<MeshRenderer>())
+                    if (mesh.bounds.max.y <= plot.transform.position.y + .1f)
+                        mesh.enabled = false;
+            }
+            Dismantle(plot, art);
+        }
+
+        internal void Dismantle(PlaceHolder plot) => Dismantle(plot, plot.View.GameObject.transform.Find("View"));
+
+        private void Dismantle(PlaceHolder plot, Transform art)
+        {
+            if (!art || !plot.isActiveAndEnabled)
+                return;
+
+            var sequence = CreateSite(plot.transform, "Dismantle", out var site);
+            sequence.SetId(plot).SetLink(site.gameObject, LinkBehaviour.KillOnDisable);
+            art.SetParent(site, true);
+            foreach (var collider in art.GetComponentsInChildren<Collider>(true))
+                collider.enabled = false;
+
+            // Reverse the assembly order so the foundation disappears last.
+            for (int i = art.childCount - 1; i >= 0; i--)
+            {
+                var section = art.GetChild(i);
+                if (!section.gameObject.activeSelf)
+                    continue;
+
+                float start = StartTime + .4f * (1f - (float)i / Mathf.Max(1, art.childCount - 1));
+                var collapsed = Vector3.Scale(section.localScale, new Vector3(.8f, 0, .8f));
+                sequence.Insert(start, section.DOScale(collapsed, .32f).SetEase(Ease.InQuad)
+                    .OnComplete(() => section.gameObject.SetActive(false)));
+            }
+
+            Dust(sequence, site, .32f, new Vector3(-5, .5f, 3), rubble: true);
+            Dust(sequence, site, .45f, new Vector3(4, .5f, -4), rubble: true);
+            Dust(sequence, site, .57f, new Vector3(-4, .5f, -5));
+            Dust(sequence, site, .67f, new Vector3(2, .5f, 3));
+            Dust(sequence, site, .82f, new Vector3(-1, .5f, 0), rubble: true);
+            sequence.AppendInterval(.65f);
+        }
+
+        private void Assemble(Sequence sequence, Transform art, Transform site)
         {
             var crane = Spawn(m_crane, site, new Vector3(7, 0, -7), -45f, .54f);
             sequence.Insert(0, crane.DOScale(crane.localScale, .32f).From(Vector3.zero).SetEase(Ease.OutCubic));
@@ -82,12 +150,17 @@ namespace GameEnvironment.View
                     .From(Vector3.zero).SetEase(Ease.OutBack, 1.1f));
             }
 
-            Weld(sequence, sparks, .62f, new Vector3(-6, 2, 2));
-            Weld(sequence, sparks, .96f, new Vector3(2, 2, -6));
+            Dust(sequence, site, .37f, new Vector3(-6, .3f, -3));
+            Dust(sequence, site, .43f, new Vector3(3, .3f, -6));
+            Weld(sequence, site, .58f, new Vector3(-6, 2, 2));
+            Dust(sequence, site, .6f, new Vector3(0, .55f, 1.5f));
+            Dust(sequence, site, .84f, new Vector3(-2, .55f, -1.5f));
+            Weld(sequence, site, .94f, new Vector3(2, 2, -6));
+            Dust(sequence, site, 1.17f, new Vector3(-2, .3f, -7));
             sequence.Insert(1.33f, crane.DOScale(Vector3.zero, .25f).SetEase(Ease.InCubic));
         }
 
-        private void Upgrade(Sequence sequence, Transform art, Transform site, ParticleSystem sparks)
+        private void Upgrade(Sequence sequence, Transform art, Transform site)
         {
             // Two tiers along the two camera-facing sides of the foundation.
             for (int tier = 0; tier < 2; tier++)
@@ -98,8 +171,12 @@ namespace GameEnvironment.View
                 Scaffold(sequence, site, new Vector3(-5.7f, height, -6.4f), -90, start);
             }
 
-            Weld(sequence, sparks, .48f, new Vector3(-8, 4.5f, -2));
-            Weld(sequence, sparks, .68f, new Vector3(-2, 9, -8));
+            Weld(sequence, site, .21f, new Vector3(-8, 4.5f, -2));
+            Dust(sequence, site, .28f, new Vector3(-7, .55f, -1));
+            Weld(sequence, site, .46f, new Vector3(-2, 4.5f, -8));
+            Dust(sequence, site, .53f, new Vector3(-2, .55f, -7.5f));
+            Weld(sequence, site, .7f, new Vector3(-8, 9, -2));
+            Dust(sequence, site, .81f, new Vector3(-5.5f, .55f, -4));
             var scale = art.localScale;
             sequence.Insert(.82f, art.DOScale(scale * 1.07f, .18f).SetEase(Ease.OutQuad));
             sequence.Insert(1f, art.DOScale(scale, .24f).SetEase(Ease.InOutSine));
@@ -125,13 +202,76 @@ namespace GameEnvironment.View
             return prop;
         }
 
-        private static void Weld(Sequence sequence, ParticleSystem sparks, float time, Vector3 position)
+        private void Dust(Sequence sequence, Transform site, float time, Vector3 position, bool rubble = false)
         {
-            sequence.InsertCallback(time, () =>
+            var dust = Prepare(rubble ? m_stone : m_dust, m_dustMaterial, site, position,
+                rubble ? 3.5f : 2.8f, 1.4f, 4f);
+            if (dust)
             {
-                sparks.transform.localPosition = position;
-                sparks.Emit(48);
-            });
+                sequence.InsertCallback(time, () => dust.Play());
+            }
+        }
+
+        private void Weld(Sequence sequence, Transform site, float time, Vector3 position)
+        {
+            var sparks = Prepare(m_sparks, m_sparkMaterial, site, position, 1.8f, 1.85f, 4.5f);
+            if (sparks)
+            {
+                sparks.transform.localRotation = Quaternion.Euler(-60, position.x < position.z ? 30 : -90, 0);
+                sequence.InsertCallback(time, () => sparks.Play());
+            }
+        }
+
+        private ParticleSystem Prepare(ParticleSystem prefab, Material material, Transform site,
+            Vector3 position, float scale, float speed, float size = 1f)
+        {
+            if (!prefab || !material)
+            {
+                return null;
+            }
+
+            var effect = Instantiate(prefab, site);
+            effect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            effect.transform.localPosition = position;
+            effect.transform.localScale *= scale;
+
+            m_layerProperties ??= new MaterialPropertyBlock();
+            foreach (var layer in effect.GetComponentsInChildren<ParticleSystem>())
+            {
+                var main = layer.main;
+                main.loop = false;
+                main.playOnAwake = false;
+                main.useUnscaledTime = true;
+                // A brief burst must expire even if the camera has moved away from its plot.
+                main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
+                main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                main.simulationSpeed = speed;
+                main.startSizeMultiplier *= size;
+                if (prefab == m_levelUp && main.startSpeedMultiplier > 0f)
+                {
+                    // Keep the motes over the plot when scaling the beams up to building size.
+                    main.startSpeedMultiplier *= .22f;
+                    main.startLifetimeMultiplier = Mathf.Min(main.startLifetimeMultiplier, 3f);
+                }
+
+                // The rock meshes already use Synty's lit URP material. Only their dust needs remapping.
+                if (prefab == m_stone && layer == effect)
+                    continue;
+
+                // Retain the original texture, falling back to the URP material if a legacy shader was stripped.
+                if (!layer.TryGetComponent<ParticleSystemRenderer>(out var renderer))
+                {
+                    continue;
+                }
+                var texture = renderer.sharedMaterial ? renderer.sharedMaterial.mainTexture : null;
+                renderer.sharedMaterial = material;
+                if (texture)
+                {
+                    m_layerProperties.SetTexture("_BaseMap", texture);
+                    renderer.SetPropertyBlock(m_layerProperties);
+                }
+            }
+            return effect;
         }
     }
 }

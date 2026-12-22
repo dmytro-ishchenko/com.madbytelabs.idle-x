@@ -25,7 +25,7 @@ namespace GameEnvironment
             m_applicationData = data;
             data.OnBuildingCreated += OnBuildingChanged;
             data.OnBuildingUpgradeStarted += PlayConstruction;
-            data.OnBuildingDeleted += OnBuildingChanged;
+            data.OnBuildingDeleted += OnBuildingDeleted;
             data.OnPlaceHolderStatusChanged += OnPlotChanged;
             data.OnProgressReset += RefreshDistrict;
             Subscribe<BuildingRequestEventArgs>(args => OnBuildingActionRequest?.Invoke(args));
@@ -48,17 +48,26 @@ namespace GameEnvironment
 
         public void ClearDistrict() => m_sceneController = null;
 
-        private void OnPlotChanged(PlaceholderModel plot)
+        private void OnPlotChanged(PlaceholderModel plot) => ShowPlot(plot, animate: true);
+
+        private void ShowPlot(PlaceholderModel plot, bool animate)
         {
             if (plot.DistrictOwner == m_district && m_sceneController is IWorldPlotController world)
+            {
+                var anchor = world.GetPlaceholderTransform(plot.Id)?.GetComponent<PlaceHolder>();
+                BuildingEffects.StopDismantle(anchor);
+                // The anchor still holds the old visuals until ShowPlot applies the paid unlock.
+                if (animate && plot.Status == PlaceHolderStatus.Unlocked && anchor && anchor.Rubble is { Length: > 0 })
+                    Resources.Load<BuildingEffects>(nameof(BuildingEffects))?.ClearRubble(anchor);
                 world.ShowPlot(plot);
+            }
         }
 
         private void RefreshDistrict()
         {
             if (m_sceneController is IWorldPlotController)
                 foreach (var plot in m_applicationData.UserPlaceHolderData.Values)
-                    OnPlotChanged(plot);
+                    ShowPlot(plot, animate: false);
             if (m_sceneController == null)
                 return;
 
@@ -77,6 +86,19 @@ namespace GameEnvironment
 
             m_sceneController.CreateBuilding(model, m_factory);
             PlayConstruction(model);
+        }
+
+        private void OnBuildingDeleted(BuildingModel model)
+        {
+            if (model.DistrictOwner != m_district || m_sceneController == null)
+                return;
+
+            // Keep only the artwork for the animation. The lot becomes available immediately.
+            var plot = GetPlaceholderTransform(model.Id)?.GetComponent<PlaceHolder>();
+            if (plot && plot.View != null)
+                Resources.Load<BuildingEffects>(nameof(BuildingEffects))?.Dismantle(plot);
+
+            m_sceneController.CreateBuilding(model, m_factory);
         }
 
         private void PlayConstruction(BuildingModel model)

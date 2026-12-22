@@ -316,6 +316,7 @@ namespace MadByteLabs.After.Automation.Tests
                 var art = instance.transform.Find("View");
                 var build = instance.transform.Find("Construction");
                 Assert.That(build.Find("SM_Bld_Crane_01(Clone)"), Is.Not.Null);
+                AssertWorkEffects(build);
                 var sections = art.Cast<Transform>().Where(t => t.gameObject.activeSelf).ToArray();
                 Assert.That(sections.Length, Is.GreaterThan(1));
                 Assert.That(sections.All(t => t.localScale == Vector3.zero), Is.True);
@@ -326,6 +327,8 @@ namespace MadByteLabs.After.Automation.Tests
                 var request = m_data.GetUpgradeBuildingContext(building).Request;
                 m_data.BuildingProcess(request);
                 Assert.That(building.IsConstructing, Is.True);
+                var dust = build.Find("FX_Impact_Dirt_01(Clone)/FX_Impact_Dust_01").GetComponent<ParticleSystem>();
+                yield return Until(() => dust.particleCount > 0, "emit foundation dust");
                 Advance(1);
                 environment.BindDistrict(scene, district);
                 instance = anchor.View.GameObject;
@@ -333,6 +336,8 @@ namespace MadByteLabs.After.Automation.Tests
                 Advance(2);
                 yield return null;
                 Assert.That(anchor.View.IsUnderConstruction, Is.False);
+                var finish = instance.transform.Find("FX_LevelUp_01(Clone)").GetComponent<ParticleSystem>();
+                Assert.That(finish.IsAlive(), Is.True);
                 art = instance.transform.Find("View");
                 Assert.That(art.Cast<Transform>().Where(t => t.gameObject.activeSelf)
                     .All(t => t.localScale == Vector3.one), Is.True);
@@ -340,11 +345,18 @@ namespace MadByteLabs.After.Automation.Tests
                 request = m_data.GetUpgradeBuildingContext(building).Request;
                 m_data.BuildingProcess(request);
                 Assert.That(anchor.View.GameObject, Is.SameAs(instance));
+                Assert.That(finish.gameObject.activeSelf, Is.False);
                 Assert.That(building.Level, Is.EqualTo(1));
+                var scaffold = instance.transform.Find("Construction");
+                var sparks = scaffold.Find("FX_Sparks_01(Clone)").GetComponent<ParticleSystem>();
+                yield return Until(() => sparks.particleCount > 0, "emit scaffold sparks");
+                dust = scaffold.Find("FX_Impact_Dirt_01(Clone)/FX_Impact_Dust_01").GetComponent<ParticleSystem>();
+                yield return Until(() => dust.particleCount > 0, "emit dust during upgrade");
                 Advance(1);
                 environment.BindDistrict(scene, district);
                 var upgrade = anchor.View.GameObject.transform.Find("Construction");
                 Assert.That(upgrade.Find("SM_Prop_Scaffold_01(Clone)"), Is.Not.Null);
+                AssertWorkEffects(upgrade);
                 Assert.That(upgrade.GetComponentsInChildren<Collider>().All(c => !c.enabled), Is.True);
                 m_data.BuildingProcess(request);
                 Assert.That(upgrade.gameObject.activeSelf, Is.True, "A stale request restarted the effect.");
@@ -352,23 +364,127 @@ namespace MadByteLabs.After.Automation.Tests
                 yield return Until(() => !upgrade, "remove construction props");
                 Assert.That(building.Level, Is.EqualTo(2));
                 Assert.That(anchor.View.GameObject.transform.Find("View").localScale, Is.EqualTo(Vector3.one));
+                finish = anchor.View.GameObject.transform.Find("FX_LevelUp_01(Clone)").GetComponent<ParticleSystem>();
+                Assert.That(finish.IsAlive(), Is.True);
+                yield return Until(() => !finish, "remove the upgrade effect");
 
                 environment.BindDistrict(scene, district);
                 Assert.That(anchor.View.GameObject.transform.Find("Construction"), Is.Null);
+                Assert.That(anchor.View.GameObject.transform.Find("FX_LevelUp_01(Clone)"), Is.Null);
                 var remove = new BuildingProcessEventArgs(slot.Id, farm.Id, BuildingActionType.DismantleBuildingRequest);
+                art = anchor.View.GameObject.transform.Find("View");
+                var position = art.position;
                 m_data.BuildingProcess(remove);
+                var outgoing = anchor.transform.Find("Dismantle");
+                Assert.That(outgoing.Find("View"), Is.SameAs(art));
+                Assert.That(art.position == position, Is.True);
+                Assert.That(art.GetComponentsInChildren<MeshRenderer>().Any(r => r.enabled), Is.True);
+                Assert.That(anchor.View, Is.Null);
                 m_data.BuildingProcess(create);
+                Assert.That(outgoing.gameObject.activeSelf, Is.False, "Rebuilding must clear the outgoing effect immediately.");
                 var rebuilding = anchor.View.GameObject;
                 m_data.BuildingProcess(remove);
                 Assert.That(anchor.View.GameObject, Is.SameAs(rebuilding));
+                yield return null;
+                Assert.That(anchor.transform.Find("Dismantle"), Is.Null, "Rejected dismantle must not start an effect.");
                 Advance(3);
                 m_data.BuildingProcess(remove);
                 Assert.That(anchor.View, Is.Null);
                 Assert.That(rebuilding.activeSelf, Is.False);
+                var dismantle = anchor.transform.Find("Dismantle");
+                Assert.That(dismantle.GetComponentsInChildren<Collider>(true).All(c => !c.enabled), Is.True);
+                Assert.That(dismantle.Find("FX_LevelUp_01(Clone)"), Is.Null);
+                var rubble = dismantle.Find("FX_Impact_Stone_01(Clone)").GetComponent<ParticleSystem>();
                 yield return null;
                 Assert.That(!rebuilding, Is.True);
+                yield return Until(() => rubble.particleCount > 0, "emit debris after dismantling");
+                yield return Until(() => !dismantle, "clear dismantle visuals");
+                environment.BindDistrict(scene, district);
+                Assert.That(anchor.View, Is.Null);
+                Assert.That(anchor.transform.Find("Dismantle"), Is.Null);
                 environment.ClearDistrict();
                 yield return SceneManager.UnloadSceneAsync(scene);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ClearRubblePlaysOnlyAfterPaymentAndAllowsImmediateBuilding()
+        {
+            CreateSession();
+            var environment = new GameEnvironment.Environment(m_data);
+            m_data.InitApplicationData(null);
+            m_data.SetCurrentDistrict(DistrictName.CityCore);
+            Building(BuildingType.MainBuilding).SetLevel(4);
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            Assert.That(assets.TryGetBuildingTemplateByType(BuildingType.RadioTower, out var tower), Is.True);
+            Assert.That(assets.TryGetBuildingTemplateByType(BuildingType.EnergyFarm, out var farm), Is.True);
+            var slot = m_data.UserPlaceHolderData.Values.First(p =>
+                p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked);
+            m_data.UserResources.SetGameResource(GameResourceType.Scrap, 120);
+            m_data.UserResources.SetGameResource(GameResourceType.Parts, 30);
+            m_data.UserResources.SetGameResource(GameResourceType.Food, 20);
+            m_data.BuildingProcess(new BuildingProcessEventArgs(slot.Id, tower.Id, BuildingActionType.CreateBuildingRequest));
+            Advance(3);
+
+            foreach (var district in new[] { DistrictName.CityCore, DistrictName.Ironworks })
+            {
+                yield return SceneManager.LoadSceneAsync(district.ToString(), LoadSceneMode.Additive);
+                var scene = SceneManager.GetSceneByName(district.ToString());
+                environment.BindDistrict(scene, district);
+                var plot = m_data.UserPlaceHolderData.Values.Single(p => p.DistrictOwner == district && p.HasRubble);
+                var anchor = environment.GetPlaceholderTransform(plot.Id).GetComponent<PlaceHolder>();
+                var originals = anchor.Rubble;
+                var request = new UnlockPlaceholderEventArgs(plot.Id);
+                m_data.UserResources.SetGameResource(GameResourceType.Scrap, 0);
+                m_data.UnlockPlaceHolder(request);
+                Assert.That(anchor.transform.Find("Dismantle"), Is.Null);
+                Assert.That(originals.All(o => o.activeInHierarchy), Is.True);
+
+                m_data.UserResources.SetGameResource(GameResourceType.Scrap, 150);
+                m_data.UserResources.SetGameResource(GameResourceType.Parts, 10);
+                m_data.UserResources.SetGameResource(GameResourceType.Data, 10);
+                m_data.UnlockPlaceHolder(request);
+                var effect = anchor.transform.Find("Dismantle");
+                Assert.That(m_data.UserPlaceHolderData[plot.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
+                Assert.That(originals.All(o => !o.activeSelf), Is.True);
+                Assert.That(effect.Find("View").GetComponentInChildren<MeshRenderer>(), Is.Not.Null);
+                Assert.That(effect.GetComponentsInChildren<Collider>(true).All(c => !c.enabled), Is.True);
+                var debris = effect.Find("FX_Impact_Stone_01(Clone)").GetComponent<ParticleSystem>();
+                yield return Until(() => debris.particleCount > 0, "emit stone fragments while clearing rubble");
+                m_data.UnlockPlaceHolder(request);
+                Assert.That(anchor.transform.Find("Dismantle"), Is.SameAs(effect));
+
+                if (district == DistrictName.Ironworks)
+                {
+                    m_data.BuildingProcess(new BuildingProcessEventArgs(plot.Id, farm.Id, BuildingActionType.CreateBuildingRequest));
+                    Assert.That(anchor.View.IsUnderConstruction, Is.True);
+                    Assert.That(effect.gameObject.activeSelf, Is.False);
+                }
+                yield return Until(() => !effect, "remove rubble visuals");
+                environment.BindDistrict(scene, district);
+                Assert.That(anchor.transform.Find("Dismantle"), Is.Null);
+                Assert.That(originals.All(o => o && !o.activeSelf), Is.True);
+                environment.ClearDistrict();
+                yield return SceneManager.UnloadSceneAsync(scene);
+            }
+        }
+
+        private static void AssertWorkEffects(Transform site)
+        {
+            Assert.That(site.Find("FX_Sparks_01(Clone)"), Is.Not.Null);
+            Assert.That(site.Find("FX_Impact_Dirt_01(Clone)"), Is.Not.Null);
+            Assert.That(site.Find("FX_Impact_Stone_01(Clone)"), Is.Null);
+            var finish = site.Find("FX_LevelUp_01(Clone)").GetComponent<ParticleSystem>();
+            Assert.That(finish.isPlaying, Is.False, "The model is still busy.");
+            var properties = new MaterialPropertyBlock();
+            foreach (var layer in site.GetComponentsInChildren<ParticleSystem>())
+            {
+                Assert.That(layer.main.loop, Is.False);
+                Assert.That(layer.main.useUnscaledTime, Is.True);
+                var renderer = layer.GetComponent<ParticleSystemRenderer>();
+                Assert.That(renderer.sharedMaterial.HasProperty("_BaseMap"), Is.True, layer.name);
+                renderer.GetPropertyBlock(properties);
+                Assert.That(properties.GetTexture("_BaseMap"), Is.Not.Null, layer.name);
             }
         }
 
@@ -430,6 +546,7 @@ namespace MadByteLabs.After.Automation.Tests
             SelectPlot(locked.Id);
             Click(Find<LockedPlaceholderPopup>(), "m_unlock");
             Assert.That(m_data.UserPlaceHolderData[locked.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
+            Assert.That(locked.Transform.Find("Dismantle/FX_Impact_Stone_01(Clone)"), Is.Not.Null);
             Assert.That(Stock(GameResourceType.Scrap), Is.EqualTo(scrap - 150).Within(0.001));
             Assert.That(Stock(GameResourceType.Parts), Is.EqualTo(parts - 10).Within(0.001));
             var saved = m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary"));
