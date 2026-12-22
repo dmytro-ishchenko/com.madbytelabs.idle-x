@@ -7,6 +7,7 @@ using Data.Events;
 using Data.Model;
 using GameEnvironment.Controller;
 using GameEnvironment.Factory;
+using GameEnvironment.View;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -23,6 +24,7 @@ namespace GameEnvironment
         {
             m_applicationData = data;
             data.OnBuildingCreated += OnBuildingChanged;
+            data.OnBuildingUpgraded += model => PlayConstruction(model, upgrade: true);
             data.OnBuildingDeleted += OnBuildingChanged;
             data.OnPlaceHolderStatusChanged += OnPlotChanged;
             data.OnProgressReset += RefreshDistrict;
@@ -62,8 +64,31 @@ namespace GameEnvironment
 
         private void OnBuildingChanged(BuildingModel model)
         {
-            if (model.DistrictOwner == m_district)
-                m_sceneController?.CreateBuilding(model, m_factory);
+            if (model.DistrictOwner != m_district || m_sceneController == null)
+            {
+                return;
+            }
+
+            m_sceneController.CreateBuilding(model, m_factory);
+            if (model.Template.BuildingContext.BuildingType != BuildingType.DestroyedBuilding)
+            {
+                PlayConstruction(model, upgrade: false);
+            }
+        }
+
+        // Loading and resetting a district also create views, but only completed actions animate.
+        private void PlayConstruction(BuildingModel model, bool upgrade)
+        {
+            if (model.DistrictOwner != m_district)
+            {
+                return;
+            }
+
+            var plot = GetPlaceholderTransform(model.Id)?.GetComponent<PlaceHolder>();
+            if (plot && plot.View is BuildingView view)
+            {
+                view.PlayConstruction(upgrade, plot.Type == PlaceHolderType.Core);
+            }
         }
     }
 }

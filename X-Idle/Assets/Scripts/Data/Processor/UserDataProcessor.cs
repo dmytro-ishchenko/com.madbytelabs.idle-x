@@ -63,6 +63,25 @@ namespace Data.Processor
             return efficiency;
         }
 
+        internal IReadOnlyDictionary<string, BuildingStatus> GetBuildingStatuses()
+        {
+            // One ordered preview for the entire city. Earlier recipes can supply inputs or fill storage.
+            var statuses = new Dictionary<string, BuildingStatus>();
+            foreach (var building in m_userData.UserBuildingsData.BuildingsMap.Values)
+            {
+                var type = building.Template.BuildingContext.BuildingType;
+                if (type == BuildingType.DestroyedBuilding)
+                    continue;
+
+                // Passive bonuses are always active. A producer with a missing recipe needs a warning.
+                statuses.Add(building.Id, type is BuildingType.MainBuilding or BuildingType.Warehouse
+                    ? BuildingStatus.Working : BuildingStatus.MissingInput);
+            }
+
+            SimulateTicks(1, CopyStocks(), null, out _, statuses: statuses);
+            return statuses;
+        }
+
         internal IReadOnlyList<ResourceBalance> GetResourceBalance()
         {
             // Preview the same ordered tick as live production, including upstream inputs.
@@ -81,7 +100,8 @@ namespace Data.Processor
 
         private IReadOnlyList<(GameResourcesTemplate Resource, float Capacity)> SimulateTicks(
             int ticks, UserResources stocks, string previewBuildingId, out float previewEfficiency,
-            Dictionary<GameResourceType, ResourceBalance> balances = null)
+            Dictionary<GameResourceType, ResourceBalance> balances = null,
+            Dictionary<string, BuildingStatus> statuses = null)
         {
             previewEfficiency = 0;
             var buildings = m_userData.UserBuildingsData;
@@ -125,11 +145,17 @@ namespace Data.Processor
                 foreach (var (type, amount) in recipe.Inputs)
                     coverage = Math.Min(coverage, Coverage(stocks.GetGameResourceValue(type), amount));
 
-                if (coverage <= 0)
-                    continue;
-
                 var output = Math.Min(free, recipe.Amount * coverage);
-                if (output <= 0 || current + output == current)
+                var stopped = output <= 0 || current + output == current;
+                if (statuses != null)
+                {
+                    statuses[recipe.BuildingId] = free <= 0 ? BuildingStatus.StorageFull
+                        : stopped ? BuildingStatus.MissingInput
+                        : coverage < 1 ? BuildingStatus.Limited
+                        : BuildingStatus.Working;
+                }
+
+                if (stopped)
                     continue;
 
                 if (balances != null)

@@ -67,6 +67,7 @@ namespace Data
             m_userData.UserPlaceHolderData.PlaceHolderDataMap;
 
         public event Action<BuildingModel> OnBuildingCreated;
+        public event Action<BuildingModel> OnBuildingUpgraded;
         public event Action<BuildingModel> OnBuildingDeleted;
         public event Action OnProgressReset;
         public event Action<PlaceholderModel> OnPlaceHolderStatusChanged;
@@ -221,10 +222,10 @@ namespace Data
 
                     break;
                 case BuildingActionType.UpgradeBuildingRequest:
-
-                    if (m_buildingFactory.TryUpgradeBuilding(m_userData, args, out _))
+                    if (m_buildingFactory.TryUpgradeBuilding(m_userData, args, out var upgraded))
                     {
                         SaveUserData();
+                        OnBuildingUpgraded?.Invoke(upgraded);
                     }
 
                     break;
@@ -243,6 +244,10 @@ namespace Data
 
         public UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel) =>
             DataUtility.GetUpgradeBuildingContext(buildingModel, m_assetLibrary, m_userData);
+
+        public bool CanUpgradeBuilding(string id) =>
+            UserBuildingsData.TryGetBuildingModel(id, out var building) &&
+            DataUtility.CanUpgrade(building, m_userData, out _);
 
         public PlaceHolderRequirementsModel GetPlaceHolderRequirements(string id)
         {
@@ -309,6 +314,7 @@ namespace Data
         public AppStatus AppStatus => m_currentStatus;
 
         public IReadOnlyList<ResourceBalance> GetResourceBalance() => m_userDataProcessor.GetResourceBalance();
+        public IReadOnlyDictionary<string, BuildingStatus> GetBuildingStatuses() => m_userDataProcessor.GetBuildingStatuses();
 
         public ResourceInfoContext GetResourceInfoContext(GameResourceType resourceType)
         {

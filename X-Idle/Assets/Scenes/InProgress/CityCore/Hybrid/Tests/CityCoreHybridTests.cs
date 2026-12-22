@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 
 public sealed class CityCoreHybridTests : InputTestFixture
 {
-    const string Path = "Assets/Scenes/InProgress/Hybrid/CityCore_HybridReview.unity";
+    const string Path = "Assets/Scenes/InProgress/CityCore/Hybrid/CityCore_HybridReview.unity";
 
     [UnityTest]
     public IEnumerator SwipesOnBothSidesOfHQAndTogglesBuildings()

@@ -1,3 +1,4 @@
+using Data.Enum;
 using UnityEngine;
 
 namespace UI.Config
@@ -25,6 +26,24 @@ namespace UI.Config
         [SerializeField] private Color m_condition60;
         [SerializeField] private Color m_condition90;
         [SerializeField] private Color m_condition100;
+        [Header("District building status")]
+        [SerializeField] private Sprite m_statusFrame;
+        [SerializeField] private Sprite m_working;
+        [SerializeField] private Sprite m_limited;
+        [SerializeField] private Sprite m_missingInput;
+        [SerializeField] private Sprite m_storageFull;
+        [SerializeField] private Sprite m_upgradeAvailable;
+
+        public Sprite UpgradeAvailable => m_upgradeAvailable;
+        public Sprite StatusFrame => m_statusFrame;
+        public Sprite StatusIcon(BuildingStatus status) => status switch
+        {
+            BuildingStatus.Working => m_working,
+            BuildingStatus.Limited => m_limited,
+            BuildingStatus.MissingInput => m_missingInput,
+            BuildingStatus.StorageFull => m_storageFull,
+            _ => null
+        };
 
         public Color PositiveEffectColor => m_positiveEffectColor;
         public Color NegativeEffectColor => m_negativeEffectColor;

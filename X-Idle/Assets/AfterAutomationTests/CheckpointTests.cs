@@ -100,6 +100,31 @@ namespace MadByteLabs.After.Automation.Tests
 
         private SaveModel Read(string suffix = "") => new UserDataLoader(m_path + suffix).Load(m_assets);
 
+        [Test]
+        public void BuildingEventsReportEachSuccessfulActionOnceAtItsNewLevel()
+        {
+            var app = StartSession();
+            var changes = new List<(string Action, string Id, int Level)>();
+            app.OnBuildingCreated += building => changes.Add(("create", building.Id, building.Level));
+            app.OnBuildingUpgraded += building => changes.Add(("upgrade", building.Id, building.Level));
+
+            var id = Build(app, BuildingType.EnergyFarm);
+            var farm = app.UserBuildings.Single(building => building.Id == id);
+            app.BuildingProcess(new BuildingProcessEventArgs(id, farm.Template.Id,
+                BuildingActionType.CreateBuildingRequest));
+            var upgrade = app.GetUpgradeBuildingContext(farm);
+            Assert.That(upgrade.CanUpgrade, Is.False);
+            app.BuildingProcess(upgrade.Request);
+            Assert.That(changes, Is.EqualTo(new[] { ("create", id, 1) }));
+
+            app.UserResources.SetGameResource(GameResourceType.Scrap, 100);
+            app.BuildingProcess(upgrade.Request);
+            app.UserResources.SetGameResource(GameResourceType.Scrap, 100);
+            app.BuildingProcess(upgrade.Request); // Stale after the first upgrade.
+            Assert.That(farm.Level, Is.EqualTo(2));
+            Assert.That(changes, Is.EqualTo(new[] { ("create", id, 1), ("upgrade", id, 2) }));
+        }
+
         [TestCase(AppStatus.None)]
         [TestCase(AppStatus.Initializing)]
         [TestCase(AppStatus.Init)]

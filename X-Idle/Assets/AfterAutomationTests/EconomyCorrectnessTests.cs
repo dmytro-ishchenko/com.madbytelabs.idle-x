@@ -233,6 +233,10 @@ namespace MadByteLabs.After.Automation.Tests
                 var processor = ProcessorFor(user);
                 var rows = processor.GetResourceBalance().ToDictionary(row => row.Type);
                 var supply = rows[GameResourceType.Scrap];
+                var statuses = processor.GetBuildingStatuses();
+                Assert.That(statuses["city"], Is.EqualTo(BuildingStatus.Working));
+                Assert.That(statuses["iron"], Is.EqualTo(BuildingStatus.Working));
+                Assert.That(statuses["sink"], Is.EqualTo(BuildingStatus.Limited));
                 Assert.That(supply.Producers.Select(model => model.Id), Is.EquivalentTo(new[] { "city", "iron" }));
                 Assert.That(supply.Consumers.Single().Id, Is.EqualTo("sink"));
                 Assert.That(supply.Production, Is.Positive);
@@ -369,6 +373,7 @@ namespace MadByteLabs.After.Automation.Tests
                     caps.Single(item => item.Resource.GameResourceType == GameResourceType.Parts).Capacity);
                 user.UserResources.SetGameResource(GameResourceType.Scrap, 4);
                 var full = processor.GetResourceBalance().Single(row => row.Type == GameResourceType.Parts);
+                Assert.That(processor.GetBuildingStatuses()["workshop"], Is.EqualTo(BuildingStatus.StorageFull));
                 Assert.That(full.Stored, Is.EqualTo(full.Capacity));
                 Assert.That(full.Producers, Is.Empty);
                 Assert.That(full.Production, Is.Zero);
@@ -432,6 +437,9 @@ namespace MadByteLabs.After.Automation.Tests
                 user.UserResources.SetGameResource(GameResourceType.Energy, stock);
                 var processor = ProcessorFor(user);
                 Assert.That(processor.GetBuildingEfficiency(building), Is.EqualTo(expected));
+                var status = expected == 0 ? BuildingStatus.MissingInput :
+                    expected < 1 ? BuildingStatus.Limited : BuildingStatus.Working;
+                Assert.That(processor.GetBuildingStatuses()[building.Id], Is.EqualTo(status));
                 var rows = processor.GetResourceBalance().ToDictionary(row => row.Type);
                 var energy = rows[GameResourceType.Energy];
                 Assert.That(energy.Production, Is.Zero);
@@ -494,6 +502,7 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(processor.GetResourceRates(GameResourceType.Scrap).Production, Is.Zero);
                 Assert.That(processor.GetResourceRates(GameResourceType.Energy).Use, Is.Zero);
                 Assert.That(processor.GetBuildingEfficiency(building), Is.Zero);
+                Assert.That(processor.GetBuildingStatuses()[building.Id], Is.EqualTo(BuildingStatus.MissingInput));
                 foreach (var row in processor.GetResourceBalance())
                 {
                     Assert.That(row.Production, Is.Zero);

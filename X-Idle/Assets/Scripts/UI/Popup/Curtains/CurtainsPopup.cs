@@ -59,7 +59,7 @@ namespace UI.Popup.Curtains
             if (!args.Immediately)
             {
                 args.OnStateChanged?.Invoke(CurtainsState.StartShow);
-                yield return MoveCurtains(true).WaitForCompletion();
+                yield return MoveCurtains(true, m_openCloseTime).WaitForCompletion();
             }
 
             args.OnStateChanged?.Invoke(CurtainsState.Showing);
@@ -86,7 +86,7 @@ namespace UI.Popup.Curtains
             yield return FadeStatus(0).WaitForCompletion();
 
             args.OnStateChanged?.Invoke(CurtainsState.StartClose);
-            yield return MoveCurtains(false).WaitForCompletion();
+            yield return MoveCurtains(false, args.RevealTime ?? m_openCloseTime).WaitForCompletion();
 
             m_transitionRoutine = null;
             EnablePopup(false);
@@ -102,15 +102,16 @@ namespace UI.Popup.Curtains
 
         private static Vector2 GetCurtainPosition(RectTransform part, bool closed, bool upper)
         {
-            float offset = closed ? 0 : (upper ? 1 : -1) * Screen.height * 0.6f;
+            // Anchored positions use canvas units. Each half travels exactly its own height.
+            float offset = closed ? 0 : (upper ? 1 : -1) * part.rect.height;
             return new Vector2(part.anchoredPosition.x, offset);
         }
 
-        private Sequence MoveCurtains(bool closed)
+        private Sequence MoveCurtains(bool closed, float duration)
         {
             m_animation = DOTween.Sequence().SetUpdate(true)
-                .Join(m_topPart.DOAnchorPos(GetCurtainPosition(m_topPart, closed, true), m_openCloseTime))
-                .Join(m_bottomPart.DOAnchorPos(GetCurtainPosition(m_bottomPart, closed, false), m_openCloseTime));
+                .Join(m_topPart.DOAnchorPos(GetCurtainPosition(m_topPart, closed, true), duration))
+                .Join(m_bottomPart.DOAnchorPos(GetCurtainPosition(m_bottomPart, closed, false), duration));
             return m_animation;
         }
 

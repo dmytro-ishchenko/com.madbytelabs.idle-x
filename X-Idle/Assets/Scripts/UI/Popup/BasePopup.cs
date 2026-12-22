@@ -42,13 +42,18 @@ namespace UI.Popup
 
         public virtual void Show(IShowPopupContext context, Action complete = null)
         {
+            PrepareLayout();
+            ShowPopup(complete);
+        }
+
+        protected void PrepareLayout()
+        {
             if (m_targetPosition == Vector2.zero)
                 m_targetPosition = m_openContext.RectTransform.anchoredPosition;
 
             // Dynamic popup content must be laid out before measuring its frame.
             Canvas.ForceUpdateCanvases();
             ApplyResponsiveSize();
-            ShowPopup(complete);
         }
 
         protected void LateUpdate()
@@ -187,11 +192,11 @@ namespace UI.Popup
             }
         }
 
-        protected void EnablePopup(bool enable)
+        protected void EnablePopup(bool enable, bool interactable = true)
         {
             m_canvasGroup.alpha = enable ? 1 : 0;
             m_canvasGroup.blocksRaycasts = enable;
-            m_canvasGroup.interactable = enable;
+            m_canvasGroup.interactable = enable && interactable;
         }
 
         [Serializable]

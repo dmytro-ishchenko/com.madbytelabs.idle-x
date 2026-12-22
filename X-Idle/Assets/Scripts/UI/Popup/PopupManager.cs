@@ -8,6 +8,7 @@ using Data.Events;
 using Data.Model.Popup;
 using UI.Controller;
 using UI.Popup.Curtains;
+using UI.Popup.Offline;
 using UI.Enum;
 using UI.Event.Context;
 using UnityEngine;
@@ -18,6 +19,7 @@ namespace UI.Popup
     {
         [SerializeField] private SerializedDictionary<PopupType, BasePopup> m_popupMap;
         private BasePopup m_openedPopup;
+        private OfflineRewardPopup m_pendingReport;
         public bool IsPopupOpen => m_openedPopup != null && m_openedPopup.IsActive;
         internal bool IsShowing(PopupType type) =>
             IsPopupOpen && m_popupMap.TryGetValue(type, out var popup) && m_openedPopup == popup;
@@ -90,10 +92,30 @@ namespace UI.Popup
             m_menuController.HideMenu();
         }
 
-        public void ShowCurtainImmediately(float time, Action<CurtainsState> onStateChanged)
+        public void RevealCity(float loadingTime, OfflineReward reward)
         {
-            ShowPopup(new ShowCurtainsContext(PopupType.Curtains, time, true, onStateChanged));
-            m_menuController.HideMenu();
+            if (reward == null || !m_popupMap.TryGetValue(PopupType.OfflineReward, out var popup) ||
+                popup is not OfflineRewardPopup report)
+            {
+                ShowPopup(new ShowCurtainsContext(PopupType.Curtains, loadingTime, true, null));
+                return;
+            }
+
+            // The curtain owns input while the report is laid out on the layer below it.
+            ShowPopup(new ShowCurtainsContext(PopupType.Curtains, loadingTime, true, null, revealTime: 0.7f),
+                ActivateOfflineReport);
+            m_pendingReport = report;
+            report.PrepareBehindCurtains(reward);
+        }
+
+        private void ActivateOfflineReport()
+        {
+            var report = m_pendingReport;
+            m_pendingReport = null;
+            m_openedPopup.OnCloseRequest -= OnClosePopupRequestHandler;
+            m_openedPopup = report;
+            report.OnCloseRequest += OnClosePopupRequestHandler;
+            report.Activate();
         }
 
         public void ShowResetCurtain(float time, Action<CurtainsState> onStateChanged)
@@ -131,6 +153,11 @@ namespace UI.Popup
         {
             m_navigationCoverage?.TrySetResult(false);
             m_navigationCoverage = null;
+            if (m_pendingReport != null)
+            {
+                m_pendingReport.CloseImmediately();
+                m_pendingReport = null;
+            }
             if (m_openedPopup == null)
                 return;
 

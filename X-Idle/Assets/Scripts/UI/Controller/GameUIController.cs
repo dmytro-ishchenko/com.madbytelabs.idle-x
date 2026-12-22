@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Common.Pattern.BobbleEvent;
+using Data;
 using Data.Model;
 using UI.Popup;
 using UnityEngine;
@@ -109,11 +110,14 @@ namespace UI.Controller
             m_lastScreenSize = screenSize;
         }
 
-        public void UpdateUserInfo(UserResources resources) =>
-            this.m_resourcesViewController.UpdateUserResources(resources);
+        public void UpdateUserInfo(UserResources resources)
+        {
+            m_resourcesViewController.UpdateUserResources(resources);
+            m_placeholderView.InvalidateBuildingStatuses();
+        }
 
-        public void InitPlaceHoldersView(IReadOnlyDictionary<string, PlaceholderModel> userPlaceHolderData) =>
-            m_placeholderView.InitPlaceHoldersView(userPlaceHolderData);
+        public void InitPlaceHoldersView(IReadOnlyDictionary<string, PlaceholderModel> userPlaceHolderData, IApplicationData data) =>
+            m_placeholderView.InitPlaceHoldersView(userPlaceHolderData, data, (RectTransform)m_resourcesViewController.transform);
 
         public void UpdatePlaceHoldersView(PlaceholderModel model) => m_placeholderView.UpdatePlaceHoldersView(model);
 

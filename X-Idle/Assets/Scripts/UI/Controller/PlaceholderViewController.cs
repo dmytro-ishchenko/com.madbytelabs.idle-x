@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Common.Pattern.BobbleEvent;
+using Data;
 using Data.Enum;
 using Data.Model;
 using UI.Model;
@@ -16,6 +17,11 @@ namespace UI.Controller
         [SerializeField] private Transform m_root;
         private Camera m_camera;
         private bool m_locked = true;
+        private IApplicationData m_data;
+        private RectTransform m_resources;
+        private bool m_statusDirty;
+        private readonly Dictionary<string, PlaceHolder> m_worldPlots = new();
+        private readonly Dictionary<string, BuildingStatusMarker> m_markers = new();
 
         private Dictionary<string, PlaceHolderViewModel> m_placeholderData = new();
         private Dictionary<string, Transform> m_placeholderTransforms = new();
@@ -23,12 +29,22 @@ namespace UI.Controller
         public void Pause()
         {
             m_locked = true;
+            foreach (var marker in m_markers.Values)
+                marker.Hide();
         }
 
-        public void InitPlaceHoldersView(IReadOnlyDictionary<string, PlaceholderModel> userPlaceHolderData)
+        public void InitPlaceHoldersView(IReadOnlyDictionary<string, PlaceholderModel> userPlaceHolderData,
+            IApplicationData applicationData, RectTransform resources)
         {
+            m_data = applicationData;
+            m_resources = resources;
             m_camera = Camera.main;
             m_locked = true;
+            foreach (var marker in m_markers.Values)
+                marker.Remove();
+            m_markers.Clear();
+            m_worldPlots.Clear();
+            InvalidateBuildingStatuses();
             foreach (var entry in m_placeholderData.Values)
             {
                 Node.RemoveChild(entry.View.Node);
@@ -41,8 +57,16 @@ namespace UI.Controller
 
             foreach (var data in userPlaceHolderData)
             {
-                if (data.Value.Transform == null || data.Value.Transform.GetComponentInParent<IWorldPlotController>() != null)
+                if (data.Value.Transform == null)
                     continue;
+
+                if (data.Value.Transform.GetComponentInParent<IWorldPlotController>() != null)
+                {
+                    // Districts own empty plot visuals and input. Keep the anchor across model replacements.
+                    if (data.Value.Transform.TryGetComponent<PlaceHolder>(out var anchor))
+                        m_worldPlots.Add(data.Key, anchor);
+                    continue;
+                }
 
                 m_placeholderTransforms.Add(data.Key, data.Value.Transform);
 
@@ -76,10 +100,51 @@ namespace UI.Controller
             m_locked = false;
         }
 
+        internal void InvalidateBuildingStatuses() => m_statusDirty = true;
+
+        private void RefreshBuildingStatuses()
+        {
+            m_statusDirty = false;
+            if (m_worldPlots.Count == 0)
+                return;
+
+            var statuses = m_data.GetBuildingStatuses();
+            foreach (var (id, anchor) in m_worldPlots)
+            {
+                if (!anchor || !m_data.UserPlaceHolderData.TryGetValue(id, out var plot) ||
+                    plot.Status != PlaceHolderStatus.Occupied || !statuses.TryGetValue(id, out var status))
+                {
+                    if (m_markers.Remove(id, out var old))
+                        old.Remove();
+                    continue;
+                }
+
+                if (!m_markers.TryGetValue(id, out var marker))
+                {
+                    marker = new BuildingStatusMarker(m_root, anchor);
+                    m_markers.Add(id, marker);
+                }
+                marker.SetStatus(status, m_data.CanUpgradeBuilding(id));
+            }
+        }
+
         private void LateUpdate()
         {
             if (m_locked || m_camera == null)
                 return;
+
+            // A transaction can emit multiple notifications before its building view is ready.
+            if (m_statusDirty)
+                RefreshBuildingStatuses();
+            if (m_markers.Count > 0 && m_root.lossyScale.x > 0)
+            {
+                var safe = m_camera.targetTexture ? m_camera.pixelRect : Screen.safeArea;
+                safe.yMax = Mathf.Min(safe.yMax, m_resources.TransformPoint(m_resources.rect.min).y);
+                var scale = Mathf.Min(m_camera.pixelWidth / 1080f, m_camera.pixelHeight / 1920f);
+                foreach (var marker in m_markers.Values)
+                    marker.UpdatePosition(m_camera, safe, scale);
+            }
+
             foreach (var data in m_placeholderData)
             {
                 if (m_locked)
@@ -107,6 +172,12 @@ namespace UI.Controller
 
         public void UpdatePlaceHoldersView(PlaceholderModel model)
         {
+            if (m_worldPlots.ContainsKey(model.Id))
+            {
+                InvalidateBuildingStatuses();
+                return;
+            }
+
             if (m_locked || !m_placeholderTransforms.ContainsKey(model.Id))
                 return;
 

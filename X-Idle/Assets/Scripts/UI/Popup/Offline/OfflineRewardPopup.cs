@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Data.Model.Popup;
 using Data.Utility;
 using TMPro;
 using UI.Event.Context;
@@ -23,8 +24,22 @@ namespace UI.Popup.Offline
             if (context is not ShowOfflineRewardContext report)
                 return;
 
+            Populate(report.OfflineReward);
+            base.Show(context, complete);
+        }
+
+        internal void PrepareBehindCurtains(OfflineReward model)
+        {
+            Populate(model);
+            PrepareLayout();
+            EnablePopup(true, interactable: false);
+        }
+
+        internal void Activate() => EnablePopup(true);
+
+        private void Populate(OfflineReward model)
+        {
             ClearPopup();
-            var model = report.OfflineReward;
             long seconds = model.Time;
             m_timeLabel.text = $"{seconds / 3600:00}:{seconds / 60 % 60:00}:{seconds % 60:00}";
 
@@ -44,8 +59,6 @@ namespace UI.Popup.Offline
                 string capacity = DataUtility.ValueToString(entry.Capacity);
                 AddRow(m_storageBlock, entry.Icon, entry.ResourceName, $"{amount} / {capacity}");
             }
-
-            base.Show(context, complete);
         }
 
         public override void Close(Action complete = null)

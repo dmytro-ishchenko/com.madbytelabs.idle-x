@@ -22,11 +22,13 @@ namespace Data
         void BuildingProcess(BuildingProcessEventArgs args);
         event Action<UserResources> OnUserResourcesChanged;
         event Action<BuildingModel> OnBuildingCreated;
+        event Action<BuildingModel> OnBuildingUpgraded;
         event Action<BuildingModel> OnBuildingDeleted;
         event Action OnProgressReset;
         event Action<PlaceholderModel> OnPlaceHolderStatusChanged;
         event Action<AppStatus> OnAppStatusChanged;
         UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel);
+        bool CanUpgradeBuilding(string id);
         PlaceHolderRequirementsModel GetPlaceHolderRequirements(string id);
         void UnlockPlaceHolder(UnlockPlaceholderEventArgs args);
         SelectBuildingInfo GetBuildingInfo(string id);
@@ -36,6 +38,7 @@ namespace Data
         void ResetProgress();
         AppStatus AppStatus { get; }
         IReadOnlyList<ResourceBalance> GetResourceBalance();
+        IReadOnlyDictionary<string, BuildingStatus> GetBuildingStatuses();
         ResourceInfoContext GetResourceInfoContext(GameResourceType resourceType);
     }
 }

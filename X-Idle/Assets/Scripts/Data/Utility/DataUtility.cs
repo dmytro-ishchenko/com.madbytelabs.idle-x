@@ -160,6 +160,16 @@ namespace Data.Utility
                 CanCreateBuilding(userBuildingsData, buildingTemplate));
         }
 
+        internal static bool CanUpgrade(BuildingModel building, UserData user,
+            out Dictionary<GameResourceType, float> costs)
+        {
+            return TryGetUpgradeCosts(building, out costs) &&
+                   user.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id, out var plot) &&
+                   plot.DistrictOwner == building.DistrictOwner && plot.Status == PlaceHolderStatus.Occupied &&
+                   MeetsUpgradeRequirements(user.UserBuildingsData, building) &&
+                   costs.All(cost => user.UserResources.GetGameResourceValue(cost.Key) >= cost.Value);
+        }
+
         internal static UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel,
             IAssetLibrary assetLibrary, UserData user)
         {
@@ -184,7 +194,7 @@ namespace Data.Utility
                 }
             }
 
-            var validCosts = TryGetUpgradeCosts(buildingModel, out var costs);
+            var canUpgrade = CanUpgrade(buildingModel, user, out var costs);
             foreach (var (type, amount) in costs)
             {
                 assetLibrary.TryGetGameResource(type, out var resource);
@@ -192,9 +202,6 @@ namespace Data.Utility
                     user.UserResources.GetGameResourceValue(type), amount));
             }
 
-            var canUpgrade = validCosts && plot.Status == PlaceHolderStatus.Occupied &&
-                             MeetsUpgradeRequirements(data, buildingModel) &&
-                             resources.All(resource => resource.Count >= resource.RequireAmount);
             return new UpgradeBuildingContext(buildingModel.Template.Name, buildingModel.Template.Description,
                 buildingModel.Level, buildingModel.Template.IconWide, plot,
                 BuildingInfoBuilder.GetProductionInfoModel(buildingModel, data),

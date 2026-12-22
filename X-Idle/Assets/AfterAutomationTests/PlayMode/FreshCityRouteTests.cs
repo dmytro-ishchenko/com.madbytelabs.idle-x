@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -16,13 +17,16 @@ using NUnit.Framework;
 using SceneLoader;
 using TMPro;
 using UI;
+using UI.Config;
 using UI.Controller;
 using UI.Enum;
 using UI.Popup;
 using UI.Popup.Confirmation;
 using UI.Popup.Create;
+using UI.Popup.Curtains;
 using UI.Popup.Info;
 using UI.Popup.Locked;
+using UI.Popup.Offline;
 using UI.Popup.Select;
 using UI.Popup.Settings;
 using UI.Popup.Upgrade;
@@ -52,6 +56,12 @@ namespace MadByteLabs.After.Automation.Tests
 
             public void StopProcess() => IsStarted = false;
 
+            public void ElapseOffline(int seconds)
+            {
+                Assert.That(IsStarted, Is.False);
+                Seconds += seconds;
+            }
+
             public void Step()
             {
                 Assert.That(IsStarted, Is.True);
@@ -67,8 +77,7 @@ namespace MadByteLabs.After.Automation.Tests
         private UserDataLoader m_loader;
         private int m_start;
 
-        [UnityTest]
-        public IEnumerator MapToFirstPaidUnlockOnNewSaveAndAfterReset()
+        private void CreateSession()
         {
             m_folder = Path.Combine(Path.GetTempPath(), "After-" + Guid.NewGuid().ToString("N"));
             var path = Path.Combine(m_folder, "SaveModel.json");
@@ -76,6 +85,17 @@ namespace MadByteLabs.After.Automation.Tests
             m_loader = new UserDataLoader(path);
             m_data = new ApplicationData(m_loader, m_ticks,
                 () => 1000000L + m_ticks.Seconds, () => m_ticks.Seconds);
+        }
+
+        private IEnumerator LoadMap()
+        {
+            CreateSession();
+            yield return StartMap();
+            yield return Ready("Map");
+        }
+
+        private IEnumerator StartMap()
+        {
             var loader = new AppSceneLoader();
             var ui = new UISystem(m_data, new GameEnvironment.Environment(m_data), loader);
             m_data.InitApplicationData(null);
@@ -86,7 +106,177 @@ namespace MadByteLabs.After.Automation.Tests
             yield return Until(() => startup.IsCompleted, "initialize map");
             startup.GetAwaiter().GetResult();
             m_popups = Find<GameUIController>().PopupManager;
+        }
+
+        [UnityTest]
+        public IEnumerator OfflineReportIsReadyUnderCurtainsBeforeItAcceptsInput()
+        {
+            CreateSession();
+            new ApplicationData(m_loader, new Ticks(), () => 1000000L - 65, () => 0).InitApplicationData(null);
+            yield return StartMap();
+
+            var curtains = Find<CurtainsPopup>();
+            var top = Field<RectTransform>(curtains, "m_topPart");
+            var report = Find<OfflineRewardPopup>();
+            var group = report.GetComponent<CanvasGroup>();
+            var panel = (RectTransform)report.transform.Find("Popup");
+            var time = Field<TMP_Text>(report, "m_timeLabel");
+            var buttons = report.GetComponentsInChildren<Button>();
+            var next = buttons.Single(button => button.name == "Continue");
+            var click = new PointerEventData(EventSystem.current);
+
+            Assert.That(time.text, Is.EqualTo("00:01:05"));
+            Assert.That(group.alpha, Is.EqualTo(1));
+            Assert.That(top.anchoredPosition.y, Is.Zero);
+            yield return Until(() => top.anchoredPosition.y > 0, "start revealing the report");
+            Assert.That(m_popups.IsShowing(PopupType.Curtains), Is.True);
+            Assert.That(buttons.Any(b => b.IsInteractable()), Is.False);
+            Assert.That(panel.anchoredPosition.y, Is.Zero);
+            click.position = RectTransformUtility.WorldToScreenPoint(null, next.transform.position);
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(click, hits);
+            Assert.That(hits.First().gameObject.transform.IsChildOf(curtains.transform), Is.True);
+            ExecuteEvents.Execute(next.gameObject, click, ExecuteEvents.pointerClickHandler);
+
+            // A second suspension cancels the in-flight reveal and replaces the old report.
+            m_data.SetPaused(true);
+            Assert.That(group.alpha, Is.Zero);
+            m_ticks.ElapseOffline(42);
+            m_data.SetPaused(false);
+            Assert.That(time.text, Is.EqualTo("00:00:42"));
+            yield return Until(() =>
+            {
+                if (!m_popups.IsShowing(PopupType.Curtains))
+                    return true;
+                Assert.That(group.alpha, Is.EqualTo(1));
+                Assert.That(next.IsInteractable(), Is.False);
+                return false;
+            }, "finish revealing the report");
+            Assert.That(m_popups.IsShowing(PopupType.OfflineReward), Is.True);
+            Assert.That(panel.anchoredPosition.y, Is.Zero);
+            Assert.That(top.anchoredPosition.y, Is.EqualTo(top.rect.height).Within(1f));
+            Assert.That(next.IsInteractable(), Is.True);
+            ExecuteEvents.Execute(next.gameObject, click, ExecuteEvents.pointerClickHandler);
             yield return Ready("Map");
+            Assert.That(group.alpha, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator BuildingMarkersFollowProductionAndUpgradeWithoutBlockingInput()
+        {
+            yield return LoadMap();
+            yield return EnterCityCore();
+            var root = Find<PlaceholderViewController>().transform;
+            var config = UIConfig.Instance;
+            var hq = Building(BuildingType.MainBuilding);
+            var hqMarker = (RectTransform)root.Find("BuildingStatus_" + hq.Id);
+            Assert.That(hqMarker.gameObject.activeSelf, Is.True);
+            Assert.That(root.Cast<Transform>().Count(t => t.name.StartsWith("BuildingStatus_")), Is.EqualTo(1));
+
+            var camera = Camera.main;
+            var core = m_data.UserPlaceHolderData[hq.Id].Transform;
+            var coreScreen = camera.WorldToScreenPoint(core.position);
+            var lots = m_data.UserPlaceHolderData.Values
+                .Where(p => p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked)
+                .OrderBy(p => Mathf.Abs(camera.WorldToScreenPoint(p.Transform.position).x - coreScreen.x)).ToArray();
+            var above = lots.First(p => camera.WorldToScreenPoint(p.Transform.position).y > coreScreen.y);
+            var plot = lots.First(p => camera.WorldToScreenPoint(p.Transform.position).y < coreScreen.y);
+            AssertBelowLot(hqMarker, above.Transform, 10f);
+
+            // Use the same plot sizes as HybridDistrict.HitTest.
+            void AssertBelowLot(RectTransform frame, Transform lot, float halfSize)
+            {
+                var corners = new Vector3[4];
+                frame.GetWorldCorners(corners);
+                var up = camera.transform.up;
+                var nearest = lot.position - new Vector3(Mathf.Sign(up.x), 0, Mathf.Sign(up.z)) * halfSize;
+                Assert.That(corners[1].y, Is.LessThan(camera.WorldToScreenPoint(nearest).y), frame.name);
+            }
+
+            var anchor = plot.Transform.GetComponent<PlaceHolder>();
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            Assert.That(assets.TryGetBuildingTemplateByType(BuildingType.ScrapYard, out var yard), Is.True);
+            m_data.BuildingProcess(new BuildingProcessEventArgs(plot.Id, yard.Id, BuildingActionType.CreateBuildingRequest));
+            yield return null;
+            var marker = (RectTransform)root.Find("BuildingStatus_" + plot.Id);
+            Assert.That(anchor.View.IsUnderConstruction, Is.True);
+            Assert.That(marker.gameObject.activeSelf, Is.False);
+            Assert.That(marker.GetComponentsInChildren<Image>(true).All(i => !i.raycastTarget && i.sprite), Is.True);
+            yield return Until(() => marker.gameObject.activeInHierarchy, "show marker after construction");
+            var status = marker.Find("Status").GetComponent<Image>();
+            var upgrade = marker.Find("UpgradeAvailable").gameObject;
+            Assert.That(status.sprite, Is.SameAs(config.StatusIcon(BuildingStatus.MissingInput)));
+            Assert.That(upgrade.activeSelf, Is.False);
+
+            void Stock(float energy, float scrap)
+            {
+                m_data.UserResources.SetGameResource(GameResourceType.Energy, energy);
+                m_data.UserResources.SetGameResource(GameResourceType.Scrap, scrap);
+                m_data.UserResources.InvokeUpdateResources();
+            }
+
+            Stock(1, 0);
+            yield return null;
+            Assert.That(status.sprite, Is.SameAs(config.StatusIcon(BuildingStatus.Limited)));
+            Stock(2, 0);
+            yield return null;
+            Assert.That(status.sprite, Is.SameAs(config.StatusIcon(BuildingStatus.Working)));
+            Stock(2, ScrapCapacity());
+            yield return null;
+            Assert.That(status.sprite, Is.SameAs(config.StatusIcon(BuildingStatus.StorageFull)));
+            Assert.That(upgrade.activeInHierarchy, Is.True);
+            Assert.That(upgrade.GetComponent<Image>().sprite, Is.SameAs(config.UpgradeAvailable));
+            Assert.That(marker.GetComponent<Image>().type, Is.EqualTo(Image.Type.Sliced));
+            Assert.That(marker.position.y, Is.GreaterThan(camera.WorldToScreenPoint(anchor.transform.position).y));
+            AssertBelowLot(marker, core, 15f);
+            yield return CheckMarkerAtScreenEdges(camera, marker);
+
+            var building = Building(BuildingType.ScrapYard);
+            m_data.BuildingProcess(m_data.GetUpgradeBuildingContext(building).Request);
+            yield return null;
+            Assert.That(anchor.View.IsUnderConstruction, Is.True);
+            Assert.That(marker.gameObject.activeSelf, Is.False);
+            Stock(0, 0);
+            yield return Until(() => marker.gameObject.activeInHierarchy, "restore status after upgrade");
+            Assert.That(status.sprite, Is.SameAs(config.StatusIcon(BuildingStatus.MissingInput)));
+            Assert.That(upgrade.activeSelf, Is.False);
+            m_data.BuildingProcess(new BuildingProcessEventArgs(plot.Id, yard.Id, BuildingActionType.DismantleBuildingRequest));
+            yield return Until(() => !marker, "remove marker after dismantling");
+            OpenMenu(MenuElement.CityOverview);
+            yield return Ready("Map");
+            Assert.That(root.Find("BuildingStatus_" + hq.Id), Is.Null);
+        }
+
+        private static IEnumerator CheckMarkerAtScreenEdges(Camera camera, RectTransform marker)
+        {
+            var start = camera.transform.position;
+            float initialX = marker.position.x;
+            float width = marker.rect.width * marker.lossyScale.x;
+            var unitsPerPixel = camera.transform.right * (2f * camera.orthographicSize / camera.pixelHeight);
+            var safe = Screen.safeArea;
+            foreach (var edge in new[] { safe.xMin, safe.xMax })
+            {
+                float outward = edge == safe.xMin ? -1 : 1;
+                // Leave one quarter visible, then move the entire marker off screen.
+                float x = edge + outward * width * 0.25f;
+                camera.transform.position = start + unitsPerPixel * (initialX - x);
+                yield return null;
+                Assert.That(marker.gameObject.activeInHierarchy, Is.True);
+                Assert.That(marker.position.x, Is.EqualTo(x).Within(0.5f));
+                camera.transform.position = start + unitsPerPixel * (initialX - edge - outward * width);
+                yield return null;
+                Assert.That(marker.gameObject.activeSelf, Is.False);
+            }
+            camera.transform.position = start;
+            yield return null;
+            Assert.That(marker.gameObject.activeInHierarchy, Is.True);
+            Assert.That(marker.position.x, Is.EqualTo(initialX).Within(0.5f));
+        }
+
+        [UnityTest]
+        public IEnumerator MapToFirstPaidUnlockOnNewSaveAndAfterReset()
+        {
+            yield return LoadMap();
 
             yield return PlayRoute("fresh");
             OpenMenu(MenuElement.Settings);
@@ -100,6 +290,67 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(m_ticks.Seconds, Is.EqualTo(2 * 1674));
         }
 
+        [UnityTest]
+        public IEnumerator UpgradingDuringConstructionRestoresAllPartsAndLeavesNoPropsOnReload()
+        {
+            CreateSession();
+            var environment = new GameEnvironment.Environment(m_data);
+            m_data.InitApplicationData(null);
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            Assert.That(assets.TryGetBuildingTemplateByType(BuildingType.EnergyFarm, out var farm), Is.True);
+
+            foreach (var district in new[] { DistrictName.CityCore, DistrictName.Ironworks })
+            {
+                yield return SceneManager.LoadSceneAsync(district.ToString(), LoadSceneMode.Additive);
+                var scene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
+                environment.BindDistrict(scene, district);
+                var slot = m_data.UserPlaceHolderData.Values.First(p =>
+                    p.DistrictOwner == district && p.Status == PlaceHolderStatus.Unlocked);
+                var anchor = environment.GetPlaceholderTransform(slot.Id).GetComponent<PlaceHolder>();
+                var create = new BuildingProcessEventArgs(slot.Id, farm.Id, BuildingActionType.CreateBuildingRequest);
+                m_data.BuildingProcess(create);
+                Assert.That(anchor.View, Is.Not.Null);
+                var instance = anchor.View.GameObject;
+                var art = instance.transform.Find("View");
+                var build = instance.transform.Find("Construction");
+                Assert.That(build.Find("SM_Bld_Crane_01(Clone)"), Is.Not.Null);
+                var sections = art.Cast<Transform>().Where(t => t.gameObject.activeSelf).ToArray();
+                Assert.That(sections.Length, Is.GreaterThan(1));
+                Assert.That(sections.All(t => t.localScale == Vector3.zero), Is.True);
+                Assert.That(build.GetComponentsInChildren<Collider>().All(c => !c.enabled), Is.True);
+
+                var building = Building(BuildingType.EnergyFarm);
+                m_data.UserResources.SetGameResource(GameResourceType.Scrap, 100);
+                var request = m_data.GetUpgradeBuildingContext(building).Request;
+                m_data.BuildingProcess(request);
+                Assert.That(anchor.View.GameObject, Is.SameAs(instance));
+                Assert.That(build.gameObject.activeSelf, Is.False);
+                Assert.That(sections.All(t => t.localScale == Vector3.one), Is.True);
+                var upgrade = instance.transform.Cast<Transform>().Single(t =>
+                    t.name == "Construction" && t.gameObject.activeSelf);
+                Assert.That(upgrade.Find("SM_Prop_Scaffold_01(Clone)"), Is.Not.Null);
+                Assert.That(upgrade.GetComponentsInChildren<Collider>().All(c => !c.enabled), Is.True);
+                m_data.BuildingProcess(request);
+                Assert.That(upgrade.gameObject.activeSelf, Is.True, "A stale request restarted the effect.");
+                yield return Until(() => !upgrade, "remove construction props");
+                Assert.That(art.localScale, Is.EqualTo(Vector3.one));
+
+                environment.BindDistrict(scene, district);
+                Assert.That(anchor.View.GameObject.transform.Find("Construction"), Is.Null);
+                var remove = new BuildingProcessEventArgs(slot.Id, farm.Id, BuildingActionType.DismantleBuildingRequest);
+                m_data.BuildingProcess(remove);
+                m_data.BuildingProcess(create);
+                var rebuilding = anchor.View.GameObject;
+                m_data.BuildingProcess(remove);
+                Assert.That(anchor.View, Is.Null);
+                Assert.That(rebuilding.activeSelf, Is.False);
+                yield return null;
+                Assert.That(!rebuilding, Is.True);
+                environment.ClearDistrict();
+                yield return SceneManager.UnloadSceneAsync(scene);
+            }
+        }
+
         [TearDown]
         public void TearDown()
         {
@@ -109,16 +360,21 @@ namespace MadByteLabs.After.Automation.Tests
             }
         }
 
-        private IEnumerator PlayRoute(string run)
+        private IEnumerator EnterCityCore()
         {
-            AssertStart();
-            m_start = m_ticks.Seconds;
             var blocks = Field<Array>(Find<MapController>(), "m_districtBlocks");
             var city = blocks.Cast<object>().Single(item =>
                 Field<DistrictName>(item, "DistrictName") == DistrictName.CityCore);
             Click(city, "Button");
             Click(Find<DistrictInfoPopup>(), "m_enterButton");
             yield return Ready("CityCore");
+        }
+
+        private IEnumerator PlayRoute(string run)
+        {
+            AssertStart();
+            m_start = m_ticks.Seconds;
+            yield return EnterCityCore();
 
             // Same ordered ticks as FreshCityStartsWithOnlyHeadquartersAndCanProgressWithoutGrants.
             yield return Build(BuildingType.EnergyFarm);

@@ -81,7 +81,7 @@ namespace UI
             foreach (var plot in activePlots.Values)
                 plot.SetTransform(m_environment.GetPlaceholderTransform(plot.Id));
 
-            m_gameUIController.InitPlaceHoldersView(activePlots);
+            m_gameUIController.InitPlaceHoldersView(activePlots, m_applicationData);
         }
 
         private void OnPlaceHolderStatusChangedHandler(PlaceholderModel model)
@@ -294,13 +294,7 @@ namespace UI
 
         private void RevealCity()
         {
-            m_gameUIController.PopupManager.ShowCurtainImmediately(3, state =>
-            {
-                if (state == CurtainsState.Close && m_applicationData.AppStatus == AppStatus.Running &&
-                    m_applicationData.GetOfflineReward() is { } reward)
-                    m_gameUIController.PopupManager.ShowPopup(
-                        new ShowOfflineRewardContext(PopupType.OfflineReward, reward));
-            });
+            m_gameUIController.PopupManager.RevealCity(3, m_applicationData.GetOfflineReward());
         }
 
         public async Task ShowUI(Scene scene)
