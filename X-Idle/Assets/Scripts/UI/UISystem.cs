@@ -165,9 +165,8 @@ namespace UI
                 if (!await world.FocusBuilding(building.Id, Cancelled) || Cancelled()) return;
 
                 bool shown = false;
-                manager.ShowPopup(new ShowSelectBuildingInfoContext(PopupType.BuildingInfo,
-                    m_applicationData.GetBuildingInfo(building.Id)), () => shown = true);
-                while (!shown && !Cancelled() && manager.IsShowing(PopupType.BuildingInfo))
+                manager.ShowPopup(new ShowBuildingContext(PopupType.SelectBuilding, building), () => shown = true);
+                while (!shown && !Cancelled() && manager.IsShowing(PopupType.SelectBuilding))
                     await Awaitable.NextFrameAsync();
             }
             catch (Exception exception)
