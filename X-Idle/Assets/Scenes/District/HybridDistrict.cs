@@ -104,7 +104,21 @@ public abstract class HybridDistrict : MonoBehaviour, IWorldPlotController
         if (site == null) return;
         bool occupied = plot.Status == PlaceHolderStatus.Occupied;
         site.yard.SetActive(occupied);
-        if (site.vacant) site.vacant.SetActive(plot.Status == PlaceHolderStatus.Unlocked);
+        if (site.vacant)
+        {
+            bool available = plot.Status == PlaceHolderStatus.Unlocked;
+            site.vacant.SetActive(available);
+            if (available && !site.vacant.transform.Find("PlotPaint"))
+            {
+                var paint = new GameObject("PlotPaint").AddComponent<SpriteRenderer>();
+                paint.sprite = Resources.Load<Sprite>("PlotPaint");
+                paint.transform.SetParent(site.vacant.transform, false);
+                paint.transform.localPosition = Vector3.up * .04f;
+                // Align the paint with the district camera so it reads as a plus, not a diagonal cross.
+                paint.transform.rotation = Quaternion.Euler(90, PanCamera.transform.eulerAngles.y, 0);
+                paint.transform.localScale = Vector3.one * (6.6f / paint.sprite.bounds.size.x);
+            }
+        }
         site.anchor.ShowObstacles(plot, site.blocked);
         if (site == selected) Select(null);
     }

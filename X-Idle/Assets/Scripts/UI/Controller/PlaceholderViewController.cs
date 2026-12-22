@@ -109,22 +109,34 @@ namespace UI.Controller
                 return;
 
             var statuses = m_data.GetBuildingStatuses();
+            bool? canBuild = null;
             foreach (var (id, anchor) in m_worldPlots)
             {
                 if (!anchor || !m_data.UserPlaceHolderData.TryGetValue(id, out var plot) ||
-                    plot.Status != PlaceHolderStatus.Occupied || !statuses.TryGetValue(id, out var status))
+                    (plot.Status == PlaceHolderStatus.Occupied && !statuses.ContainsKey(id)))
                 {
                     if (m_markers.Remove(id, out var old))
                         old.Remove();
                     continue;
                 }
 
-                if (!m_markers.TryGetValue(id, out var marker))
+                bool empty = plot.Status != PlaceHolderStatus.Occupied;
+                if (m_markers.TryGetValue(id, out var marker) && marker.IsPlot != empty)
                 {
-                    marker = new BuildingStatusMarker(m_root, anchor);
-                    m_markers.Add(id, marker);
+                    marker.Remove();
+                    marker = null;
                 }
-                marker.SetStatus(status, m_data.CanUpgradeBuilding(id));
+                if (marker == null)
+                {
+                    marker = new BuildingStatusMarker(m_root, anchor, empty);
+                    m_markers[id] = marker;
+                }
+                if (!empty)
+                    marker.SetStatus(statuses[id], m_data.CanUpgradeBuilding(id));
+                else if (plot.Status == PlaceHolderStatus.Unlocked)
+                    marker.SetPlot(false, canBuild ??= m_data.CanBuildAny());
+                else
+                    marker.SetPlot(true, false);
             }
         }
 

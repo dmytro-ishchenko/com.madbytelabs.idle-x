@@ -182,6 +182,20 @@ namespace MadByteLabs.After.Automation.Tests
             var above = lots.First(p => camera.WorldToScreenPoint(p.Transform.position).y > coreScreen.y);
             var plot = lots.First(p => camera.WorldToScreenPoint(p.Transform.position).y < coreScreen.y);
             AssertBelowLot(hqMarker, above.Transform, 10f);
+            var buildMarker = root.Find("PlotStatus_" + plot.Id);
+            Assert.That(buildMarker.gameObject.activeInHierarchy, Is.True);
+            Assert.That(buildMarker.GetComponentsInChildren<Image>().All(i => i.sprite && !i.raycastTarget), Is.True);
+            var hammer = buildMarker.Find("Status").GetComponent<Image>();
+            Assert.That(hammer.sprite, Is.SameAs(config.BuildHammer));
+            Assert.That(hammer.color, Is.EqualTo(config.Condition100), "Starter buildings are free");
+            var plus = buildMarker.Find("BuildPlus").GetComponent<Image>();
+            Assert.That(plus.enabled, Is.True);
+            Assert.That(plus.sprite, Is.SameAs(config.BuildPlus));
+            Assert.That(plus.color, Is.EqualTo(config.Condition90));
+            var paint = Object.FindObjectsByType<SpriteRenderer>()
+                .Single(r => r.name == "PlotPaint" &&
+                    Vector3.Distance(r.transform.position, plot.Transform.position) < 2f);
+            Assert.That(paint.sprite, Is.Not.Null);
 
             // Use the same plot sizes as HybridDistrict.HitTest.
             void AssertBelowLot(RectTransform frame, Transform lot, float halfSize)
@@ -198,6 +212,8 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(assets.TryGetBuildingTemplateByType(BuildingType.ScrapYard, out var yard), Is.True);
             m_data.BuildingProcess(new BuildingProcessEventArgs(plot.Id, yard.Id, BuildingActionType.CreateBuildingRequest));
             yield return null;
+            Assert.That(paint.gameObject.activeInHierarchy, Is.False);
+            Assert.That(!buildMarker || !buildMarker.gameObject.activeSelf, Is.True);
             var marker = (RectTransform)root.Find("BuildingStatus_" + plot.Id);
             Assert.That(anchor.View.IsUnderConstruction, Is.True);
             Assert.That(marker.gameObject.activeSelf, Is.False);
@@ -244,6 +260,8 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(upgrade.activeSelf, Is.False);
             m_data.BuildingProcess(new BuildingProcessEventArgs(plot.Id, yard.Id, BuildingActionType.DismantleBuildingRequest));
             yield return Until(() => !marker, "remove marker after dismantling");
+            Assert.That(paint.gameObject.activeInHierarchy, Is.True);
+            Assert.That(root.Find("PlotStatus_" + plot.Id).gameObject.activeInHierarchy, Is.True);
             OpenMenu(MenuElement.CityOverview);
             yield return Ready("Map");
             Assert.That(root.Find("BuildingStatus_" + hq.Id), Is.Null);
@@ -516,7 +534,18 @@ namespace MadByteLabs.After.Automation.Tests
             // Same ordered ticks as FreshCityStartsWithOnlyHeadquartersAndCanProgressWithoutGrants.
             yield return Build(BuildingType.EnergyFarm);
             yield return Build(BuildingType.ScrapYard);
+            var freePlot = m_data.UserPlaceHolderData.Values.First(p =>
+                p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked);
+            var icon = Find<PlaceholderViewController>().transform.Find("PlotStatus_" + freePlot.Id + "/Status")
+                .GetComponent<Image>();
+            yield return null;
+            var buildPlus = icon.transform.parent.Find("BuildPlus").GetComponent<Image>();
+            Assert.That(icon.color.a, Is.LessThan(1f));
+            Assert.That(buildPlus.color.a, Is.EqualTo(icon.color.a));
             Advance(80);
+            yield return null;
+            Assert.That(icon.color.a, Is.EqualTo(1f));
+            Assert.That(buildPlus.color.a, Is.EqualTo(icon.color.a));
             Assert.That(Stock(GameResourceType.Energy), Is.Positive);
             Assert.That(Stock(GameResourceType.Scrap), Is.GreaterThanOrEqualTo(25));
             yield return Build(BuildingType.Warehouse);

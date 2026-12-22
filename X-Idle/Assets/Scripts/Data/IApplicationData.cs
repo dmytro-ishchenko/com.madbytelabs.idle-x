@@ -29,6 +29,7 @@ namespace Data
         event Action<PlaceholderModel> OnPlaceHolderStatusChanged;
         event Action<AppStatus> OnAppStatusChanged;
         UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel);
+        bool CanBuildAny();
         bool CanUpgradeBuilding(string id);
         PlaceHolderRequirementsModel GetPlaceHolderRequirements(string id);
         void UnlockPlaceHolder(UnlockPlaceholderEventArgs args);

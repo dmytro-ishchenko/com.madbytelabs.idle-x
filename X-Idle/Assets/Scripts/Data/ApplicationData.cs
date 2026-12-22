@@ -259,6 +259,20 @@ namespace Data
         public UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel) =>
             DataUtility.GetUpgradeBuildingContext(buildingModel, m_assetLibrary, m_userData);
 
+        public bool CanBuildAny()
+        {
+            foreach (var template in m_assetLibrary.Buildings)
+            {
+                if (!DataUtility.CanCreateBuilding(UserBuildingsData, template))
+                    continue;
+
+                var costs = DataUtility.GetCreateCosts(UserBuildingsData, template);
+                if (costs != null && costs.All(item => UserResources.GetGameResourceValue(item.Type) >= item.Cost))
+                    return true;
+            }
+            return false;
+        }
+
         public bool CanUpgradeBuilding(string id) =>
             UserBuildingsData.TryGetBuildingModel(id, out var building) &&
             DataUtility.CanUpgrade(building, m_userData, out _);

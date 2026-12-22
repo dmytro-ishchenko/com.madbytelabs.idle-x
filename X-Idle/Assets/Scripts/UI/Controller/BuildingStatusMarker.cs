@@ -15,21 +15,32 @@ namespace UI.Controller
         private readonly PlaceHolder m_anchor;
         private readonly RectTransform m_root;
         private readonly Image m_status;
+        private readonly Image m_buildPlus;
         private readonly GameObject m_upgrade;
         private readonly Vector2 m_plotOffset;
 
-        internal BuildingStatusMarker(Transform parent, PlaceHolder anchor)
+        internal bool IsPlot { get; }
+
+        internal BuildingStatusMarker(Transform parent, PlaceHolder anchor, bool isPlot)
         {
             m_anchor = anchor;
+            IsPlot = isPlot;
             var config = UIConfig.Instance;
             // Offsets from the plot centre in camera-space units for the 30-unit HQ and 20-unit lots.
             // Using the plot keeps antennas and towers from pushing the icon onto the next lot.
             m_plotOffset = anchor.Type == PlaceHolderType.Core ? new Vector2(8.5f, 14f) : new Vector2(6.5f, 10f);
-            var frame = AddImage(parent, "BuildingStatus_" + anchor.Id, config.StatusFrame, Width, Height);
+            var frame = AddImage(parent, (isPlot ? "PlotStatus_" : "BuildingStatus_") + anchor.Id, config.StatusFrame, Width, Height);
             frame.type = Image.Type.Sliced;
             frame.preserveAspect = false;
             m_root = frame.rectTransform;
             m_status = AddImage(m_root, "Status", null, 40, 40);
+            if (isPlot)
+            {
+                m_buildPlus = AddImage(m_root, "BuildPlus", config.BuildPlus, 20, 20);
+                m_buildPlus.rectTransform.anchoredPosition = new Vector2(12, -11);
+                Hide();
+                return;
+            }
             var arrow = AddImage(m_root, "UpgradeAvailable", config.UpgradeAvailable, 32, 32);
             arrow.rectTransform.anchoredPosition = new Vector2(20, 0);
             arrow.color = config.Condition90;
@@ -51,6 +62,16 @@ namespace UI.Controller
             return image;
         }
 
+        internal void SetPlot(bool locked, bool canBuild)
+        {
+            var config = UIConfig.Instance;
+            m_status.sprite = locked ? config.PlotLock : config.BuildHammer;
+            m_buildPlus.enabled = !locked;
+            var tint = canBuild ? Color.white : new Color(.72f, .72f, .72f, .65f);
+            m_status.color = locked ? Color.white : config.Condition100 * tint;
+            m_buildPlus.color = config.Condition90 * tint;
+        }
+
         internal void SetStatus(BuildingStatus status, bool canUpgrade)
         {
             var config = UIConfig.Instance;
@@ -67,14 +88,15 @@ namespace UI.Controller
         internal void UpdatePosition(Camera camera, Rect safe, float scale)
         {
             var view = m_anchor ? m_anchor.View : null;
-            if (view == null || !view.GameObject || !view.GameObject.activeInHierarchy || view.IsUnderConstruction)
+            if (!m_anchor || (IsPlot ? view != null :
+                view == null || !view.GameObject || !view.GameObject.activeInHierarchy || view.IsUnderConstruction))
             {
                 Hide();
                 return;
             }
 
             var screen = camera.WorldToScreenPoint(m_anchor.transform.position);
-            var offset = m_plotOffset * (camera.pixelHeight / (2f * camera.orthographicSize));
+            var offset = (IsPlot ? new Vector2(0, 5f) : m_plotOffset) * (camera.pixelHeight / (2f * camera.orthographicSize));
             // Pan with the building, even while only part of the marker is on screen.
             float x = screen.x + offset.x;
             float halfWidth = m_root.sizeDelta.x * scale / 2;
@@ -85,6 +107,11 @@ namespace UI.Controller
             }
 
             float y = Mathf.Min(screen.y + offset.y, safe.yMax - (Height / 2 + HeaderPadding) * scale);
+            if (IsPlot && y < screen.y + Height * scale)
+            {
+                Hide();
+                return;
+            }
             var position = new Vector3(x, y, 0);
             var size = Vector3.one * (scale / m_root.parent.lossyScale.x);
             if (m_root.localScale != size)
