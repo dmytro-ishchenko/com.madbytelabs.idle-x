@@ -135,6 +135,53 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
+        public void BuildingListsAndDistrictCardsAreWiredInTheUiScene()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/UI.unity", OpenSceneMode.Additive);
+            try
+            {
+                var manager = scene.GetRootGameObjects().SelectMany(root =>
+                        root.GetComponentsInChildren<MonoBehaviour>(true))
+                    .Single(component => component != null && component.GetType().Name == "PopupManager");
+                var map = new SerializedObject(manager).FindProperty("m_popupMap._serializedList");
+                var popups = Enumerable.Range(0, map.arraySize).Select(map.GetArrayElementAtIndex)
+                    .ToDictionary(entry => entry.FindPropertyRelative("Key").intValue,
+                        entry => (Component)entry.FindPropertyRelative("Value").objectReferenceValue);
+
+                var city = new SerializedObject(popups[13]);
+                foreach (var field in new[] { "m_districtButtons", "m_districtStates", "m_districtConditions" })
+                {
+                    var slots = city.FindProperty(field);
+                    Assert.That(slots.arraySize, Is.EqualTo(8));
+                    var bindings = Enumerable.Range(0, slots.arraySize)
+                        .Select(i => slots.GetArrayElementAtIndex(i).objectReferenceValue).ToArray();
+                    Assert.That(bindings, Has.None.Null);
+                    Assert.That(bindings, Is.Unique);
+                }
+
+                foreach (var key in new[] { 14, 15 })
+                {
+                    var popup = popups[key];
+                    var file = key == 14 ? "ResourceBalancePopup.prefab" : "BuildingsPopup.prefab";
+                    Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(popup), Is.EqualTo(Prefabs + file));
+                    var binding = new SerializedObject(popup);
+                    var scroll = (ScrollRect)binding.FindProperty("m_scroll").objectReferenceValue;
+                    Assert.That(scroll.content.parent, Is.SameAs(scroll.viewport));
+                    Assert.That(scroll.viewport.GetComponent<RectMask2D>(), Is.Not.Null);
+                    var confirmation = (Component)binding.FindProperty("m_confirmation").objectReferenceValue;
+                    Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(confirmation),
+                        Is.EqualTo(Prefabs + "GoToBuildingPopup.prefab"));
+                    Assert.That(confirmation.gameObject.activeSelf, Is.False);
+                    Assert.That(popup.GetComponent<CanvasGroup>().alpha, Is.Zero);
+                }
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, removeScene: true);
+            }
+        }
+
+        [Test]
         public void BuildingPickerCanGrowWithTheVerticalList()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "CreateBuildingPopup.prefab");

@@ -9,13 +9,13 @@ namespace UI.Popup.Info
 {
     internal sealed class ResourceBalancePopup : BuildingListPopup
     {
-        private static readonly Color Gain = new Color32(193, 215, 132, 255);
-        private static readonly Color Loss = new Color32(255, 156, 121, 255);
+        [SerializeField] private BuildingListSection m_production;
+        [SerializeField] private BuildingListSection m_consumption;
+        [SerializeField] private BuildingListSection m_balance;
+        [SerializeField] private Color m_neutral;
+        [SerializeField] private Color m_gain = new Color32(193, 215, 132, 255);
+        [SerializeField] private Color m_loss = new Color32(255, 156, 121, 255);
         private (GameResourceType type, bool production)? m_expanded;
-
-        protected override string Heading => "RESOURCE BALANCE";
-        protected override string Caption => "Current rates per minute";
-        protected override int GroupCount => 3;
 
         protected override void Populate()
         {
@@ -41,27 +41,25 @@ namespace UI.Popup.Info
                         visible = (key.production ? row.Producers : row.Consumers).Count > 0;
                 if (!visible) m_expanded = null;
             }
-            m_count = 0;
             Section(balances, true);
             Section(balances, false);
-            Add("BALANCE", "Net / min", null, Ink, storage: "Stored / Capacity", header: true);
-            int first = m_count;
+            m_balance.Begin();
             foreach (var item in balances)
             {
                 var magnitude = DataUtility.ValueToString(Math.Abs(item.Net));
                 var sign = magnitude == "0" ? "" : item.Net > 0 ? "+" : "-";
-                var color = sign == "" ? Ink : item.Net > 0 ? Gain : Loss;
-                Add(item.Name, sign + magnitude, item.Icon, color,
+                var color = sign == "" ? m_neutral : item.Net > 0 ? m_gain : m_loss;
+                m_balance.Add(item.Name, sign + magnitude, PopupSprite(item.Icon), color: color,
                     storage: $"{DataUtility.ValueToString(item.Stored)} / {DataUtility.ValueToString(item.Capacity)}");
             }
-            LayoutGroup(2, first);
+            m_balance.Finish();
             FinishRows();
         }
 
         private void Section(IReadOnlyList<ResourceBalance> balances, bool production)
         {
-            Add(production ? "PRODUCTION" : "CONSUMPTION", "", null, Ink, header: true);
-            int start = m_count;
+            var section = production ? m_production : m_consumption;
+            section.Begin();
             foreach (var item in balances)
             {
                 var buildings = production ? item.Producers : item.Consumers;
@@ -69,16 +67,15 @@ namespace UI.Popup.Info
                 var key = (item.Type, production);
                 bool open = m_expanded == key;
                 float amount = production ? item.Production : item.Consumption;
-                Add(item.Name, $"{DataUtility.ValueToString(amount)}    {(open ? "−" : "+")}", item.Icon, Ink, () =>
+                section.Add(item.Name, $"{DataUtility.ValueToString(amount)}    {(open ? "−" : "+")}", PopupSprite(item.Icon), () =>
                 {
                     m_expanded = open ? null : key;
                     Refresh(m_data.UserResources);
                 });
                 if (!open) continue;
-                AddBuildings(buildings);
+                AddBuildings(section, buildings);
             }
-            if (start == m_count) Add("No active buildings", "", null, Secondary);
-            LayoutGroup(production ? 0 : 1, start);
+            section.Finish();
         }
     }
 }

@@ -110,6 +110,100 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [UnityTest]
+        public IEnumerator PrefabListsKeepTheirRowsAndVisitConfirmationAcrossReopens()
+        {
+            yield return LoadMap();
+            var buildings = Find<BuildingsPopup>();
+            var balance = Find<ResourceBalancePopup>();
+            var city = Find<CityInfoPopup>();
+            Assert.That(buildings && balance && city, Is.True);
+            Assert.That(buildings.IsActive || balance.IsActive || city.IsActive, Is.False);
+
+            OpenMenu(MenuElement.CityInfo);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            Assert.That(city.IsActive, Is.True);
+            var districts = Field<Button[]>(city, "m_districtButtons");
+            Assert.That(districts.Length, Is.EqualTo(8));
+            Assert.That(districts[0].interactable, Is.True);
+            Assert.That(districts[1].interactable, Is.False);
+            for (int i = 0; i < districts.Length; i += 2)
+            {
+                var left = (RectTransform)districts[i].transform;
+                var right = (RectTransform)districts[i + 1].transform;
+                Assert.That(left.parent, Is.SameAs(right.parent));
+                Assert.That(left.rect.width, Is.GreaterThan(0));
+                Assert.That(right.rect.width, Is.EqualTo(left.rect.width).Within(1));
+                Assert.That(right.anchoredPosition.x - left.anchoredPosition.x, Is.GreaterThanOrEqualTo(left.rect.width));
+            }
+            m_popups.CloseAllPopups();
+
+            var confirm = buildings.GetComponentInChildren<GoToBuildingPopup>(true);
+            Assert.That(confirm.gameObject.activeSelf, Is.False);
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                OpenMenu(MenuElement.Buildings);
+                Assert.That(buildings.IsActive, Is.True);
+                var rows = buildings.GetComponentsInChildren<BuildingListRow>();
+                Assert.That(rows.Length, Is.EqualTo(1));
+                Click(rows[0], "m_button");
+                var expanded = buildings.GetComponentsInChildren<BuildingListRow>();
+                Assert.That(expanded.Length, Is.EqualTo(2));
+                Assert.That(buildings.GetComponentInChildren<ScrollRect>().content.rect.height, Is.GreaterThan(0));
+                Click(expanded[1], "m_button");
+                Assert.That(confirm.gameObject.activeInHierarchy, Is.True);
+                Assert.That(Field<TMP_Text>(confirm, "m_buildingName").text, Is.EqualTo(Building(BuildingType.MainBuilding).Template.Name));
+                Click(confirm, attempt == 0 ? "m_cancel" : "m_close");
+                Assert.That(confirm.gameObject.activeSelf, Is.False);
+                Assert.That(buildings.IsActive, Is.True);
+                m_popups.CloseAllPopups();
+            }
+
+            BuildingModel target = null;
+            int visits = 0;
+            m_popups.ShowPopup(new UI.Event.Context.ShowBuildingListContext(PopupType.Buildings, m_data,
+                building => { target = building; visits++; }));
+            Click(buildings.GetComponentsInChildren<BuildingListRow>()[0], "m_button");
+            Click(buildings.GetComponentsInChildren<BuildingListRow>()[1], "m_button");
+            Click(confirm, "m_go");
+            Assert.That(target, Is.SameAs(Building(BuildingType.MainBuilding)));
+            Assert.That(visits, Is.EqualTo(1));
+            m_popups.CloseAllPopups();
+            Assert.That(confirm.gameObject.activeSelf, Is.False);
+
+            OpenMenu(MenuElement.ResourceBalance);
+            Assert.That(balance.IsActive, Is.True);
+            var totals = Field<BuildingListSection>(balance, "m_balance");
+            Assert.That(totals.GetComponentsInChildren<BuildingListRow>().Length, Is.EqualTo(m_data.GetResourceBalance().Count));
+            m_ticks.Step();
+            yield return null;
+            Assert.That(totals.GetComponentsInChildren<BuildingListRow>().Length, Is.EqualTo(m_data.GetResourceBalance().Count));
+            Assert.That(balance.GetComponentInChildren<ScrollRect>().content.rect.height, Is.GreaterThan(0));
+            m_popups.CloseAllPopups();
+
+            m_data.SetCurrentDistrict(DistrictName.CityCore);
+            var plot = m_data.UserPlaceHolderData.Values.First(p =>
+                p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked);
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            Assert.That(assets.TryGetBuildingTemplateByType(BuildingType.EnergyFarm, out var farm), Is.True);
+            m_data.BuildingProcess(new BuildingProcessEventArgs(plot.Id, farm.Id, BuildingActionType.CreateBuildingRequest));
+            Advance(farm.ConstructionSeconds + 1);
+            OpenMenu(MenuElement.ResourceBalance);
+            var production = Field<BuildingListSection>(balance, "m_production");
+            Click(production.GetComponentsInChildren<BuildingListRow>().Single(), "m_button");
+            m_ticks.Step();
+            yield return null;
+            var producers = production.GetComponentsInChildren<BuildingListRow>();
+            Assert.That(producers.Length, Is.EqualTo(2));
+            Click(producers[1], "m_button");
+            var visit = balance.GetComponentInChildren<GoToBuildingPopup>();
+            Assert.That(visit, Is.Not.Null);
+            Assert.That(Field<TMP_Text>(visit, "m_buildingName").text, Is.EqualTo(farm.Name));
+            Click(visit, "m_cancel");
+            m_popups.CloseAllPopups();
+        }
+
+        [UnityTest]
         public IEnumerator OfflineReportIsReadyUnderCurtainsBeforeItAcceptsInput()
         {
             CreateSession();

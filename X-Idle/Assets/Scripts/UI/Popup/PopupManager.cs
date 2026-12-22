@@ -58,15 +58,6 @@ namespace UI.Popup
 
         public void ShowPopup(IShowPopupContext args, Action complete = null)
         {
-            if (args is ShowBuildingListContext && !m_popupMap.ContainsKey(args.PopupType))
-            {
-                var reference = m_popupMap[PopupType.CityInfo];
-                Info.BuildingListPopup list = args.PopupType == PopupType.Buildings
-                    ? Info.BuildingListPopup.Create<Info.BuildingsPopup>(reference)
-                    : Info.BuildingListPopup.Create<Info.ResourceBalancePopup>(reference);
-                Node.AddChild(list.Node);
-                m_popupMap.Add(args.PopupType, list);
-            }
             if (!m_popupMap.TryGetValue(args.PopupType, out BasePopup popup))
                 return;
 

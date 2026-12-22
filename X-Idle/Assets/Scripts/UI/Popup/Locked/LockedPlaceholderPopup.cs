@@ -115,7 +115,8 @@ namespace UI.Popup.Locked
         {
             var row = Instantiate(parent == m_lockedRequirements && m_lockedRow != null ? m_lockedRow : m_row, parent);
             row.Init(PopupSprite(icon), label, value, met ? Cream : Unmet);
-            row.ShowStatus(parent == m_rubbleRequirements ? (met ? m_requirementMet : m_requirementUnmet) : null);
+            if (parent == m_rubbleRequirements)
+                row.ShowStatus(met ? m_requirementMet : m_requirementUnmet);
             row.ShowSeparator(m_rows.Count > 0);
             row.gameObject.SetActive(true);
             m_rows.Add(row);
