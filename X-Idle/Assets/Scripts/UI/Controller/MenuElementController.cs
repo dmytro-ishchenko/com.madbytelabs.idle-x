@@ -39,7 +39,7 @@ namespace UI.Controller
 
         private void Awake()
         {
-            m_elementButton.onClick.AddListener(() =>
+            m_elementButton.onClick.AddWithSound(() =>
             {
                 switch (m_menuElement)
                 {

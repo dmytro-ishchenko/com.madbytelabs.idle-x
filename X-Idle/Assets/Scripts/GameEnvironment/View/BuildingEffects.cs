@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace GameEnvironment.View
 {
-    internal sealed class BuildingEffects : ScriptableObject
+    public sealed class BuildingEffects : ScriptableObject
     {
         [SerializeField] private Transform m_crane;
         [SerializeField] private Transform m_scaffold;
@@ -14,7 +14,10 @@ namespace GameEnvironment.View
         [SerializeField] private ParticleSystem m_levelUp;
         [SerializeField] private Material m_dustMaterial;
         [SerializeField] private Material m_sparkMaterial;
+        [SerializeField] private Sprite m_plotPaint;
         private MaterialPropertyBlock m_layerProperties;
+
+        public Sprite PlotPaint => m_plotPaint;
 
         // The popup takes 0.3 s to slide off the plot. Keep the action visible after it closes.
         private const float StartTime = .3f;

@@ -16,6 +16,7 @@ using UI.Controller;
 using UI.Enum;
 using UI.Event;
 using UI.Event.Context;
+using Sound;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -227,7 +228,13 @@ namespace UI
 
         private void UnlockPlaceholderHandler(UnlockPlaceholderEventArgs args)
         {
+            if (!m_applicationData.UserPlaceHolderData.TryGetValue(args.PlaceHolderId, out var before))
+                return;
+
             m_applicationData.UnlockPlaceHolder(args);
+            if (before.Status != PlaceHolderStatus.Unlocked &&
+                m_applicationData.UserPlaceHolderData[args.PlaceHolderId].Status == PlaceHolderStatus.Unlocked)
+                SoundSystem.Instance.PlaySoundEffect(before.HasRubble ? SoundType.ClearRubble : SoundType.Unlock);
         }
 
 
@@ -326,6 +333,9 @@ namespace UI
             m_applicationData.OnUserResourcesChanged += OnUserResourcesChangedHandler;
             m_applicationData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
             m_applicationData.OnProgressReset += InitControllers;
+            m_applicationData.OnBuildingCreated += _ => SoundSystem.Instance.PlaySoundEffect(SoundType.Build);
+            m_applicationData.OnBuildingUpgradeStarted += _ => SoundSystem.Instance.PlaySoundEffect(SoundType.Upgrade);
+            m_applicationData.OnBuildingDeleted += _ => SoundSystem.Instance.PlaySoundEffect(SoundType.Dismantle);
             m_applicationData.OnAppStatusChanged += OnAppStatusChangedHandler;
             if (m_applicationData.AppStatus == AppStatus.Running)
                 RevealCity();
@@ -381,6 +391,14 @@ namespace UI
 
                 m_contentScene = next;
                 m_currentDistrict = district;
+                SoundSystem.Instance.PlayAmbientSound(destination switch
+                {
+                    SceneName.CityCore => SoundType.CityCoreAmbient,
+                    SceneName.Ironworks => SoundType.IronworksAmbient,
+                    _ => SoundType.MapAmbient
+                });
+                if (useCurtains)
+                    SoundSystem.Instance.PlaySoundEffect(SoundType.Travel);
                 if (district.HasValue)
                 {
                     m_gameUIController.SetMapMode(null);

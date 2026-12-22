@@ -1,3 +1,4 @@
+using Sound;
 using System;
 using Common.Pattern.BobbleEvent;
 using UI.Controller;
@@ -35,7 +36,7 @@ namespace UI.Popup
         {
             m_canvasGroup = gameObject.GetComponent<CanvasGroup>();
             foreach (var closeButton in m_closeButtons)
-                closeButton.onClick.AddListener(() => { OnCloseRequest?.Invoke(); });
+                closeButton.onClick.AddWithSound(() => { OnCloseRequest?.Invoke(); });
         }
 
         public bool IsActive => m_canvasGroup.interactable;
@@ -99,7 +100,10 @@ namespace UI.Popup
         public virtual void Close(Action complete = null)
         {
             if (IsActive)
+            {
+                SoundSystem.Instance.PlaySoundEffect(SoundType.Close);
                 ClosePopup(complete);
+            }
         }
 
         public void CloseImmediately()

@@ -65,7 +65,7 @@ namespace UI.Popup.Locked
             m_reason.transform.parent.gameObject.SetActive(!requirements.CanUpgrade);
             m_reason.text = reason ?? "Requirements not met";
             if (requirements.CanUpgrade)
-                m_unlock.onClick.AddListener(() =>
+                m_unlock.onClick.AddWithSound(() =>
                 {
                     Node.TriggerEvent(new UnlockPlaceholderEventArgs(plot.Id));
                     Close();

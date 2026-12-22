@@ -12,7 +12,7 @@ namespace UI.Controller
 
         public void Init(string id, PlaceHolderStatus status)
         {
-            m_button.onClick.AddListener(() => { Node.TriggerEvent(new SelectPlaceHolderEventArgs(id, status)); });
+            m_button.onClick.AddWithSound(() => { Node.TriggerEvent(new SelectPlaceHolderEventArgs(id, status)); });
         }
     }
 }

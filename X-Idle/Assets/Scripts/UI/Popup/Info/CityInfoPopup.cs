@@ -162,7 +162,7 @@ namespace UI.Popup.Info
                 if (button.targetGraphic is Image surface)
                     surface.sprite = available ? m_availableSurface : m_lockedSurface;
                 if (available)
-                    button.onClick.AddListener(() => m_enter?.Invoke(district));
+                    button.onClick.AddWithSound(() => m_enter?.Invoke(district));
             }
 
             UpdateResources(m_data.UserResources);

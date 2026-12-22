@@ -61,7 +61,7 @@ namespace UI.Popup.Confirmation
                     m_data.OnUserResourcesChanged += OnUserResourcesChanged;
                 }
                 RefreshDescription();
-                m_dismantleButton.onClick.AddListener(() =>
+                m_dismantleButton.onClick.AddWithSound(() =>
                 {
                     Node.TriggerEvent(new BuildingProcessEventArgs(model.BuildingModel.Id, model.BuildingModel.Template.Id, BuildingActionType.DismantleBuildingRequest));
                     Close();

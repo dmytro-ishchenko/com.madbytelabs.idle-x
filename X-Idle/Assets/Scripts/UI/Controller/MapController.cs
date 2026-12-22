@@ -170,7 +170,7 @@ namespace UI.Controller
             public void Bind(UnityAction onClick)
             {
                 m_onClick = onClick;
-                Button.onClick.AddListener(m_onClick);
+                Button.onClick.AddWithSound(m_onClick);
                 m_label = Button.GetComponentInChildren<TMP_Text>();
                 m_outline = Button.gameObject.AddComponent<Outline>();
                 m_outline.effectColor = new Color32(242, 206, 139, 255);

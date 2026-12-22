@@ -15,7 +15,6 @@ namespace UI.Controller
         private readonly PlaceHolder m_anchor;
         private readonly RectTransform m_root;
         private readonly Image m_status;
-        private readonly Image m_buildPlus;
         private readonly GameObject m_upgrade;
         private readonly Vector2 m_plotOffset;
 
@@ -36,14 +35,11 @@ namespace UI.Controller
             m_status = AddImage(m_root, "Status", null, 40, 40);
             if (isPlot)
             {
-                m_buildPlus = AddImage(m_root, "BuildPlus", config.BuildPlus, 20, 20);
-                m_buildPlus.rectTransform.anchoredPosition = new Vector2(12, -11);
                 Hide();
                 return;
             }
             var arrow = AddImage(m_root, "UpgradeAvailable", config.UpgradeAvailable, 32, 32);
             arrow.rectTransform.anchoredPosition = new Vector2(20, 0);
-            arrow.color = config.Condition90;
             m_upgrade = arrow.gameObject;
             m_upgrade.SetActive(false);
             Hide();
@@ -65,11 +61,7 @@ namespace UI.Controller
         internal void SetPlot(bool locked, bool canBuild)
         {
             var config = UIConfig.Instance;
-            m_status.sprite = locked ? config.PlotLock : config.BuildHammer;
-            m_buildPlus.enabled = !locked;
-            var tint = canBuild ? Color.white : new Color(.72f, .72f, .72f, .65f);
-            m_status.color = locked ? Color.white : config.Condition100 * tint;
-            m_buildPlus.color = config.Condition90 * tint;
+            m_status.sprite = locked ? config.PlotLock : canBuild ? config.BuildAvailable : config.BuildUnavailable;
         }
 
         internal void SetStatus(BuildingStatus status, bool canUpgrade)

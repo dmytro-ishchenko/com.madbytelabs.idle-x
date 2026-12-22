@@ -20,7 +20,7 @@ namespace UI.Popup.Create
 
         void Awake()
         {
-            m_elementButton.onClick.AddListener(() => OnSelect?.Invoke(this));
+            m_elementButton.onClick.AddWithSound(() => OnSelect?.Invoke(this));
         }
 
         public void Init(IBuildingTemplate template, Sprite icon)

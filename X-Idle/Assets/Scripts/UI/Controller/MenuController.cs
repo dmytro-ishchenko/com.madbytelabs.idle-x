@@ -35,8 +35,12 @@ namespace UI.Controller
             {
                 Node.AddChild(element.Node);
             }
-            m_menuToggle.onValueChanged.AddListener(SetMenuOpen);
-            m_closeButton.onClick.AddListener(HideMenu);
+            m_menuToggle.onValueChanged.AddListener(open =>
+            {
+                ButtonAudio.PlayClick();
+                SetMenuOpen(open);
+            });
+            m_closeButton.onClick.AddWithSound(HideMenu);
             SetMapMode(false);
             SetMenuOpen(m_menuToggle.isOn);
         }
@@ -49,7 +53,11 @@ namespace UI.Controller
 
         public void HideMenu()
         {
-            m_menuToggle.isOn = false;
+            if (!m_menuToggle.isOn)
+                return;
+
+            m_menuToggle.SetIsOnWithoutNotify(false);
+            SetMenuOpen(false);
         }
 
         private void SetMenuOpen(bool open)

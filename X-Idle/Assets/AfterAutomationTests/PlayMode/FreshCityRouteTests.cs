@@ -13,6 +13,7 @@ using Data.Loader;
 using Data.Model;
 using Data.Processor;
 using GameEnvironment.Controller;
+using GameEnvironment.View;
 using NUnit.Framework;
 using SceneLoader;
 using TMPro;
@@ -185,17 +186,17 @@ namespace MadByteLabs.After.Automation.Tests
             var buildMarker = root.Find("PlotStatus_" + plot.Id);
             Assert.That(buildMarker.gameObject.activeInHierarchy, Is.True);
             Assert.That(buildMarker.GetComponentsInChildren<Image>().All(i => i.sprite && !i.raycastTarget), Is.True);
-            var hammer = buildMarker.Find("Status").GetComponent<Image>();
-            Assert.That(hammer.sprite, Is.SameAs(config.BuildHammer));
-            Assert.That(hammer.color, Is.EqualTo(config.Condition100), "Starter buildings are free");
-            var plus = buildMarker.Find("BuildPlus").GetComponent<Image>();
-            Assert.That(plus.enabled, Is.True);
-            Assert.That(plus.sprite, Is.SameAs(config.BuildPlus));
-            Assert.That(plus.color, Is.EqualTo(config.Condition90));
+            var buildIcon = buildMarker.Find("Status").GetComponent<Image>();
+            Assert.That(buildIcon.sprite, Is.SameAs(config.BuildAvailable), "Starter buildings are free");
+            Assert.That(buildIcon.color, Is.EqualTo(Color.white));
+            Assert.That(config.BuildUnavailable, Is.Not.Null);
+            Assert.That(config.BuildUnavailable, Is.Not.SameAs(config.BuildAvailable));
+            Assert.That(buildMarker.Find("BuildPlus"), Is.Null, "The badge is part of the sprite");
             var paint = Object.FindObjectsByType<SpriteRenderer>()
                 .Single(r => r.name == "PlotPaint" &&
                     Vector3.Distance(r.transform.position, plot.Transform.position) < 2f);
             Assert.That(paint.sprite, Is.Not.Null);
+            Assert.That(paint.sprite, Is.SameAs(Resources.Load<BuildingEffects>(nameof(BuildingEffects)).PlotPaint));
 
             // Use the same plot sizes as HybridDistrict.HitTest.
             void AssertBelowLot(RectTransform frame, Transform lot, float halfSize)
@@ -539,13 +540,12 @@ namespace MadByteLabs.After.Automation.Tests
             var icon = Find<PlaceholderViewController>().transform.Find("PlotStatus_" + freePlot.Id + "/Status")
                 .GetComponent<Image>();
             yield return null;
-            var buildPlus = icon.transform.parent.Find("BuildPlus").GetComponent<Image>();
-            Assert.That(icon.color.a, Is.LessThan(1f));
-            Assert.That(buildPlus.color.a, Is.EqualTo(icon.color.a));
+            Assert.That(icon.sprite, Is.SameAs(UIConfig.Instance.BuildUnavailable));
+            Assert.That(icon.color, Is.EqualTo(Color.white));
             Advance(80);
             yield return null;
-            Assert.That(icon.color.a, Is.EqualTo(1f));
-            Assert.That(buildPlus.color.a, Is.EqualTo(icon.color.a));
+            Assert.That(icon.sprite, Is.SameAs(UIConfig.Instance.BuildAvailable));
+            Assert.That(icon.color, Is.EqualTo(Color.white));
             Assert.That(Stock(GameResourceType.Energy), Is.Positive);
             Assert.That(Stock(GameResourceType.Scrap), Is.GreaterThanOrEqualTo(25));
             yield return Build(BuildingType.Warehouse);

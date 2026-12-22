@@ -12,7 +12,7 @@ namespace UI.Popup.Confirmation
 
         public override void Show(IShowPopupContext context, Action complete = null)
         {
-            m_buttonReset.onClick.AddListener(() =>
+            m_buttonReset.onClick.AddWithSound(() =>
             {
                 Node.TriggerEvent(new ResetProgressEventArgs());
             });

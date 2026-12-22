@@ -62,6 +62,7 @@ public abstract class HybridDistrict : MonoBehaviour, IWorldPlotController
 
     private readonly List<RaycastResult> hits = new();
     private Camera view;
+    private Sprite plotPaint;
     private bool ready, uiGesture;
     private readonly PointerTap tap = new();
     private float initialOffset;
@@ -70,6 +71,8 @@ public abstract class HybridDistrict : MonoBehaviour, IWorldPlotController
     protected void OnEnable()
     {
         view = PanCamera;
+        var effects = Resources.Load<BuildingEffects>(nameof(BuildingEffects));
+        plotPaint = effects ? effects.PlotPaint : null;
         BlockPan(true);
         DistrictRenderSettings.Acquire();
     }
@@ -108,10 +111,10 @@ public abstract class HybridDistrict : MonoBehaviour, IWorldPlotController
         {
             bool available = plot.Status == PlaceHolderStatus.Unlocked;
             site.vacant.SetActive(available);
-            if (available && !site.vacant.transform.Find("PlotPaint"))
+            if (available && plotPaint && !site.vacant.transform.Find("PlotPaint"))
             {
                 var paint = new GameObject("PlotPaint").AddComponent<SpriteRenderer>();
-                paint.sprite = Resources.Load<Sprite>("PlotPaint");
+                paint.sprite = plotPaint;
                 paint.transform.SetParent(site.vacant.transform, false);
                 paint.transform.localPosition = Vector3.up * .04f;
                 // Align the paint with the district camera so it reads as a plus, not a diagonal cross.

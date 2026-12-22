@@ -102,7 +102,7 @@ namespace UI.Popup.Info
             shade.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, .72f);
             m_confirm = shade.gameObject;
             var dialog = Box(shade, "Visit building", 0, 0, 1000, 752);
-            Header(dialog, "GO TO BUILDING?").onClick.AddListener(Cancel);
+            Header(dialog, "GO TO BUILDING?").onClick.AddWithSound(Cancel);
             var portrait = Box(dialog, "Portrait", -281, 4, 330, 330);
             m_portrait = Box(portrait, "Building", 0, 0, 304, 304).gameObject.AddComponent<Image>();
             m_portrait.preserveAspect = true;
@@ -115,8 +115,8 @@ namespace UI.Popup.Info
             m_level = Label(chip, "", 0, 0, 238, 86, 66);
             m_level.alignment = TextAlignmentOptions.Center;
             Box(dialog, "Divider", 0, -186, 896, 4).gameObject.AddComponent<Image>().color = Gold;
-            ButtonAt(dialog, "Cancel", -231, Artwork.Olive).onClick.AddListener(Cancel);
-            ButtonAt(dialog, "Go to building", 231, Artwork.Amber).onClick.AddListener(() =>
+            ButtonAt(dialog, "Cancel", -231, Artwork.Olive).onClick.AddWithSound(Cancel);
+            ButtonAt(dialog, "Go to building", 231, Artwork.Amber).onClick.AddWithSound(() =>
             {
                 if (m_target != null) m_visit(m_target);
             });
@@ -232,7 +232,7 @@ namespace UI.Popup.Info
                 row.Rule.raycastTarget = false;
                 row.Icon.preserveAspect = true;
                 row.Button.targetGraphic = surface;
-                row.Button.onClick.AddListener(() => row.Click?.Invoke());
+                row.Button.onClick.AddWithSound(() => row.Click?.Invoke());
                 m_rows.Add(row);
             }
 

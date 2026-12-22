@@ -11,6 +11,7 @@ using UI.Popup.Curtains;
 using UI.Popup.Offline;
 using UI.Enum;
 using UI.Event.Context;
+using Sound;
 using UnityEngine;
 
 namespace UI.Popup
@@ -69,10 +70,12 @@ namespace UI.Popup
             if (!m_popupMap.TryGetValue(args.PopupType, out BasePopup popup))
                 return;
 
-            CloseAllPopups();
+            ClosePopups(args.PopupType == PopupType.Curtains);
             m_openedPopup = popup;
             popup.OnCloseRequest += OnClosePopupRequestHandler;
             popup.Show(args, complete);
+            if (args.PopupType != PopupType.Curtains)
+                SoundSystem.Instance.PlaySoundEffect(SoundType.Open);
             m_menuController.HideMenu();
         }
 
@@ -115,6 +118,7 @@ namespace UI.Popup
             m_openedPopup = report;
             report.OnCloseRequest += OnClosePopupRequestHandler;
             report.Activate();
+            SoundSystem.Instance.PlaySoundEffect(SoundType.Reward);
         }
 
         public void ShowResetCurtain(float time, Action<CurtainsState> onStateChanged)
@@ -148,8 +152,14 @@ namespace UI.Popup
             m_navigationCoverage = null;
         }
 
-        public void CloseAllPopups()
+        public void CloseAllPopups() => ClosePopups(false);
+
+        private void ClosePopups(bool replacingCurtains)
         {
+            // Interrupted transitions can be dismissed without a reveal animation.
+            if (!replacingCurtains && m_openedPopup is CurtainsPopup)
+                SoundSystem.Instance.SetCurtainOpenness(1f);
+
             m_navigationCoverage?.TrySetResult(false);
             m_navigationCoverage = null;
             if (m_pendingReport != null)

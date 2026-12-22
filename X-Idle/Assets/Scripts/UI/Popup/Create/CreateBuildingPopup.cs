@@ -59,7 +59,7 @@ namespace UI.Popup.Create
 
             RefreshAvailability(m_data.UserResources);
             m_data.OnUserResourcesChanged += RefreshAvailability;
-            m_createButton.onClick.AddListener(Build);
+            m_createButton.onClick.AddWithSound(Build);
             base.Show(context, complete);
             Canvas.ForceUpdateCanvases();
             m_scrollRect.verticalNormalizedPosition = 1f;

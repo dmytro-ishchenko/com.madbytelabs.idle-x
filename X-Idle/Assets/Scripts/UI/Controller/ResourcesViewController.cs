@@ -27,27 +27,27 @@ namespace UI.Controller
 
         private void Awake()
         {
-            m_skrapButton.onClick.AddListener(() =>
+            m_skrapButton.onClick.AddWithSound(() =>
             {
                 Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Scrap));
             });
-            m_energyButton.onClick.AddListener(() =>
+            m_energyButton.onClick.AddWithSound(() =>
             {
                 Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Energy));
             });
-            m_foodButton.onClick.AddListener(() =>
+            m_foodButton.onClick.AddWithSound(() =>
             {
                 Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Food));
             });
-            m_waterButton.onClick.AddListener(() =>
+            m_waterButton.onClick.AddWithSound(() =>
             {
                 Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Water));
             });
-            m_dataButton.onClick.AddListener(() =>
+            m_dataButton.onClick.AddWithSound(() =>
             {
                 Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Data));
             });
-            m_partsButton.onClick.AddListener(() =>
+            m_partsButton.onClick.AddWithSound(() =>
             {
                 Node.TriggerEvent(new OpenResourcesInfoEventArgs(GameResourceType.Parts));
             });

@@ -17,7 +17,7 @@ namespace UI.Popup.Settings
 
         protected new void Awake()
         {
-            m_resetButton.onClick.AddListener(() =>
+            m_resetButton.onClick.AddWithSound(() =>
             {
                 Node.TriggerEvent(new ShowPopupEventArgs(new ShowEmptyContext(PopupType.ConfirmResetProgress)));
             });

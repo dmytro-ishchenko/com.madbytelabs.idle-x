@@ -29,15 +29,15 @@ namespace UI.Popup.Select
                 m_level.text = $"Lv. {model.BuildingModel.Level}";
                 m_buildingImage.sprite = PopupSprite(model.BuildingModel.Template.IconWide);
 
-                m_upgrade.onClick.AddListener(() =>
+                m_upgrade.onClick.AddWithSound(() =>
                 {
                     Node.TriggerEvent(new ShowUpgradeBuildingEventArgs(model.BuildingModel));
                 });
-                m_info.onClick.AddListener(() =>
+                m_info.onClick.AddWithSound(() =>
                 {
                     Node.TriggerEvent(new ShowBuildingsInfoEventArgs(model.BuildingModel));
                 });
-                m_dismantle.onClick.AddListener(() =>
+                m_dismantle.onClick.AddWithSound(() =>
                 {
                     Node.TriggerEvent(new ShowPopupEventArgs(new ShowBuildingContext(PopupType.ConfirmDismantle,
                         model.BuildingModel)));

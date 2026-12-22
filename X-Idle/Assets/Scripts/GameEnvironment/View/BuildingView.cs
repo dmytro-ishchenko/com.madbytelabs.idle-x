@@ -4,6 +4,7 @@ using Data.Events;
 using Data.Interface;
 using Data.Model;
 using DG.Tweening;
+using Sound;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -17,6 +18,8 @@ namespace GameEnvironment.View
         private Sequence m_construction;
         private ParticleSystem m_completion;
         private BuildingModel m_work;
+        private SoundSystem m_workAudio;
+        private bool m_upgrading;
 
         public GameObject GameObject => gameObject;
         public bool IsUnderConstruction => m_work?.IsBusy == true;
@@ -31,11 +34,17 @@ namespace GameEnvironment.View
         internal void PlayConstruction(BuildingModel model, bool headquarters, long nowUtcMs)
         {
             ClearEffects();
+            if (!isActiveAndEnabled || !model.IsBusy)
+                return;
+
+            m_work = model;
+            m_upgrading = model.Construction == ConstructionStatus.Upgrading;
+            m_workAudio = SoundSystem.Instance;
+            m_workAudio.SetWorkActive(m_upgrading, true);
             var effects = Resources.Load<BuildingEffects>(nameof(BuildingEffects));
-            if (isActiveAndEnabled && effects)
+            if (effects)
             {
-                m_work = model;
-                m_construction = effects.Play(transform, model.Construction == ConstructionStatus.Upgrading,
+                m_construction = effects.Play(transform, m_upgrading,
                     headquarters, out m_completion);
                 if (m_construction == null)
                     return;
@@ -52,6 +61,8 @@ namespace GameEnvironment.View
         {
             if (m_work != null && !m_work.IsBusy)
             {
+                StopWorkAudio();
+                SoundSystem.Instance.PlaySoundEffect(m_upgrading ? SoundType.UpgradeComplete : SoundType.Complete);
                 // Completing the tween also happens on cancellation. Celebrate only a confirmed finish.
                 if (m_completion)
                 {
@@ -103,8 +114,16 @@ namespace GameEnvironment.View
             ClearEffects();
         }
 
+        private void StopWorkAudio()
+        {
+            if (m_workAudio)
+                m_workAudio.SetWorkActive(m_upgrading, false);
+            m_workAudio = null;
+        }
+
         private void ClearEffects()
         {
+            StopWorkAudio();
             if (m_completion)
             {
                 m_completion.gameObject.SetActive(false);

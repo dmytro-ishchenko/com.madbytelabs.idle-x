@@ -34,12 +34,12 @@ namespace UI.Config
         [SerializeField] private Sprite m_storageFull;
         [SerializeField] private Sprite m_upgradeAvailable;
 
-        [SerializeField] private Sprite m_buildHammer;
-        [SerializeField] private Sprite m_buildPlus;
+        [SerializeField] private Sprite m_buildAvailable;
+        [SerializeField] private Sprite m_buildUnavailable;
         [SerializeField] private Sprite m_plotLock;
 
-        public Sprite BuildHammer => m_buildHammer;
-        public Sprite BuildPlus => m_buildPlus;
+        public Sprite BuildAvailable => m_buildAvailable;
+        public Sprite BuildUnavailable => m_buildUnavailable;
         public Sprite PlotLock => m_plotLock;
         public Sprite UpgradeAvailable => m_upgradeAvailable;
         public Sprite StatusFrame => m_statusFrame;

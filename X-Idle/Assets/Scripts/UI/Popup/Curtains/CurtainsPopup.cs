@@ -1,3 +1,4 @@
+using Sound;
 using System;
 using System.Collections;
 using DG.Tweening;
@@ -53,6 +54,7 @@ namespace UI.Popup.Curtains
 
         private IEnumerator PlayTransition(ShowCurtainsContext args, Action complete)
         {
+            SoundSystem.Instance.SetCurtainOpenness(args.Immediately ? 0f : 1f);
             SetCurtainPositions(args.Immediately);
             EnablePopup(true);
 
@@ -109,9 +111,18 @@ namespace UI.Popup.Curtains
 
         private Sequence MoveCurtains(bool closed, float duration)
         {
+            var sound = SoundSystem.Instance;
+            float travel = m_topPart.rect.height;
+            sound.PlaySoundEffect(closed ? SoundType.CurtainClose : SoundType.CurtainOpen);
             m_animation = DOTween.Sequence().SetUpdate(true)
                 .Join(m_topPart.DOAnchorPos(GetCurtainPosition(m_topPart, closed, true), duration))
-                .Join(m_bottomPart.DOAnchorPos(GetCurtainPosition(m_bottomPart, closed, false), duration));
+                .Join(m_bottomPart.DOAnchorPos(GetCurtainPosition(m_bottomPart, closed, false), duration))
+                .OnUpdate(() =>
+                {
+                    if (travel > 0)
+                        sound.SetCurtainOpenness(m_topPart.anchoredPosition.y / travel);
+                })
+                .OnComplete(() => sound.SetCurtainOpenness(closed ? 0f : 1f));
             return m_animation;
         }
 

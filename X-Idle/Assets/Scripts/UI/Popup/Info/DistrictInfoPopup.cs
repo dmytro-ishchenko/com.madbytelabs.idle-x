@@ -24,7 +24,7 @@ namespace UI.Popup.Info
             base.Awake();
             foreach (var icon in m_plotIcons)
                 icon.color = Color.white;
-            m_enterButton.onClick.AddListener(EnterDistrict);
+            m_enterButton.onClick.AddWithSound(EnterDistrict);
             if (m_enterButton.targetGraphic is Image surface)
                 m_availableSurface = surface.sprite;
         }
