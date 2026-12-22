@@ -1,4 +1,5 @@
 using Common.Pattern.BobbleEvent;
+using Data.Enum;
 using Data.Events;
 using Data.Interface;
 using Data.Model;
@@ -14,9 +15,10 @@ namespace GameEnvironment.View
         private readonly PointerTap m_tap = new();
         private string m_id;
         private Sequence m_construction;
+        private BuildingModel m_work;
 
         public GameObject GameObject => gameObject;
-        public bool IsUnderConstruction => m_construction != null && m_construction.IsActive();
+        public bool IsUnderConstruction => m_work?.IsBusy == true;
         public Node Node { get; } = new();
 
         public void Init(BuildingModel model)
@@ -25,13 +27,32 @@ namespace GameEnvironment.View
             m_id = model.Id;
         }
 
-        internal void PlayConstruction(bool upgrade, bool headquarters)
+        internal void PlayConstruction(BuildingModel model, bool headquarters, long nowUtcMs)
         {
             m_construction?.Kill(complete: true);
             var effects = Resources.Load<BuildingEffects>(nameof(BuildingEffects));
             if (isActiveAndEnabled && effects)
             {
-                m_construction = effects.Play(transform, upgrade, headquarters);
+                m_work = model;
+                m_construction = effects.Play(transform, model.Construction == ConstructionStatus.Upgrading, headquarters);
+                if (m_construction == null)
+                    return;
+
+                float duration = model.Template.ConstructionSeconds;
+                float remaining = Mathf.Clamp((model.CompletesAtUtcMs - nowUtcMs) / 1000f, 0, duration);
+                m_construction.SetAutoKill(false);
+                m_construction.timeScale = m_construction.Duration() / duration;
+                m_construction.Goto((duration - remaining) * m_construction.timeScale, andPlay: true);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (m_work != null && !m_work.IsBusy)
+            {
+                m_construction?.Kill(complete: true);
+                m_work = null;
+                m_construction = null;
             }
         }
 
@@ -68,6 +89,8 @@ namespace GameEnvironment.View
         {
             m_tap.Cancel();
             m_construction?.Kill(complete: true);
+            m_construction = null;
+            m_work = null;
         }
 
         private void OnApplicationFocus(bool focused)

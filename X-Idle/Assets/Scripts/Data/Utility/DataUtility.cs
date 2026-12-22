@@ -35,7 +35,7 @@ namespace Data.Utility
 
         private static int HighestLevel(UserBuildingsData data, BuildingType type)
         {
-            return data.TryGetBuildingsByType(type, out var buildings) ? buildings.Max(building => building.Level) : 0;
+            return data.TryGetBuildingsByType(type, out var buildings) ? buildings.Max(building => building.IsConstructing ? 0 : building.Level) : 0;
         }
 
         private static int RequiredLevel(int level, int multiplier) => level / multiplier + 1;
@@ -43,7 +43,7 @@ namespace Data.Utility
         internal static bool MeetsUpgradeRequirements(UserBuildingsData data, BuildingModel building)
         {
             var context = building.Template.BuildingContext;
-            return building.Level > 0 && building.Level < context.MaxLevel &&
+            return !building.IsBusy && building.Level > 0 && building.Level < context.MaxLevel &&
                    context.BuildingType != BuildingType.DestroyedBuilding &&
                    (context.UpgradeBuildingRequirements == null ||
                     context.UpgradeBuildingRequirements.All(requirement => requirement is { LevelMultiplier: > 0 } &&
@@ -242,12 +242,13 @@ namespace Data.Utility
             ICollection<BuildingModel> warehouseModels)
         {
             productionBuildingsCount = Math.Max(1, productionBuildingsCount);
-            if (warehouseModels is { Count: > 0 })
+            if (warehouseModels != null && warehouseModels.Any(model => !model.IsConstructing))
             {
                 float maxCapacity = 0;
                 foreach (var warehouseModel in warehouseModels)
                 {
-                    maxCapacity += GetCapacity(resource, warehouseModel.Level);
+                    if (!warehouseModel.IsConstructing)
+                        maxCapacity += GetCapacity(resource, warehouseModel.Level);
                 }
 
                 return maxCapacity * productionBuildingsCount;
@@ -354,7 +355,8 @@ namespace Data.Utility
             var highest = 0;
             foreach (var building in buildings)
             {
-                if (user.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id, out var plot) &&
+                if (!building.IsConstructing &&
+                    user.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id, out var plot) &&
                     plot.Status == PlaceHolderStatus.Occupied && plot.TemplateId == building.Template.Id &&
                     plot.DistrictOwner == building.DistrictOwner)
                 {

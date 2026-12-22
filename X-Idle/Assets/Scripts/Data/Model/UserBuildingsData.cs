@@ -8,6 +8,7 @@ namespace Data.Model
 {
     public class UserBuildingsData
     {
+        private long m_nextCompletionUtcMs = long.MaxValue;
         private readonly Dictionary<string, BuildingModel> m_buildingsMap = new();
         private readonly Dictionary<BuildingType, List<BuildingModel>> m_buildingsMapByType = new();
         private readonly Dictionary<GameResourceType, List<BuildingModel>> m_buildingsMapByResourcesType = new();
@@ -28,7 +29,38 @@ namespace Data.Model
             }
         }
 
-        public void CreateBuilding(DistrictName districtName, string id, BuildingTemplate buildingTemplate)
+        internal void StartUpgrade(BuildingModel building, long nowUtcMs)
+        {
+            building.StartConstruction(ConstructionStatus.Upgrading, nowUtcMs);
+            m_nextCompletionUtcMs = Math.Min(m_nextCompletionUtcMs, building.CompletesAtUtcMs);
+        }
+
+        internal bool CompleteDue(long nowUtcMs)
+        {
+            if (nowUtcMs < m_nextCompletionUtcMs)
+                return false;
+
+            m_nextCompletionUtcMs = long.MaxValue;
+            bool changed = false;
+            foreach (var building in m_buildingsMap.Values)
+            {
+                if (!building.IsBusy)
+                    continue;
+                if (building.CompletesAtUtcMs > nowUtcMs)
+                {
+                    m_nextCompletionUtcMs = Math.Min(m_nextCompletionUtcMs, building.CompletesAtUtcMs);
+                    continue;
+                }
+
+                if (building.IsConstructing)
+                    AddProduction(building);
+                building.CompleteConstruction();
+                changed = true;
+            }
+            return changed;
+        }
+
+        public void CreateBuilding(DistrictName districtName, string id, BuildingTemplate buildingTemplate, long nowUtcMs)
         {
             if (m_buildingsMap.TryGetValue(id, out var buildingModel))
             {
@@ -36,6 +68,7 @@ namespace Data.Model
 
                 buildingModel.SerDistrict(districtName);
                 buildingModel.SetTemplate(buildingTemplate);
+                buildingModel.StartConstruction(ConstructionStatus.Building, nowUtcMs);
 
                 AddBuildingToHelpMaps(buildingModel);
             }
@@ -63,7 +96,17 @@ namespace Data.Model
             }
 
             buildingModels.Add(buildingModel);
+            if (buildingModel.IsBusy)
+                m_nextCompletionUtcMs = Math.Min(m_nextCompletionUtcMs, buildingModel.CompletesAtUtcMs);
 
+            if (buildingModel.IsConstructing)
+                return;
+
+            AddProduction(buildingModel);
+        }
+
+        private void AddProduction(BuildingModel buildingModel)
+        {
             if (buildingModel.Template.BuildingContext.BuildingProduction is { ResourcesTemplate: not null })
             {
                 if (!m_buildingsMapByResourcesType.TryGetValue(
@@ -158,7 +201,7 @@ namespace Data.Model
             IReadOnlyDictionary<string, PlaceholderModel> plots)
         {
             return m_buildingsMap.Values.Where(building =>
-                    building.Template.BuildingContext.BuildingType != BuildingType.DestroyedBuilding &&
+                    !building.IsConstructing && building.Template.BuildingContext.BuildingType != BuildingType.DestroyedBuilding &&
                     plots.TryGetValue(building.Id, out var plot) && plot.Status == PlaceHolderStatus.Occupied)
                 .OrderBy(building => building.DistrictOwner)
                 .ThenByDescending(building => building.Level)

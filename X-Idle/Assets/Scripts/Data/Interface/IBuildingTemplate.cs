@@ -5,6 +5,7 @@ namespace Data.Interface
 {
     public interface IBuildingTemplate : ITemplate
     {
+        int ConstructionSeconds { get; }
         GameObject View { get; }
         Sprite Icon { get; }
         Sprite IconWide { get; }

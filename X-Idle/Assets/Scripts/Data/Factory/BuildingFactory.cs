@@ -11,11 +11,13 @@ namespace Data.Factory
 {
     internal class BuildingFactory : IBuildingFactory
     {
-        public BuildingFactory(IAssetLibrary assetLibrary)
+        public BuildingFactory(IAssetLibrary assetLibrary, Func<long> utcMilliseconds = null)
         {
             m_assetLibrary = assetLibrary;
+            m_utcMilliseconds = utcMilliseconds ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         }
 
+        private readonly Func<long> m_utcMilliseconds;
         private readonly IAssetLibrary m_assetLibrary;
 
         public bool TryCreateBuilding(DistrictName districtName, UserData userData, BuildingProcessEventArgs args,
@@ -43,7 +45,7 @@ namespace Data.Factory
                 return false;
             }
 
-            buildings.CreateBuilding(districtName, building.Id, template);
+            buildings.CreateBuilding(districtName, building.Id, template, m_utcMilliseconds());
             plots.UpdatePlaceHolderStatus(plot.Id, new PlaceholderModel(plot.Id, districtName, template.Id,
                 PlaceHolderStatus.Occupied, plot.PlaceHolderType));
             buildingModel = building;
@@ -72,7 +74,7 @@ namespace Data.Factory
                 return false;
             }
 
-            building.SetLevel(building.Level + 1);
+            buildings.StartUpgrade(building, m_utcMilliseconds());
             buildingModel = building;
             userData.UserResources.InvokeUpdateResources();
             return true;
@@ -86,7 +88,7 @@ namespace Data.Factory
             var plots = userData.UserPlaceHolderData;
             if (!assetLibrary.TryGetBuildingTemplateByType(BuildingType.DestroyedBuilding, out var template) ||
                 !buildings.TryGetBuildingModel(args.BuildingId, out var building) ||
-                args.TemplateId != building.Template.Id ||
+                building.IsBusy || args.TemplateId != building.Template.Id ||
                 building.Template.BuildingContext.BuildingType is BuildingType.MainBuilding or BuildingType.DestroyedBuilding ||
                 !plots.PlaceHolderDataMap.TryGetValue(building.Id, out var plot) ||
                 plot.Status != PlaceHolderStatus.Occupied)

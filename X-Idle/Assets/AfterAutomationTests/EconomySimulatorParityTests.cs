@@ -87,6 +87,8 @@ namespace MadByteLabs.After.Automation.Tests
                 if (action != null && !string.IsNullOrEmpty(action.action))
                 {
                     var accepted = Apply(user, factory, assets, requirements, action);
+                    // These balance vectors compare fully built configurations.
+                    user.UserBuildingsData.CompleteDue(long.MaxValue);
                     Assert.That(accepted, Is.EqualTo(row.accepted), $"Action {action.action} at {second}s");
                 }
 

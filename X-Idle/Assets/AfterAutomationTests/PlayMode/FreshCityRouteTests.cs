@@ -202,6 +202,7 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(anchor.View.IsUnderConstruction, Is.True);
             Assert.That(marker.gameObject.activeSelf, Is.False);
             Assert.That(marker.GetComponentsInChildren<Image>(true).All(i => !i.raycastTarget && i.sprite), Is.True);
+            Advance(3);
             yield return Until(() => marker.gameObject.activeInHierarchy, "show marker after construction");
             var status = marker.Find("Status").GetComponent<Image>();
             var upgrade = marker.Find("UpgradeAvailable").gameObject;
@@ -237,6 +238,7 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(anchor.View.IsUnderConstruction, Is.True);
             Assert.That(marker.gameObject.activeSelf, Is.False);
             Stock(0, 0);
+            Advance(3);
             yield return Until(() => marker.gameObject.activeInHierarchy, "restore status after upgrade");
             Assert.That(status.sprite, Is.SameAs(config.StatusIcon(BuildingStatus.MissingInput)));
             Assert.That(upgrade.activeSelf, Is.False);
@@ -287,11 +289,11 @@ namespace MadByteLabs.After.Automation.Tests
             OpenMenu(MenuElement.CityOverview);
             yield return Ready("Map");
             yield return PlayRoute("reset");
-            Assert.That(m_ticks.Seconds, Is.EqualTo(2 * 1674));
+            Assert.That(m_ticks.Seconds, Is.EqualTo(2 * (1674 + 10 * 3)));
         }
 
         [UnityTest]
-        public IEnumerator UpgradingDuringConstructionRestoresAllPartsAndLeavesNoPropsOnReload()
+        public IEnumerator DistrictReloadRestoresActiveConstructionAndUpgradeOnly()
         {
             CreateSession();
             var environment = new GameEnvironment.Environment(m_data);
@@ -323,17 +325,33 @@ namespace MadByteLabs.After.Automation.Tests
                 m_data.UserResources.SetGameResource(GameResourceType.Scrap, 100);
                 var request = m_data.GetUpgradeBuildingContext(building).Request;
                 m_data.BuildingProcess(request);
+                Assert.That(building.IsConstructing, Is.True);
+                Advance(1);
+                environment.BindDistrict(scene, district);
+                instance = anchor.View.GameObject;
+                Assert.That(instance.transform.Find("Construction/SM_Bld_Crane_01(Clone)"), Is.Not.Null);
+                Advance(2);
+                yield return null;
+                Assert.That(anchor.View.IsUnderConstruction, Is.False);
+                art = instance.transform.Find("View");
+                Assert.That(art.Cast<Transform>().Where(t => t.gameObject.activeSelf)
+                    .All(t => t.localScale == Vector3.one), Is.True);
+
+                request = m_data.GetUpgradeBuildingContext(building).Request;
+                m_data.BuildingProcess(request);
                 Assert.That(anchor.View.GameObject, Is.SameAs(instance));
-                Assert.That(build.gameObject.activeSelf, Is.False);
-                Assert.That(sections.All(t => t.localScale == Vector3.one), Is.True);
-                var upgrade = instance.transform.Cast<Transform>().Single(t =>
-                    t.name == "Construction" && t.gameObject.activeSelf);
+                Assert.That(building.Level, Is.EqualTo(1));
+                Advance(1);
+                environment.BindDistrict(scene, district);
+                var upgrade = anchor.View.GameObject.transform.Find("Construction");
                 Assert.That(upgrade.Find("SM_Prop_Scaffold_01(Clone)"), Is.Not.Null);
                 Assert.That(upgrade.GetComponentsInChildren<Collider>().All(c => !c.enabled), Is.True);
                 m_data.BuildingProcess(request);
                 Assert.That(upgrade.gameObject.activeSelf, Is.True, "A stale request restarted the effect.");
+                Advance(2);
                 yield return Until(() => !upgrade, "remove construction props");
-                Assert.That(art.localScale, Is.EqualTo(Vector3.one));
+                Assert.That(building.Level, Is.EqualTo(2));
+                Assert.That(anchor.View.GameObject.transform.Find("View").localScale, Is.EqualTo(Vector3.one));
 
                 environment.BindDistrict(scene, district);
                 Assert.That(anchor.View.GameObject.transform.Find("Construction"), Is.Null);
@@ -341,6 +359,9 @@ namespace MadByteLabs.After.Automation.Tests
                 m_data.BuildingProcess(remove);
                 m_data.BuildingProcess(create);
                 var rebuilding = anchor.View.GameObject;
+                m_data.BuildingProcess(remove);
+                Assert.That(anchor.View.GameObject, Is.SameAs(rebuilding));
+                Advance(3);
                 m_data.BuildingProcess(remove);
                 Assert.That(anchor.View, Is.Null);
                 Assert.That(rebuilding.activeSelf, Is.False);
@@ -489,6 +510,7 @@ namespace MadByteLabs.After.Automation.Tests
                 }
             }
 
+            Advance(3);
             Debug.Log($"CR-051 {m_ticks.Seconds - m_start}s built {type}: {string.Join(", ", labels)}");
             yield return Ready("CityCore");
         }
@@ -506,12 +528,14 @@ namespace MadByteLabs.After.Automation.Tests
             SelectPlot(building.Id);
             Click(Find<SelectBuildingPopup>(), "m_upgrade");
             Click(Find<UpgradeBuildingPopup>(), "m_upgrade");
-            Assert.That(building.Level, Is.EqualTo(level + 1));
+            Assert.That(building.Level, Is.EqualTo(level));
             foreach (var cost in costs)
             {
                 Assert.That(Stock(cost.ResourceType), Is.EqualTo(cost.Count - cost.RequireAmount).Within(0.001));
             }
 
+            Advance(3);
+            Assert.That(building.Level, Is.EqualTo(level + 1));
             Debug.Log($"CR-051 {m_ticks.Seconds - m_start}s upgraded {type} L{building.Level}, cap {ScrapCapacity()}");
             yield return Ready("CityCore");
         }

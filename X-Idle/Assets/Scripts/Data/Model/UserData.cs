@@ -63,7 +63,8 @@ namespace Data.Model
             {
                 assetLibrary.TryGetBuildingTemplate(building.BuildingTemplateId, out var buildingTemplate);
                 UserBuildingsData.AddStartBuildingModel(building.Id,
-                    new BuildingModel(building.Id, building.DistrictOwner, buildingTemplate, building.Level));
+                    new BuildingModel(building.Id, building.DistrictOwner, buildingTemplate, building.Level,
+                        building.Construction, building.CompletesAtUtcMs));
             }
 
             foreach (var placeholder in saveModel.PlaceHolders)
@@ -103,7 +104,7 @@ namespace Data.Model
             foreach (var building in UserBuildingsData.BuildingsMap.Values)
             {
                 buildings.Add(new BuildingSaveModel(building.DistrictOwner, building.Id, building.Template.Id,
-                    building.Level));
+                    building.Level, building.Construction, building.CompletesAtUtcMs));
             }
 
             List<ResourceSaveModel> resources = new();

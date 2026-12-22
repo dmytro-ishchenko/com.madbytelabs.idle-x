@@ -103,6 +103,7 @@ namespace MadByteLabs.After.Automation.Tests
             var prePurchase = Stock(user, GameResourceType.Scrap);
             Assert.That(prePurchase, Is.GreaterThanOrEqualTo(cost));
             Assert.That(m_factory.TryCreateBuilding(DistrictName.CityCore, user, create, out var depot), Is.True);
+            user.UserBuildingsData.CompleteDue(long.MaxValue);
             Assert.That(Stock(user, GameResourceType.Scrap), Is.EqualTo(prePurchase - cost).Within(0.001));
             Assert.That(m_factory.TryCreateBuilding(DistrictName.CityCore, user, create, out _), Is.False);
             Assert.That(Stock(user, GameResourceType.Scrap), Is.EqualTo(prePurchase - cost).Within(0.001));
@@ -568,11 +569,14 @@ namespace MadByteLabs.After.Automation.Tests
                 var user = UserData.CreateFresh(m_assets);
                 var legacy = user.ToSave(100);
                 File.WriteAllText(path, serializer.Serialize(new SaveModel(legacy.Time, legacy.PlaceHolders,
-                    legacy.Buildings, legacy.Resources)).Replace("\"SchemaVersion\":0,", ""));
+                    legacy.Buildings, legacy.Resources)).Replace("\"SchemaVersion\":0,", "")
+                    .Replace(",\"Construction\":0", "").Replace(",\"CompletesAtUtcMs\":0", ""));
                 var loader = new UserDataLoader(path);
                 var loaded = loader.Load(m_assets);
                 Assert.That(loaded, Is.Not.Null);
                 Assert.That(loaded.SchemaVersion, Is.Zero);
+                Assert.That(loaded.Buildings.All(b => b.Construction == ConstructionStatus.None &&
+                                                      b.CompletesAtUtcMs == 0), Is.True);
                 Assert.That(loader.Save(new UserData(m_assets, loaded).ToSave(200)), Is.True);
                 Assert.That(loader.Load(m_assets).SchemaVersion, Is.EqualTo(SaveModel.CurrentSchemaVersion));
                 File.WriteAllText(path + ".tmp", "{");
@@ -931,6 +935,8 @@ namespace MadByteLabs.After.Automation.Tests
             int changes = 0;
             user.UserResources.OnUserResourcesChanged += _ => changes++;
             Assert.That(m_factory.TryUpgradeBuilding(user, popup.Request, out var upgraded), Is.True);
+            Assert.That(upgraded.Level, Is.EqualTo(1));
+            user.UserBuildingsData.CompleteDue(upgraded.CompletesAtUtcMs);
             Assert.That(upgraded.Level, Is.EqualTo(2));
             Assert.That(Stock(user, GameResourceType.Scrap), Is.Zero);
             Assert.That(Stock(user, GameResourceType.Parts), Is.Zero);
@@ -963,6 +969,7 @@ namespace MadByteLabs.After.Automation.Tests
         {
             Assert.That(m_factory.TryCreateBuilding(district, user,
                 Request(id, Template(type), BuildingActionType.CreateBuildingRequest), out _), Is.True, type.ToString());
+            user.UserBuildingsData.CompleteDue(long.MaxValue);
         }
 
         private void BuildStarterProducers(UserData user)
@@ -976,6 +983,7 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(m_factory.TryCreateBuilding(DistrictName.CityCore, user,
                 Request(productionPlots[1].Id, Template(BuildingType.ScrapYard), BuildingActionType.CreateBuildingRequest),
                 out _), Is.True);
+            user.UserBuildingsData.CompleteDue(long.MaxValue);
         }
 
         private void Upgrade(UserData user, BuildingModel building)
@@ -983,6 +991,7 @@ namespace MadByteLabs.After.Automation.Tests
             var request = new BuildingProcessEventArgs(user.UserPlaceHolderData.PlaceHolderDataMap[building.Id],
                 building.Level);
             Assert.That(m_factory.TryUpgradeBuilding(user, request, out _), Is.True, building.Template.Name);
+            user.UserBuildingsData.CompleteDue(building.CompletesAtUtcMs);
             Assert.That(m_factory.TryUpgradeBuilding(user, request, out _), Is.False);
         }
 

@@ -24,7 +24,7 @@ namespace GameEnvironment
         {
             m_applicationData = data;
             data.OnBuildingCreated += OnBuildingChanged;
-            data.OnBuildingUpgraded += model => PlayConstruction(model, upgrade: true);
+            data.OnBuildingUpgradeStarted += PlayConstruction;
             data.OnBuildingDeleted += OnBuildingChanged;
             data.OnPlaceHolderStatusChanged += OnPlotChanged;
             data.OnProgressReset += RefreshDistrict;
@@ -59,7 +59,13 @@ namespace GameEnvironment
             if (m_sceneController is IWorldPlotController)
                 foreach (var plot in m_applicationData.UserPlaceHolderData.Values)
                     OnPlotChanged(plot);
-            m_sceneController?.InitContent(m_district, m_applicationData.UserBuildings, m_factory);
+            if (m_sceneController == null)
+                return;
+
+            var buildings = m_applicationData.UserBuildings;
+            m_sceneController.InitContent(m_district, buildings, m_factory);
+            foreach (var building in buildings)
+                PlayConstruction(building);
         }
 
         private void OnBuildingChanged(BuildingModel model)
@@ -70,16 +76,12 @@ namespace GameEnvironment
             }
 
             m_sceneController.CreateBuilding(model, m_factory);
-            if (model.Template.BuildingContext.BuildingType != BuildingType.DestroyedBuilding)
-            {
-                PlayConstruction(model, upgrade: false);
-            }
+            PlayConstruction(model);
         }
 
-        // Loading and resetting a district also create views, but only completed actions animate.
-        private void PlayConstruction(BuildingModel model, bool upgrade)
+        private void PlayConstruction(BuildingModel model)
         {
-            if (model.DistrictOwner != m_district)
+            if (!model.IsBusy || model.DistrictOwner != m_district)
             {
                 return;
             }
@@ -87,7 +89,7 @@ namespace GameEnvironment
             var plot = GetPlaceholderTransform(model.Id)?.GetComponent<PlaceHolder>();
             if (plot && plot.View is BuildingView view)
             {
-                view.PlayConstruction(upgrade, plot.Type == PlaceHolderType.Core);
+                view.PlayConstruction(model, plot.Type == PlaceHolderType.Core, m_applicationData.UtcMilliseconds);
             }
         }
     }

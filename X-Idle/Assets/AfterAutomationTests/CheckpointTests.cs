@@ -42,6 +42,7 @@ namespace MadByteLabs.After.Automation.Tests
         private string m_folder;
         private string m_path;
         private long m_now;
+        private int m_milliseconds;
         private double m_realtime;
         private ManualTicks m_ticks;
 
@@ -53,6 +54,7 @@ namespace MadByteLabs.After.Automation.Tests
             m_folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
             m_path = Path.Combine(m_folder, "SaveModel.json");
             m_now = 1000;
+            m_milliseconds = 0;
             m_realtime = 0;
         }
 
@@ -66,7 +68,7 @@ namespace MadByteLabs.After.Automation.Tests
         {
             m_ticks = new ManualTicks();
             return new ApplicationData(new UserDataLoader(m_path), m_ticks, () => m_now,
-                () => m_realtime, m_assets, m_placeholders);
+                () => m_realtime, m_assets, m_placeholders, () => m_now * 1000 + m_milliseconds);
         }
 
         private ApplicationData StartSession()
@@ -101,12 +103,12 @@ namespace MadByteLabs.After.Automation.Tests
         private SaveModel Read(string suffix = "") => new UserDataLoader(m_path + suffix).Load(m_assets);
 
         [Test]
-        public void BuildingEventsReportEachSuccessfulActionOnceAtItsNewLevel()
+        public void BuildingEventsReportEachStartOnceAndDelayLevelChange()
         {
             var app = StartSession();
             var changes = new List<(string Action, string Id, int Level)>();
             app.OnBuildingCreated += building => changes.Add(("create", building.Id, building.Level));
-            app.OnBuildingUpgraded += building => changes.Add(("upgrade", building.Id, building.Level));
+            app.OnBuildingUpgradeStarted += building => changes.Add(("upgrade", building.Id, building.Level));
 
             var id = Build(app, BuildingType.EnergyFarm);
             var farm = app.UserBuildings.Single(building => building.Id == id);
@@ -117,12 +119,81 @@ namespace MadByteLabs.After.Automation.Tests
             app.BuildingProcess(upgrade.Request);
             Assert.That(changes, Is.EqualTo(new[] { ("create", id, 1) }));
 
+            Advance(3);
             app.UserResources.SetGameResource(GameResourceType.Scrap, 100);
             app.BuildingProcess(upgrade.Request);
+            Assert.That(farm.Level, Is.EqualTo(1));
+            Assert.That(farm.Construction, Is.EqualTo(ConstructionStatus.Upgrading));
+            Advance(3);
             app.UserResources.SetGameResource(GameResourceType.Scrap, 100);
             app.BuildingProcess(upgrade.Request); // Stale after the first upgrade.
             Assert.That(farm.Level, Is.EqualTo(2));
-            Assert.That(changes, Is.EqualTo(new[] { ("create", id, 1), ("upgrade", id, 2) }));
+            Assert.That(changes, Is.EqualTo(new[] { ("create", id, 1), ("upgrade", id, 1) }));
+        }
+
+        [Test]
+        public void ConstructionAndUpgradeKeepDeadlineAndProductionAcrossRestarts()
+        {
+            var app = StartSession();
+            var id = Build(app, BuildingType.EnergyFarm);
+            var saved = Read().Buildings.Single(b => b.Id == id);
+            Assert.That(saved.Construction, Is.EqualTo(ConstructionStatus.Building));
+            Assert.That(saved.CompletesAtUtcMs, Is.EqualTo(1003000));
+            Advance(1);
+            app = StartSession();
+            var farm = app.UserBuildings.Single(b => b.Id == id);
+            Assert.That(farm.IsConstructing, Is.True);
+            Assert.That(farm.CompletesAtUtcMs, Is.EqualTo(1003000));
+            Advance(2);
+            Assert.That(farm.IsBusy, Is.False);
+            Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Energy), Is.Zero);
+            Advance(1);
+            var rate = app.UserResources.GetGameResourceValue(GameResourceType.Energy);
+            Assert.That(rate, Is.Positive);
+            app.UserResources.SetGameResource(GameResourceType.Scrap, 100);
+            var request = app.GetUpgradeBuildingContext(farm).Request;
+            app.BuildingProcess(request);
+            var paid = app.UserResources.GetGameResourceValue(GameResourceType.Scrap);
+            app.BuildingProcess(request);
+            Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Scrap), Is.EqualTo(paid));
+            saved = Read().Buildings.Single(b => b.Id == id);
+            Assert.That(saved.Construction, Is.EqualTo(ConstructionStatus.Upgrading));
+            Assert.That(saved.CompletesAtUtcMs, Is.EqualTo(1007000));
+            Advance(2);
+            app = StartSession();
+            farm = app.UserBuildings.Single(b => b.Id == id);
+            Assert.That(farm.Level, Is.EqualTo(1));
+            Assert.That(farm.Construction, Is.EqualTo(ConstructionStatus.Upgrading));
+            Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Energy), Is.EqualTo(rate * 3).Within(.001));
+            m_now += 2;
+            app = StartSession();
+            farm = app.UserBuildings.Single(b => b.Id == id);
+            Assert.That(farm.Level, Is.EqualTo(2));
+            Assert.That(farm.IsBusy, Is.False);
+            Assert.That(Read().Buildings.Single(b => b.Id == id).CompletesAtUtcMs, Is.Zero);
+            Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Energy), Is.GreaterThan(rate * 5));
+            Assert.That(StartSession().UserBuildings.Single(b => b.Id == id).Level, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ResumeHonorsMillisecondsEvenWithinTheSameSaveSecond()
+        {
+            m_milliseconds = 750;
+            var app = StartSession();
+            var id = Build(app, BuildingType.EnergyFarm);
+            var farm = app.UserBuildings.Single(b => b.Id == id);
+            Assert.That(farm.CompletesAtUtcMs, Is.EqualTo(1003750));
+            app.SetPaused(true);
+            m_now += 3;
+            m_milliseconds = 749;
+            app.SetPaused(false);
+            Assert.That(farm.IsConstructing, Is.True);
+            Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Energy), Is.Zero);
+            app.SetPaused(true);
+            m_milliseconds++;
+            app.SetPaused(false);
+            Assert.That(farm.IsBusy, Is.False);
+            Assert.That(Read().Buildings.Single(b => b.Id == id).Construction, Is.EqualTo(ConstructionStatus.None));
         }
 
         [TestCase(AppStatus.None)]
@@ -225,7 +296,7 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(app.UserPlaceHolderData[yard].Status, Is.EqualTo(PlaceHolderStatus.Occupied));
             var simulation = new UserDataProcessor();
             simulation.Init(m_assets, expected);
-            simulation.Advance(12);
+            simulation.UpdateAccordingCurrentTime(1000, 1012);
             Assert.That(app.UserResources.Resources, Is.EquivalentTo(expected.UserResources.Resources));
             var restarted = StartSession();
             Assert.That(restarted.GetOfflineReward().Time, Is.Zero);
@@ -238,19 +309,21 @@ namespace MadByteLabs.After.Automation.Tests
             var app = StartSession();
             Build(app, BuildingType.EnergyFarm);
             var yard = Build(app, BuildingType.ScrapYard);
+            Advance(3);
+            Assert.That(Read().Buildings.Single(b => b.Id == yard).Construction, Is.EqualTo(ConstructionStatus.None));
             Advance(29);
-            Assert.That(Read().Time, Is.EqualTo(1000));
+            Assert.That(Read().Time, Is.EqualTo(1003));
             Advance(1);
-            Assert.That(Read().Time, Is.EqualTo(1030));
+            Assert.That(Read().Time, Is.EqualTo(1033));
             Advance(29);
-            Assert.That(Read().Time, Is.EqualTo(1030));
+            Assert.That(Read().Time, Is.EqualTo(1033));
 
             // Abandon the old instance without any pause, focus or quit callback.
             var restarted = StartSession();
             Assert.That(restarted.GetOfflineReward().Time, Is.EqualTo(29));
             Assert.That(restarted.UserResources.Resources, Is.EquivalentTo(app.UserResources.Resources));
             Assert.That(restarted.UserPlaceHolderData[yard].Status, Is.EqualTo(PlaceHolderStatus.Occupied));
-            Assert.That(Read().Time, Is.EqualTo(1059));
+            Assert.That(Read().Time, Is.EqualTo(1062));
             Assert.That(StartSession().GetOfflineReward().Time, Is.Zero);
         }
 
@@ -290,6 +363,7 @@ namespace MadByteLabs.After.Automation.Tests
                 app.UserResources.SetGameResource(GameResourceType.Parts, 30);
                 app.UserResources.SetGameResource(GameResourceType.Food, 20);
                 Build(app, BuildingType.RadioTower);
+                Advance(3);
             }
 
             app.SetCurrentDistrict(district);
@@ -407,6 +481,7 @@ namespace MadByteLabs.After.Automation.Tests
             var id = Build(app, BuildingType.EnergyFarm);
             var farm = app.UserBuildings.Single(building => building.Id == id);
             app.UserResources.SetGameResource(GameResourceType.Scrap, 100);
+            Advance(3);
             var popup = app.GetUpgradeBuildingContext(farm);
             Assert.That(popup.CanUpgrade, Is.True);
             app.UserResources.SetGameResource(GameResourceType.Scrap, 0);

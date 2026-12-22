@@ -60,7 +60,7 @@ namespace GameEnvironment.View
         private void Assemble(Sequence sequence, Transform art, Transform site, ParticleSystem sparks)
         {
             var crane = Spawn(m_crane, site, new Vector3(7, 0, -7), -45f, .54f);
-            sequence.Insert(.12f, crane.DOScale(crane.localScale, .32f).From(Vector3.zero).SetEase(Ease.OutCubic));
+            sequence.Insert(0, crane.DOScale(crane.localScale, .32f).From(Vector3.zero).SetEase(Ease.OutCubic));
             var boom = crane.Find("SM_Bld_Crane_Top_01");
             if (boom)
             {
@@ -93,7 +93,7 @@ namespace GameEnvironment.View
             for (int tier = 0; tier < 2; tier++)
             {
                 float height = 4.5f * tier;
-                float start = .15f + tier * .15f;
+                float start = tier * .15f;
                 Scaffold(sequence, site, new Vector3(-6.4f, height, 1.3f), 0, start);
                 Scaffold(sequence, site, new Vector3(-5.7f, height, -6.4f), -90, start);
             }

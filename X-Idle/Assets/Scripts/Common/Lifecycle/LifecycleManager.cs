@@ -7,6 +7,10 @@ namespace Common.Lifecycle
     {
         // Another component's Awake can register before this component's Awake.
         private readonly List<ILifecycleDelegate> m_subscribers = new();
+        public event System.Action OnFrame;
+
+        private void Update() => OnFrame?.Invoke();
+
         private bool m_paused;
         private bool m_focused = true;
 

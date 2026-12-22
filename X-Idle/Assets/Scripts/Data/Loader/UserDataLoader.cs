@@ -147,6 +147,8 @@ namespace Data.Loader
             foreach (var entry in save.Buildings)
             {
                 if (entry == null || string.IsNullOrEmpty(entry.Id) || entry.Level < 1 ||
+                    !System.Enum.IsDefined(typeof(ConstructionStatus), entry.Construction) ||
+                    (entry.Construction == ConstructionStatus.None ? entry.CompletesAtUtcMs != 0 : entry.CompletesAtUtcMs <= 0) ||
                     string.IsNullOrEmpty(entry.BuildingTemplateId) ||
                     !assets.TryGetBuildingTemplate(entry.BuildingTemplateId, out var template) ||
                     !assets.TryGetDistrict(entry.DistrictOwner, out _) || !buildings.TryAdd(entry.Id, entry))

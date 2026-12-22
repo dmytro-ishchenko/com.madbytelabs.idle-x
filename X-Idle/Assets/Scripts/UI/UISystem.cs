@@ -106,7 +106,7 @@ namespace UI
                 SelectPlaceHolderHandler(new SelectPlaceHolderEventArgs(plot.Id, plot.Status));
                 return;
             }
-            if (!m_applicationData.UserBuildingsData.TryGetBuildingModel(args.BuildingId, out BuildingModel buildingModel))
+            if (!m_applicationData.UserBuildingsData.TryGetBuildingModel(args.BuildingId, out BuildingModel buildingModel) || buildingModel.IsBusy)
                 return;
             m_gameUIController.PopupManager.ShowPopup(new ShowBuildingContext(PopupType.SelectBuilding, buildingModel));
         }

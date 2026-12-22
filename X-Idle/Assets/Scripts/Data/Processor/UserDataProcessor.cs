@@ -29,13 +29,32 @@ namespace Data.Processor
             m_userData = userData;
         }
 
-        internal OfflineReward UpdateAccordingCurrentTime(long previousTime, long currentTime)
+        internal OfflineReward UpdateAccordingCurrentTime(long previousTime, long currentTime, long? nowUtcMs = null)
         {
             var elapsed = previousTime <= 0 || currentTime <= previousTime
                 ? 0
                 : (int)Math.Min(OfflineLimitSeconds, currentTime - previousTime);
             var before = s_resources.ToDictionary(type => type, m_userData.UserResources.GetGameResourceValue);
-            var capacities = Advance(elapsed);
+            // A production tick pays for the preceding second. Split only at work boundaries.
+            var buildings = m_userData.UserBuildingsData;
+            var startMs = previousTime * 1000L;
+            int simulated = 0;
+            foreach (var deadline in buildings.BuildingsMap.Values.Where(b => b.IsBusy)
+                         .Select(b => b.CompletesAtUtcMs).Distinct().OrderBy(time => time).ToArray())
+            {
+                var boundary = (int)Math.Min(elapsed, Math.Max(0, deadline - startMs) / 1000);
+                if (boundary > simulated)
+                    Advance(boundary - simulated);
+                simulated = boundary;
+                if (deadline > startMs + elapsed * 1000L)
+                    break;
+                buildings.CompleteDue(deadline);
+            }
+
+            var capacities = Advance(elapsed - simulated);
+            // Timers continue even beyond the offline production limit.
+            if (buildings.CompleteDue(nowUtcMs ?? Math.Min(currentTime, long.MaxValue / 1000) * 1000))
+                capacities = Advance(0);
             var rewards = new List<ResourceRewardModel>();
             var storage = new List<OfflineStorageModel>();
 

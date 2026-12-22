@@ -25,18 +25,22 @@ namespace Data
         internal const int RetryIntervalSeconds = 5;
 
         public ApplicationData() : this(new UserDataLoader(), new Processor.Processor(),
-            () => DateTimeOffset.UtcNow.ToUnixTimeSeconds(), () => Time.realtimeSinceStartupAsDouble)
+            () => DateTimeOffset.UtcNow.ToUnixTimeSeconds(), () => Time.realtimeSinceStartupAsDouble,
+            utcMilliseconds: () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
         {
             LifecycleManager.Instance.AddDelegate(this);
+            LifecycleManager.Instance.OnFrame += UpdateConstruction;
         }
 
         internal ApplicationData(UserDataLoader loader, IProcessor ticks, Func<long> utcSeconds,
-            Func<double> realtime, IAssetLibrary assets = null, IPlaceholderMapTemplate placeholders = null)
+            Func<double> realtime, IAssetLibrary assets = null, IPlaceholderMapTemplate placeholders = null,
+            Func<long> utcMilliseconds = null)
         {
             m_userDataLoader = loader;
             m_ticks = ticks;
             m_ticks.OnProcess += OnProductionTick;
             m_utcSeconds = utcSeconds;
+            m_utcMilliseconds = utcMilliseconds ?? (() => utcSeconds() * 1000L);
             m_realtime = realtime;
             m_assetLibrary = assets;
             m_placeholderMapTemplate = placeholders;
@@ -44,6 +48,8 @@ namespace Data
 
         private readonly IProcessor m_ticks;
         private readonly Func<long> m_utcSeconds;
+        private readonly Func<long> m_utcMilliseconds;
+        public long UtcMilliseconds => Math.Max(m_timeWatermark * 1000L, m_utcMilliseconds());
         private readonly Func<double> m_realtime;
         private IAssetLibrary m_assetLibrary;
         private IPlaceholderMapTemplate m_placeholderMapTemplate;
@@ -67,7 +73,7 @@ namespace Data
             m_userData.UserPlaceHolderData.PlaceHolderDataMap;
 
         public event Action<BuildingModel> OnBuildingCreated;
-        public event Action<BuildingModel> OnBuildingUpgraded;
+        public event Action<BuildingModel> OnBuildingUpgradeStarted;
         public event Action<BuildingModel> OnBuildingDeleted;
         public event Action OnProgressReset;
         public event Action<PlaceholderModel> OnPlaceHolderStatusChanged;
@@ -95,7 +101,7 @@ namespace Data
                 InitializeProgress(UserData.CreateFresh(m_assetLibrary));
             }
 
-            m_buildingFactory = new BuildingFactory(m_assetLibrary);
+            m_buildingFactory = new BuildingFactory(m_assetLibrary, () => UtcMilliseconds);
 
             m_currentStatus = AppStatus.Init;
             OnAppStatusChanged?.Invoke(m_currentStatus);
@@ -139,14 +145,22 @@ namespace Data
             SaveUserData();
         }
 
+        private void UpdateConstruction()
+        {
+            if (m_currentStatus != AppStatus.Running || !UserBuildingsData.CompleteDue(UtcMilliseconds))
+                return;
+
+            SaveUserData();
+            m_userData.UserResources.InvokeUpdateResources();
+        }
+
         private void OnProductionTick()
         {
             if (m_currentStatus != AppStatus.Running)
                 return;
 
             m_userDataProcessor.Advance(1);
-            // Transactions checkpoint themselves. Only production ticks drive the periodic save.
-            if (m_realtime() >= m_nextCheckpoint)
+            if (UserBuildingsData.CompleteDue(UtcMilliseconds) || m_realtime() >= m_nextCheckpoint)
                 SaveUserData();
             m_userData.UserResources.InvokeUpdateResources();
         }
@@ -225,7 +239,7 @@ namespace Data
                     if (m_buildingFactory.TryUpgradeBuilding(m_userData, args, out var upgraded))
                     {
                         SaveUserData();
-                        OnBuildingUpgraded?.Invoke(upgraded);
+                        OnBuildingUpgradeStarted?.Invoke(upgraded);
                     }
 
                     break;
@@ -339,7 +353,7 @@ namespace Data
         {
             // Persist exactly the interval that was simulated, even across a clock rollback.
             long now = Math.Max(since, m_utcSeconds());
-            m_offlineReward = m_userDataProcessor.UpdateAccordingCurrentTime(since, now);
+            m_offlineReward = m_userDataProcessor.UpdateAccordingCurrentTime(since, now, UtcMilliseconds);
             SaveUserData(now);
         }
 

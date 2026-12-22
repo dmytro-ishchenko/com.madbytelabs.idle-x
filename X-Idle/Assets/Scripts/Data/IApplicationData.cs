@@ -10,6 +10,7 @@ namespace Data
 {
     public interface IApplicationData
     {
+        long UtcMilliseconds { get; }
         void InitApplicationData(Action complete);
         IList<BuildingModel> UserBuildings { get; }
         void SetCurrentDistrict(DistrictName district);
@@ -22,7 +23,7 @@ namespace Data
         void BuildingProcess(BuildingProcessEventArgs args);
         event Action<UserResources> OnUserResourcesChanged;
         event Action<BuildingModel> OnBuildingCreated;
-        event Action<BuildingModel> OnBuildingUpgraded;
+        event Action<BuildingModel> OnBuildingUpgradeStarted;
         event Action<BuildingModel> OnBuildingDeleted;
         event Action OnProgressReset;
         event Action<PlaceholderModel> OnPlaceHolderStatusChanged;
