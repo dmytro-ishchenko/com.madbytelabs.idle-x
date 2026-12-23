@@ -21,6 +21,7 @@ namespace UI.Popup
         [SerializeField] private SerializedDictionary<PopupType, BasePopup> m_popupMap;
         private BasePopup m_openedPopup;
         private OfflineRewardPopup m_pendingReport;
+        internal BasePopup ActivePopup => IsPopupOpen ? m_openedPopup : null;
         public bool IsPopupOpen => m_openedPopup != null && m_openedPopup.IsActive;
         internal bool IsShowing(PopupType type) =>
             IsPopupOpen && m_popupMap.TryGetValue(type, out var popup) && m_openedPopup == popup;

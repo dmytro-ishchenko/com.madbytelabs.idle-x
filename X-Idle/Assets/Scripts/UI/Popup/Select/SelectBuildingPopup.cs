@@ -21,10 +21,14 @@ namespace UI.Popup.Select
         [SerializeField] private Button m_dismantle;
         [SerializeField] private GameObject[] m_dismantleObjects;
 
+        internal string BuildingId { get; private set; }
+        internal Transform UpgradeTarget => m_upgrade.transform;
+
         public override void Show(IShowPopupContext context, Action complete = null)
         {
             if (context is ShowBuildingContext model)
             {
+                BuildingId = model.BuildingModel.Id;
                 m_name.text = model.BuildingModel.Template.Name;
                 m_level.text = $"Lv. {model.BuildingModel.Level}";
                 m_buildingImage.sprite = PopupSprite(model.BuildingModel.Template.IconWide);

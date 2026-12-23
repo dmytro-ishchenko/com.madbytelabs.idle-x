@@ -22,6 +22,8 @@ namespace UI.Controller
         [SerializeField] private MenuElementController[] m_menuElements;
         public Node Node { get; } = new();
 
+        internal bool IsOpen => m_menuToggle.isOn;
+
         private void Awake()
         {
             var items = new System.Collections.Generic.List<MenuElementController>(m_menuElements);

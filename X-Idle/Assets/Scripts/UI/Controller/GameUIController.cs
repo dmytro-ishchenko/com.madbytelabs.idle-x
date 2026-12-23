@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using Common.Pattern.BobbleEvent;
 using Data;
 using Data.Model;
+using Data.Enum;
+using UI.Tutorial;
 using UI.Popup;
 using UnityEngine;
 
@@ -16,12 +18,24 @@ namespace UI.Controller
         [SerializeField] private RectTransform m_safeArea;
         [SerializeField] private RectTransform m_headerBackground;
         [SerializeField] private RectTransform m_topDivider;
+        private CityTutorial m_tutorial;
         private RectTransform m_mapDivider;
         private Rect m_lastSafeArea;
         private Vector2Int m_lastScreenSize;
         public Node Node { get; } = new();
 
         public PopupManager PopupManager => m_popupManager;
+
+        public void BindTutorial(IApplicationData data, DistrictName? district, Transform cityTarget)
+        {
+            if (!m_tutorial)
+            {
+                m_tutorial = gameObject.AddComponent<CityTutorial>();
+                m_tutorial.Initialize(m_popupManager, m_menuController, m_resourcesViewController.ScrapTarget);
+            }
+
+            m_tutorial.Bind(data, district, cityTarget);
+        }
 
         public void SetMapMode(RectTransform mapDivider)
         {
@@ -114,6 +128,10 @@ namespace UI.Controller
         {
             m_resourcesViewController.UpdateUserResources(resources);
             m_placeholderView.InvalidateBuildingStatuses();
+            if (m_tutorial)
+            {
+                m_tutorial.Invalidate();
+            }
         }
 
         public void InitPlaceHoldersView(IReadOnlyDictionary<string, PlaceholderModel> userPlaceHolderData, IApplicationData data) =>

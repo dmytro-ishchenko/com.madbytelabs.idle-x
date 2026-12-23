@@ -33,6 +33,19 @@ namespace UI.Controller
         public Node Node { get; } = new();
         public RectTransform TopDivider => m_topDivider;
 
+        public Transform GetDistrictTarget(DistrictName district)
+        {
+            foreach (var block in m_districtBlocks)
+            {
+                if (block.DistrictName == district)
+                {
+                    return block.Button.transform;
+                }
+            }
+
+            return null;
+        }
+
         private void Awake()
         {
             m_canvas = GetComponent<Canvas>();

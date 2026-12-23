@@ -83,12 +83,19 @@ namespace UI
                 plot.SetTransform(m_environment.GetPlaceholderTransform(plot.Id));
 
             m_gameUIController.InitPlaceHoldersView(activePlots, m_applicationData);
+            var cityTarget = m_currentDistrict.HasValue ? null :
+                m_contentScene.GetComponent<IMapController>()?.GetDistrictTarget(DistrictName.CityCore);
+            m_gameUIController.BindTutorial(m_applicationData, m_currentDistrict, cityTarget);
         }
 
         private void OnPlaceHolderStatusChangedHandler(PlaceholderModel model)
         {
             if (!m_navigating && model.DistrictOwner == m_currentDistrict)
+            {
+                // Construction and demolition replace the model but keep the same world anchor.
+                model.SetTransform(m_environment.GetPlaceholderTransform(model.Id));
                 m_gameUIController.UpdatePlaceHoldersView(model);
+            }
         }
 
         private void OnUserResourcesChangedHandler(UserResources data)

@@ -25,6 +25,8 @@ namespace UI.Controller
         [SerializeField] private Button m_dataButton;
         [SerializeField] private Button m_partsButton;
 
+        internal Transform ScrapTarget => m_skrapButton.transform;
+
         private void Awake()
         {
             m_skrapButton.onClick.AddWithSound(() =>

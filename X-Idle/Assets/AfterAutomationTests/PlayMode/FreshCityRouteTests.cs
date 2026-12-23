@@ -14,6 +14,7 @@ using Data.Model;
 using Data.Processor;
 using GameEnvironment.Controller;
 using GameEnvironment.View;
+using MadByteLabs.Tutorial;
 using NUnit.Framework;
 using SceneLoader;
 using TMPro;
@@ -608,6 +609,139 @@ namespace MadByteLabs.After.Automation.Tests
             {
                 Directory.Delete(m_folder, true);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator TutorialTargetsTheHighlightedControlsAndPersistsSkipWithTheCity()
+        {
+            yield return LoadMap();
+            var guide = Find<TutorialController>();
+            Assert.That(guide, Is.Not.Null);
+            yield return Hint(guide, "city.map");
+            Transform city = guide.FindTarget("focus");
+            Assert.That(city, Is.SameAs(Find<MapController>().GetDistrictTarget(DistrictName.CityCore)));
+            TapTarget(city);
+            yield return Hint(guide, "city.enter");
+            var enter = guide.FindTarget("focus");
+            yield return new WaitForSecondsRealtime(7.25f);
+            Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Waiting));
+            Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
+            TapTarget(enter);
+            yield return Ready("CityCore");
+            yield return Hint(guide, "power.plot");
+
+            var plot = m_data.UserPlaceHolderData.Values.Single(p => p.Transform == guide.FindTarget("focus"));
+            Assert.That(plot.Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
+            SelectPlot(plot.Id);
+            yield return Hint(guide, "power.choose");
+            var popup = Find<CreateBuildingPopup>();
+            var farm = popup.GetAvailableRow(BuildingType.EnergyFarm);
+            Assert.That(guide.FindTarget("focus"), Is.SameAs(farm.transform));
+            Click(farm, "m_elementButton");
+            yield return Hint(guide, "power.build");
+            Assert.That(guide.FindTarget("focus"), Is.SameAs(popup.BuildTarget));
+            m_popups.CloseAllPopups();
+            yield return Hint(guide, "power.plot");
+            Assert.That(guide.Runner.IsComplete("power.build"), Is.False);
+
+            yield return Build(BuildingType.ScrapYard);
+            yield return Hint(guide, "power.plot");
+            Assert.That(guide.Runner.IsComplete("yard.build"), Is.True);
+            yield return Build(BuildingType.EnergyFarm);
+            yield return Hint(guide, "storage.wait");
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            var checkpoint = m_loader.Load(assets).Tutorial;
+            Assert.That(checkpoint.Completed, Does.Contain("power.build").And.Contain("yard.build"));
+            Assert.That(checkpoint.Skipped, Is.False);
+
+            OpenMenu(MenuElement.Settings);
+            yield return null;
+            Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Paused));
+            m_popups.CloseAllPopups();
+            yield return Hint(guide, "storage.wait");
+            OpenMenu(MenuElement.CityOverview);
+            yield return Ready("Map");
+            yield return Hint(guide, "city.map");
+            yield return EnterCityCore();
+            yield return Hint(guide, "storage.wait");
+
+            TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
+            Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Skipped));
+            Assert.That(m_loader.Load(assets).Tutorial.Skipped, Is.True);
+            OpenMenu(MenuElement.CityOverview);
+            yield return Ready("Map");
+            Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Skipped));
+            m_data.ResetProgress();
+            yield return Hint(guide, "city.map");
+            Assert.That(m_loader.Load(assets).Tutorial, Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator TutorialFollowsProductionAndEndsAfterHeadquartersFinishes()
+        {
+            yield return LoadMap();
+            var guide = Find<TutorialController>();
+            yield return EnterCityCore();
+            yield return Hint(guide, "power.plot");
+            yield return Build(BuildingType.EnergyFarm);
+            yield return Hint(guide, "yard.plot");
+            yield return Build(BuildingType.ScrapYard);
+            yield return Hint(guide, "storage.wait");
+            Advance(80);
+            yield return Hint(guide, "storage.plot");
+            yield return Build(BuildingType.Warehouse);
+            yield return Hint(guide, "production.wait");
+            Advance(44);
+            yield return Hint(guide, "production.open");
+            var yard = Building(BuildingType.ScrapYard);
+            Assert.That(guide.FindTarget("focus"), Is.SameAs(m_data.UserPlaceHolderData[yard.Id].Transform));
+            SelectPlot(yard.Id);
+            yield return Hint(guide, "production.review");
+            TapTarget(guide.FindTarget("focus"));
+            yield return Hint(guide, "production.confirm");
+            TapTarget(guide.FindTarget("focus"));
+            Advance(3);
+            yield return Ready("CityCore");
+            yield return Hint(guide, "hq.wait");
+            Advance(252);
+            yield return Hint(guide, "hq.open");
+            var hq = Building(BuildingType.MainBuilding);
+            SelectPlot(hq.Id);
+            yield return Hint(guide, "hq.review");
+            TapTarget(guide.FindTarget("focus"));
+            yield return Hint(guide, "hq.confirm");
+            TapTarget(guide.FindTarget("focus"));
+            yield return Ready("CityCore");
+            Assert.That(guide.Runner.Status, Is.Not.EqualTo(TutorialStatus.Completed));
+            Advance(3);
+            yield return null;
+            Assert.That(hq.Level, Is.EqualTo(2));
+            Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Completed));
+            Assert.That(m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Tutorial.Completed,
+                Does.Contain("hq.confirm"));
+            Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
+        }
+
+        private static IEnumerator Hint(TutorialController guide, string expected)
+        {
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            Assert.That(guide.Runner.Current?.Id, Is.EqualTo(expected), guide.Runner.Status.ToString());
+            Assert.That(guide.FindTarget("focus") != null, Is.True, expected);
+            var card = (RectTransform)GameObject.Find("Tutorial Overlay/Instruction").transform;
+            Assert.That(card.rect.width, Is.Positive);
+            Assert.That(card.rect.height, Is.Positive);
+            var message = card.Find("Message").GetComponent<Text>();
+            Assert.That(message.text, Does.Not.Contain("{"));
+            Assert.That(message.raycastTarget, Is.False);
+        }
+
+        private static void TapTarget(Transform target)
+        {
+            var button = target.GetComponent<Button>();
+            Assert.That(button && button.isActiveAndEnabled && button.IsInteractable(), Is.True);
+            ExecuteEvents.Execute(button.gameObject, new PointerEventData(EventSystem.current),
+                ExecuteEvents.pointerClickHandler);
         }
 
         private IEnumerator EnterCityCore()

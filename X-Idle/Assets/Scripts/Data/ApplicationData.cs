@@ -325,6 +325,14 @@ namespace Data
             return m_offlineReward;
         }
 
+        public TutorialSave Tutorial => m_userData.Tutorial;
+
+        public void SaveTutorial(TutorialSave tutorial)
+        {
+            m_userData.Tutorial = tutorial;
+            SaveUserData();
+        }
+
         public void ResetProgress()
         {
             var resetCity = UserData.CreateFresh(m_assetLibrary);

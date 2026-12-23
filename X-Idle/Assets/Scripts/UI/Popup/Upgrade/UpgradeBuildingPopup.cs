@@ -26,6 +26,9 @@ namespace UI.Popup.Upgrade
         [SerializeField] private Sprite m_requirementUnmet;
         private readonly List<InfoElement> m_rows = new();
 
+        internal string BuildingId { get; private set; }
+        internal Transform UpgradeTarget => m_upgrade.transform;
+
         public override void Show(IShowPopupContext context, Action complete = null)
         {
             if (context is not ShowUpgradeBuildingContext upgrade)
@@ -33,6 +36,7 @@ namespace UI.Popup.Upgrade
 
             ClearPopup();
             var model = upgrade.UpgradeBuildingContext;
+            BuildingId = model.Request.BuildingId;
             m_icon.sprite = PopupSprite(model.Icon);
             m_buildingName.text = model.Name;
             m_levels.text = $"Lv. {model.Level} → Lv. {model.Level + 1}";

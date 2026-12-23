@@ -1,0 +1,143 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 06715d9707f0d684c987d75bb622eab9, type: 3}
+  m_Name: CityCoreTutorial
+  m_EditorClassIdentifier: MadByteLabs.Tutorial.Unity::MadByteLabs.Tutorial.TutorialSequence
+  m_sequenceId: after.city-core
+  m_version: 1
+  m_steps:
+  - m_id: city.map
+    m_message: Tap City Core to start rebuilding the city.
+    m_target: focus
+    m_when: city.map
+    m_until: hq.ready
+    m_priority: 0
+  - m_id: city.enter
+    m_message: Enter the district to bring its first buildings online.
+    m_target: focus
+    m_when: city.enter
+    m_until: hq.ready
+    m_priority: 0
+  - m_id: power.plot
+    m_message: Tap an empty plot to build your first Energy Farm.
+    m_target: focus
+    m_when: power.plot
+    m_until: power.ready
+    m_priority: 0
+  - m_id: power.choose
+    m_message: Select Energy Farm. It supplies power to the Scrap Yard.
+    m_target: focus
+    m_when: power.choose
+    m_until: power.ready
+    m_priority: 0
+  - m_id: power.build
+    m_message: Tap Build. Your first Energy Farm is free.
+    m_target: focus
+    m_when: power.build
+    m_until: power.ready
+    m_priority: 0
+  - m_id: yard.plot
+    m_message: Tap another empty plot to start producing scrap.
+    m_target: focus
+    m_when: yard.plot
+    m_until: yard.ready
+    m_priority: 0
+  - m_id: yard.choose
+    m_message: Select Scrap Yard. It uses energy to produce scrap for construction.
+    m_target: focus
+    m_when: yard.choose
+    m_until: yard.ready
+    m_priority: 0
+  - m_id: yard.build
+    m_message: Tap Build to start your first Scrap Yard for free.
+    m_target: focus
+    m_when: yard.build
+    m_until: yard.ready
+    m_priority: 0
+  - m_id: storage.wait
+    m_message: Scrap builds up automatically. Save {cost} for a Warehouse.
+    m_target: focus
+    m_when: storage.wait
+    m_until: storage.ready
+    m_priority: 0
+  - m_id: storage.plot
+    m_message: Tap a free plot to expand your storage.
+    m_target: focus
+    m_when: storage.plot
+    m_until: storage.ready
+    m_priority: 0
+  - m_id: storage.choose
+    m_message: Select Warehouse to raise the limit on how much scrap you can store.
+    m_target: focus
+    m_when: storage.choose
+    m_until: storage.ready
+    m_priority: 0
+  - m_id: storage.build
+    m_message: Tap Build to add the Warehouse for {cost}.
+    m_target: focus
+    m_when: storage.build
+    m_until: storage.ready
+    m_priority: 0
+  - m_id: production.wait
+    m_message: Your storage limit is higher. Save {cost} to improve scrap production.
+    m_target: focus
+    m_when: production.wait
+    m_until: production.ready
+    m_priority: 0
+  - m_id: production.open
+    m_message: Tap the Scrap Yard to increase its output.
+    m_target: focus
+    m_when: production.open
+    m_until: production.ready
+    m_priority: 0
+  - m_id: production.review
+    m_message: Tap Upgrade to compare output and energy use.
+    m_target: focus
+    m_when: production.review
+    m_until: production.ready
+    m_priority: 0
+  - m_id: production.confirm
+    m_message: Confirm the upgrade to produce scrap faster.
+    m_target: focus
+    m_when: production.confirm
+    m_until: production.ready
+    m_priority: 0
+  - m_id: hq.wait
+    m_message: Save {cost} for the Main Building. Production continues while you are away.
+    m_target: focus
+    m_when: hq.wait
+    m_until: hq.ready
+    m_priority: 0
+  - m_id: hq.open
+    m_message: Tap the Main Building to unlock the next stage of city growth.
+    m_target: focus
+    m_when: hq.open
+    m_until: hq.ready
+    m_priority: 0
+  - m_id: hq.review
+    m_message: Tap Upgrade to review the cost of level 2.
+    m_target: focus
+    m_when: hq.review
+    m_until: hq.ready
+    m_priority: 0
+  - m_id: hq.confirm
+    m_message: Confirm level 2 to unlock the Water Extractor and Greenhouse.
+    m_target: focus
+    m_when: hq.confirm
+    m_until: hq.ready
+    m_priority: 0
+  - m_id: rebuild
+    m_message: Rebuild the missing {building} on a free plot to restore production.
+    m_target: focus
+    m_when: rebuild
+    m_until: hq.ready
+    m_priority: 0

@@ -103,6 +103,39 @@ namespace MadByteLabs.After.Automation.Tests
         private SaveModel Read(string suffix = "") => new UserDataLoader(m_path + suffix).Load(m_assets);
 
         [Test]
+        public void TutorialSurvivesCityReloadAndClearsWithProgressReset()
+        {
+            var original = StartSession();
+            var plot = Build(original, BuildingType.EnergyFarm);
+            Advance(3);
+            original.OnApplicationQuit();
+
+            // Recreate the previous schema, where Tutorial was absent.
+            var json = File.ReadAllText(m_path);
+            File.WriteAllText(m_path, json.Replace(",\"Tutorial\":null", "").Replace("\"Tutorial\":null,", ""));
+            Assert.That(File.ReadAllText(m_path), Does.Not.Contain("\"Tutorial\""));
+
+            var migrated = StartSession();
+            Assert.That(migrated.Tutorial, Is.Null);
+            Assert.That(migrated.UserPlaceHolderData[plot].Status, Is.EqualTo(PlaceHolderStatus.Occupied));
+            var steps = new[] { "power.build" };
+            migrated.SaveTutorial(new TutorialSave("city/1", steps, false));
+            steps[0] = "changed";
+            Assert.That(Read().Tutorial.Completed, Is.EqualTo(new[] { "power.build" }));
+
+            var resumed = StartSession();
+            Assert.That(resumed.Tutorial.Key, Is.EqualTo("city/1"));
+            Assert.That(resumed.Tutorial.Skipped, Is.False);
+            resumed.SaveTutorial(new TutorialSave(resumed.Tutorial.Key, resumed.Tutorial.Completed, true));
+            resumed.OnApplicationQuit();
+
+            var skipped = StartSession();
+            Assert.That(skipped.Tutorial.Skipped, Is.True);
+            skipped.ResetProgress();
+            Assert.That(StartSession().Tutorial, Is.Null);
+        }
+
+        [Test]
         public void BuildingEventsReportEachStartOnceAndDelayLevelChange()
         {
             var app = StartSession();

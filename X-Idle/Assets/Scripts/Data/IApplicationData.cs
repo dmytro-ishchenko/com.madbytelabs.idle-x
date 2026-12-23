@@ -5,6 +5,7 @@ using Data.Events;
 using Data.Interface;
 using Data.Model;
 using Data.Model.Popup;
+using Data.Persistent;
 
 namespace Data
 {
@@ -38,6 +39,8 @@ namespace Data
         IReadOnlyList<ResourceRewardModel> GetDismantleLoss(BuildingModel building);
         CreateBuildingRequirementsContext GetCreateBuildingContext(IBuildingTemplate template);
         OfflineReward GetOfflineReward();
+        TutorialSave Tutorial { get; }
+        void SaveTutorial(TutorialSave tutorial);
         void ResetProgress();
         AppStatus AppStatus { get; }
         IReadOnlyList<ResourceBalance> GetResourceBalance();

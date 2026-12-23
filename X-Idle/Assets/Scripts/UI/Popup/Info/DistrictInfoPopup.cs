@@ -19,6 +19,8 @@ namespace UI.Popup.Info
         private Sprite m_availableSurface;
         private Action m_enter;
 
+        internal Transform CityEntry { get; private set; }
+
         private new void Awake()
         {
             base.Awake();
@@ -46,6 +48,8 @@ namespace UI.Popup.Info
             if (m_image.sprite != null && m_image.TryGetComponent(out AspectRatioFitter panorama))
                 panorama.aspectRatio = m_image.sprite.rect.width / m_image.sprite.rect.height;
             m_enter = args.Enter;
+            CityEntry = args.District.DistrictName == Data.Enum.DistrictName.CityCore && m_enter != null
+                ? m_enterButton.transform : null;
             m_enterLabel.text = args.EntryLabel;
             m_enterButton.interactable = m_enter != null;
             if (m_unavailableSurface != null && m_enterButton.targetGraphic is Image surface)

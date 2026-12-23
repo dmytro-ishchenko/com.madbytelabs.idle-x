@@ -38,6 +38,22 @@ namespace UI.Popup.Create
         private BuildingElement m_selected;
         private IApplicationData m_data;
 
+        internal BuildingElement Selection => m_selected;
+        internal Transform BuildTarget => m_createButton.transform;
+
+        internal BuildingElement GetAvailableRow(BuildingType type)
+        {
+            foreach (var row in m_elements)
+            {
+                if (row.IsAvailable && row.Template.BuildingContext.BuildingType == type)
+                {
+                    return row;
+                }
+            }
+
+            return null;
+        }
+
         public override void Show(IShowPopupContext context, Action complete = null)
         {
             if (context is not ShowCreateBuildingContext show)

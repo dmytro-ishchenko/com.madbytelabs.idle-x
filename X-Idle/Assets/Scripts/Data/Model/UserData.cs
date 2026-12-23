@@ -54,6 +54,7 @@ namespace Data.Model
 
         public UserData(IAssetLibrary assetLibrary, SaveModel saveModel)
         {
+            Tutorial = saveModel.Tutorial;
             foreach (var resource in saveModel.Resources)
             {
                 UserResources.SetGameResource(resource.ResourceType, resource.Amount);
@@ -83,6 +84,7 @@ namespace Data.Model
             }
         }
 
+        public TutorialSave Tutorial { get; set; }
         public UserBuildingsData UserBuildingsData { get; } = new();
         public UserResources UserResources { get; } = new();
         public UserPlaceHolderData UserPlaceHolderData { get; } = new();
@@ -114,7 +116,7 @@ namespace Data.Model
                 resources.Add(new ResourceSaveModel(resource.Key, resource.Value));
             }
 
-            return new SaveModel(time, placeholders, buildings, resources, SaveModel.CurrentSchemaVersion);
+            return new SaveModel(time, placeholders, buildings, resources, SaveModel.CurrentSchemaVersion, Tutorial);
         }
     }
 }
