@@ -1,4 +1,5 @@
 using Common.Pattern.BobbleEvent;
+using Sound;
 using UnityEngine;
 using UnityEngine.UI;
 using Node = Common.Pattern.BobbleEvent.Node;
@@ -37,10 +38,10 @@ namespace UI.Controller
             }
             m_menuToggle.onValueChanged.AddListener(open =>
             {
-                ButtonAudio.PlayClick();
+                SoundSystem.Instance.PlaySoundEffect(SoundType.Open);
                 SetMenuOpen(open);
             });
-            m_closeButton.onClick.AddWithSound(HideMenu);
+            m_closeButton.onClick.AddListener(() => m_menuToggle.isOn = false);
             SetMapMode(false);
             SetMenuOpen(m_menuToggle.isOn);
         }

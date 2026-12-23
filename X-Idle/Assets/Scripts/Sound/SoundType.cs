@@ -21,5 +21,7 @@ namespace Sound
         CurtainOpen = 16,
         CityCoreAmbient = 17,
         IronworksAmbient = 18,
+        DismantleComplete = 19,
+        ClearRubbleComplete = 20,
     }
 }

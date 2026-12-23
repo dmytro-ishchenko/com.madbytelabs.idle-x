@@ -1,5 +1,6 @@
 using DG.Tweening;
 using GameEnvironment.Controller;
+using Sound;
 using UnityEngine;
 
 namespace GameEnvironment.View
@@ -91,12 +92,13 @@ namespace GameEnvironment.View
                     if (mesh.bounds.max.y <= plot.transform.position.y + .1f)
                         mesh.enabled = false;
             }
-            Dismantle(plot, art);
+            Dismantle(plot, art, SoundType.ClearRubbleComplete);
         }
 
-        internal void Dismantle(PlaceHolder plot) => Dismantle(plot, plot.View.GameObject.transform.Find("View"));
+        internal void Dismantle(PlaceHolder plot) =>
+            Dismantle(plot, plot.View.GameObject.transform.Find("View"), SoundType.DismantleComplete);
 
-        private void Dismantle(PlaceHolder plot, Transform art)
+        private void Dismantle(PlaceHolder plot, Transform art, SoundType completionSound)
         {
             if (!art || !plot.isActiveAndEnabled)
                 return;
@@ -126,6 +128,7 @@ namespace GameEnvironment.View
             Dust(sequence, site, .67f, new Vector3(2, .5f, 3));
             Dust(sequence, site, .82f, new Vector3(-1, .5f, 0), rubble: true);
             sequence.AppendInterval(.65f);
+            sequence.OnComplete(() => SoundSystem.Instance.PlaySoundEffect(completionSound));
         }
 
         private void Assemble(Sequence sequence, Transform art, Transform site)
