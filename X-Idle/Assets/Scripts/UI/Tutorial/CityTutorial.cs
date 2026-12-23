@@ -6,6 +6,7 @@ using Data.Model;
 using Data.Persistent;
 using Data.Utility;
 using MadByteLabs.Tutorial;
+using MadByteLabs.Analytics;
 using UI.Controller;
 using UI.Popup;
 using UI.Popup.Create;
@@ -374,7 +375,16 @@ namespace UI.Tutorial
                 : null;
         }
 
-        void ITutorialProgressStorage.Save(string key, TutorialProgress progress) =>
+        void ITutorialProgressStorage.Save(string key, TutorialProgress progress)
+        {
+            var previous = m_data.Tutorial;
             m_data.SaveTutorial(new TutorialSave(key, progress.completed, progress.skipped));
+            int stepCount = m_sequence.Steps.Length;
+            if (!progress.skipped && stepCount > 0 && progress.completed.Length == stepCount &&
+                (previous?.Key != key || previous.Completed.Length != stepCount))
+            {
+                AnalyticsService.Track("tutorial:completed", Time.realtimeSinceStartup);
+            }
+        }
     }
 }

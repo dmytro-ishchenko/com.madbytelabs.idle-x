@@ -7,6 +7,7 @@ using Data.Enum;
 using Data.Model;
 using Data.Model.Popup;
 using Data.Utility;
+using MadByteLabs.Analytics;
 
 namespace Data.Processor
 {
@@ -20,6 +21,7 @@ namespace Data.Processor
             GameResourceType.Water, GameResourceType.Data, GameResourceType.Parts
         };
 
+        private readonly ProductionAnalytics m_analytics = new();
         private IAssetLibrary m_assetLibrary;
         private UserData m_userData;
 
@@ -31,6 +33,7 @@ namespace Data.Processor
 
         internal OfflineReward UpdateAccordingCurrentTime(long previousTime, long currentTime, long? nowUtcMs = null)
         {
+            FlushProductionAnalytics();
             var elapsed = previousTime <= 0 || currentTime <= previousTime
                 ? 0
                 : (int)Math.Min(OfflineLimitSeconds, currentTime - previousTime);
@@ -44,17 +47,17 @@ namespace Data.Processor
             {
                 var boundary = (int)Math.Min(elapsed, Math.Max(0, deadline - startMs) / 1000);
                 if (boundary > simulated)
-                    Advance(boundary - simulated);
+                    Advance(boundary - simulated, offline: true);
                 simulated = boundary;
                 if (deadline > startMs + elapsed * 1000L)
                     break;
                 buildings.CompleteDue(deadline);
             }
 
-            var capacities = Advance(elapsed - simulated);
+            var capacities = Advance(elapsed - simulated, offline: true);
             // Timers continue even beyond the offline production limit.
             if (buildings.CompleteDue(nowUtcMs ?? Math.Min(currentTime, long.MaxValue / 1000) * 1000))
-                capacities = Advance(0);
+                capacities = Advance(0, offline: true);
             var rewards = new List<ResourceRewardModel>();
             var storage = new List<OfflineStorageModel>();
 
@@ -68,11 +71,20 @@ namespace Data.Processor
                     storage.Add(new OfflineStorageModel(resource.Icon, resource.Name, amount, capacity));
             }
 
+            m_analytics.Flush(true);
             return new OfflineReward(elapsed, rewards, storage);
         }
 
-        internal IReadOnlyList<(GameResourcesTemplate Resource, float Capacity)> Advance(int ticks)
-            => SimulateTicks(ticks, m_userData.UserResources, null, out _);
+        internal IReadOnlyList<(GameResourcesTemplate Resource, float Capacity)> Advance(int ticks, bool offline = false)
+        {
+            var telemetry = AnalyticsService.IsEnabled && ticks > 0 ? m_analytics : null;
+            var capacities = SimulateTicks(ticks, m_userData.UserResources, null, out _, telemetry: telemetry);
+            if (!offline)
+                telemetry?.Advance(ticks);
+            return capacities;
+        }
+
+        internal void FlushProductionAnalytics() => m_analytics.Flush(false);
 
         internal float GetBuildingEfficiency(BuildingModel building) => GetBuildingCondition(building).Efficiency;
 
@@ -122,7 +134,7 @@ namespace Data.Processor
         private IReadOnlyList<(GameResourcesTemplate Resource, float Capacity)> SimulateTicks(
             int ticks, UserResources stocks, string previewBuildingId, out ConditionModel previewCondition,
             Dictionary<GameResourceType, ResourceBalance> balances = null,
-            Dictionary<string, BuildingStatus> statuses = null)
+            Dictionary<string, BuildingStatus> statuses = null, ProductionAnalytics telemetry = null)
         {
             previewCondition = null;
             var buildings = m_userData.UserBuildingsData;
@@ -192,12 +204,21 @@ namespace Data.Processor
                         balances[type].Input.Add(building, stopped ? 0 : amount * coverage, amount, limit);
                 }
 
+                float storagePotential = Math.Min(free, recipe.Amount);
+                telemetry?.StorageLimited(recipe.Output, recipe.Amount - storagePotential);
+                telemetry?.InputLimited(recipe.Output, storagePotential - (stopped ? 0 : output));
+
                 if (stopped)
                     continue;
 
                 foreach (var (type, amount) in recipe.Inputs)
-                    stocks.SetGameResource(type, stocks.GetGameResourceValue(type) - amount * coverage);
+                {
+                    float previous = stocks.GetGameResourceValue(type);
+                    stocks.SetGameResource(type, previous - amount * coverage);
+                    telemetry?.Consumed(type, previous - stocks.GetGameResourceValue(type));
+                }
                 stocks.SetGameResource(recipe.Output, Math.Min(capacityByType[recipe.Output], current + output));
+                telemetry?.Produced(recipe.Output, stocks.GetGameResourceValue(recipe.Output) - current);
             }
 
             return capacities;

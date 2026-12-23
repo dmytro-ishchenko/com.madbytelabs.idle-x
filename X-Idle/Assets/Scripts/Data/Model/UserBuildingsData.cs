@@ -52,9 +52,11 @@ namespace Data.Model
                     continue;
                 }
 
-                if (building.IsConstructing)
+                bool wasConstructing = building.IsConstructing;
+                if (wasConstructing)
                     AddProduction(building);
                 building.CompleteConstruction();
+                AfterAnalytics.Building(wasConstructing ? "build_completed" : "upgrade_completed", building, building.Level);
                 changed = true;
             }
             return changed;

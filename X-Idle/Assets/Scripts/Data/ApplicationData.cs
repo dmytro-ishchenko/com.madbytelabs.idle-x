@@ -99,6 +99,7 @@ namespace Data
             if (m_userData == null)
             {
                 InitializeProgress(UserData.CreateFresh(m_assetLibrary));
+                AfterAnalytics.Track("progress:new_game");
             }
 
             m_buildingFactory = new BuildingFactory(m_assetLibrary, () => UtcMilliseconds);
@@ -224,30 +225,49 @@ namespace Data
 
         public void BuildingProcess(BuildingProcessEventArgs args)
         {
+            var resourcesBefore = AfterAnalytics.CaptureResources(UserResources);
             switch (args.BuildingActionType)
             {
                 case BuildingActionType.CreateBuildingRequest:
                     if (m_buildingFactory.TryCreateBuilding(m_currentDistrict, m_userData, args,
-                            out BuildingModel newBuildingModel))
+                            out BuildingModel newBuildingModel, out var buildRejection))
                     {
                         SaveUserData();
+                        AfterAnalytics.TrackTransaction(UserResources, resourcesBefore, "Build",
+                            newBuildingModel.Template.BuildingContext.BuildingType.ToString());
+                        AfterAnalytics.Building("build_started", newBuildingModel, newBuildingModel.Level);
                         OnBuildingCreated?.Invoke(newBuildingModel);
+                    }
+                    else
+                    {
+                        AfterAnalytics.TrackRejectedBuilding("build", buildRejection);
                     }
 
                     break;
                 case BuildingActionType.UpgradeBuildingRequest:
-                    if (m_buildingFactory.TryUpgradeBuilding(m_userData, args, out var upgraded))
+                    if (m_buildingFactory.TryUpgradeBuilding(m_userData, args, out var upgraded, out var upgradeRejection))
                     {
                         SaveUserData();
+                        AfterAnalytics.TrackTransaction(UserResources, resourcesBefore, "Upgrade",
+                            upgraded.Template.BuildingContext.BuildingType.ToString());
+                        AfterAnalytics.Building("upgrade_started", upgraded, upgraded.Level + 1);
                         OnBuildingUpgradeStarted?.Invoke(upgraded);
+                    }
+                    else
+                    {
+                        AfterAnalytics.TrackRejectedBuilding("upgrade", upgradeRejection);
                     }
 
                     break;
                 case BuildingActionType.DismantleBuildingRequest:
+                    UserBuildingsData.TryGetBuildingModel(args.BuildingId, out var dismantled);
+                    var dismantledType = dismantled?.Template.BuildingContext.BuildingType.ToString();
                     if (m_buildingFactory.TryDismantleBuilding(m_assetLibrary, m_userData, args,
                             out BuildingModel defaultBuildingModel))
                     {
                         SaveUserData();
+                        AfterAnalytics.TrackTransaction(UserResources, resourcesBefore, "Dismantle", dismantledType);
+                        AfterAnalytics.Track($"building:dismantled:{defaultBuildingModel.DistrictOwner}:{dismantledType}");
                         OnBuildingDeleted?.Invoke(defaultBuildingModel);
                     }
 
@@ -285,10 +305,17 @@ namespace Data
 
         public void UnlockPlaceHolder(UnlockPlaceholderEventArgs args)
         {
+            var resourcesBefore = AfterAnalytics.CaptureResources(UserResources);
             if (DataUtility.TryUnlockPlaceHolder(args.PlaceHolderId, m_placeholderMapTemplate, m_userData,
                     m_currentDistrict))
             {
                 SaveUserData();
+                AfterAnalytics.TrackTransaction(UserResources, resourcesBefore, "Unlock", m_currentDistrict.ToString());
+                AfterAnalytics.Track($"plot:unlocked:{m_currentDistrict}", Time.realtimeSinceStartup);
+            }
+            else
+            {
+                AfterAnalytics.Track("transaction:rejected:unlock");
             }
         }
 
@@ -329,12 +356,15 @@ namespace Data
 
         public void SaveTutorial(TutorialSave tutorial)
         {
+            var previous = m_userData.Tutorial;
             m_userData.Tutorial = tutorial;
             SaveUserData();
+            AfterAnalytics.Tutorial(previous, tutorial);
         }
 
         public void ResetProgress()
         {
+            m_userDataProcessor.FlushProductionAnalytics();
             var resetCity = UserData.CreateFresh(m_assetLibrary);
             m_ticks.StopProcess();
 
@@ -347,6 +377,7 @@ namespace Data
             m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
 
             m_ticks.StartProcess(1);
+            AfterAnalytics.Track("progress:reset");
             OnProgressReset?.Invoke();
         }
 
@@ -380,6 +411,11 @@ namespace Data
             long now = Math.Max(since, m_utcSeconds());
             m_offlineReward = m_userDataProcessor.UpdateAccordingCurrentTime(since, now, UtcMilliseconds);
             SaveUserData(now);
+            if (since > 0 && now > since)
+            {
+                AfterAnalytics.Track("offline:return_seconds", now - since);
+                AfterAnalytics.Track("offline:simulated_seconds", m_offlineReward.Time);
+            }
         }
 
         private void SaveUserData() => SaveUserData(Math.Max(m_timeWatermark, m_utcSeconds()));
@@ -398,6 +434,7 @@ namespace Data
                 return;
 
             m_ticks.StopProcess();
+            m_userDataProcessor.FlushProductionAnalytics();
             if (m_currentStatus != AppStatus.Pause)
                 SaveUserData();
         }
@@ -444,6 +481,7 @@ namespace Data
             m_userData.UserResources.OnUserResourcesChanged -= OnResourcesChangedHandler;
             m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged -= OnPlaceHolderStatusChangedHandler;
             m_ticks.StopProcess();
+            m_userDataProcessor.FlushProductionAnalytics();
             m_suspendedAt = Math.Max(m_timeWatermark, m_utcSeconds());
             SaveUserData(m_suspendedAt);
             m_currentStatus = AppStatus.Pause;

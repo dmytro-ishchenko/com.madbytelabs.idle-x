@@ -1,4 +1,5 @@
 using System;
+using Data;
 using System.Collections.Generic;
 using Data.Utility;
 using TMPro;
@@ -79,6 +80,8 @@ namespace UI.Popup.Upgrade
             m_upgrade.gameObject.SetActive(model.CanUpgrade);
             m_reason.transform.parent.gameObject.SetActive(!model.CanUpgrade);
             m_reason.text = reason ?? "Requirements not met";
+            if (!model.CanUpgrade)
+                AfterAnalytics.TrackBlockedUpgrade(model);
             if (model.CanUpgrade)
                 m_upgrade.onClick.AddWithSound(() =>
                 {

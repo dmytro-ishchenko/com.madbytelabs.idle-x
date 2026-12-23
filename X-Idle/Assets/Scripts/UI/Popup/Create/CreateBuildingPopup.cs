@@ -92,10 +92,12 @@ namespace UI.Popup.Create
             m_buildingDescription.text = template.ShortDescription;
             ClearCosts();
 
-            RefreshAvailability(m_data.UserResources);
+            RefreshRows(recordBlockedSelection: true);
         }
 
-        private void RefreshAvailability(UserResources _)
+        private void RefreshAvailability(UserResources _) => RefreshRows(recordBlockedSelection: false);
+
+        private void RefreshRows(bool recordBlockedSelection)
         {
             bool orderChanged = false;
             foreach (var row in m_elements)
@@ -106,7 +108,11 @@ namespace UI.Popup.Create
                 orderChanged |= available != row.IsAvailable;
                 row.SetAvailability(available, available ? Cream : Unmet);
                 if (row == m_selected)
+                {
                     ShowRequirements(requirements, reason);
+                    if (recordBlockedSelection && !available)
+                        AfterAnalytics.TrackBuildUnavailable(requirements, attempted: false);
+                }
             }
 
             if (orderChanged)
@@ -173,8 +179,15 @@ namespace UI.Popup.Create
 
         private void Build()
         {
-            if (m_selected == null || GetUnavailableReason(m_data.GetCreateBuildingContext(m_selected.Template)) != null)
+            if (m_selected == null)
                 return;
+
+            var requirements = m_data.GetCreateBuildingContext(m_selected.Template);
+            if (GetUnavailableReason(requirements) != null)
+            {
+                AfterAnalytics.TrackBuildUnavailable(requirements, attempted: true);
+                return;
+            }
             Node.TriggerEvent(new BuildingProcessEventArgs(m_plotId, m_selected.Template.Id,
                 BuildingActionType.CreateBuildingRequest));
             Close();

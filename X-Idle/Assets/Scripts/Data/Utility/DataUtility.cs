@@ -17,20 +17,38 @@ namespace Data.Utility
 {
     public static class DataUtility
     {
-        internal static bool CanCreateBuilding(UserBuildingsData buildingsData, IBuildingTemplate template)
+        internal static bool CanCreateBuilding(UserBuildingsData buildingsData, IBuildingTemplate template) =>
+            !GetCreateRequirementRejection(buildingsData, template).IsRejected;
+
+        internal static BuildingRejection GetCreateRequirementRejection(UserBuildingsData buildingsData,
+            IBuildingTemplate template)
         {
             var context = template.BuildingContext;
-            if (context.BuildingType is BuildingType.MainBuilding or BuildingType.DestroyedBuilding)
-                return false;
+            var type = context.BuildingType;
+            if (type is BuildingType.MainBuilding or BuildingType.DestroyedBuilding)
+                return new BuildingRejection(BuildingRejectionReason.ForbiddenBuildingType, type);
 
-            if (buildingsData.TryGetBuildingsByType(context.BuildingType, out var existing) &&
-                (context.DuplicateModel is not { CanDuplicate: true } ||
-                 existing.Count >= context.DuplicateModel.MaxDuplicateAmount))
-                return false;
+            if (buildingsData.TryGetBuildingsByType(type, out var existing))
+            {
+                if (context.DuplicateModel is not { CanDuplicate: true })
+                    return new BuildingRejection(BuildingRejectionReason.DuplicateNotAllowed, type);
+                if (existing.Count >= context.DuplicateModel.MaxDuplicateAmount)
+                    return new BuildingRejection(BuildingRejectionReason.BuildingLimitReached, type);
+            }
 
-            return context.CreateBuildingRequirements == null || context.CreateBuildingRequirements.All(
-                requirement => requirement is { RequiredLevel: > 0 } &&
-                               HighestLevel(buildingsData, requirement.BuildingType) >= requirement.RequiredLevel);
+            if (context.CreateBuildingRequirements != null)
+                foreach (var requirement in context.CreateBuildingRequirements)
+                {
+                    if (requirement is not { RequiredLevel: > 0 })
+                        return new BuildingRejection(BuildingRejectionReason.InvalidRequirement, type);
+
+                    int missingLevels = requirement.RequiredLevel - HighestLevel(buildingsData, requirement.BuildingType);
+                    if (missingLevels > 0)
+                        return new BuildingRejection(BuildingRejectionReason.RequiredBuildingLevel, type,
+                            requirement.BuildingType, missingLevels);
+                }
+
+            return default;
         }
 
         private static int HighestLevel(UserBuildingsData data, BuildingType type)
@@ -40,15 +58,35 @@ namespace Data.Utility
 
         private static int RequiredLevel(int level, int multiplier) => level / multiplier + 1;
 
-        internal static bool MeetsUpgradeRequirements(UserBuildingsData data, BuildingModel building)
+
+        internal static BuildingRejection GetUpgradeRequirementRejection(UserBuildingsData data, BuildingModel building)
         {
             var context = building.Template.BuildingContext;
-            return !building.IsBusy && building.Level > 0 && building.Level < context.MaxLevel &&
-                   context.BuildingType != BuildingType.DestroyedBuilding &&
-                   (context.UpgradeBuildingRequirements == null ||
-                    context.UpgradeBuildingRequirements.All(requirement => requirement is { LevelMultiplier: > 0 } &&
-                        HighestLevel(data, requirement.BuildingType) >=
-                        RequiredLevel(building.Level, requirement.LevelMultiplier)));
+            var type = context.BuildingType;
+            if (building.IsBusy)
+                return new BuildingRejection(building.IsConstructing ? BuildingRejectionReason.ConstructionInProgress :
+                    BuildingRejectionReason.UpgradeInProgress, type);
+            if (building.Level <= 0)
+                return new BuildingRejection(BuildingRejectionReason.InvalidLevel, type);
+            if (building.Level >= context.MaxLevel)
+                return new BuildingRejection(BuildingRejectionReason.MaximumLevel, type);
+            if (type == BuildingType.DestroyedBuilding)
+                return new BuildingRejection(BuildingRejectionReason.ForbiddenBuildingType, type);
+
+            if (context.UpgradeBuildingRequirements != null)
+                foreach (var requirement in context.UpgradeBuildingRequirements)
+                {
+                    if (requirement is not { LevelMultiplier: > 0 })
+                        return new BuildingRejection(BuildingRejectionReason.InvalidRequirement, type);
+
+                    int required = RequiredLevel(building.Level, requirement.LevelMultiplier);
+                    int missingLevels = required - HighestLevel(data, requirement.BuildingType);
+                    if (missingLevels > 0)
+                        return new BuildingRejection(BuildingRejectionReason.RequiredBuildingLevel, type,
+                            requirement.BuildingType, missingLevels);
+                }
+
+            return default;
         }
 
         internal static bool TryGetUpgradeCosts(BuildingModel building, out Dictionary<GameResourceType, float> costs)
@@ -155,19 +193,42 @@ namespace Data.Utility
                 }
             }
 
+            var rejection = GetCreateRequirementRejection(userBuildingsData, buildingTemplate);
+            bool meetsRequirements = !rejection.IsRejected;
+            if (meetsRequirements && createCosts == null)
+                rejection = new BuildingRejection(BuildingRejectionReason.InvalidCost, context.BuildingType);
+            else if (meetsRequirements && resources != null && resources.Any(cost => cost.Count < cost.RequireAmount))
+                rejection = new BuildingRejection(BuildingRejectionReason.InsufficientResources, context.BuildingType);
+
             return new CreateBuildingRequirementsContext(buildingTemplate.Name, buildingTemplate.Description,
-                buildingTemplate.Icon, buildings, resources, createCosts != null,
-                CanCreateBuilding(userBuildingsData, buildingTemplate));
+                buildingTemplate.Icon, buildings, resources, createCosts != null, meetsRequirements, rejection);
         }
 
         internal static bool CanUpgrade(BuildingModel building, UserData user,
+            out Dictionary<GameResourceType, float> costs) =>
+            !GetUpgradeRejection(building, user, out costs).IsRejected;
+
+        private static BuildingRejection GetUpgradeRejection(BuildingModel building, UserData user,
             out Dictionary<GameResourceType, float> costs)
         {
-            return TryGetUpgradeCosts(building, out costs) &&
-                   user.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id, out var plot) &&
-                   plot.DistrictOwner == building.DistrictOwner && plot.Status == PlaceHolderStatus.Occupied &&
-                   MeetsUpgradeRequirements(user.UserBuildingsData, building) &&
-                   costs.All(cost => user.UserResources.GetGameResourceValue(cost.Key) >= cost.Value);
+            var type = building.Template.BuildingContext.BuildingType;
+            bool hasValidCost = TryGetUpgradeCosts(building, out costs);
+            if (!user.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id, out var plot))
+                return new BuildingRejection(BuildingRejectionReason.PlotMissing, type);
+            if (plot.DistrictOwner != building.DistrictOwner)
+                return new BuildingRejection(BuildingRejectionReason.WrongDistrict, type);
+            if (plot.Status != PlaceHolderStatus.Occupied)
+                return new BuildingRejection(BuildingRejectionReason.PlotNotOccupied, type);
+
+            var rejection = GetUpgradeRequirementRejection(user.UserBuildingsData, building);
+            if (rejection.IsRejected)
+                return rejection;
+            if (!hasValidCost)
+                return new BuildingRejection(BuildingRejectionReason.InvalidCost, type);
+            if (costs.Any(cost => user.UserResources.GetGameResourceValue(cost.Key) < cost.Value))
+                return new BuildingRejection(BuildingRejectionReason.InsufficientResources, type);
+
+            return default;
         }
 
         internal static UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel,
@@ -194,7 +255,7 @@ namespace Data.Utility
                 }
             }
 
-            var canUpgrade = CanUpgrade(buildingModel, user, out var costs);
+            var rejection = GetUpgradeRejection(buildingModel, user, out var costs);
             foreach (var (type, amount) in costs)
             {
                 assetLibrary.TryGetGameResource(type, out var resource);
@@ -206,7 +267,7 @@ namespace Data.Utility
                 buildingModel.Level, buildingModel.Template.IconWide, plot,
                 BuildingInfoBuilder.GetProductionInfoModel(buildingModel, data),
                 BuildingInfoBuilder.GetUseResourcesModels(buildingModel),
-                new RequirementsModel(buildings, resources), canUpgrade);
+                new RequirementsModel(buildings, resources), !rejection.IsRejected, rejection);
         }
 
         internal static float UpgradeResourceCost(float cost, int buildingLevel, float costGrowth)

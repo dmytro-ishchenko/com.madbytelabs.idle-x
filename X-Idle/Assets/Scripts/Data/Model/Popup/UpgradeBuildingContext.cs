@@ -8,7 +8,7 @@ namespace Data.Model.Popup
     {
         internal UpgradeBuildingContext(string name, string description, int level, Sprite icon,
             PlaceholderModel plot, OutputInfoModel outputModel, IList<UseResourcesModel> useResourcesModels,
-            RequirementsModel requirementsModel, bool canUpgrade)
+            RequirementsModel requirementsModel, bool canUpgrade, BuildingRejection rejection)
         {
             Name = name;
             Description = description;
@@ -16,6 +16,7 @@ namespace Data.Model.Popup
             Icon = icon;
             Request = new BuildingProcessEventArgs(plot, level);
 
+            Rejection = rejection;
             CanUpgrade = canUpgrade;
             RequirementsModel = requirementsModel;
             OutputModel = outputModel;
@@ -31,6 +32,7 @@ namespace Data.Model.Popup
         public IList<UseResourcesModel> UseResourcesModels { get; }
 
         public RequirementsModel RequirementsModel { get; }
+        public BuildingRejection Rejection { get; }
         public bool CanUpgrade { get; }
     }
 }

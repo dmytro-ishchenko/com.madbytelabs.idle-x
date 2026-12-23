@@ -1,4 +1,5 @@
 using System;
+using MadByteLabs.Analytics;
 using System.Linq;
 using System.Threading.Tasks;
 using Common;
@@ -423,6 +424,7 @@ namespace UI
                     map.Show(this, m_applicationData.CanEnterDistrict);
                     m_gameUIController.HideUserInfo();
                 }
+                AnalyticsService.Track($"screen:entered:{destination}", Time.realtimeSinceStartup);
             }
             catch (OperationCanceledException) when (cancelled != null)
             {

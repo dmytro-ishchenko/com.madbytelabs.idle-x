@@ -1,5 +1,42 @@
 {
   "dependencies": {
+    "com.gameanalytics.sdk": {
+      "version": "file:../AnalyticsSDKs/com.gameanalytics.sdk-8.4.0.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {}
+    },
+    "com.google.external-dependency-manager": {
+      "version": "file:../AnalyticsSDKs/com.google.external-dependency-manager-1.2.190.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {}
+    },
+    "com.google.firebase.app": {
+      "version": "file:../AnalyticsSDKs/com.google.firebase.app-14.3.0.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {
+        "com.google.external-dependency-manager": "1.2.190"
+      }
+    },
+    "com.google.firebase.crashlytics": {
+      "version": "file:../AnalyticsSDKs/com.google.firebase.crashlytics-14.3.0.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {
+        "com.google.firebase.app": "14.3.0"
+      }
+    },
+    "com.madbytelabs.analytics": {
+      "version": "file:com.madbytelabs.analytics",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.gameanalytics.sdk": "8.4.0",
+        "com.google.firebase.crashlytics": "14.3.0"
+      }
+    },
     "com.madbytelabs.audio-library": {
       "version": "file:D:/Madbytelabs/com.madbytelabs.audio-library",
       "depth": 0,
