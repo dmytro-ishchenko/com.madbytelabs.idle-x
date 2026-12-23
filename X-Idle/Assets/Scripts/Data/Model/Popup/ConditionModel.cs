@@ -2,11 +2,13 @@ namespace Data.Model.Popup
 {
     public class ConditionModel
     {
-        public ConditionModel(int value)
+        public ConditionModel(float efficiency, RateLimit limit)
         {
-            Value = value;
+            Efficiency = efficiency;
+            Limit = limit;
         }
 
-        public int Value { get; }
+        public float Efficiency { get; }
+        public RateLimit Limit { get; }
     }
 }

@@ -306,10 +306,13 @@ namespace Data
 
         public SelectBuildingInfo GetBuildingInfo(string id)
         {
-            m_userData.UserBuildingsData.TryGetBuildingModel(id, out var building);
             return BuildingInfoBuilder.GetBuildingInfo(id, m_assetLibrary, m_userData.UserBuildingsData,
-                m_userDataProcessor.GetBuildingEfficiency(building));
+                GetBuildingCondition(id));
         }
+
+        public ConditionModel GetBuildingCondition(string id) =>
+            m_userData.UserBuildingsData.TryGetBuildingModel(id, out var building)
+                ? m_userDataProcessor.GetBuildingCondition(building) : null;
 
         public CreateBuildingRequirementsContext GetCreateBuildingContext(IBuildingTemplate template)
         {

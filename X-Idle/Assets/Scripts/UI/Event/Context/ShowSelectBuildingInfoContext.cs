@@ -1,17 +1,19 @@
-using Data.Model.Popup;
+using Data;
 using UI.Enum;
 
 namespace UI.Event.Context
 {
     internal struct ShowSelectBuildingInfoContext : IShowPopupContext
     {
-        public ShowSelectBuildingInfoContext(PopupType popupType, SelectBuildingInfo selectBuildingInfo)
+        public ShowSelectBuildingInfoContext(PopupType popupType, IApplicationData data, string buildingId)
         {
             PopupType = popupType;
-            SelectBuildingInfo = selectBuildingInfo;
+            Data = data;
+            BuildingId = buildingId;
         }
 
         public PopupType PopupType { get; }
-        public SelectBuildingInfo SelectBuildingInfo { get; }
+        public IApplicationData Data { get; }
+        public string BuildingId { get; }
     }
 }

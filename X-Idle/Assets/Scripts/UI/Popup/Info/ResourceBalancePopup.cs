@@ -38,7 +38,7 @@ namespace UI.Popup.Info
                 bool visible = false;
                 foreach (var row in balances)
                     if (row.Type == key.type)
-                        visible = (key.production ? row.Producers : row.Consumers).Count > 0;
+                        visible = (key.production ? row.Output : row.Input).Entries.Count > 0;
                 if (!visible) m_expanded = null;
             }
             Section(balances, true);
@@ -62,20 +62,52 @@ namespace UI.Popup.Info
             section.Begin();
             foreach (var item in balances)
             {
-                var buildings = production ? item.Producers : item.Consumers;
-                if (buildings.Count == 0) continue;
+                var flow = production ? item.Output : item.Input;
+                if (flow.Entries.Count == 0) continue;
                 var key = (item.Type, production);
                 bool open = m_expanded == key;
-                float amount = production ? item.Production : item.Consumption;
-                section.Add(item.Name, $"{DataUtility.ValueToString(amount)}    {(open ? "−" : "+")}", PopupSprite(item.Icon), () =>
+                var limit = RateLimit.None;
+                foreach (var entry in flow.Entries)
+                {
+                    if (entry.Limit == RateLimit.None) continue;
+                    limit = entry.Limit;
+                    if (limit == RateLimit.Input) break;
+                }
+                section.Add(item.Name, $"{Rates(flow.Actual, flow.Target)}   {(open ? "−" : "+")}", PopupSprite(item.Icon), () =>
                 {
                     m_expanded = open ? null : key;
                     Refresh(m_data.UserResources);
-                });
+                }, color: RateColor(limit));
                 if (!open) continue;
-                AddBuildings(section, buildings);
+                foreach (var entry in flow.Entries)
+                {
+                    string status = ProductionStatus.Label(entry.Limit, entry.Actual == 0);
+                    AddBuilding(section, entry.Building, Rates(entry.Actual, entry.Target), status, RateColor(entry.Limit));
+                }
             }
             section.Finish();
         }
+
+        private Color RateColor(RateLimit limit) => limit switch
+        {
+            RateLimit.Input => m_loss,
+            RateLimit.Storage => ProductionStatus.StorageColor,
+            _ => m_gain
+        };
+
+        private static string Rates(float actual, float target) =>
+            $"{DataUtility.ValueToString(actual)} / {DataUtility.ValueToString(target)}";
+    }
+
+    internal static class ProductionStatus
+    {
+        internal static readonly Color StorageColor = new Color32(137, 167, 184, 255);
+
+        internal static string Label(RateLimit limit, bool stopped) => limit switch
+        {
+            RateLimit.Input => stopped ? "Missing input" : "Input shortage",
+            RateLimit.Storage => stopped ? "Storage full" : "Storage limited",
+            _ => "Running"
+        };
     }
 }

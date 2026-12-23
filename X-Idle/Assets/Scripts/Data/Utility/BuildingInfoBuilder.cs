@@ -11,22 +11,11 @@ namespace Data.Utility
     internal static class BuildingInfoBuilder
     {
         public static SelectBuildingInfo GetBuildingInfo(string buildingId, IAssetLibrary assetLibrary,
-            UserBuildingsData userBuildingsData, float efficiency)
+            UserBuildingsData userBuildingsData, ConditionModel condition)
         {
             userBuildingsData.TryGetBuildingModel(buildingId, out BuildingModel buildingModel);
 
-            List<InfoElementModel> effects = null;
-            InfoElementModel storage = null;
-            ConditionModel condition = null;
-
-            var context = GetBuildingInfo(buildingModel, assetLibrary, userBuildingsData, buildingModel.Level);
-            effects = context.effects;
-            storage = context.storage;
-
-            int conditionValue = (int)(efficiency * 100);
-            condition = new ConditionModel(conditionValue);
-
-
+            var (effects, storage) = GetBuildingInfo(buildingModel, assetLibrary, userBuildingsData, buildingModel.Level);
             return new SelectBuildingInfo(buildingModel.Template.Name, buildingModel.Template.IconWide, buildingModel.Level,
                 buildingModel.Template.Description, effects, storage, condition);
         }

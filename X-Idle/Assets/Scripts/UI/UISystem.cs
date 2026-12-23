@@ -115,7 +115,7 @@ namespace UI
         private void ShowBuildingsInfoHandler(ShowBuildingsInfoEventArgs args)
         {
             m_gameUIController.PopupManager.ShowPopup(new ShowSelectBuildingInfoContext(PopupType.BuildingInfo,
-                m_applicationData.GetBuildingInfo(args.BuildingModel.Id)));
+                m_applicationData, args.BuildingModel.Id));
         }
 
 

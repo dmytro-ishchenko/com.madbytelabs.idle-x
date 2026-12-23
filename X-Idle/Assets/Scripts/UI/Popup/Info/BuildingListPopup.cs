@@ -49,18 +49,24 @@ namespace UI.Popup.Info
         protected void AddBuildings(BuildingListSection section, IEnumerable<BuildingModel> buildings)
         {
             foreach (var building in buildings)
+                AddBuilding(section, building);
+        }
+
+        protected void AddBuilding(BuildingListSection section, BuildingModel building,
+            string rates = null, string status = null, Color? color = null)
+        {
+            string district = building.DistrictOwner switch
             {
-                string district = building.DistrictOwner switch
-                {
-                    DistrictName.CityCore => "City Core",
-                    DistrictName.OldTown => "Old Town",
-                    _ => building.DistrictOwner.ToString()
-                };
-                var template = building.Template;
-                section.Add(template.Name, $"Lv. {building.Level}    {district}   ›", PopupSprite(template.IconSmall),
-                    () => m_confirmation.Show(building, district, PopupSprite(template.IconWide ?? template.IconSmall), m_visit),
-                    child: true);
-            }
+                DistrictName.CityCore => "City Core",
+                DistrictName.OldTown => "Old Town",
+                _ => building.DistrictOwner.ToString()
+            };
+            var template = building.Template;
+            string title = rates == null ? template.Name : $"{template.Name}\n<size=85%>Lv. {building.Level}   {district}</size>";
+            string value = rates == null ? $"Lv. {building.Level}    {district}   ›" : $"{rates}   ›\n<size=85%>{status}</size>";
+            section.Add(title, value, PopupSprite(template.IconSmall),
+                () => m_confirmation.Show(building, district, PopupSprite(template.IconWide ?? template.IconSmall), m_visit),
+                child: true, color: color);
         }
 
         protected void FinishRows()

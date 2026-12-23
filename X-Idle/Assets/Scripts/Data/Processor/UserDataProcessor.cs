@@ -74,12 +74,14 @@ namespace Data.Processor
         internal IReadOnlyList<(GameResourcesTemplate Resource, float Capacity)> Advance(int ticks)
             => SimulateTicks(ticks, m_userData.UserResources, null, out _);
 
-        internal float GetBuildingEfficiency(BuildingModel building)
+        internal float GetBuildingEfficiency(BuildingModel building) => GetBuildingCondition(building).Efficiency;
+
+        internal ConditionModel GetBuildingCondition(BuildingModel building)
         {
             if (building.Template.BuildingContext.BuildingType is BuildingType.MainBuilding or BuildingType.Warehouse)
-                return 1;
-            SimulateTicks(1, CopyStocks(), building.Id, out var efficiency);
-            return efficiency;
+                return new ConditionModel(1, RateLimit.None);
+            SimulateTicks(1, CopyStocks(), building.Id, out var condition);
+            return condition ?? new ConditionModel(0, RateLimit.Input);
         }
 
         internal IReadOnlyDictionary<string, BuildingStatus> GetBuildingStatuses()
@@ -118,11 +120,11 @@ namespace Data.Processor
         }
 
         private IReadOnlyList<(GameResourcesTemplate Resource, float Capacity)> SimulateTicks(
-            int ticks, UserResources stocks, string previewBuildingId, out float previewEfficiency,
+            int ticks, UserResources stocks, string previewBuildingId, out ConditionModel previewCondition,
             Dictionary<GameResourceType, ResourceBalance> balances = null,
             Dictionary<string, BuildingStatus> statuses = null)
         {
-            previewEfficiency = 0;
+            previewCondition = null;
             var buildings = m_userData.UserBuildingsData;
             buildings.TryGetBuildingsByType(BuildingType.Warehouse, out var warehouses);
             var hq = GetHeadquarters(buildings);
@@ -160,7 +162,8 @@ namespace Data.Processor
             {
                 var current = stocks.GetGameResourceValue(recipe.Output);
                 var free = Math.Max(0, capacityByType[recipe.Output] - current);
-                var coverage = Coverage(free, recipe.Amount);
+                var storageCoverage = Coverage(free, recipe.Amount);
+                var coverage = storageCoverage;
                 foreach (var (type, amount) in recipe.Inputs)
                     coverage = Math.Min(coverage, Coverage(stocks.GetGameResourceValue(type), amount));
 
@@ -174,20 +177,24 @@ namespace Data.Processor
                         : BuildingStatus.Working;
                 }
 
-                if (stopped)
-                    continue;
+                var limit = coverage >= 1 && !stopped ? RateLimit.None
+                    : storageCoverage < 1 && coverage == storageCoverage ? RateLimit.Storage
+                    : RateLimit.Input;
+                if (recipe.BuildingId == previewBuildingId)
+                    previewCondition = new ConditionModel(stopped ? 0 : coverage, limit);
 
                 if (balances != null)
                 {
+                    // Include idle recipes in installed capacity and demand, without charging their inputs.
                     var building = buildings.BuildingsMap[recipe.BuildingId];
-                    balances[recipe.Output].Produce(building, output);
+                    balances[recipe.Output].Output.Add(building, stopped ? 0 : output, recipe.Amount, limit);
                     foreach (var (type, amount) in recipe.Inputs)
-                        if (balances.TryGetValue(type, out var input))
-                            input.Consume(building, amount * coverage);
+                        balances[type].Input.Add(building, stopped ? 0 : amount * coverage, amount, limit);
                 }
 
-                if (recipe.BuildingId == previewBuildingId)
-                    previewEfficiency = coverage;
+                if (stopped)
+                    continue;
+
                 foreach (var (type, amount) in recipe.Inputs)
                     stocks.SetGameResource(type, stocks.GetGameResourceValue(type) - amount * coverage);
                 stocks.SetGameResource(recipe.Output, Math.Min(capacityByType[recipe.Output], current + output));

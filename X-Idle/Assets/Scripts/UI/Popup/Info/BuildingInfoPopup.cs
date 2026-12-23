@@ -2,7 +2,8 @@ using System;
 using System.Collections.Generic;
 using Data.Model.Popup;
 using TMPro;
-using UI.Config;
+using Data;
+using Data.Model;
 using UI.Event.Context;
 using UnityEngine;
 using UnityEngine.UI;
@@ -30,11 +31,18 @@ namespace UI.Popup.Info
         [SerializeField] private Color m_capacityColor;
         private readonly List<InfoElement> m_elements = new();
 
+        private IApplicationData m_data;
+        private string m_buildingId;
+
         public override void Show(IShowPopupContext context, Action complete = null)
         {
             if (context is ShowSelectBuildingInfoContext obj)
             {
-                var model = obj.SelectBuildingInfo;
+                Unsubscribe();
+                m_data = obj.Data;
+                m_buildingId = obj.BuildingId;
+                var model = m_data.GetBuildingInfo(m_buildingId);
+                m_data.OnUserResourcesChanged += RefreshCondition;
                 m_name.text = model.Name;
                 m_level.text = $"Lv. {model.Level}";
                 var primaryEffect = model.Effects.Count > 0 ? model.Effects[0] : null;
@@ -102,33 +110,37 @@ namespace UI.Popup.Info
                     m_storageBlock.gameObject.SetActive(false);
                 }
 
-                if (model.Condition != null)
-                {
-                    m_conditionBlock.gameObject.SetActive(true);
-
-                    Color color = UIConfig.Instance.Condition100;
-
-                    if (model.Condition.Value == 0)
-                        color = UIConfig.Instance.Condition0;
-                    else if (model.Condition.Value < 30)
-                        color = UIConfig.Instance.Condition30;
-                    else if (model.Condition.Value < 60)
-                        color = UIConfig.Instance.Condition60;
-                    else if (model.Condition.Value < 90)
-                        color = UIConfig.Instance.Condition90;
-
-                    m_conditionValue.text = $"{model.Condition.Value}%";
-                    m_efficiencyElement.InitValue($"{model.Condition.Value}%", model.Condition.Value >= 100 ? m_positiveColor : color);
-                    m_efficiencyElement.gameObject.SetActive(true);
-                }
-                else
-                {
-                    m_conditionBlock.gameObject.SetActive(false);
-                }
-
+                DisplayCondition(model.Condition);
                 base.Show(context, complete);
             }
         }
+
+        private void RefreshCondition(UserResources _) => DisplayCondition(m_data.GetBuildingCondition(m_buildingId));
+
+        private void DisplayCondition(ConditionModel condition)
+        {
+            m_conditionBlock.SetActive(condition != null);
+            if (condition == null) return;
+
+            Color color = condition.Limit switch
+            {
+                RateLimit.Storage => ProductionStatus.StorageColor,
+                RateLimit.Input => new Color32(255, 156, 121, 255),
+                _ => new Color32(193, 215, 132, 255)
+            };
+            m_conditionValue.text = ProductionStatus.Label(condition.Limit, condition.Efficiency == 0);
+            m_conditionValue.color = color;
+            m_efficiencyElement.InitValue($"{(int)(condition.Efficiency * 100)}%", color);
+            m_efficiencyElement.gameObject.SetActive(true);
+        }
+
+        private void Unsubscribe()
+        {
+            if (m_data != null) m_data.OnUserResourcesChanged -= RefreshCondition;
+            m_data = null;
+        }
+
+        private void OnDestroy() => Unsubscribe();
 
         public override void Close(Action complete = null)
         {
@@ -139,6 +151,7 @@ namespace UI.Popup.Info
 
         protected override void ClearPopup()
         {
+            Unsubscribe();
             foreach (var element in m_elements)
             {
                 Destroy(element.gameObject);

@@ -20,14 +20,11 @@ namespace Data.Model
         public Sprite Icon { get; }
         public float Stored { get; }
         public float Capacity { get; }
-        public float Production { get; private set; }
-        public float Consumption { get; private set; }
+        public ResourceFlow Output { get; } = new();
+        public ResourceFlow Input { get; } = new();
+        public float Production => Output.Actual;
+        public float Consumption => Input.Actual;
         public float Net => Production - Consumption;
-        public IReadOnlyList<BuildingModel> Producers => m_producers;
-        public IReadOnlyList<BuildingModel> Consumers => m_consumers;
-
-        private readonly List<BuildingModel> m_producers = new();
-        private readonly List<BuildingModel> m_consumers = new();
 
         internal static float PerMinute(float amount)
         {
@@ -35,24 +32,27 @@ namespace Data.Model
             return float.IsFinite(rate) && rate > 0 ? rate : 0;
         }
 
-        internal void Produce(BuildingModel building, float amount)
+    }
+
+    public enum RateLimit { None, Input, Storage }
+
+    public sealed class ResourceFlow
+    {
+        private readonly List<(BuildingModel Building, float Actual, float Target, RateLimit Limit)> m_entries = new();
+        public IReadOnlyList<(BuildingModel Building, float Actual, float Target, RateLimit Limit)> Entries => m_entries;
+        public float Actual { get; private set; }
+        public float Target { get; private set; }
+
+        internal void Add(BuildingModel building, float actual, float target, RateLimit limit)
         {
-            var rate = PerMinute(amount);
-            if (rate == 0 || !float.IsFinite(Production + rate))
+            actual = ResourceBalance.PerMinute(actual);
+            target = ResourceBalance.PerMinute(target);
+            if (target == 0 || !float.IsFinite(Target + target) || !float.IsFinite(Actual + actual))
                 return;
 
-            Production += rate;
-            m_producers.Add(building);
-        }
-
-        internal void Consume(BuildingModel building, float amount)
-        {
-            var rate = PerMinute(amount);
-            if (rate == 0 || !float.IsFinite(Consumption + rate))
-                return;
-
-            Consumption += rate;
-            m_consumers.Add(building);
+            Actual += actual;
+            Target += target;
+            m_entries.Add((building, actual, target, limit));
         }
     }
 }
