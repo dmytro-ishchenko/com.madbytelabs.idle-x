@@ -230,9 +230,7 @@ public abstract class HybridDistrict : MonoBehaviour, IWorldPlotController
         float nearest = float.PositiveInfinity;
         foreach (var site in Sites)
         {
-            float width = site.anchor.Type == PlaceHolderType.Core ? 30f : 20f;
-            var pad = new Bounds(site.anchor.transform.position, new Vector3(width, .15f, width));
-            if (pad.IntersectRay(ray, out float distance) && distance < nearest)
+            if (site.anchor.PlotBounds.IntersectRay(ray, out float distance) && distance < nearest)
             {
                 hit = site;
                 nearest = distance;

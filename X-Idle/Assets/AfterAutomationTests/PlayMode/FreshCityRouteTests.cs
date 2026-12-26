@@ -731,7 +731,23 @@ namespace MadByteLabs.After.Automation.Tests
             var card = (RectTransform)GameObject.Find("Tutorial Overlay/Instruction").transform;
             Assert.That(card.rect.width, Is.Positive);
             Assert.That(card.rect.height, Is.Positive);
-            var message = card.Find("Message").GetComponent<Text>();
+            var message = card.Find("Message").GetComponent<TMP_Text>();
+            var title = card.Find("Title").GetComponent<TMP_Text>();
+            Assert.That(title.text, Does.Not.Contain("{"));
+            Assert.That(title.raycastTarget, Is.False);
+            Assert.That(card.Find("Icon").GetComponent<Image>().sprite, Is.Not.Null);
+            var popup = guide.FindTarget("focus").GetComponentInParent<BasePopup>();
+            Assert.That(card.Find("Skip").gameObject.activeSelf, Is.EqualTo(popup == null));
+            if (expected.EndsWith(".wait", StringComparison.Ordinal))
+            {
+                Assert.That(card.parent.Find("Pointer").gameObject.activeSelf, Is.False);
+            }
+
+            var focus = card.parent.Find("Focus").GetComponent<Graphic>();
+            Assert.That(focus.raycastTarget, Is.False);
+            Assert.That(focus.GetComponent<CanvasRenderer>(), Is.Not.Null);
+            Assert.That(title.text, Is.Not.Empty);
+            Assert.That(message.text, Is.Not.Empty);
             Assert.That(message.text, Does.Not.Contain("{"));
             Assert.That(message.raycastTarget, Is.False);
         }

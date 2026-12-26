@@ -1,0 +1,463 @@
+using System;
+using GameEnvironment.Controller;
+using MadByteLabs.Tutorial;
+using TMPro;
+using UI.Config;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace UI.Tutorial
+{
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(TutorialController))]
+    internal sealed class CityTutorialOverlay : MonoBehaviour, ITutorialPresenter
+    {
+        private const float Margin = 14f;
+        private const float CardWidth = 382f;
+        private const float CardHeight = 84f;
+        private const float CompactHeight = 58f;
+        private const float SideGap = 8f;
+        private static readonly Color32 Ink = new(255, 242, 218, 255);
+        private static readonly Color32 Body = new(245, 227, 198, 255);
+
+        private readonly Vector3[] m_corners = new Vector3[4];
+        private readonly Vector2[] m_plotCorners = new Vector2[4];
+        private TutorialController m_controller;
+        private TutorialStep m_step;
+        private Canvas m_canvas;
+        private TutorialFocus m_focus;
+        private RectTransform m_panel;
+        private RectTransform m_pointer;
+        private RectTransform m_card;
+        private RectTransform m_emblem;
+        private UnityEngine.UI.Image m_icon;
+        private TMP_Text m_title;
+        private TMP_Text m_message;
+        private UnityEngine.UI.Button m_skip;
+        private Sprite m_sprite;
+        private Transform m_target;
+        private ScrollRect m_scroll;
+        private PlaceHolder m_plot;
+        private Camera m_camera;
+        private bool m_waiting;
+        private bool m_compact;
+        private bool m_sideCard;
+        private float m_cardWidth;
+
+        private void Awake()
+        {
+            m_controller = GetComponent<TutorialController>();
+        }
+
+        private void OnDisable()
+        {
+            if (m_canvas)
+            {
+                m_canvas.gameObject.SetActive(false);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (m_canvas)
+            {
+                Destroy(m_canvas.gameObject);
+            }
+        }
+
+        internal void SetContext(RectTransform panel, Sprite icon)
+        {
+            m_panel = panel;
+            m_sprite = icon;
+            if (m_step != null)
+            {
+                RefreshCard();
+            }
+        }
+
+        public void Show(TutorialStep step)
+        {
+            if (!m_canvas)
+            {
+                CreateView();
+            }
+
+            m_step = step;
+            m_waiting = step.Id.EndsWith(".wait", StringComparison.Ordinal);
+            m_canvas.gameObject.SetActive(isActiveAndEnabled);
+            RefreshCard();
+            LateUpdate();
+        }
+
+        public void Hide()
+        {
+            m_step = null;
+            if (m_canvas)
+            {
+                m_canvas.gameObject.SetActive(false);
+            }
+        }
+
+        private void RefreshCard()
+        {
+            string text = m_controller.ResolveText?.Invoke(m_step.Message) ?? m_step.Message;
+            int lineBreak = text.IndexOf('\n');
+            m_title.text = lineBreak < 0 ? text : text.Substring(0, lineBreak);
+            m_message.text = lineBreak < 0 ? string.Empty : text.Substring(lineBreak + 1);
+            m_icon.sprite = m_sprite;
+            m_skip.gameObject.SetActive(!m_panel);
+            m_cardWidth = 0;
+        }
+
+        private void CreateView()
+        {
+            var config = UIConfig.Instance;
+            var artwork = config.TutorialArtwork;
+            var root = new GameObject("Tutorial Overlay", typeof(RectTransform), typeof(Canvas),
+                typeof(GraphicRaycaster));
+            root.SetActive(false);
+            // The persistent HUD can outlive both the map and the district scene.
+            if (gameObject.scene.name == "DontDestroyOnLoad")
+            {
+                DontDestroyOnLoad(root);
+            }
+            else
+            {
+                SceneManager.MoveGameObjectToScene(root, gameObject.scene);
+            }
+
+            m_canvas = root.GetComponent<Canvas>();
+            m_canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            m_canvas.sortingOrder = 30000;
+            m_canvas.additionalShaderChannels = AdditionalCanvasShaderChannels.TexCoord1 |
+                AdditionalCanvasShaderChannels.Normal | AdditionalCanvasShaderChannels.Tangent;
+
+            m_focus = Element<TutorialFocus>(root.transform, "Focus");
+            m_focus.rectTransform.anchorMax = Vector2.one;
+            m_focus.rectTransform.offsetMin = m_focus.rectTransform.offsetMax = Vector2.zero;
+
+            var arrow = Element<UnityEngine.UI.Image>(root.transform, "Pointer");
+            arrow.sprite = config.TutorialArrow;
+            arrow.preserveAspect = true;
+            m_pointer = arrow.rectTransform;
+            m_pointer.pivot = Vector2.one * .5f;
+            var arrowShadow = arrow.gameObject.AddComponent<Shadow>();
+            arrowShadow.effectColor = new Color32(13, 9, 5, 145);
+            arrowShadow.effectDistance = new Vector2(0, -3);
+
+            var panel = Element<UnityEngine.UI.Image>(root.transform, "Instruction");
+            panel.sprite = config.TutorialCard;
+            panel.type = UnityEngine.UI.Image.Type.Sliced;
+            m_card = panel.rectTransform;
+            var shadow = panel.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color32(11, 7, 6, 150);
+            shadow.effectDistance = new Vector2(0, -4);
+
+            var emblem = Element<UnityEngine.UI.Image>(m_card, "Emblem");
+            emblem.sprite = config.TutorialCard;
+            emblem.type = UnityEngine.UI.Image.Type.Sliced;
+            emblem.pixelsPerUnitMultiplier = 1.4f;
+            emblem.color = new Color32(255, 244, 216, 255);
+            m_emblem = emblem.rectTransform;
+            m_icon = Element<UnityEngine.UI.Image>(m_card, "Icon");
+            m_icon.preserveAspect = true;
+            m_title = Label(m_card, "Title", artwork.Number, Ink);
+            m_message = Label(m_card, "Message", artwork.Body, Body);
+
+            var skip = Label(m_card, "Skip", artwork.Body, Body);
+            skip.text = m_controller.ResolveText?.Invoke("Skip tutorial") ?? "Skip tutorial";
+            skip.raycastTarget = true;
+            skip.alignment = TextAlignmentOptions.Center;
+            m_skip = skip.gameObject.AddComponent<UnityEngine.UI.Button>();
+            m_skip.targetGraphic = skip;
+            var colors = m_skip.colors;
+            colors.highlightedColor = new Color32(255, 205, 99, 255);
+            colors.pressedColor = new Color32(255, 181, 48, 255);
+            m_skip.colors = colors;
+            m_skip.onClick.AddListener(m_controller.Skip);
+        }
+
+        private static T Element<T>(Transform parent, string name) where T : Graphic
+        {
+            var gameObject = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(T));
+            var element = gameObject.GetComponent<T>();
+            var rect = element.rectTransform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+            rect.anchoredPosition = Vector2.zero;
+            element.raycastTarget = false;
+            return element;
+        }
+
+        private static TMP_Text Label(Transform parent, string name, TMP_FontAsset font, Color color)
+        {
+            var label = Element<TextMeshProUGUI>(parent, name);
+            label.font = font;
+            label.color = color;
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.enableAutoSizing = true;
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            return label;
+        }
+
+        private void LateUpdate()
+        {
+            if (m_step == null || !m_canvas)
+            {
+                return;
+            }
+
+            var area = Screen.safeArea;
+            if (area.width <= 0 || area.height <= 0)
+            {
+                return;
+            }
+
+            float scale = Mathf.Min(3f, Mathf.Min(area.width, area.height) / 410f);
+            if (m_canvas.scaleFactor != scale)
+            {
+                m_canvas.scaleFactor = scale;
+            }
+            var safe = new Rect(area.position / scale, area.size / scale);
+            var target = m_controller.FindTarget(m_step.Target);
+            if (target != m_target)
+            {
+                m_target = target;
+                m_scroll = target ? target.GetComponentInParent<ScrollRect>() : null;
+                m_plot = target ? target.GetComponent<PlaceHolder>() : null;
+                m_camera = m_plot ? Camera.main : null;
+            }
+
+            Rect bounds = default;
+            bool visible = target && Project(scale, out bounds) && safe.Overlaps(bounds);
+            m_focus.gameObject.SetActive(visible);
+            m_pointer.gameObject.SetActive(visible && !m_waiting);
+            if (visible)
+            {
+                m_focus.SetTarget(bounds, m_plot ? m_plotCorners : null, m_panel, m_waiting);
+            }
+
+            PositionCard(safe, bounds, scale, visible);
+            if (visible && !m_waiting)
+            {
+                PositionArrow(safe, bounds);
+            }
+        }
+
+        private bool Project(float scale, out Rect bounds)
+        {
+            if (m_target is RectTransform rect)
+            {
+                bounds = ScreenBounds(rect, scale);
+                if (m_scroll && m_scroll.viewport)
+                {
+                    var viewport = ScreenBounds(m_scroll.viewport, scale);
+                    bounds = Rect.MinMaxRect(Mathf.Max(bounds.xMin, viewport.xMin),
+                        Mathf.Max(bounds.yMin, viewport.yMin), Mathf.Min(bounds.xMax, viewport.xMax),
+                        Mathf.Min(bounds.yMax, viewport.yMax));
+                }
+
+                return bounds.width > 0 && bounds.height > 0;
+            }
+
+            bounds = default;
+            if (!m_plot || !m_camera || !m_camera.isActiveAndEnabled)
+            {
+                return false;
+            }
+
+            var plot = m_plot.PlotBounds;
+            var x = Vector3.right * plot.extents.x;
+            var z = Vector3.forward * plot.extents.z;
+            m_corners[0] = plot.center - x - z;
+            m_corners[1] = plot.center - x + z;
+            m_corners[2] = plot.center + x + z;
+            m_corners[3] = plot.center + x - z;
+            var min = Vector2.positiveInfinity;
+            var max = Vector2.negativeInfinity;
+            for (int i = 0; i < m_corners.Length; i++)
+            {
+                var point = m_camera.WorldToScreenPoint(m_corners[i]);
+                if (point.z <= 0)
+                {
+                    return false;
+                }
+
+                m_plotCorners[i] = (Vector2)point / scale;
+                min = Vector2.Min(min, m_plotCorners[i]);
+                max = Vector2.Max(max, m_plotCorners[i]);
+            }
+
+            bounds = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            return true;
+        }
+
+        private Rect ScreenBounds(RectTransform rect, float scale)
+        {
+            var canvas = rect.GetComponentInParent<Canvas>().rootCanvas;
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            rect.GetWorldCorners(m_corners);
+            var min = Vector2.positiveInfinity;
+            var max = Vector2.negativeInfinity;
+            foreach (var corner in m_corners)
+            {
+                var point = RectTransformUtility.WorldToScreenPoint(camera, corner) / scale;
+                min = Vector2.Min(min, point);
+                max = Vector2.Max(max, point);
+            }
+
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        private void PositionCard(Rect safe, Rect target, float scale, bool visible)
+        {
+            bool above = !visible || target.center.y < safe.center.y;
+            float top = safe.yMax - Margin;
+            float bottom = safe.yMin + Margin;
+            bool compact = false;
+            if (m_panel)
+            {
+                var panel = ScreenBounds(m_panel, scale);
+                float space = above ? safe.yMax - panel.yMax : panel.yMin - safe.yMin;
+                // On wide screens the modal can occupy almost the full height. Keep its title and close button clear.
+                float gutter = safe.xMax - panel.xMax;
+                if (space < CompactHeight + 10f && gutter >= 94f)
+                {
+                    PositionSideCard(safe, gutter);
+                    return;
+                }
+
+                compact = space < CardHeight + 2f * Margin;
+                top = safe.yMax - (compact ? 5f : Margin);
+                bottom = safe.yMin + (compact ? 5f : Margin);
+            }
+            else
+            {
+                // Keep the resource strip and menu toggle clear on portrait screens.
+                float inset = m_step.Id == "city.map" ? safe.height * .30f : safe.height * .18f;
+                top = safe.yMax - inset;
+                if (m_waiting)
+                {
+                    top = visible ? target.yMin - 42f : top;
+                }
+                else if (!m_plot && visible && top - CardHeight < target.yMax + 52f)
+                {
+                    top = safe.yMax - Margin;
+                }
+
+                above = !visible || m_waiting || top - CardHeight >= target.yMax + 48f;
+            }
+
+            float width = Mathf.Min(compact ? 350f : CardWidth, safe.width - 2f * Margin);
+            if (m_cardWidth != width || m_compact != compact || m_sideCard)
+            {
+                LayoutCard(width, compact);
+            }
+
+            float height = m_card.sizeDelta.y;
+            float y = above ? top - height : bottom;
+            if (visible && !m_waiting && y < target.yMax + 5f && y + height > target.yMin - 5f)
+            {
+                y = target.center.y < safe.center.y ? safe.yMax - height - 5f : safe.yMin + 5f;
+            }
+
+            m_card.anchoredPosition = new Vector2(safe.center.x - width * .5f,
+                Mathf.Clamp(y, safe.yMin + 5f, safe.yMax - height - 5f));
+        }
+
+        private void PositionSideCard(Rect safe, float gutter)
+        {
+            float width = Mathf.Min(190f, gutter - 2f * SideGap);
+            if (!m_sideCard || m_cardWidth != width)
+            {
+                m_sideCard = true;
+                m_cardWidth = width;
+                float textWidth = width - 16f;
+                m_title.alignment = m_message.alignment = TextAlignmentOptions.Center;
+                m_title.textWrappingMode = m_message.textWrappingMode = TextWrappingModes.Normal;
+                SizeText(m_title, width < 120f ? 16f : 18f, 14f);
+                SizeText(m_message, 14f, 12f);
+                float titleHeight = Mathf.Ceil(m_title.GetPreferredValues(textWidth, 0).y) + 4f;
+                float bodyHeight = Mathf.Ceil(m_message.GetPreferredValues(textWidth, 0).y) + 4f;
+                float height = 78f + titleHeight + bodyHeight;
+                m_card.sizeDelta = new Vector2(width, height);
+                Place(m_emblem, width * .5f - 20f, height - 52f, 40f, 40f);
+                Place(m_icon.rectTransform, width * .5f - 16f, height - 48f, 32f, 32f);
+                Place(m_title.rectTransform, 8f, 14f + bodyHeight, textWidth, titleHeight);
+                Place(m_message.rectTransform, 8f, 10f, textWidth, bodyHeight);
+            }
+
+            m_card.anchoredPosition = new Vector2(safe.xMax - (gutter + width) * .5f,
+                safe.center.y - m_card.sizeDelta.y * .5f);
+        }
+
+        private void LayoutCard(float width, bool compact)
+        {
+            m_sideCard = false;
+            m_title.alignment = m_message.alignment = TextAlignmentOptions.MidlineLeft;
+            m_title.textWrappingMode = m_message.textWrappingMode = TextWrappingModes.NoWrap;
+            m_compact = compact;
+            m_cardWidth = width;
+            float height = compact ? CompactHeight : CardHeight;
+            float iconSize = compact ? 38f : 50f;
+            float padding = compact ? 12f : 16f;
+            float textLeft = padding + iconSize + 12f;
+            float textWidth = width - textLeft - padding;
+            float skipWidth = m_panel ? 0 : 92f;
+            float center = height * .5f;
+            m_card.sizeDelta = new Vector2(width, height);
+            Place(m_emblem, padding, center - iconSize * .5f, iconSize, iconSize);
+            Place(m_icon.rectTransform, padding + 5f, center - iconSize * .5f + 5f, iconSize - 10f, iconSize - 10f);
+            SizeText(m_title, compact ? 18f : 22f, 15f);
+            SizeText(m_message, compact ? 14f : 16f, 12f);
+            Place(m_title.rectTransform, textLeft, center, textWidth - skipWidth, compact ? 23f : 30f);
+            Place(m_message.rectTransform, textLeft, center - (compact ? 22f : 27f), textWidth, compact ? 20f : 24f);
+            var skip = (TMP_Text)m_skip.targetGraphic;
+            SizeText(skip, 13.5f, 12f);
+            Place(skip.rectTransform, width - 100f, height - 44f, 92f, 44f);
+        }
+
+        private static void SizeText(TMP_Text text, float maximum, float minimum)
+        {
+            text.fontSizeMin = minimum;
+            text.fontSizeMax = maximum;
+            text.fontSize = maximum;
+        }
+
+        private static void Place(RectTransform rect, float x, float y, float width, float height)
+        {
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private void PositionArrow(Rect safe, Rect target)
+        {
+            float motion = 2.5f * Mathf.Sin(Time.unscaledTime * 3.9f);
+            if (m_panel)
+            {
+                bool left = m_sideCard || target.xMin - safe.xMin >= 40f || target.center.x >= safe.center.x;
+                float x = left ? target.xMin - 24f : target.xMax + 24f;
+                m_pointer.sizeDelta = Vector2.one * 30f;
+                m_pointer.localRotation = Quaternion.Euler(0, 0, left ? 90f : -90f);
+                m_pointer.anchoredPosition = new Vector2(
+                    Mathf.Clamp(x + (left ? motion : -motion), safe.xMin + 16f, safe.xMax - 16f),
+                    Mathf.Clamp(target.center.y, safe.yMin + 16f, safe.yMax - 16f));
+                return;
+            }
+
+            bool above = target.yMax + 47f <= safe.yMax;
+            if (m_plot && safe.height <= 460f && target.yMax > safe.yMax - 130f)
+            {
+                above = false;
+            }
+            float y = above ? target.yMax + 28f - motion : target.yMin - 28f + motion;
+            m_pointer.sizeDelta = Vector2.one * 40f;
+            m_pointer.localRotation = Quaternion.Euler(0, 0, above ? 0 : 180f);
+            m_pointer.anchoredPosition = new Vector2(
+                Mathf.Clamp(target.center.x, safe.xMin + 22f, safe.xMax - 22f),
+                Mathf.Clamp(y, safe.yMin + 22f, safe.yMax - 22f));
+        }
+    }
+}

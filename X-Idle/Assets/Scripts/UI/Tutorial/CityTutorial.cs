@@ -6,6 +6,7 @@ using Data.Model;
 using Data.Persistent;
 using Data.Utility;
 using MadByteLabs.Tutorial;
+using UI.Config;
 using UI.Controller;
 using UI.Popup;
 using UI.Popup.Create;
@@ -28,7 +29,7 @@ namespace UI.Tutorial
         private PopupManager m_popups;
         private MenuController m_menu;
         private TutorialController m_controller;
-        private TutorialOverlay m_overlay;
+        private CityTutorialOverlay m_overlay;
         private TutorialSequence m_sequence;
         private Transform m_scrap;
         private Transform m_city;
@@ -42,6 +43,7 @@ namespace UI.Tutorial
         private float m_hideAtSeconds;
         private string m_cost = string.Empty;
         private string m_building = string.Empty;
+        private Sprite m_buildingIcon;
 
         internal void Initialize(PopupManager popups, MenuController menu, Transform scrap)
         {
@@ -59,10 +61,8 @@ namespace UI.Tutorial
             m_controller = gameObject.AddComponent<TutorialController>();
             m_controller.PlayOnStart = false;
             m_controller.ResolveText = ResolveText;
-            m_overlay = gameObject.AddComponent<TutorialOverlay>();
-            m_overlay.Surface = new Color32(41, 35, 30, 255);
-            m_overlay.Ink = new Color32(255, 236, 205, 255);
-            m_overlay.Accent = new Color32(255, 190, 71, 255);
+            m_overlay = gameObject.AddComponent<CityTutorialOverlay>();
+            m_controller.Presenter = m_overlay;
         }
 
         // The HUD refreshes after successful transactions, construction and production ticks.
@@ -121,14 +121,12 @@ namespace UI.Tutorial
                 return;
             }
 
-            // Keep the instruction compact while a modal needs the top and bottom of the screen.
-            m_overlay.AllowSkip = !popup;
-
             // Evaluate once after the transaction, when both the model and the popup have settled.
             m_facts.Clear();
             var (hint, target) = Evaluate();
             if (target && target.gameObject.activeInHierarchy && ShouldShow(hint))
             {
+                m_overlay.SetContext(m_popup?.Panel, GetIcon(hint, target));
                 m_controller.Register(Focus, target);
                 m_facts.Add(hint);
             }
@@ -141,6 +139,22 @@ namespace UI.Tutorial
             {
                 m_controller.Refresh();
             }
+        }
+
+        private Sprite GetIcon(string hint, Transform target)
+        {
+            var config = UIConfig.Instance;
+            if (!m_district.HasValue)
+            {
+                return config.TutorialMap;
+            }
+
+            if (target == m_scrap)
+            {
+                return config.TutorialScrap;
+            }
+
+            return hint.EndsWith(".plot", System.StringComparison.Ordinal) ? config.BuildAvailable : m_buildingIcon;
         }
 
         // Clear long waits and leave the whole dialog accessible after the initial instruction.
@@ -266,6 +280,7 @@ namespace UI.Tutorial
                 }
 
                 m_building = template.Name;
+                m_buildingIcon = template.IconSmall;
                 if (!CanAfford(requirements.Resources))
                 {
                     return !m_popup ? (stage + ".wait", m_scrap) : default;
@@ -298,6 +313,7 @@ namespace UI.Tutorial
                 return default;
             }
 
+            m_buildingIcon = building.Template.IconSmall;
             var upgrade = m_data.GetUpgradeBuildingContext(building);
             if (!CanAfford(upgrade.RequirementsModel.Resources))
             {
