@@ -186,6 +186,7 @@ GameObject:
   - component: {fileID: 7640859546682992885}
   - component: {fileID: 6465691226986438037}
   - component: {fileID: 3424255615343007187}
+  - component: {fileID: 8646367423490591253}
   m_Layer: 0
   m_Name: Scrap Yard 20x20
   m_TagString: Untagged
@@ -242,6 +243,25 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 18.407684, y: 10.87068, z: 18.397743}
   m_Center: {x: -0.2438364, y: 5.2055387, z: -0.2488079}
+--- !u!114 &8646367423490591253
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6803458357380721595}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a9bd5a00a2bce9f49ac983110faaecb9, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: com.madbytelabs.environment::GameEnvironment.View.ScrapYardCrane
+  m_turntable: {fileID: 2400331686875332507}
+  m_boom: {fileID: 9021914404806999914}
+  m_cable: {fileID: 8630348339031292715}
+  m_hook: {fileID: 1284257475289594899}
+  m_load: {fileID: 8519242348446345629}
+  m_pauseSeconds: {x: 1.2, y: 4.8}
+  m_speed: {x: 0.75, y: 1.4}
 --- !u!1 &7769461303605106842
 GameObject:
   m_ObjectHideFlags: 0
@@ -10563,9 +10583,29 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 5753341f7239a4648a9730732817f878, type: 3}
+--- !u!4 &1284257475289594899 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8405534239003936691, guid: 5753341f7239a4648a9730732817f878, type: 3}
+  m_PrefabInstance: {fileID: 7310729252929813408}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2400331686875332507 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4916626180307764283, guid: 5753341f7239a4648a9730732817f878, type: 3}
+  m_PrefabInstance: {fileID: 7310729252929813408}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &6409910090453618576 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4431681403249112112, guid: 5753341f7239a4648a9730732817f878, type: 3}
+  m_PrefabInstance: {fileID: 7310729252929813408}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8630348339031292715 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1347074999552802955, guid: 5753341f7239a4648a9730732817f878, type: 3}
+  m_PrefabInstance: {fileID: 7310729252929813408}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &9021914404806999914 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1747584518722684106, guid: 5753341f7239a4648a9730732817f878, type: 3}
   m_PrefabInstance: {fileID: 7310729252929813408}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &7371172100183734761

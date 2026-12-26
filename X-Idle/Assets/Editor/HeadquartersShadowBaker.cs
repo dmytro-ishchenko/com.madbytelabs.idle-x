@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
+using GameEnvironment.View;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
@@ -94,8 +95,12 @@ internal sealed class CityCoreBuildingShadowBaker
             instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
             instance.transform.SetPositionAndRotation(anchor.position, anchor.rotation);
             instance.transform.localScale = Vector3.one * buildingScale;
-            var map = BakeMap(instance, sun);
-            Bind(instance, sun, map, shader);
+            // Moving parts keep their original shadow-casting materials and follow the light in play mode.
+            var crane = instance.GetComponent<ScrapYardCrane>();
+            var stationary = instance.GetComponentsInChildren<MeshRenderer>()
+                .Where(renderer => !crane || !crane.IsMovingPart(renderer.transform)).ToArray();
+            var map = BakeMap(stationary, sun);
+            Bind(instance, stationary, sun, map, shader);
             instance.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             if (!PrefabUtility.SaveAsPrefabAsset(instance, variant))
                 throw new InvalidOperationException($"Failed to save {variant}.");
@@ -108,11 +113,11 @@ internal sealed class CityCoreBuildingShadowBaker
         }
     }
 
-    void Bind(GameObject building, Light sun, Texture2D map, Shader shader)
+    void Bind(GameObject building, MeshRenderer[] stationary, Light sun, Texture2D map, Shader shader)
     {
         var ray = sun.transform.forward;
         var materials = new Dictionary<Material, Material>();
-        foreach (var renderer in building.GetComponentsInChildren<MeshRenderer>())
+        foreach (var renderer in stationary)
         {
             var sources = renderer.sharedMaterials;
             for (int i = 0; i < sources.Length; i++)
@@ -189,14 +194,14 @@ internal sealed class CityCoreBuildingShadowBaker
         return material;
     }
 
-    Texture2D BakeMap(GameObject building, Light sun)
+    Texture2D BakeMap(MeshRenderer[] stationary, Light sun)
     {
         Vector3 ray = sun.transform.forward;
         if (ray.y >= 0) throw new InvalidOperationException("Expected daylight from above.");
         var slope = new Vector2(ray.x, ray.z) / -ray.y;
         var heights = new float[Size * Size];
         var contacts = new float[heights.Length];
-        foreach (var renderer in building.GetComponentsInChildren<MeshRenderer>())
+        foreach (var renderer in stationary)
         {
             if (!renderer.enabled) continue;
             var filter = renderer.GetComponent<MeshFilter>();
