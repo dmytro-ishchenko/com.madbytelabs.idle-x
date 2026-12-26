@@ -10,9 +10,9 @@ using Object = UnityEngine.Object;
 
 public static class IronworksBackgroundBaker
 {
-    const string Source = "Assets/Scenes/Approved/Ironworks_B17R.unity";
+    internal const string Source = "Assets/Scenes/Approved/Ironworks_B23.unity";
     const string Output = "Assets/Scenes/District/IronworksBackground.png";
-    const int Width = 8192, Height = 7352;
+    internal const int Width = 4096, Height = 3676;
 
     // The complete pan, including elastic travel, fits into a single orthographic render.
     // Run in a fresh Editor process with graphics enabled. Never save the filtered scene.
@@ -20,7 +20,7 @@ public static class IronworksBackgroundBaker
     {
         if (!Application.isBatchMode || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null ||
             SystemInfo.maxTextureSize < Width)
-            throw new InvalidOperationException("Use a graphics-enabled batch Editor with support for 8K textures.");
+            throw new InvalidOperationException("Use a graphics-enabled batch Editor with support for 4K textures.");
         var mobile = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
         if (!mobile || !mobile.supportsMainLightShadows) throw new InvalidOperationException("Missing Mobile shadows.");
         var previous = QualitySettings.GetQualityLevel();
@@ -30,6 +30,7 @@ public static class IronworksBackgroundBaker
         var profile = Object.Instantiate(mobile);
         profile.hideFlags = HideFlags.HideAndDontSave;
         profile.shadowDistance = Mathf.Max(300f, mobile.shadowDistance);
+        profile.renderScale = 1f;
         try
         {
             QualitySettings.renderPipeline = profile;
@@ -43,6 +44,12 @@ public static class IronworksBackgroundBaker
                 !camera.orthographic || camera.orthographicSize != 64f ||
                 Quaternion.Angle(camera.transform.rotation, Quaternion.Euler(35,40,0)) > .01f)
                 throw new InvalidOperationException("Unexpected Ironworks review hierarchy or framing.");
+            // Grade the panorama and live buildings together on the final gameplay camera.
+            var cameraData = camera.GetUniversalAdditionalCameraData();
+            var volume = sun.GetComponent<Volume>();
+            if (!volume || !volume.isGlobal || !volume.sharedProfile || !cameraData.renderPostProcessing)
+                throw new InvalidOperationException("Missing Ironworks daylight settings.");
+            cameraData.renderPostProcessing = false;
             foreach (var root in scene.GetRootGameObjects())
                 if (root != yard && root != sun && root != camera.gameObject) root.SetActive(false);
             var renderers = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
@@ -51,7 +58,7 @@ public static class IronworksBackgroundBaker
                 throw new InvalidOperationException("Unexpected renderers. All plot states must be excluded.");
             Debug.Log($"Ironworks static renderers {renderers.Length}, mobile scale {profile.renderScale}, shadows {profile.shadowDistance} m");
             pan.SetPan(0);
-            File.WriteAllBytes("Library/Ironworks-Control.png", Capture(camera, Width/4, Height/4));
+            File.WriteAllBytes("Library/Ironworks-Control.png", Capture(camera, Width/2, Height/2));
             File.WriteAllBytes(Output, Capture(camera, Width, Height));
             Import();
         }
@@ -118,7 +125,8 @@ public static class IronworksBackgroundBaker
         }
         importer.SaveAndReimport();
         var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Output);
-        if (!sprite || sprite.rect.size != new Vector2(Width,Height) || sprite.vertices.Length != 4 ||
+        if (!sprite || sprite.texture.width != Width || sprite.texture.height != Height ||
+            sprite.rect.size != new Vector2(Width,Height) || sprite.vertices.Length != 4 ||
             Mathf.Abs(sprite.bounds.size.y - 128) > .001f || sprite.bounds.size.x < 142.5177f)
             throw new InvalidOperationException("Invalid Ironworks panorama import.");
         Debug.Log($"Ironworks verified {sprite.rect.size}, {sprite.pixelsPerUnit} px/unit, world size {sprite.bounds.size}");

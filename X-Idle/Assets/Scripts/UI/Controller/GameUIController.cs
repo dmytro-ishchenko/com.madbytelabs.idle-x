@@ -93,7 +93,7 @@ namespace UI.Controller
             var hudScale = Mathf.Min(resourceScale * Mathf.Min(1f, scale), widthScale);
             resources.localScale = new Vector3(hudScale, hudScale, 1f);
             resources.anchoredPosition = new Vector2(resources.anchoredPosition.x,
-                -headerDepth - dividerHeight - MenuController.HeaderGap);
+                -headerDepth - dividerHeight - MenuController.HeaderGap * scale);
         }
 
         private void Awake()

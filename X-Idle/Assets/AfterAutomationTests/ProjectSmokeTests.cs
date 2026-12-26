@@ -111,6 +111,7 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [TestCase(1080, 1920, 120f, 120f)]
+        [TestCase(1206, 2622, 120f, 120f, 102f / 2622f, 186f / 2622f)]
         [TestCase(1440, 2960, 120f, 120f)]
         [TestCase(2054, 2752, 120f, 120f)]
         [TestCase(2054, 2752, 70f, 170f)]
@@ -153,6 +154,7 @@ namespace MadByteLabs.After.Automation.Tests
                 var topDividerEdges = GetScreenVerticalBounds(topDivider);
                 var bottomDividerEdges = GetScreenVerticalBounds(bottomDivider);
                 Assert.That(mapEdges.x, Is.EqualTo(height - mapEdges.y).Within(0.002f));
+                Assert.That(mapEdges.x, Is.GreaterThanOrEqualTo(height * Mathf.Max(safeTop, safeBottom)));
                 Assert.That(mapEdges.x, Is.EqualTo(bottomDividerEdges.x).Within(0.002f));
                 Assert.That(mapEdges.y, Is.EqualTo(topDividerEdges.y).Within(0.002f));
                 Assert.That(bottomDividerEdges.y, Is.EqualTo(height - topDividerEdges.x).Within(0.002f));
@@ -179,11 +181,13 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [TestCase(1080, 1920)]
+        [TestCase(1206, 2622, 0f, 102f / 2622f, 186f / 2622f, 229.7f)]
         [TestCase(1440, 2960)]
+        [TestCase(1440, 2752)]
         [TestCase(2054, 2752)]
         [TestCase(1440, 2960, 0.03f, 0.035f, 0.075f)]
         public void SceneHeadersAndMenusShareScreenLayout(int width, int height,
-            float safeLeft = 0f, float safeBottom = 0f, float safeTop = 0f)
+            float safeLeft = 0f, float safeBottom = 0f, float safeTop = 0f, float expectedInset = 0f)
         {
             var scene = EditorSceneManager.OpenScene("Assets/Scenes/Map.unity", OpenSceneMode.Additive);
             var uiScene = EditorSceneManager.OpenScene("Assets/Scenes/UI.unity", OpenSceneMode.Additive);
@@ -209,14 +213,12 @@ namespace MadByteLabs.After.Automation.Tests
                 var districtHeader = (RectTransform)safeArea.Find("HeaderBackgroundTexture");
                 var districtDivider = (RectTransform)safeArea.Find("TopDivider");
                 var toggle = (RectTransform)uiCanvas.transform.Find("Safe Area/MenuController/Button_Menu");
-                var originalScale = toggle.localScale;
-                var originalScreenPosition = toggle.position;
-                var originalBounds = GetScreenVerticalBounds(toggle);
+                var referenceX = toggle.anchoredPosition.x;
                 var menu = ui.GetType().GetField("m_menuController", BindingFlags.Instance | BindingFlags.NonPublic)
                     .GetValue(ui);
                 var panel = (RectTransform)menu.GetType().GetField("m_menuPanel", BindingFlags.Instance | BindingFlags.NonPublic)
                     .GetValue(menu);
-                var originalPanelScale = panel.localScale;
+                var resources = (RectTransform)safeArea.Find("UserInfoViewController");
                 var setMapMode = ui.GetType().GetMethod("SetMapMode");
                 var updateHeader = ui.GetType().GetMethod("UpdateHeaderLayout", BindingFlags.Instance | BindingFlags.NonPublic);
                 var applyLayout = map.GetType().GetMethod("ApplyViewportLayout", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -225,13 +227,21 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(applyLayout.Invoke(map, new object[] { safeRect }), Is.True);
                 updateHeader.Invoke(ui, null);
 
+                var dividerBounds = GetScreenVerticalBounds(divider);
+                var frameScale = Mathf.Abs(divider.lossyScale.y);
+                if (expectedInset > 0f)
+                    Assert.That(height - dividerBounds.y, Is.EqualTo(expectedInset).Within(0.002f));
                 var toggleBounds = GetScreenVerticalBounds(toggle);
-                var menuGap = 28f * ((RectTransform)uiCanvas.transform).lossyScale.y;
-                Assert.That(toggleBounds.y, Is.EqualTo(GetScreenVerticalBounds(divider).x - menuGap).Within(0.002f));
-                Assert.That(toggleBounds.y - toggleBounds.x, Is.EqualTo(originalBounds.y - originalBounds.x).Within(0.002f));
-                Assert.That(toggle.position.x, Is.EqualTo(originalScreenPosition.x).Within(0.002f));
-                Assert.That(toggle.localScale, Is.EqualTo(originalScale));
-                Assert.That(panel.localScale, Is.EqualTo(originalPanelScale));
+                var menuGap = 28f * frameScale;
+                Assert.That(toggleBounds.y, Is.EqualTo(dividerBounds.x - menuGap).Within(0.002f));
+                Assert.That(toggle.position.x, Is.EqualTo(safeLeft * width + referenceX * frameScale).Within(0.002f));
+                Assert.That(toggleBounds.y - toggleBounds.x, Is.EqualTo(toggle.rect.height * frameScale).Within(0.002f));
+                Assert.That(toggle.lossyScale.x, Is.EqualTo(frameScale).Within(0.002f));
+                Assert.That(panel.lossyScale.x, Is.EqualTo(frameScale).Within(0.002f));
+                Assert.That(panel.lossyScale.y, Is.EqualTo(frameScale).Within(0.002f));
+                Assert.That(GetScreenVerticalBounds(panel).y, Is.EqualTo(toggleBounds.x - 10f * frameScale).Within(0.002f));
+                var leftEdge = toggle.TransformPoint(new Vector3(toggle.rect.xMin, 0f)).x;
+                Assert.That(panel.TransformPoint(new Vector3(panel.rect.xMin, 0f)).x, Is.EqualTo(leftEdge).Within(0.002f));
 
                 setMapMode.Invoke(ui, new object[] { null });
                 updateHeader.Invoke(ui, null);
@@ -248,12 +258,47 @@ namespace MadByteLabs.After.Automation.Tests
                 var districtToggleBounds = GetScreenVerticalBounds(toggle);
                 Assert.That(districtToggleBounds.x, Is.EqualTo(toggleBounds.x).Within(0.002f));
                 Assert.That(districtToggleBounds.y, Is.EqualTo(toggleBounds.y).Within(0.002f));
-                Assert.That(toggle.position.x, Is.EqualTo(originalScreenPosition.x).Within(0.002f));
-                Assert.That(toggle.localScale, Is.EqualTo(originalScale));
+                Assert.That(toggle.position.x, Is.EqualTo(safeLeft * width + referenceX * frameScale).Within(0.002f));
+                Assert.That(toggle.lossyScale.x, Is.EqualTo(frameScale).Within(0.002f));
+                Assert.That(panel.lossyScale.x, Is.EqualTo(frameScale).Within(0.002f));
+                Assert.That(panel.lossyScale.y, Is.EqualTo(frameScale).Within(0.002f));
+                Assert.That(GetScreenVerticalBounds(resources).y, Is.EqualTo(districtToggleBounds.y).Within(0.002f));
             }
             finally
             {
                 EditorSceneManager.CloseScene(uiScene, removeScene: true);
+                EditorSceneManager.CloseScene(scene, removeScene: true);
+            }
+        }
+
+        [Test]
+        public void CurtainsCoverScreenOutsideSafeArea()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/UI.unity", OpenSceneMode.Additive);
+            try
+            {
+                var canvas = scene.GetRootGameObjects().Select(root => root.GetComponent<Canvas>())
+                    .Single(c => c != null);
+                var screen = new Vector2(1206, 2622);
+                EmulateScreenCanvas(canvas, screen);
+                var safeArea = (RectTransform)canvas.transform.Find("Safe Area");
+                safeArea.anchorMin = new Vector2(0f, 102f / screen.y);
+                safeArea.anchorMax = new Vector2(1f, 1f - 186f / screen.y);
+                Canvas.ForceUpdateCanvases();
+
+                var curtains = canvas.GetComponentsInChildren<RectTransform>(true).Single(rect => rect.name == "Curtains");
+                var top = (RectTransform)curtains.Find("Popup/Part_1");
+                var bottom = (RectTransform)curtains.Find("Popup/Part_2");
+                var upper = GetScreenVerticalBounds(top);
+                var lower = GetScreenVerticalBounds(bottom);
+                Assert.That(lower.x, Is.EqualTo(0f).Within(0.002f));
+                Assert.That(upper.y, Is.EqualTo(screen.y).Within(0.002f));
+                Assert.That(lower.y, Is.EqualTo(upper.x).Within(0.002f));
+                AssertSpansScreenWidth(top, screen.x);
+                AssertSpansScreenWidth(bottom, screen.x);
+            }
+            finally
+            {
                 EditorSceneManager.CloseScene(scene, removeScene: true);
             }
         }

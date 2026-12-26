@@ -12,10 +12,9 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
-// Run after the panorama bake in a disposable batch editor. Never save the open Approved scene.
+// Run after the panorama bake in a disposable batch editor. Never save the open review scene.
 public static class IronworksDistrictBuilder
 {
-    const string Approved = "Assets/Scenes/Approved/Ironworks_B17R.unity";
     const string District = "Assets/Scenes/District/Ironworks.unity";
     const string Panorama = "Assets/Scenes/District/IronworksBackground.png";
     const string Template = "Assets/AssetDataBase/Resources/Districts/Ironworks.asset";
@@ -28,7 +27,7 @@ public static class IronworksDistrictBuilder
         if (!Application.isBatchMode) throw new InvalidOperationException("Run this builder in batch mode.");
         var guid = AssetDatabase.AssetPathToGUID(District);
         if (string.IsNullOrEmpty(guid)) throw new InvalidOperationException("Existing Ironworks scene required.");
-        var scene = EditorSceneManager.OpenScene(Approved);
+        var scene = EditorSceneManager.OpenScene(IronworksBackgroundBaker.Source);
         var main = Camera.main;
         var pan = main.GetComponent<IronworksPan>();
         var plots = GameObject.Find("Sites").transform;
@@ -153,12 +152,14 @@ public static class IronworksDistrictBuilder
         var top = overlay.GetUniversalAdditionalCameraData();
         top.renderType = CameraRenderType.Overlay;
         top.renderShadows = true;
+        top.renderPostProcessing = true;
         if (!top.clearDepth) throw new InvalidOperationException("Overlay must clear depth.");
         main.name = "Background Camera";
         main.cullingMask = 1 << BackgroundLayer;
         var bottom = main.GetUniversalAdditionalCameraData();
         bottom.renderType = CameraRenderType.Base;
         bottom.renderShadows = false;
+        bottom.renderPostProcessing = false;
         bottom.cameraStack.Add(overlay);
     }
 
@@ -186,14 +187,22 @@ public static class IronworksDistrictBuilder
         var roots = scene.GetRootGameObjects();
         var district = roots.Select(g => g.GetComponent<IronworksDistrict>()).Single(c => c);
         var main = Camera.main;
-        var overlay = main.GetUniversalAdditionalCameraData().cameraStack.Single();
+        var bottom = main.GetUniversalAdditionalCameraData();
+        var overlay = bottom.cameraStack.Single();
+        var top = overlay.GetUniversalAdditionalCameraData();
         var sun = roots.Select(g => g.GetComponent<Light>()).Single(l => l);
+        var volume = sun.GetComponent<Volume>();
+        var sprite = GameObject.Find("Ironworks panorama").GetComponent<SpriteRenderer>().sprite;
         if (!sun.enabled || sun.shadows == LightShadows.None || roots.Length != 5 ||
+            !volume || !volume.isGlobal || !volume.sharedProfile ||
+            bottom.renderPostProcessing || !top.renderPostProcessing ||
+            (top.volumeLayerMask.value & (1 << volume.gameObject.layer)) == 0 ||
             !district.pan || district.pan.gameObject != main.gameObject ||
             overlay.transform.parent != main.transform || overlay.transform.localPosition != Vector3.zero ||
             overlay.transform.localRotation != Quaternion.identity || overlay.orthographicSize != main.orthographicSize ||
-            overlay.farClipPlane != main.farClipPlane || !overlay.GetUniversalAdditionalCameraData().renderShadows ||
-            !GameObject.Find("Ironworks panorama").GetComponent<SpriteRenderer>().sprite ||
+            overlay.farClipPlane != main.farClipPlane || !top.renderShadows ||
+            !sprite || sprite.texture.width != IronworksBackgroundBaker.Width ||
+            sprite.texture.height != IronworksBackgroundBaker.Height ||
             !GameObject.Find("Ground shadows").GetComponent<MeshRenderer>().sharedMaterial ||
             district.sites.Length != 8 || district.art.Length != 7 ||
             district.art.Any(a => !a.source || !a.variant) ||
