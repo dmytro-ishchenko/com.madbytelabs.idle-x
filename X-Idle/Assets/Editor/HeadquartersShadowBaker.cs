@@ -8,24 +8,66 @@ using UnityEngine.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// One static shadow map per headquarters. The red and green channels encode the
-// highest occluder along each sun ray. Alpha is the filtered shadow on the street.
 public static class HeadquartersShadowBaker
 {
-    const string Folder = "Assets/Scenes/District/CityCoreArt/";
-    const string MapPath = Folder + "HQ Shadow.png";
-    const float BuildingScale = .8f;
-    const int Size = 1024;
-    const float Span = 52f;
-    const float Height = 32f;
-    static readonly Vector2 Center = new Vector2(8, -9);
-
-    const string Source = "Assets/Scenes/InProgress/HQ-Relay/HQ Relay 30x30.prefab";
-    const string ScenePath = "Assets/Scenes/District/CityCore.unity";
-    public const string Variant = Folder + "HQ Relay.prefab";
+    public const string Variant = "Assets/Scenes/District/CityCoreArt/HQ Relay.prefab";
 
     [MenuItem("AFTER/City Core/Bake headquarters shadows")]
     public static void Bake()
+    {
+        var baker = new CityCoreBuildingShadowBaker(
+            "Assets/Scenes/InProgress/HQ-Relay/HQ Relay 30x30.prefab", Variant, "HQ", .8f, 52f, 32f,
+            new Vector3(.96f, .76f, .96f), false);
+        baker.Bake(site => site.anchor.Type == Data.Enum.PlaceHolderType.Core);
+    }
+}
+
+public static class ScrapYardShadowBaker
+{
+    public const string Variant = "Assets/Scenes/District/CityCoreArt/Scrap-Yard/Scrap Yard.prefab";
+    public const string Template = "Assets/AssetDataBase/Buildings/ScrapYard.asset";
+
+    [MenuItem("AFTER/City Core/Bake Scrap Yard shadows")]
+    public static void Bake()
+    {
+        var template = AssetDatabase.LoadAssetAtPath<Data.ContentLibrary.Templates.BuildingTemplate>(Template);
+        var baker = new CityCoreBuildingShadowBaker(
+            "Assets/Scenes/InProgress/Scrap-Yard/Scrap Yard 20x20.prefab", Variant, "Scrap Yard", 1f, 40f, 16f,
+            new Vector3(1.03f, .87f, 1f), true);
+        baker.Bake(site => site.anchor.ContentId == template.Id);
+        CityCoreDistrictBuilder.CreateScrapYardPaving();
+    }
+}
+
+// Red and green encode the highest occluder along each sun ray. Alpha is the filtered ground shadow.
+internal sealed class CityCoreBuildingShadowBaker
+{
+    const string ScenePath = "Assets/Scenes/District/CityCore.unity";
+    const string ShaderPath = "Assets/Scenes/District/CityCoreArt/HQ Baked Shadows.shader";
+    const int Size = 1024;
+
+    readonly string source, variant, folder, mapPath, name;
+    readonly float buildingScale, span, height;
+    readonly Vector3 atlasGrade;
+    readonly bool shadowOnSlab;
+    Vector2 center;
+
+    public CityCoreBuildingShadowBaker(string source, string variant, string name, float buildingScale, float span, float height,
+        Vector3 atlasGrade, bool shadowOnSlab)
+    {
+        this.source = source;
+        this.variant = variant;
+        this.name = name;
+        this.buildingScale = buildingScale;
+        this.span = span;
+        this.height = height;
+        this.atlasGrade = atlasGrade;
+        this.shadowOnSlab = shadowOnSlab;
+        folder = variant.Substring(0, variant.LastIndexOf('/'));
+        mapPath = $"{folder}/{name} Shadow.png";
+    }
+
+    public void Bake(Func<CityCoreDistrict.Site, bool> selectSite)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
             throw new InvalidOperationException("Bake in Edit Mode.");
@@ -38,21 +80,25 @@ public static class HeadquartersShadowBaker
         {
             var roots = scene.GetRootGameObjects();
             var district = roots.Select(o => o.GetComponent<CityCoreDistrict>()).Single(d => d);
-            var anchor = district.sites.Single(s => s.anchor.Type == Data.Enum.PlaceHolderType.Core).anchor.transform;
+            var anchor = district.sites.Single(selectSite).anchor.transform;
+            center = new Vector2(anchor.position.x, anchor.position.z);
             var sun = roots.Select(o => o.GetComponent<Light>()).Single(l => l && l.type == LightType.Directional);
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Source);
-            var shader = AssetDatabase.LoadAssetAtPath<Shader>(Folder + "HQ Baked Shadows.shader");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(source);
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
             if (!prefab || !shader || ShaderUtil.ShaderHasError(shader))
-                throw new InvalidOperationException("Missing HQ prefab or invalid shadow shader.");
+                throw new InvalidOperationException($"Missing {name} prefab or invalid shadow shader.");
+
+            if (!AssetDatabase.IsValidFolder(folder))
+                AssetDatabase.CreateFolder(Path.GetDirectoryName(folder).Replace('\\', '/'), Path.GetFileName(folder));
 
             instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
             instance.transform.SetPositionAndRotation(anchor.position, anchor.rotation);
-            instance.transform.localScale = Vector3.one * BuildingScale;
+            instance.transform.localScale = Vector3.one * buildingScale;
             var map = BakeMap(instance, sun);
             Bind(instance, sun, map, shader);
             instance.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-            if (!PrefabUtility.SaveAsPrefabAsset(instance, Variant))
-                throw new InvalidOperationException("Failed to save HQ Relay.");
+            if (!PrefabUtility.SaveAsPrefabAsset(instance, variant))
+                throw new InvalidOperationException($"Failed to save {variant}.");
         }
         finally
         {
@@ -62,7 +108,7 @@ public static class HeadquartersShadowBaker
         }
     }
 
-    static void Bind(GameObject building, Light sun, Texture2D map, Shader shader)
+    void Bind(GameObject building, Light sun, Texture2D map, Shader shader)
     {
         var ray = sun.transform.forward;
         var materials = new Dictionary<Material, Material>();
@@ -80,13 +126,13 @@ public static class HeadquartersShadowBaker
                     material.SetColor("_BaseColor", original.GetColor("_BaseColor"));
                     foreach (var key in new[] { "_Brightness", "_Contrast", "_Saturation", "_Smoothness" })
                         if (original.HasProperty(key)) material.SetFloat(key, original.GetFloat(key));
-                    // Grade only the HQ copies of the shared equipment and entrance atlases.
+                    // Keep the district atlas grading local to the baked materials.
                     if (original.name == "Model - PolygonApocalypse_01_A" ||
                         original.name == "Model - PolygonApocalypseWasteland_01_A")
                     {
-                        material.SetFloat("_Brightness", .96f);
-                        material.SetFloat("_Saturation", .76f);
-                        material.SetFloat("_Contrast", .96f);
+                        material.SetFloat("_Brightness", atlasGrade.x);
+                        material.SetFloat("_Saturation", atlasGrade.y);
+                        material.SetFloat("_Contrast", atlasGrade.z);
                     }
                     material.SetColor("_EmissionColor", original.IsKeywordEnabled("_EMISSION")
                         ? original.GetColor("_EmissionColor") : Color.clear);
@@ -97,8 +143,8 @@ public static class HeadquartersShadowBaker
                         material.SetFloat("_Cull", (float)CullMode.Off);
                     }
                     material.SetTexture("_ShadowMap", map);
-                    material.SetVector("_Projection", new Vector4(ray.x / -ray.y, ray.z / -ray.y, Center.x, Center.y));
-                    material.SetVector("_Scale", new Vector4(1 / Span, Height, sun.shadowStrength, .065f));
+                    material.SetVector("_Projection", new Vector4(ray.x / -ray.y, ray.z / -ray.y, center.x, center.y));
+                    material.SetVector("_Scale", new Vector4(1 / span, height, sun.shadowStrength, .065f));
                     EditorUtility.SetDirty(material);
                     AssetDatabase.SaveAssetIfDirty(material);
                     materials.Add(original, material);
@@ -110,13 +156,13 @@ public static class HeadquartersShadowBaker
         }
 
         // A sprite follows building visibility without extending the district's mesh hit boxes.
-        var shadow = new GameObject("HQ ground shadow").AddComponent<SpriteRenderer>();
+        var shadow = new GameObject(name + " ground shadow").AddComponent<SpriteRenderer>();
         shadow.transform.SetParent(building.transform, false);
         // The shadow map spans a fixed area in world units, independent of the model scale.
-        shadow.transform.localScale = Vector3.one / BuildingScale;
-        shadow.transform.position = new Vector3(Center.x, .01f, Center.y);
+        shadow.transform.localScale = Vector3.one / buildingScale;
+        shadow.transform.position = new Vector3(center.x, (shadowOnSlab ? building.transform.position.y : 0f) + .01f, center.y);
         shadow.transform.rotation = Quaternion.Euler(90, 0, 0);
-        shadow.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(MapPath);
+        shadow.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(mapPath);
         shadow.shadowCastingMode = ShadowCastingMode.Off;
         shadow.receiveShadows = false;
         var ground = GetMaterial(shader, "Ground");
@@ -133,9 +179,9 @@ public static class HeadquartersShadowBaker
         shadow.sharedMaterial = ground;
     }
 
-    static Material GetMaterial(Shader shader, string name)
+    Material GetMaterial(Shader shader, string name)
     {
-        string path = Folder + "Baked " + name + ".mat";
+        string path = $"{folder}/Baked {name}.mat";
         var material = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (material) return material;
         material = new Material(shader);
@@ -143,7 +189,7 @@ public static class HeadquartersShadowBaker
         return material;
     }
 
-    static Texture2D BakeMap(GameObject building, Light sun)
+    Texture2D BakeMap(GameObject building, Light sun)
     {
         Vector3 ray = sun.transform.forward;
         if (ray.y >= 0) throw new InvalidOperationException("Expected daylight from above.");
@@ -161,9 +207,9 @@ public static class HeadquartersShadowBaker
             {
                 var p = matrix.MultiplyPoint3x4(vertices[i]);
                 var xy = new Vector2(p.x, p.z) + slope * p.y;
-                xy = (xy - Center) * (Size / Span) + Vector2.one * (Size / 2f);
-                if (xy.x < 0 || xy.y < 0 || xy.x >= Size || xy.y >= Size || p.y > Height)
-                    throw new InvalidOperationException("HQ exceeds the shadow map bounds: " + renderer.name);
+                xy = (xy - center) * (Size / span) + Vector2.one * (Size / 2f);
+                if (xy.x < 0 || xy.y < 0 || xy.x >= Size || xy.y >= Size || p.y > height)
+                    throw new InvalidOperationException(name + " exceeds the shadow map bounds: " + renderer.name);
                 vertices[i] = new Vector3(xy.x, xy.y, p.y);
             }
 
@@ -178,26 +224,26 @@ public static class HeadquartersShadowBaker
         var pixels = new Color32[heights.Length];
         for (int i = 0; i < pixels.Length; i++)
         {
-            int depth = Mathf.RoundToInt(Mathf.Clamp01(heights[i] / Height) * 255 * 255);
+            int depth = Mathf.RoundToInt(Mathf.Clamp01(heights[i] / height) * 255 * 255);
             float alpha = .72f * sun.shadowStrength * soft[i] + .21f * contact[i];
             pixels[i] = new Color32((byte)(depth / 255), (byte)(depth % 255), 0, (byte)Mathf.RoundToInt(alpha * 255));
         }
-        if (!pixels.Any(p => p.a > 0)) throw new InvalidOperationException("Empty HQ shadow.");
+        if (!pixels.Any(p => p.a > 0)) throw new InvalidOperationException("Empty shadow for " + name);
         var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false, true);
         try
         {
             texture.SetPixels32(pixels);
-            File.WriteAllBytes(MapPath, texture.EncodeToPNG());
+            File.WriteAllBytes(mapPath, texture.EncodeToPNG());
         }
         finally
         {
             UnityEngine.Object.DestroyImmediate(texture);
         }
-        AssetDatabase.ImportAsset(MapPath, ImportAssetOptions.ForceSynchronousImport);
-        var importer = (TextureImporter)AssetImporter.GetAtPath(MapPath);
+        AssetDatabase.ImportAsset(mapPath, ImportAssetOptions.ForceSynchronousImport);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(mapPath);
         importer.textureType = TextureImporterType.Sprite;
         importer.spriteImportMode = SpriteImportMode.Single;
-        importer.spritePixelsPerUnit = Size / Span;
+        importer.spritePixelsPerUnit = Size / span;
         importer.textureCompression = TextureImporterCompression.Uncompressed;
         importer.alphaIsTransparency = false;
         importer.sRGBTexture = false;
@@ -211,7 +257,7 @@ public static class HeadquartersShadowBaker
         settings.spriteAlignment = (int)SpriteAlignment.Center;
         importer.SetTextureSettings(settings);
         importer.SaveAndReimport();
-        return AssetDatabase.LoadAssetAtPath<Texture2D>(MapPath);
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(mapPath);
     }
 
     static void Rasterize(Vector3 a, Vector3 b, Vector3 c, float[] heights, float[] contacts)

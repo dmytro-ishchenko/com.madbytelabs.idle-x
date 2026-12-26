@@ -21,6 +21,7 @@ public static class CityCoreDistrictBuilder
         var scene = EditorSceneManager.OpenScene("Assets/Scenes/InProgress/CityCore/Hybrid/CityCore_HybridReview.unity");
         var template = AssetDatabase.LoadAssetAtPath<SceneTemplate>("Assets/AssetDataBase/Resources/Districts/CityCore.asset");
         if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Scenes/District", "CityCoreArt");
+        var scrapYard = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(ScrapYardShadowBaker.Template);
         var review = Camera.main.GetComponent<CityCoreDaylightReview>();
         var clearance = Camera.main.GetComponent<CityCoreClearanceReview>();
         var plots = GameObject.Find("Plot anchors — exact footprints").transform;
@@ -46,9 +47,13 @@ public static class CityCoreDistrictBuilder
                 Quaternion.Angle(model.rotation, Quaternion.identity) > .01f)
                 throw new Exception("Invalid building or foundation: " + model.name);
             bool headquarters = data.PlaceHolderType == Data.Enum.PlaceHolderType.Core;
-            var variant = headquarters
-                ? AssetDatabase.LoadAssetAtPath<GameObject>(HeadquartersShadowBaker.Variant)
-                : PrefabUtility.SaveAsPrefabAsset(model.gameObject, $"{Folder}/{source.name}.prefab");
+            GameObject variant;
+            if (headquarters)
+                variant = AssetDatabase.LoadAssetAtPath<GameObject>(HeadquartersShadowBaker.Variant);
+            else if (source == scrapYard.View)
+                variant = AssetDatabase.LoadAssetAtPath<GameObject>(ScrapYardShadowBaker.Variant);
+            else
+                variant = PrefabUtility.SaveAsPrefabAsset(model.gameObject, $"{Folder}/{source.name}.prefab");
             if (!variant) throw new Exception("Could not save " + source.name);
             district.art[i] = new CityCoreDistrict.BuildingArt { source = source, variant = variant };
 
@@ -82,6 +87,8 @@ public static class CityCoreDistrictBuilder
                 plot.Find("HQ signal colours").gameObject.SetActive(false);
                 SetHeadquartersPaving(site.yard);
             }
+            if (source == scrapYard.View)
+                SetScrapYardPaving(site.yard);
             district.sites[i] = site;
             site.yard.SetActive(false);
             site.selection.SetActive(false);
@@ -103,16 +110,45 @@ public static class CityCoreDistrictBuilder
         Debug.Log("City Core ready: 8 sites and 8 variants.");
     }
 
-    // Settlement 01 uses the first atlas tile, which includes the old HQ footprint.
-    // Only the two concrete submeshes need the replacement paving.
+    // Replace the old footprints on the concrete submeshes while retaining the plot markings.
     public static void SetHeadquartersPaving(GameObject yard)
     {
-        var surface = yard.transform.Find("Settlement 01").GetComponent<MeshRenderer>();
-        var materials = surface.sharedMaterials;
         var concrete = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/HQ concrete.mat");
         var replacement = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/HQ replacement slab.mat");
+        SetPaving(yard, "Settlement 01", concrete, replacement);
+    }
+
+    const string ScrapYardConcrete = Folder + "/Scrap-Yard/Scrap Yard concrete.mat";
+
+    public static void CreateScrapYardPaving()
+    {
+        var slab = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/HQ concrete.mat");
+        var concrete = AssetDatabase.LoadAssetAtPath<Material>(ScrapYardConcrete);
+        if (!concrete)
+        {
+            concrete = new Material(slab);
+            AssetDatabase.CreateAsset(concrete, ScrapYardConcrete);
+        }
+        // Settlement 03 occupies the third column of the bottom row of the atlas.
+        concrete.mainTextureScale = new Vector2(5f, 2.5f);
+        concrete.mainTextureOffset = new Vector2(-2.75f, -.25f);
+        concrete.color = new Color32(220, 209, 193, 255);
+        EditorUtility.SetDirty(concrete);
+        AssetDatabase.SaveAssetIfDirty(concrete);
+    }
+
+    public static void SetScrapYardPaving(GameObject yard)
+    {
+        var concrete = AssetDatabase.LoadAssetAtPath<Material>(ScrapYardConcrete);
+        SetPaving(yard, "Settlement 03", concrete, concrete);
+    }
+
+    static void SetPaving(GameObject yard, string settlement, Material concrete, Material replacement)
+    {
+        var surface = yard.transform.Find(settlement).GetComponent<MeshRenderer>();
+        var materials = surface.sharedMaterials;
         if (!concrete || !replacement || materials.Length != 7)
-            throw new Exception("Invalid HQ paving or settlement layout.");
+            throw new Exception("Invalid paving or layout for " + settlement);
 
         materials[5] = concrete;
         materials[6] = replacement;

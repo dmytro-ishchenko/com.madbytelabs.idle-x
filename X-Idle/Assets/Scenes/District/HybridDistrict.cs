@@ -161,6 +161,31 @@ public abstract class HybridDistrict : MonoBehaviour, IWorldPlotController
         anchor.AddContent(building);
         Node.AddChild(building.Node);
         site.renderers = building.GameObject.GetComponentsInChildren<MeshRenderer>();
+        AlignBakedShadow(site);
+    }
+
+    private static readonly int ShadowMap = Shader.PropertyToID("_ShadowMap");
+    private static readonly int Projection = Shader.PropertyToID("_Projection");
+
+    private static void AlignBakedShadow(Site site)
+    {
+        if (site.renderers.Length == 0) return;
+        var material = site.renderers[0].sharedMaterial;
+        if (!material || !material.HasProperty(ShadowMap) || !material.HasProperty(Projection)) return;
+
+        // Additional copies share the same baked texture, but each projects from its own plot.
+        var projection = material.GetVector(Projection);
+        var position = site.anchor.transform.position;
+        if (projection.z == position.x && projection.w == position.z) return;
+        projection.z = position.x;
+        projection.w = position.z;
+        var properties = new MaterialPropertyBlock();
+        foreach (var renderer in site.renderers)
+        {
+            renderer.GetPropertyBlock(properties);
+            properties.SetVector(Projection, projection);
+            renderer.SetPropertyBlock(properties);
+        }
     }
 
     private bool OverUI(Vector2 position)
