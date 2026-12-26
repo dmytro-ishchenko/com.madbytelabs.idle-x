@@ -10,9 +10,9 @@ using Object = UnityEngine.Object;
 // Run in a fresh Editor process so the review scene and the user's open scenes stay untouched.
 public static class CityCoreBackgroundBaker
 {
-    const string Source = "Assets/Scenes/Approved/CityCore_ChurchLaneReview.unity";
+    const string Source = "Assets/Scenes/Approved/CityCore_IndustrialReview.unity";
     const string Output = "Assets/Scenes/District/CityCoreBackground.png";
-    const int Width = 8192, Height = 7700;
+    const int Width = 4096, Height = 3850;
     const float PixelsPerUnit = Height / 128f;
     const float Center = (-65.77f + 70.38f) / 2f;
     static Vector2[] sites;
@@ -34,7 +34,7 @@ public static class CityCoreBackgroundBaker
             Quaternion.Angle(camera.transform.rotation, Quaternion.Euler(35, 40, 0)) > .01f ||
             !(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline) ||
             pipeline.renderScale != 1)
-            throw new InvalidOperationException("Check the ChurchLane composition, camera and quality profile.");
+            throw new InvalidOperationException("Check the Industrial composition, camera and quality profile.");
 
         // Only the static city, sun and entry camera participate, even for shadow generation.
         var sun = GameObject.Find("Shared daylight");
@@ -42,7 +42,8 @@ public static class CityCoreBackgroundBaker
             if (root != city && root != sun && root != camera.gameObject)
                 root.SetActive(false);
 
-        UseClearedPaving(city);
+        // Apply Industrial Daylight once to the entire camera stack in the district.
+        camera.GetUniversalAdditionalCameraData().renderPostProcessing = false;
         var models = camera.GetComponent<CityCoreDaylightReview>().models;
         if (models.Length != 8 || models.Any(m => m.gameObject.activeInHierarchy))
             throw new InvalidOperationException("A gameplay model is still visible.");
@@ -78,38 +79,16 @@ public static class CityCoreBackgroundBaker
         importer.SetTextureSettings(settings);
         importer.SaveAndReimport();
         var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Output);
-        if (!sprite || sprite.rect.size != new Vector2(Width, Height) || sprite.vertices.Length != 4 ||
+        if (!sprite || sprite.texture.width != Width || sprite.texture.height != Height ||
+            sprite.rect.size != new Vector2(Width, Height) || sprite.vertices.Length != 4 ||
             Mathf.Abs(sprite.bounds.size.y - 128) > .001f)
             throw new InvalidOperationException("Unexpected sprite import.");
         Debug.Log($"Verified {sprite.rect.size}, {sprite.pixelsPerUnit} px/unit, center offset {Center}.");
     }
 
-    // OldQuarter packs seven pavement quads into a single mesh. Tile 6 has a
-    // scorch mark. Bake the unburnt parking surface (tile 1), turned 180 degrees.
-    static void UseClearedPaving(GameObject city)
-    {
-        var filter = city.GetComponentsInChildren<MeshFilter>().Single(f => f.name == "Cleared foundations");
-        var mesh = Object.Instantiate(filter.sharedMesh);
-        var uv = mesh.uv;
-        var vertices = mesh.vertices;
-        int count = 0;
-        for (int i = 0; i < uv.Length; i++)
-        {
-            var p = filter.transform.TransformPoint(vertices[i]);
-            if (Vector2.Distance(new Vector2(p.x, p.z), sites[7]) > 16f) continue;
-            if (Mathf.FloorToInt(4 * uv[i].x) != 2 || Mathf.FloorToInt(4 * uv[i].y) != 1)
-                throw new InvalidOperationException("Unexpected lot 08 paving UVs.");
-            uv[i] = new Vector2(1f, .5f) - uv[i];
-            count++;
-        }
-        if (count != 4) throw new InvalidOperationException("Expected a single lot 08 quad.");
-        mesh.uv = uv;
-        filter.sharedMesh = mesh;
-    }
-
     static byte[] RenderPanorama(Camera camera)
     {
-        const int columns = 4, rows = 4, w = Width / columns, h = Height / rows;
+        const int columns = 2, rows = 2, w = Width / columns, h = Height / rows;
         const int pad = 8, rw = (w + 2 * pad) * 2, rh = (h + 2 * pad) * 2;
         var origin = camera.transform.position + camera.transform.right * Center;
         var target = new RenderTexture(rw, rh, 24);
@@ -168,7 +147,7 @@ public static class CityCoreBackgroundBaker
                                 Average(a.b, b.b, c.b, d.b), 255);
                         }
                     image.SetPixels32(x * w, y * h, w, h, pixels);
-                    Debug.Log($"City Core tile {y * columns + x + 1}/16");
+                    Debug.Log($"City Core tile {y * columns + x + 1}/{columns * rows}");
                 }
             return image.EncodeToPNG();
         }
@@ -182,7 +161,7 @@ public static class CityCoreBackgroundBaker
         }
     }
 
-    // Reproduce ChurchLane's two projected silhouettes and soft contact falloff.
+    // Reproduce the two projected silhouettes and soft contact falloff.
     const int Res = 2048;
     const string PaintName = "Removed fascia and old access";
     const float Extent = 116;

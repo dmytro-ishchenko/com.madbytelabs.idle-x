@@ -18,7 +18,7 @@ public static class CityCoreDistrictBuilder
     public static void Build()
     {
         if (!Application.isBatchMode) throw new InvalidOperationException("Run this builder in batch mode.");
-        var scene = EditorSceneManager.OpenScene("Assets/Scenes/InProgress/Hybrid/CityCore_HybridReview.unity");
+        var scene = EditorSceneManager.OpenScene("Assets/Scenes/InProgress/CityCore/Hybrid/CityCore_HybridReview.unity");
         var template = AssetDatabase.LoadAssetAtPath<SceneTemplate>("Assets/AssetDataBase/Resources/Districts/CityCore.asset");
         if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Scenes/District", "CityCoreArt");
         var review = Camera.main.GetComponent<CityCoreDaylightReview>();

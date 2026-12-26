@@ -15,14 +15,14 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
   m_Fog: 1
-  m_FogColor: {r: 0.55, g: 0.685, b: 0.747, a: 1}
+  m_FogColor: {r: 0.7058824, g: 0.6666667, b: 0.6, a: 1}
   m_FogMode: 1
   m_FogDensity: 0.01
-  m_LinearFogStart: 217
-  m_LinearFogEnd: 553
-  m_AmbientSkyColor: {r: 0.554, g: 0.686, b: 0.876, a: 1}
-  m_AmbientEquatorColor: {r: 0.428, g: 0.514, b: 0.688, a: 1}
-  m_AmbientGroundColor: {r: 0.35, g: 0.329, b: 0.406, a: 1}
+  m_LinearFogStart: 241
+  m_LinearFogEnd: 575
+  m_AmbientSkyColor: {r: 0.67058825, g: 0.7254902, b: 0.8235294, a: 1}
+  m_AmbientEquatorColor: {r: 0.5882353, g: 0.6, b: 0.64705884, a: 1}
+  m_AmbientGroundColor: {r: 0.4392157, g: 0.41568628, b: 0.40392157, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
@@ -5033,8 +5033,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 1, g: 0.877, b: 0.705, a: 1}
-  m_Intensity: 2.52
+  m_Color: {r: 1, g: 0.7882353, b: 0.6039216, a: 1}
+  m_Intensity: 3.08
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -5043,7 +5043,7 @@ Light:
     m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
-    m_Strength: 0.68
+    m_Strength: 0.66
     m_Bias: 0.05
     m_NormalBias: 0.4
     m_NearPlane: 0.2
@@ -5096,7 +5096,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1236377121}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.18597108, y: 0.75954753, z: -0.24679196, w: 0.57236016}
+  m_LocalRotation: {x: 0.1457614, y: 0.85286814, z: -0.37972137, w: 0.32738546}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -5615,6 +5615,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be4c146cae551884082ce19bff4b9a76, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::CityCoreDistrict
+  focusDuration: 0.5
   art:
   - source: {fileID: 8525283694460235379, guid: 58408b9b4ff894945a6aac05919e7c2b, type: 3}
     variant: {fileID: 2861010313843485285, guid: 6163307c5861bc94fba9ecd66ca28af0, type: 3}
@@ -6367,7 +6368,7 @@ MonoBehaviour:
     m_Bits: 1
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
-  m_RenderPostProcessing: 0
+  m_RenderPostProcessing: 1
   m_Antialiasing: 0
   m_AntialiasingQuality: 2
   m_StopNaN: 0
@@ -7599,6 +7600,58 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1890791963}
   m_Mesh: {fileID: 4300000, guid: 2c07933e277d61349958037eb63504a7, type: 2}
+--- !u!1 &1902903607
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1902903610}
+  - component: {fileID: 1902903609}
+  m_Layer: 0
+  m_Name: "City Core \u2022 Industrial Daylight"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1902903609
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1902903607}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 1
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 11400000, guid: d5d567f2ff43c1c4f99a181b374bd09b, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
+--- !u!4 &1902903610
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1902903607}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1926570229
 GameObject:
   m_ObjectHideFlags: 0
@@ -7773,7 +7826,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1977378644
 Transform:
   m_ObjectHideFlags: 0
@@ -8251,6 +8304,7 @@ SceneRoots:
   - {fileID: 1236377123}
   - {fileID: 1673018990}
   - {fileID: 19826305}
+  - {fileID: 1902903610}
   - {fileID: 1643157317}
   - {fileID: 349877426}
   - {fileID: 1786584062}
