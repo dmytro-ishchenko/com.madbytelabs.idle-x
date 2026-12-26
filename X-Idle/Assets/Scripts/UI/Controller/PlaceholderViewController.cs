@@ -152,7 +152,8 @@ namespace UI.Controller
             {
                 var safe = m_camera.targetTexture ? m_camera.pixelRect : Screen.safeArea;
                 safe.yMax = Mathf.Min(safe.yMax, m_resources.TransformPoint(m_resources.rect.min).y);
-                var scale = Mathf.Min(m_camera.pixelWidth / 1080f, m_camera.pixelHeight / 1920f);
+                const float markerScale = 1.25f;
+                var scale = markerScale * Mathf.Min(m_camera.pixelWidth / 1080f, m_camera.pixelHeight / 1920f);
                 foreach (var marker in m_markers.Values)
                     marker.UpdatePosition(m_camera, safe, scale);
             }
