@@ -40,6 +40,23 @@ public static class ScrapYardShadowBaker
     }
 }
 
+public static class EnergyFarmShadowBaker
+{
+    public const string Variant = "Assets/Scenes/District/CityCoreArt/Energy-Farm/Energy Farm.prefab";
+    public const string Template = "Assets/AssetDataBase/Buildings/EnergyFarm.asset";
+
+    [MenuItem("AFTER/City Core/Bake Energy Farm shadows")]
+    public static void Bake()
+    {
+        var template = AssetDatabase.LoadAssetAtPath<Data.ContentLibrary.Templates.BuildingTemplate>(Template);
+        var baker = new CityCoreBuildingShadowBaker(
+            "Assets/Scenes/InProgress/Energy-Farm/Energy Farm 20x20.prefab", Variant, "Energy Farm", 1f, 40f, 16f,
+            new Vector3(1.03f, .87f, 1f), true);
+        baker.Bake(site => site.anchor.ContentId == template.Id);
+        CityCoreDistrictBuilder.CreateEnergyFarmPaving();
+    }
+}
+
 // Red and green encode the highest occluder along each sun ray. Alpha is the filtered ground shadow.
 internal sealed class CityCoreBuildingShadowBaker
 {
@@ -98,7 +115,8 @@ internal sealed class CityCoreBuildingShadowBaker
             // Moving parts keep their original shadow-casting materials and follow the light in play mode.
             var crane = instance.GetComponent<ScrapYardCrane>();
             var stationary = instance.GetComponentsInChildren<MeshRenderer>()
-                .Where(renderer => !crane || !crane.IsMovingPart(renderer.transform)).ToArray();
+                .Where(renderer => (!crane || !crane.IsMovingPart(renderer.transform)) &&
+                    !renderer.GetComponentInParent<EnergyFarmRotor>()).ToArray();
             var map = BakeMap(stationary, sun);
             Bind(instance, stationary, sun, map, shader);
             instance.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -218,9 +236,16 @@ internal sealed class CityCoreBuildingShadowBaker
                 vertices[i] = new Vector3(xy.x, xy.y, p.y);
             }
 
-            var indices = mesh.triangles;
-            for (int i = 0; i < indices.Length; i += 3)
-                Rasterize(vertices[indices[i]], vertices[indices[i + 1]], vertices[indices[i + 2]], heights, contacts);
+            // A wire fence uses a cutout sheet for the mesh and solid geometry for its frame.
+            // Only the frame should occlude the sun across the full area of its triangles.
+            var materials = renderer.sharedMaterials;
+            for (int part = 0; part < mesh.subMeshCount; part++)
+            {
+                if (materials[part].IsKeywordEnabled("_ALPHATEST_ON")) continue;
+                var indices = mesh.GetIndices(part);
+                for (int i = 0; i < indices.Length; i += 3)
+                    Rasterize(vertices[indices[i]], vertices[indices[i + 1]], vertices[indices[i + 2]], heights, contacts);
+            }
         }
 
         var cast = heights.Select(h => h > 0 ? 1f : 0f).ToArray();

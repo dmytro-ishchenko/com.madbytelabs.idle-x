@@ -15,6 +15,30 @@ public sealed class CityCoreDistrict : HybridDistrict
         public GameObject selection;
         public GameObject[] blocked;
         [NonSerialized] public Renderer[] renderers;
+        [NonSerialized] private MeshRenderer surface;
+        [NonSerialized] private Material[] originalPaving;
+
+        public void SetPaving(Material paving)
+        {
+            if (!paving && originalPaving == null) return;
+            if (!surface)
+                surface = Array.Find(yard.GetComponentsInChildren<MeshRenderer>(true),
+                    renderer => renderer.sharedMaterials.Length == 7);
+            if (!surface) return;
+
+            if (paving)
+            {
+                originalPaving ??= surface.sharedMaterials;
+                var materials = surface.sharedMaterials;
+                materials[5] = materials[6] = paving;
+                surface.sharedMaterials = materials;
+            }
+            else
+            {
+                surface.sharedMaterials = originalPaving;
+                originalPaving = null;
+            }
+        }
     }
 
     [Serializable]
@@ -22,6 +46,7 @@ public sealed class CityCoreDistrict : HybridDistrict
     {
         public GameObject source;
         public GameObject variant;
+        public Material paving;
     }
 
     public BuildingArt[] art;

@@ -21,6 +21,7 @@ public static class CityCoreDistrictBuilder
         var scene = EditorSceneManager.OpenScene("Assets/Scenes/InProgress/CityCore/Hybrid/CityCore_HybridReview.unity");
         var template = AssetDatabase.LoadAssetAtPath<SceneTemplate>("Assets/AssetDataBase/Resources/Districts/CityCore.asset");
         if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Scenes/District", "CityCoreArt");
+        var energyFarm = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(EnergyFarmShadowBaker.Template);
         var scrapYard = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(ScrapYardShadowBaker.Template);
         var review = Camera.main.GetComponent<CityCoreDaylightReview>();
         var clearance = Camera.main.GetComponent<CityCoreClearanceReview>();
@@ -50,12 +51,15 @@ public static class CityCoreDistrictBuilder
             GameObject variant;
             if (headquarters)
                 variant = AssetDatabase.LoadAssetAtPath<GameObject>(HeadquartersShadowBaker.Variant);
+            else if (source == energyFarm.View)
+                variant = AssetDatabase.LoadAssetAtPath<GameObject>(EnergyFarmShadowBaker.Variant);
             else if (source == scrapYard.View)
                 variant = AssetDatabase.LoadAssetAtPath<GameObject>(ScrapYardShadowBaker.Variant);
             else
                 variant = PrefabUtility.SaveAsPrefabAsset(model.gameObject, $"{Folder}/{source.name}.prefab");
             if (!variant) throw new Exception("Could not save " + source.name);
-            district.art[i] = new CityCoreDistrict.BuildingArt { source = source, variant = variant };
+            var paving = source == energyFarm.View ? AssetDatabase.LoadAssetAtPath<Material>(EnergyFarmConcrete) : null;
+            district.art[i] = new CityCoreDistrict.BuildingArt { source = source, variant = variant, paving = paving };
 
             var anchor = new GameObject("Mount").AddComponent<PlaceHolder>();
             anchor.transform.SetParent(plot, false);
@@ -87,6 +91,8 @@ public static class CityCoreDistrictBuilder
                 plot.Find("HQ signal colours").gameObject.SetActive(false);
                 SetHeadquartersPaving(site.yard);
             }
+            if (source == energyFarm.View)
+                SetPaving(site.yard, "Settlement 02", paving, paving);
             if (source == scrapYard.View)
                 SetScrapYardPaving(site.yard);
             district.sites[i] = site;
@@ -118,20 +124,24 @@ public static class CityCoreDistrictBuilder
         SetPaving(yard, "Settlement 01", concrete, replacement);
     }
 
+    public const string EnergyFarmConcrete = Folder + "/Energy-Farm/Energy Farm concrete.mat";
     const string ScrapYardConcrete = Folder + "/Scrap-Yard/Scrap Yard concrete.mat";
 
-    public static void CreateScrapYardPaving()
+    public static void CreateEnergyFarmPaving() => CreatePaving(EnergyFarmConcrete, -1.5f);
+    public static void CreateScrapYardPaving() => CreatePaving(ScrapYardConcrete, -2.75f);
+
+    // Settlements 02 and 03 occupy the second and third columns of the bottom atlas row.
+    static void CreatePaving(string path, float offsetX)
     {
         var slab = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/HQ concrete.mat");
-        var concrete = AssetDatabase.LoadAssetAtPath<Material>(ScrapYardConcrete);
+        var concrete = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (!concrete)
         {
             concrete = new Material(slab);
-            AssetDatabase.CreateAsset(concrete, ScrapYardConcrete);
+            AssetDatabase.CreateAsset(concrete, path);
         }
-        // Settlement 03 occupies the third column of the bottom row of the atlas.
         concrete.mainTextureScale = new Vector2(5f, 2.5f);
-        concrete.mainTextureOffset = new Vector2(-2.75f, -.25f);
+        concrete.mainTextureOffset = new Vector2(offsetX, -.25f);
         concrete.color = new Color32(220, 209, 193, 255);
         EditorUtility.SetDirty(concrete);
         AssetDatabase.SaveAssetIfDirty(concrete);

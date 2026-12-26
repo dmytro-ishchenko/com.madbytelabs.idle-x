@@ -147,9 +147,14 @@ public abstract class HybridDistrict : MonoBehaviour, IWorldPlotController
         }
         site.renderers = null;
         // Empty lots also have a BuildingModel. Their appearance comes from the plot status.
-        if (model.Template.BuildingContext.BuildingType == BuildingType.DestroyedBuilding) return;
+        if (model.Template.BuildingContext.BuildingType == BuildingType.DestroyedBuilding)
+        {
+            site.SetPaving(null);
+            return;
+        }
         // Reuse the district variants, including their material and visibility overrides.
         var artEntry = Array.Find(Art, item => item.source == model.Template.View);
+        site.SetPaving(artEntry.paving);
         IBuildingView building;
         if (artEntry.variant)
         {
