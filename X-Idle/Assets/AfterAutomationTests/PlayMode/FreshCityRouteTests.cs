@@ -630,6 +630,19 @@ namespace MadByteLabs.After.Automation.Tests
             yield return Ready("CityCore");
             yield return Hint(guide, "power.plot");
 
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            var entry = m_loader.Load(assets).Tutorial;
+            Assert.That(entry.Completed, Does.Contain("city.map").And.Contain("city.enter"));
+            Assert.That(entry.Skipped, Is.False);
+
+            yield return ReturnToMapWithoutHint(guide);
+            TapTarget(Find<MapController>().GetDistrictTarget(DistrictName.CityCore));
+            yield return null;
+            Assert.That(guide.Runner.Current, Is.Null);
+            Click(Find<DistrictInfoPopup>(), "m_enterButton");
+            yield return Ready("CityCore");
+            yield return Hint(guide, "power.plot");
+
             var plot = m_data.UserPlaceHolderData.Values.Single(p => p.Transform == guide.FindTarget("focus"));
             Assert.That(plot.Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
             SelectPlot(plot.Id);
@@ -649,7 +662,6 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(guide.Runner.IsComplete("yard.build"), Is.True);
             yield return Build(BuildingType.EnergyFarm);
             yield return Hint(guide, "storage.wait");
-            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
             var checkpoint = m_loader.Load(assets).Tutorial;
             Assert.That(checkpoint.Completed, Does.Contain("power.build").And.Contain("yard.build"));
             Assert.That(checkpoint.Skipped, Is.False);
@@ -659,9 +671,7 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Paused));
             m_popups.CloseAllPopups();
             yield return Hint(guide, "storage.wait");
-            OpenMenu(MenuElement.CityOverview);
-            yield return Ready("Map");
-            yield return Hint(guide, "city.map");
+            yield return ReturnToMapWithoutHint(guide);
             yield return EnterCityCore();
             yield return Hint(guide, "storage.wait");
 
@@ -719,6 +729,16 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Completed));
             Assert.That(m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Tutorial.Completed,
                 Does.Contain("hq.confirm"));
+            Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
+        }
+
+        private IEnumerator ReturnToMapWithoutHint(TutorialController guide)
+        {
+            OpenMenu(MenuElement.CityOverview);
+            yield return Ready("Map");
+            yield return null;
+            Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Waiting));
+            Assert.That(guide.Runner.Current, Is.Null);
             Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
         }
 

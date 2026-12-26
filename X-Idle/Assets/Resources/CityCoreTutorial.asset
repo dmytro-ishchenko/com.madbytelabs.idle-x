@@ -19,13 +19,13 @@ MonoBehaviour:
     m_message: "Tap <color=#FFBF4A>City Core</color>\nStart rebuilding the city here."
     m_target: focus
     m_when: city.map
-    m_until: hq.ready
+    m_until: city.entered
     m_priority: 0
   - m_id: city.enter
     m_message: "Tap <color=#FFBF4A>Enter district</color>\nBring City Core back online."
     m_target: focus
     m_when: city.enter
-    m_until: hq.ready
+    m_until: city.entered
     m_priority: 0
   - m_id: power.plot
     m_message: "Tap an <color=#FFBF4A>empty plot</color>\nYour first Energy Farm is free."

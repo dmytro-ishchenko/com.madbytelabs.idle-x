@@ -178,7 +178,14 @@ namespace UI.Tutorial
         private (string, Transform) Evaluate()
         {
             var hq = FindBuilding(BuildingType.MainBuilding);
-            if (hq?.Level >= 2)
+            bool hqReady = hq?.Level >= 2;
+            // Older saves can contain city milestones without the two entry steps.
+            if (m_district == DistrictName.CityCore || hqReady || m_controller.Runner.CompletedCount > 0)
+            {
+                m_facts.Add("city.entered");
+            }
+
+            if (hqReady)
             {
                 m_facts.Add("hq.ready");
                 m_facts.Add("power.ready");
