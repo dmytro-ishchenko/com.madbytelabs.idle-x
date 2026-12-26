@@ -45,7 +45,10 @@ public static class CityCoreDistrictBuilder
                 Vector3.Distance(model.position, foundations[i].transform.position) > .001f ||
                 Quaternion.Angle(model.rotation, Quaternion.identity) > .01f)
                 throw new Exception("Invalid building or foundation: " + model.name);
-            var variant = PrefabUtility.SaveAsPrefabAsset(model.gameObject, $"{Folder}/{source.name}.prefab");
+            bool headquarters = data.PlaceHolderType == Data.Enum.PlaceHolderType.Core;
+            var variant = headquarters
+                ? AssetDatabase.LoadAssetAtPath<GameObject>(HeadquartersShadowBaker.Variant)
+                : PrefabUtility.SaveAsPrefabAsset(model.gameObject, $"{Folder}/{source.name}.prefab");
             if (!variant) throw new Exception("Could not save " + source.name);
             district.art[i] = new CityCoreDistrict.BuildingArt { source = source, variant = variant };
 
@@ -74,6 +77,11 @@ public static class CityCoreDistrictBuilder
                 anchor = anchor, selection = review.selection[i], yard = foundations[i],
                 vacant = vacant, blocked = i == 7 ? blocked : Array.Empty<GameObject>()
             };
+            if (headquarters)
+            {
+                plot.Find("HQ signal colours").gameObject.SetActive(false);
+                SetHeadquartersPaving(site.yard);
+            }
             district.sites[i] = site;
             site.yard.SetActive(false);
             site.selection.SetActive(false);
@@ -93,6 +101,22 @@ public static class CityCoreDistrictBuilder
             city.art.Any(a => !a.variant || !a.source) || city.art.Select(a => a.source).Distinct().Count() != 8)
             throw new Exception("Incomplete City Core scene.");
         Debug.Log("City Core ready: 8 sites and 8 variants.");
+    }
+
+    // Settlement 01 uses the first atlas tile, which includes the old HQ footprint.
+    // Only the two concrete submeshes need the replacement paving.
+    public static void SetHeadquartersPaving(GameObject yard)
+    {
+        var surface = yard.transform.Find("Settlement 01").GetComponent<MeshRenderer>();
+        var materials = surface.sharedMaterials;
+        var concrete = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/HQ concrete.mat");
+        var replacement = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/HQ replacement slab.mat");
+        if (!concrete || !replacement || materials.Length != 7)
+            throw new Exception("Invalid HQ paving or settlement layout.");
+
+        materials[5] = concrete;
+        materials[6] = replacement;
+        surface.sharedMaterials = materials;
     }
 
     // The review uses one combined mesh. Each vacant lot must hide independently.

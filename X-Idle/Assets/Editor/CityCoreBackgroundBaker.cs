@@ -191,25 +191,25 @@ public static class CityCoreBackgroundBaker
             UnityEngine.Object.DestroyImmediate(rt); UnityEngine.Object.DestroyImmediate(target);
         }
     }
-    static float[] Blur(float[] data, int r)
+    internal static float[] Blur(float[] data, int r, int size = Res)
     {
         var t = new float[data.Length]; var o = new float[data.Length];
-        for (int y = 0; y < Res; y++)
+        for (int y = 0; y < size; y++)
         {
-            float a = 0; int offset = y * Res;
-            for (int x = -r; x < Res; x++)
+            float a = 0; int offset = y * size;
+            for (int x = -r; x < size; x++)
             {
-                if (x + r < Res) a += data[offset + x + r]; if (x > r) a -= data[offset + x - r - 1];
+                if (x + r < size) a += data[offset + x + r]; if (x > r) a -= data[offset + x - r - 1];
                 if (x >= 0) t[offset + x] = a / (2 * r + 1);
             }
         }
-        for (int x = 0; x < Res; x++)
+        for (int x = 0; x < size; x++)
         {
             float a = 0;
-            for (int y = -r; y < Res; y++)
+            for (int y = -r; y < size; y++)
             {
-                if (y + r < Res) a += t[x + Res * (y + r)]; if (y > r) a -= t[x + Res * (y - r - 1)];
-                if (y >= 0) o[x + y * Res] = a / (2 * r + 1);
+                if (y + r < size) a += t[x + size * (y + r)]; if (y > r) a -= t[x + size * (y - r - 1)];
+                if (y >= 0) o[x + y * size] = a / (2 * r + 1);
             }
         }
         return o;
