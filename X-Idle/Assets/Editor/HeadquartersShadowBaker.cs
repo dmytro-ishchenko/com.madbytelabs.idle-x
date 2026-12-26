@@ -57,6 +57,24 @@ public static class EnergyFarmShadowBaker
     }
 }
 
+public static class WarehouseShadowBaker
+{
+    public const string Variant = "Assets/Scenes/District/CityCoreArt/Warehouse/Warehouse.prefab";
+    public const string Template = "Assets/AssetDataBase/Buildings/Warehouse.asset";
+    public const string Settlement = "Settlement 04";
+
+    [MenuItem("AFTER/City Core/Bake Warehouse shadows")]
+    public static void Bake()
+    {
+        var baker = new CityCoreBuildingShadowBaker(
+            "Assets/Scenes/InProgress/Warehouse/Warehouse 20x20.prefab", Variant, "Warehouse", 1f, 40f, 16f,
+            new Vector3(1.03f, .87f, 1f), true);
+        // The warehouse plot starts vacant, so use its foundation to locate the reference anchor.
+        baker.Bake(site => site.yard.transform.Find(Settlement) != null);
+        CityCoreDistrictBuilder.CreateWarehousePaving();
+    }
+}
+
 // Red and green encode the highest occluder along each sun ray. Alpha is the filtered ground shadow.
 internal sealed class CityCoreBuildingShadowBaker
 {

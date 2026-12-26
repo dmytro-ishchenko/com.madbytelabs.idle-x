@@ -22,6 +22,7 @@ public static class CityCoreDistrictBuilder
         var template = AssetDatabase.LoadAssetAtPath<SceneTemplate>("Assets/AssetDataBase/Resources/Districts/CityCore.asset");
         if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Scenes/District", "CityCoreArt");
         var energyFarm = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(EnergyFarmShadowBaker.Template);
+        var warehouse = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(WarehouseShadowBaker.Template);
         var scrapYard = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(ScrapYardShadowBaker.Template);
         var review = Camera.main.GetComponent<CityCoreDaylightReview>();
         var clearance = Camera.main.GetComponent<CityCoreClearanceReview>();
@@ -49,16 +50,24 @@ public static class CityCoreDistrictBuilder
                 throw new Exception("Invalid building or foundation: " + model.name);
             bool headquarters = data.PlaceHolderType == Data.Enum.PlaceHolderType.Core;
             GameObject variant;
+            Material paving = null;
             if (headquarters)
                 variant = AssetDatabase.LoadAssetAtPath<GameObject>(HeadquartersShadowBaker.Variant);
             else if (source == energyFarm.View)
+            {
                 variant = AssetDatabase.LoadAssetAtPath<GameObject>(EnergyFarmShadowBaker.Variant);
+                paving = AssetDatabase.LoadAssetAtPath<Material>(EnergyFarmConcrete);
+            }
+            else if (source == warehouse.View)
+            {
+                variant = AssetDatabase.LoadAssetAtPath<GameObject>(WarehouseShadowBaker.Variant);
+                paving = AssetDatabase.LoadAssetAtPath<Material>(WarehouseConcrete);
+            }
             else if (source == scrapYard.View)
                 variant = AssetDatabase.LoadAssetAtPath<GameObject>(ScrapYardShadowBaker.Variant);
             else
                 variant = PrefabUtility.SaveAsPrefabAsset(model.gameObject, $"{Folder}/{source.name}.prefab");
             if (!variant) throw new Exception("Could not save " + source.name);
-            var paving = source == energyFarm.View ? AssetDatabase.LoadAssetAtPath<Material>(EnergyFarmConcrete) : null;
             district.art[i] = new CityCoreDistrict.BuildingArt { source = source, variant = variant, paving = paving };
 
             var anchor = new GameObject("Mount").AddComponent<PlaceHolder>();
@@ -93,6 +102,8 @@ public static class CityCoreDistrictBuilder
             }
             if (source == energyFarm.View)
                 SetPaving(site.yard, "Settlement 02", paving, paving);
+            if (source == warehouse.View)
+                SetPaving(site.yard, WarehouseShadowBaker.Settlement, paving, paving);
             if (source == scrapYard.View)
                 SetScrapYardPaving(site.yard);
             district.sites[i] = site;
@@ -125,12 +136,14 @@ public static class CityCoreDistrictBuilder
     }
 
     public const string EnergyFarmConcrete = Folder + "/Energy-Farm/Energy Farm concrete.mat";
+    public const string WarehouseConcrete = Folder + "/Warehouse/Warehouse concrete.mat";
     const string ScrapYardConcrete = Folder + "/Scrap-Yard/Scrap Yard concrete.mat";
 
     public static void CreateEnergyFarmPaving() => CreatePaving(EnergyFarmConcrete, -1.5f);
     public static void CreateScrapYardPaving() => CreatePaving(ScrapYardConcrete, -2.75f);
+    public static void CreateWarehousePaving() => CreatePaving(WarehouseConcrete, -3.75f);
 
-    // Settlements 02 and 03 occupy the second and third columns of the bottom atlas row.
+    // Settlements 02 through 04 occupy the last three columns of the bottom atlas row.
     static void CreatePaving(string path, float offsetX)
     {
         var slab = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/HQ concrete.mat");
