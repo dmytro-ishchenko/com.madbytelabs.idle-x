@@ -38,6 +38,19 @@ namespace UI.Config
         [SerializeField] private Sprite m_buildUnavailable;
         [SerializeField] private Sprite m_plotLock;
 
+        [Header("City tutorial")]
+        [SerializeField] private Popup.PopupArtwork m_tutorialArtwork;
+        [SerializeField] private Sprite m_tutorialCard;
+        [SerializeField] private Sprite m_tutorialArrow;
+        [SerializeField] private Sprite m_tutorialMap;
+        [SerializeField] private Sprite m_tutorialScrap;
+
+        internal Popup.PopupArtwork TutorialArtwork => m_tutorialArtwork;
+        internal Sprite TutorialCard => m_tutorialCard;
+        internal Sprite TutorialArrow => m_tutorialArrow;
+        internal Sprite TutorialMap => m_tutorialMap;
+        internal Sprite TutorialScrap => m_tutorialScrap;
+
         public Sprite BuildAvailable => m_buildAvailable;
         public Sprite BuildUnavailable => m_buildUnavailable;
         public Sprite PlotLock => m_plotLock;

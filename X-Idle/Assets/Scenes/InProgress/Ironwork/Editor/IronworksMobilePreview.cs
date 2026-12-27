@@ -45,7 +45,8 @@ internal static class IronworksMobilePreview
     {
         var scene = SceneManager.GetActiveScene();
         if (!playing || !scene.IsValid() || (!scene.path.StartsWith(Folder, StringComparison.Ordinal) &&
-            scene.path != "Assets/Scenes/Approved/Ironworks_B17R.unity"))
+            scene.path != "Assets/Scenes/Approved/Ironworks_B17R.unity" &&
+            scene.path != IronworksBackgroundBaker.Source))
         {
             Restore();
             return;

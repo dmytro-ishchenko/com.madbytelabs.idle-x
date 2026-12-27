@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 public static class CityCoreHybridBuilder
 {
-    const string Folder = "Assets/Scenes/InProgress/Hybrid/";
+    const string Folder = "Assets/Scenes/InProgress/CityCore/Hybrid/";
     const string Output = Folder + "CityCore_HybridReview.unity";
     const int BackgroundLayer = 1; // TransparentFX
     const float Center = 2.305f;
@@ -18,7 +18,13 @@ public static class CityCoreHybridBuilder
     public static void Build()
     {
         if (!Application.isBatchMode) throw new InvalidOperationException("Run in a separate batch editor.");
-        var scene = EditorSceneManager.OpenScene("Assets/Scenes/Approved/CityCore_ChurchLaneReview.unity");
+        var scene = EditorSceneManager.OpenScene("Assets/Scenes/Approved/CityCore_IndustrialReview.unity");
+        // Keep the approved volume, but remove the review-only shortcut and pipeline override.
+        var grading = Object.FindAnyObjectByType<ChurchLaneColorReview>();
+        if (!grading || !grading.GetComponent<Volume>().sharedProfile)
+            throw new Exception("Missing Industrial Daylight profile.");
+        grading.gameObject.name = "City Core • Industrial Daylight";
+        Object.DestroyImmediate(grading);
         var main = Camera.main;
         var review = main.GetComponent<CityCoreDaylightReview>();
         var crossing = main.GetComponent<CityCoreCrossingReview>();
@@ -49,10 +55,13 @@ public static class CityCoreHybridBuilder
         top.renderType = CameraRenderType.Overlay;
         if (!top.clearDepth) throw new Exception("Overlay must clear depth.");
         top.renderShadows = true;
+        // Post-process the completed camera stack exactly once.
+        top.renderPostProcessing = true;
         main.name = "Background Camera";
         main.cullingMask = 1 << BackgroundLayer;
         var bottom = main.GetUniversalAdditionalCameraData();
         bottom.renderShadows = false;
+        bottom.renderPostProcessing = false;
         bottom.renderType = CameraRenderType.Base;
         bottom.cameraStack.Add(overlay);
 
@@ -104,8 +113,17 @@ public static class CityCoreHybridBuilder
         var ground = city.GetComponentsInChildren<MeshFilter>().Single(f => f.name == "Cleared foundations");
         var plots = GameObject.Find("Plot anchors — exact footprints").transform;
         var site = plots.GetChild(7).position;
-        var scorch = ExtractSurface(ground, site, 11.31f, "Scorched paving 08", rubble.transform);
-        scorch.transform.position += Vector3.up * .001f;
+        // The approved ground already shows the cleared lot. Retain its original
+        // scorched surface as a separate overlay for the locked state.
+        var scorched = AssetDatabase.LoadAssetAtPath<Mesh>(Folder + "Scorched paving 08.asset");
+        if (!scorched) throw new Exception("Missing scorched pavement for lot 08.");
+        var scorch = new GameObject(scorched.name);
+        scorch.transform.SetParent(rubble.transform, true);
+        scorch.transform.position = site + Vector3.up * .001f;
+        scorch.AddComponent<MeshFilter>().sharedMesh = scorched;
+        var renderer = scorch.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial = ground.GetComponent<MeshRenderer>().sharedMaterial;
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
 
         var survey = review.startOnly.Single(g => g.name == "Survey paint").GetComponent<MeshFilter>();
         var sample = review.startOnly.Single(g => g.name.StartsWith("Vacant 03"));

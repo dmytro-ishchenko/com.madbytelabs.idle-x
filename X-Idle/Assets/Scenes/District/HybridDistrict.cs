@@ -147,9 +147,14 @@ public abstract class HybridDistrict : MonoBehaviour, IWorldPlotController
         }
         site.renderers = null;
         // Empty lots also have a BuildingModel. Their appearance comes from the plot status.
-        if (model.Template.BuildingContext.BuildingType == BuildingType.DestroyedBuilding) return;
+        if (model.Template.BuildingContext.BuildingType == BuildingType.DestroyedBuilding)
+        {
+            site.SetPaving(null);
+            return;
+        }
         // Reuse the district variants, including their material and visibility overrides.
         var artEntry = Array.Find(Art, item => item.source == model.Template.View);
+        site.SetPaving(artEntry.paving);
         IBuildingView building;
         if (artEntry.variant)
         {
@@ -161,6 +166,31 @@ public abstract class HybridDistrict : MonoBehaviour, IWorldPlotController
         anchor.AddContent(building);
         Node.AddChild(building.Node);
         site.renderers = building.GameObject.GetComponentsInChildren<MeshRenderer>();
+        AlignBakedShadow(site);
+    }
+
+    private static readonly int ShadowMap = Shader.PropertyToID("_ShadowMap");
+    private static readonly int Projection = Shader.PropertyToID("_Projection");
+
+    private static void AlignBakedShadow(Site site)
+    {
+        if (site.renderers.Length == 0) return;
+        var material = site.renderers[0].sharedMaterial;
+        if (!material || !material.HasProperty(ShadowMap) || !material.HasProperty(Projection)) return;
+
+        // Additional copies share the same baked texture, but each projects from its own plot.
+        var projection = material.GetVector(Projection);
+        var position = site.anchor.transform.position;
+        if (projection.z == position.x && projection.w == position.z) return;
+        projection.z = position.x;
+        projection.w = position.z;
+        var properties = new MaterialPropertyBlock();
+        foreach (var renderer in site.renderers)
+        {
+            renderer.GetPropertyBlock(properties);
+            properties.SetVector(Projection, projection);
+            renderer.SetPropertyBlock(properties);
+        }
     }
 
     private bool OverUI(Vector2 position)
@@ -230,9 +260,7 @@ public abstract class HybridDistrict : MonoBehaviour, IWorldPlotController
         float nearest = float.PositiveInfinity;
         foreach (var site in Sites)
         {
-            float width = site.anchor.Type == PlaceHolderType.Core ? 30f : 20f;
-            var pad = new Bounds(site.anchor.transform.position, new Vector3(width, .15f, width));
-            if (pad.IntersectRay(ray, out float distance) && distance < nearest)
+            if (site.anchor.PlotBounds.IntersectRay(ray, out float distance) && distance < nearest)
             {
                 hit = site;
                 nearest = distance;

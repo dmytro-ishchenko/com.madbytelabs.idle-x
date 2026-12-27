@@ -16,6 +16,9 @@ namespace UI.Controller
         [SerializeField] private Sprite m_buildingsIcon;
 
         public Node Node { get; } = new();
+        internal MenuElement Type => m_menuElement;
+        internal Transform Target => m_elementButton.transform;
+        internal Sprite Icon => m_itemIcon.sprite;
         internal bool IsCityMap => m_menuElement == MenuElement.CityOverview;
 
         internal bool IsCityInfo => m_menuElement == MenuElement.CityInfo;

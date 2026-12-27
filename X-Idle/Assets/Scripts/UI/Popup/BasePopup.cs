@@ -32,6 +32,7 @@ namespace UI.Popup
         }
 
         public bool IsActive => m_canvasGroup.interactable;
+        internal RectTransform Panel => m_openContext.RectTransform;
 
         public virtual void Show(IShowPopupContext context, Action complete = null)
         {

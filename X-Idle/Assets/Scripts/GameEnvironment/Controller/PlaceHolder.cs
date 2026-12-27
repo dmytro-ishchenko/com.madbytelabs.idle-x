@@ -15,6 +15,15 @@ namespace GameEnvironment.Controller
         public string Id => m_id;
         public string ContentId => m_contentId;
         public PlaceHolderType Type => m_placeholderType;
+        public Bounds PlotBounds
+        {
+            get
+            {
+                float width = Type == PlaceHolderType.Core ? 30f : 20f;
+                return new Bounds(transform.position, new Vector3(width, .15f, width));
+            }
+        }
+
         public PlaceHolderStatus Status => m_placeholderStatus;
         public IBuildingView View { get; private set; }
         internal GameObject[] Rubble { get; private set; }

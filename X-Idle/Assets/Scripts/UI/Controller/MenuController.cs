@@ -1,5 +1,6 @@
 using Common.Pattern.BobbleEvent;
 using Sound;
+using UI.Enum;
 using UnityEngine;
 using UnityEngine.UI;
 using Node = Common.Pattern.BobbleEvent.Node;
@@ -20,9 +21,16 @@ namespace UI.Controller
         [SerializeField] private RectTransform m_menuPanel;
         [SerializeField] private RectTransform m_menuRows;
         [SerializeField] private MenuElementController[] m_menuElements;
+        private float? m_toggleReferenceX;
+
         public Node Node { get; } = new();
 
         internal bool IsOpen => m_menuToggle.isOn;
+        internal Transform ToggleTarget => m_menuToggle.transform;
+        internal RectTransform Panel => m_menuPanel;
+
+        internal MenuElementController GetItem(MenuElement type) =>
+            System.Array.Find(m_menuElements, item => item.Type == type);
 
         private void Awake()
         {
@@ -107,9 +115,12 @@ namespace UI.Controller
             var parent = (RectTransform)toggle.parent;
             var dividerBottom = parent.InverseTransformPoint(
                 divider.TransformPoint(new Vector3(0f, divider.rect.yMax))).y;
-            var topOffset = toggle.rect.yMax * toggle.localScale.y;
-            toggle.anchoredPosition = new Vector2(toggle.anchoredPosition.x,
-                dividerBottom - parent.rect.yMax - topOffset - HeaderGap);
+            // The divider follows the usable screen height on both canvases, even when the UI scales by width.
+            var scale = parent.InverseTransformVector(divider.TransformVector(Vector3.up)).magnitude;
+            m_toggleReferenceX ??= toggle.anchoredPosition.x;
+            toggle.localScale = new Vector3(scale, scale, 1f);
+            toggle.anchoredPosition = new Vector2(m_toggleReferenceX.Value * scale,
+                dividerBottom - parent.rect.yMax - (toggle.rect.yMax + HeaderGap) * scale);
             PositionMenuPanel();
         }
     }

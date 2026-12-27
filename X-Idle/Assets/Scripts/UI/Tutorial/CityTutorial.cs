@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Data;
 using Data.Enum;
 using Data.Interface;
@@ -6,8 +7,9 @@ using Data.Model;
 using Data.Persistent;
 using Data.Utility;
 using MadByteLabs.Tutorial;
-using MadByteLabs.Analytics;
+using UI.Config;
 using UI.Controller;
+using UI.Enum;
 using UI.Popup;
 using UI.Popup.Create;
 using UI.Popup.Info;
@@ -24,12 +26,21 @@ namespace UI.Tutorial
         private const float WaitHintSeconds = 10f;
         private const float PopupHintSeconds = 7f;
         private const string Focus = "focus";
+        private static readonly TutorialStep BuildingsHint = new("menu.buildings",
+            "Menu  ›  <color=#FFBF4A>Buildings</color>\nGo to any building in any district.", Focus);
+        private static readonly TutorialStep BalanceHint = new("menu.balance",
+            "Menu  ›  <color=#FFBF4A>Balance</color>\nCompare production and consumption.", Focus);
+
         private readonly HashSet<string> m_facts = new();
+        private readonly HashSet<string> m_seenHints = new();
+        private TutorialStep m_menuHint;
+        private float m_hintDeadline;
+        private bool m_menuOpen;
         private IApplicationData m_data;
         private PopupManager m_popups;
         private MenuController m_menu;
         private TutorialController m_controller;
-        private TutorialOverlay m_overlay;
+        private CityTutorialOverlay m_overlay;
         private TutorialSequence m_sequence;
         private Transform m_scrap;
         private Transform m_city;
@@ -43,6 +54,7 @@ namespace UI.Tutorial
         private float m_hideAtSeconds;
         private string m_cost = string.Empty;
         private string m_building = string.Empty;
+        private Sprite m_buildingIcon;
 
         internal void Initialize(PopupManager popups, MenuController menu, Transform scrap)
         {
@@ -60,10 +72,8 @@ namespace UI.Tutorial
             m_controller = gameObject.AddComponent<TutorialController>();
             m_controller.PlayOnStart = false;
             m_controller.ResolveText = ResolveText;
-            m_overlay = gameObject.AddComponent<TutorialOverlay>();
-            m_overlay.Surface = new Color32(41, 35, 30, 255);
-            m_overlay.Ink = new Color32(255, 236, 205, 255);
-            m_overlay.Accent = new Color32(255, 190, 71, 255);
+            m_overlay = gameObject.AddComponent<CityTutorialOverlay>();
+            m_controller.Presenter = m_overlay;
         }
 
         // The HUD refreshes after successful transactions, construction and production ticks.
@@ -82,6 +92,7 @@ namespace UI.Tutorial
             m_city = cityTarget;
             m_camera = district.HasValue ? Camera.main : null;
             m_temporaryHint = null;
+            m_menuHint = null;
             m_dirty = true;
             m_facts.Clear();
             m_controller.Pause(true);
@@ -90,15 +101,16 @@ namespace UI.Tutorial
 
         private void Update()
         {
-            if (m_controller.Runner == null ||
-                m_controller.Runner.Status is TutorialStatus.Completed or TutorialStatus.Skipped)
+            var runner = m_controller.Runner;
+            if (runner == null || runner.Status == TutorialStatus.Skipped ||
+                (runner.Status == TutorialStatus.Completed && m_menuHint == null && m_seenHints.Count == 2))
             {
                 return;
             }
 
             var popup = m_popups.ActivePopup;
             var selection = popup is CreateBuildingPopup create ? create.Selection : null;
-            bool hidden = m_menu.IsOpen || m_data.AppStatus != AppStatus.Running ||
+            bool hidden = m_data.AppStatus != AppStatus.Running ||
                 (popup && popup is not (DistrictInfoPopup or CreateBuildingPopup or
                     SelectBuildingPopup or UpgradeBuildingPopup));
             if (m_temporaryHint != null && m_controller.Runner.Current?.Id == m_temporaryHint &&
@@ -107,7 +119,9 @@ namespace UI.Tutorial
                 m_dirty = true;
             }
 
-            if (!m_dirty && hidden == m_hidden && m_popup == popup && m_selection == selection)
+            bool expired = m_menuHint != null && Time.unscaledTime >= m_hintDeadline;
+            if (!m_dirty && !expired && m_menuOpen == m_menu.IsOpen && hidden == m_hidden &&
+                m_popup == popup && m_selection == selection)
             {
                 return;
             }
@@ -116,20 +130,30 @@ namespace UI.Tutorial
             m_popup = popup;
             m_selection = selection;
             m_hidden = hidden;
-            if (hidden)
+            m_menuOpen = m_menu.IsOpen;
+
+            if (m_menuHint != null && (expired || hidden || popup))
+                DismissMenuHint();
+
+            // Menu hints can appear after the City Core introduction has finished.
+            if (!hidden && !popup && ShowMenuHint())
+                return;
+
+            if (hidden || m_menuOpen)
             {
                 m_controller.Pause(true);
                 return;
             }
 
-            // Keep the instruction compact while a modal needs the top and bottom of the screen.
-            m_overlay.AllowSkip = !popup;
+            if (runner.Status == TutorialStatus.Completed)
+                return;
 
             // Evaluate once after the transaction, when both the model and the popup have settled.
             m_facts.Clear();
             var (hint, target) = Evaluate();
             if (target && target.gameObject.activeInHierarchy && ShouldShow(hint))
             {
+                m_overlay.SetContext(m_popup?.Panel, GetIcon(hint, target));
                 m_controller.Register(Focus, target);
                 m_facts.Add(hint);
             }
@@ -142,6 +166,82 @@ namespace UI.Tutorial
             {
                 m_controller.Refresh();
             }
+        }
+
+        private bool ShowMenuHint()
+        {
+            var hint = m_menuHint;
+            if (hint == null)
+            {
+                if (!m_seenHints.Contains(BuildingsHint.Id) && m_district == DistrictName.Ironworks &&
+                    m_data.UserBuildingsData.GetBuiltGroups(m_data.UserPlaceHolderData)
+                        .Any(group => group.Any(building => building.DistrictOwner == DistrictName.Ironworks)))
+                {
+                    hint = BuildingsHint;
+                }
+                else if (!m_seenHints.Contains(BalanceHint.Id) && HasTwoEnergyConsumers())
+                {
+                    hint = BalanceHint;
+                }
+            }
+
+            if (hint == null)
+                return false;
+
+            var item = m_menu.GetItem(hint == BuildingsHint ? MenuElement.Buildings : MenuElement.ResourceBalance);
+            if (!item)
+                return false;
+
+            if (m_menuHint == null)
+                m_controller.Pause(true);
+
+            m_controller.Register(Focus, m_menuOpen ? item.Target : m_menu.ToggleTarget);
+            m_overlay.SetContext(m_menuOpen ? m_menu.Panel : null, item.Icon);
+            if (m_menuHint == null)
+            {
+                m_menuHint = hint;
+                m_hintDeadline = Time.unscaledTime + WaitHintSeconds;
+                m_overlay.ShowHint(hint, DismissMenuHint);
+                m_seenHints.Add(hint.Id);
+                var key = m_sequence.GetStorageKey(m_controller.Profile);
+                var saved = m_data.Tutorial;
+                SaveProgress(key, saved?.Key == key ? saved.Completed : System.Array.Empty<string>(), false);
+            }
+            return true;
+        }
+
+        private bool HasTwoEnergyConsumers()
+        {
+            if (!m_data.UserBuildingsData.TryGetBuildingsByUseResourceType(GameResourceType.Energy,
+                    out var consumers) || consumers.Count < 2)
+                return false;
+
+            // Use the same city-wide production tick as Balance. Stalled buildings have zero actual use.
+            var energy = m_data.GetResourceBalance().FirstOrDefault(row => row.Type == GameResourceType.Energy);
+            return energy != null && energy.Input.Entries.Count(entry => entry.Actual > 0) >= 2;
+        }
+
+        private void DismissMenuHint()
+        {
+            m_menuHint = null;
+            m_overlay.Hide();
+            m_dirty = true;
+        }
+
+        private Sprite GetIcon(string hint, Transform target)
+        {
+            var config = UIConfig.Instance;
+            if (!m_district.HasValue)
+            {
+                return config.TutorialMap;
+            }
+
+            if (target == m_scrap)
+            {
+                return config.TutorialScrap;
+            }
+
+            return hint.EndsWith(".plot", System.StringComparison.Ordinal) ? config.BuildAvailable : m_buildingIcon;
         }
 
         // Clear long waits and leave the whole dialog accessible after the initial instruction.
@@ -165,7 +265,14 @@ namespace UI.Tutorial
         private (string, Transform) Evaluate()
         {
             var hq = FindBuilding(BuildingType.MainBuilding);
-            if (hq?.Level >= 2)
+            bool hqReady = hq?.Level >= 2;
+            // Older saves can contain city milestones without the two entry steps.
+            if (m_district == DistrictName.CityCore || hqReady || m_controller.Runner.CompletedCount > 0)
+            {
+                m_facts.Add("city.entered");
+            }
+
+            if (hqReady)
             {
                 m_facts.Add("hq.ready");
                 m_facts.Add("power.ready");
@@ -267,6 +374,7 @@ namespace UI.Tutorial
                 }
 
                 m_building = template.Name;
+                m_buildingIcon = template.IconSmall;
                 if (!CanAfford(requirements.Resources))
                 {
                     return !m_popup ? (stage + ".wait", m_scrap) : default;
@@ -299,6 +407,7 @@ namespace UI.Tutorial
                 return default;
             }
 
+            m_buildingIcon = building.Template.IconSmall;
             var upgrade = m_data.GetUpgradeBuildingContext(building);
             if (!CanAfford(upgrade.RequirementsModel.Resources))
             {
@@ -370,21 +479,23 @@ namespace UI.Tutorial
         TutorialProgress ITutorialProgressStorage.Load(string key)
         {
             var saved = m_data.Tutorial;
-            return saved?.Key == key
-                ? new TutorialProgress { completed = saved.Completed, skipped = saved.Skipped }
-                : null;
+            m_seenHints.Clear();
+            if (saved?.Key != key)
+                return null;
+
+            var completed = saved.Completed;
+            foreach (var id in completed)
+                if (id == BuildingsHint.Id || id == BalanceHint.Id)
+                    m_seenHints.Add(id);
+
+            return new TutorialProgress { completed = completed, skipped = saved.Skipped };
         }
 
-        void ITutorialProgressStorage.Save(string key, TutorialProgress progress)
-        {
-            var previous = m_data.Tutorial;
-            m_data.SaveTutorial(new TutorialSave(key, progress.completed, progress.skipped));
-            int stepCount = m_sequence.Steps.Length;
-            if (!progress.skipped && stepCount > 0 && progress.completed.Length == stepCount &&
-                (previous?.Key != key || previous.Completed.Length != stepCount))
-            {
-                AnalyticsService.Track("tutorial:completed", Time.realtimeSinceStartup);
-            }
-        }
+        void ITutorialProgressStorage.Save(string key, TutorialProgress progress) =>
+            SaveProgress(key, progress.completed, progress.skipped);
+
+        // The intro runner only retains its own step IDs. Keep optional hints in the same city checkpoint.
+        private void SaveProgress(string key, string[] completed, bool skipped) =>
+            m_data.SaveTutorial(new TutorialSave(key, completed.Union(m_seenHints).ToArray(), skipped));
     }
 }

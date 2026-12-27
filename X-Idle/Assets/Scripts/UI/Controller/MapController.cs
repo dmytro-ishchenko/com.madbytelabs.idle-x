@@ -12,6 +12,7 @@ namespace UI.Controller
     internal class MapController : MonoBehaviour, IMapController
     {
         private const float FrameInset = 137.7f;
+        private const float SafeAreaPadding = 32f;
 
         [SerializeField] private MapScrollRect m_mapScroll;
         [SerializeField] private RectTransform m_headerBackground;
@@ -138,9 +139,12 @@ namespace UI.Controller
         internal static (float Margin, float Scale) CalculateFrameLayout(Rect safeArea, float canvasHeight)
         {
             const float referenceHeight = 1920f;
-            var safeInset = Mathf.Max(safeArea.yMin, 1f - safeArea.yMax);
-            var frameScale = (1f - 2f * safeInset) * canvasHeight / referenceHeight;
-            return (safeInset * canvasHeight + FrameInset * frameScale, frameScale);
+            var screenScale = canvasHeight / referenceHeight;
+            var safeInset = Mathf.Max(safeArea.yMin, 1f - safeArea.yMax) * canvasHeight;
+            // The frame already covers the safe area. Expand it only when the device needs more room.
+            var margin = Mathf.Max(FrameInset * screenScale, safeInset + SafeAreaPadding * screenScale);
+            var frameScale = (canvasHeight - 2f * margin) / (referenceHeight - 2f * FrameInset);
+            return (margin, frameScale);
         }
 
         private static void SetDivider(RectTransform divider, float margin, float scale, float direction)
