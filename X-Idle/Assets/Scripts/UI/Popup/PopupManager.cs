@@ -38,6 +38,18 @@ namespace UI.Popup
             }
         }
 
+        internal void SetBackgroundAnchors(Vector2 min, Vector2 max)
+        {
+            foreach (var popup in m_popupMap.Values)
+            {
+                if (popup.transform.Find("Background") is not RectTransform background)
+                    continue;
+
+                background.anchorMin = min;
+                background.anchorMax = max;
+            }
+        }
+
         public void SelectPlaceHolder(SelectPlaceHolderEventArgs args, IApplicationData applicationData)
         {
             switch (args.PlaceHolderStatus)

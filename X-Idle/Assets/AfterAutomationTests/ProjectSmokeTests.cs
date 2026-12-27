@@ -202,12 +202,22 @@ namespace MadByteLabs.After.Automation.Tests
                 EmulateScreenCanvas(uiCanvas, screenSize);
                 var safeArea = (RectTransform)uiCanvas.transform.Find("Safe Area");
                 var safeRect = Rect.MinMaxRect(safeLeft, safeBottom, 1f, 1f - safeTop);
-                safeArea.anchorMin = safeRect.min;
-                safeArea.anchorMax = safeRect.max;
+                var ui = uiCanvas.GetComponent("GameUIController");
+                var setSafeArea = ui.GetType().GetMethod("SetSafeArea", BindingFlags.Instance | BindingFlags.NonPublic);
+                setSafeArea.Invoke(ui, new object[] { safeRect });
                 Canvas.ForceUpdateCanvases();
 
+                AssertFullScreenBackground((RectTransform)safeArea.Find("MenuController/ExpandableMenu/Background"),
+                    screenSize);
+                foreach (RectTransform popup in safeArea.Find("PopupManager"))
+                {
+                    var background = (RectTransform)popup.Find("Background");
+                    Assert.That(background, Is.Not.Null, popup.name);
+                    AssertFullScreenBackground(background, screenSize);
+                    Assert.That(popup.rect.size, Is.EqualTo(safeArea.rect.size), popup.name);
+                }
+
                 var map = mapCanvas.GetComponent("MapController");
-                var ui = uiCanvas.GetComponent("GameUIController");
                 var divider = (RectTransform)mapCanvas.transform.Find("TopDivider");
                 var mapHeader = (RectTransform)mapCanvas.transform.Find("HeaderBackgroundTexture");
                 var districtHeader = (RectTransform)safeArea.Find("HeaderBackgroundTexture");
@@ -320,6 +330,16 @@ namespace MadByteLabs.After.Automation.Tests
             var first = rect.TransformPoint(new Vector3(0f, rect.rect.yMin)).y;
             var second = rect.TransformPoint(new Vector3(0f, rect.rect.yMax)).y;
             return new Vector2(Mathf.Min(first, second), Mathf.Max(first, second));
+        }
+
+        private static void AssertFullScreenBackground(RectTransform background, Vector2 screen)
+        {
+            var name = background.parent.name;
+            Assert.That(background.GetComponent<Image>().raycastTarget, Is.True, name);
+            AssertSpansScreenWidth(background, screen.x);
+            var bounds = GetScreenVerticalBounds(background);
+            Assert.That(bounds.x, Is.EqualTo(0f).Within(0.002f), name);
+            Assert.That(bounds.y, Is.EqualTo(screen.y).Within(0.002f), name);
         }
 
         private static void AssertSpansScreenWidth(RectTransform rect, float screenWidth)

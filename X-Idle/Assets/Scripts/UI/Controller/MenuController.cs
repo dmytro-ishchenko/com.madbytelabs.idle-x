@@ -28,6 +28,7 @@ namespace UI.Controller
         internal bool IsOpen => m_menuToggle.isOn;
         internal Transform ToggleTarget => m_menuToggle.transform;
         internal RectTransform Panel => m_menuPanel;
+        internal RectTransform Background => (RectTransform)m_closeButton.transform;
 
         internal MenuElementController GetItem(MenuElement type) =>
             System.Array.Find(m_menuElements, item => item.Type == type);
