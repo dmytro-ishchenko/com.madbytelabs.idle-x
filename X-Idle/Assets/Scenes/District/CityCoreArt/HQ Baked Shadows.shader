@@ -8,6 +8,9 @@ Shader "AFTER/City Core/HQ Baked Shadows"
         _Saturation ("Saturation", Float) = 1
         _Contrast ("Contrast", Float) = 1
         _Smoothness ("Smoothness", Float) = 0.11
+        [Toggle(_ROOF_TINT)] _TintRoof ("Tint top surface", Float) = 0
+        _RoofTint ("Roof tint", Color) = (1,1,1,1)
+        _RoofHeight ("Roof height in mesh space", Float) = 0
         [HDR] _EmissionColor ("Emission", Color) = (0,0,0,0)
         _ShadowMap ("Baked shadow", 2D) = "black" {}
         _Projection ("Light slope XY, center ZW", Vector) = (0,0,0,0)
@@ -33,6 +36,7 @@ Shader "AFTER/City Core/HQ Baked Shadows"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma shader_feature_local _GROUND
+            #pragma shader_feature_local _ROOF_TINT
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -40,7 +44,8 @@ Shader "AFTER/City Core/HQ Baked Shadows"
             TEXTURE2D(_ShadowMap); SAMPLER(sampler_ShadowMap);
             CBUFFER_START(UnityPerMaterial)
                 float4 _Projection, _Scale, _BaseMap_ST;
-                half4 _BaseColor, _EmissionColor;
+                half4 _BaseColor, _EmissionColor, _RoofTint;
+                float _RoofHeight;
                 half _Brightness, _Saturation, _Contrast, _Smoothness;
             CBUFFER_END
 
@@ -56,6 +61,9 @@ Shader "AFTER/City Core/HQ Baked Shadows"
                 float2 uv : TEXCOORD0;
                 float3 world : TEXCOORD1;
                 half3 normal : TEXCOORD2;
+                #if defined(_ROOF_TINT)
+                    half roof : TEXCOORD3;
+                #endif
             };
             Varyings Vert(Attributes input)
             {
@@ -64,6 +72,10 @@ Shader "AFTER/City Core/HQ Baked Shadows"
                 o.positionCS = TransformWorldToHClip(o.world);
                 o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 o.normal = TransformObjectToWorldNormal(input.normalOS);
+                #if defined(_ROOF_TINT)
+                    // The command center shares one mesh and material between the roof and walls.
+                    o.roof = step(_RoofHeight, input.positionOS.y) * step(0.99, input.normalOS.y);
+                #endif
                 return o;
             }
             half4 Frag(Varyings i) : SV_Target
@@ -88,6 +100,9 @@ Shader "AFTER/City Core/HQ Baked Shadows"
                     sun.shadowAttenuation = 1 - _Scale.z * smoothstep(0.035, 0.14, height - p.y);
                     half3 albedo = lerp(Luminance(base.rgb), base.rgb, _Saturation);
                     albedo = saturate(((albedo - 0.5h) * _Contrast + 0.5h) * _Brightness);
+                    #if defined(_ROOF_TINT)
+                        albedo *= lerp(1.0h, _RoofTint.rgb, i.roof);
+                    #endif
                     BRDFData brdf = InitializeBRDFData(albedo, 0, 0, _Smoothness, 1, false, false);
                     half3 lighting = SampleSH(normal) * brdf.diffuse;
                     lighting += LightingPhysicallyBased(brdf, sun, normal, view, true, false);
