@@ -112,15 +112,17 @@ public static class IronworksDistrictBuilder
 
         if (art.Count != 7 || entry.transform.childCount != 0 || occupied.transform.childCount != 0)
             throw new InvalidOperationException("Unexpected preview contents.");
-        var greenhouse = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(GreenhouseShadowBaker.Template);
-        district.art = art.Select(pair => pair.Key == greenhouse.View
-            ? new CityCoreDistrict.BuildingArt
-            {
-                source = pair.Key,
-                variant = AssetDatabase.LoadAssetAtPath<GameObject>(GreenhouseShadowBaker.Variant),
-                // Ironworks reuses Settlement 02 on every plot.
-                paving = AssetDatabase.LoadAssetAtPath<Material>(CityCoreDistrictBuilder.EnergyFarmConcrete)
-            }
+        // Ironworks reuses Settlement 02 on every plot.
+        var paving = AssetDatabase.LoadAssetAtPath<Material>(CityCoreDistrictBuilder.EnergyFarmConcrete);
+        var baked = new Dictionary<GameObject, GameObject>
+        {
+            [AssetDatabase.LoadAssetAtPath<BuildingTemplate>(GreenhouseShadowBaker.Template).View] =
+                AssetDatabase.LoadAssetAtPath<GameObject>(GreenhouseShadowBaker.Variant),
+            [AssetDatabase.LoadAssetAtPath<BuildingTemplate>(WaterExtractorShadowBaker.Template).View] =
+                AssetDatabase.LoadAssetAtPath<GameObject>(WaterExtractorShadowBaker.Variant)
+        };
+        district.art = art.Select(pair => baked.TryGetValue(pair.Key, out var variant)
+            ? new CityCoreDistrict.BuildingArt { source = pair.Key, variant = variant, paving = paving }
             : new CityCoreDistrict.BuildingArt { source = pair.Key, variant = pair.Value }).ToArray();
         pan.populatedPreview = pan.blockedPreview = null;
         Object.DestroyImmediate(review);
