@@ -111,6 +111,46 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [UnityTest]
+        public IEnumerator AboutIsLastInBothMenusAndDisplaysTheConfiguredDeveloper()
+        {
+            yield return LoadMap();
+            yield return CheckAboutPopup();
+            yield return EnterCityCore();
+            yield return CheckAboutPopup();
+        }
+
+        private IEnumerator CheckAboutPopup()
+        {
+            var menu = Find<MenuController>();
+            menu.ToggleTarget.GetComponent<Toggle>().isOn = true;
+            var last = menu.GetComponentsInChildren<MenuElementController>()
+                .OrderBy(item => ((RectTransform)item.transform).anchoredPosition.y).First();
+            Assert.That(last.Type, Is.EqualTo(MenuElement.About));
+            OpenMenu(MenuElement.About);
+            yield return null;
+
+            Assert.That(menu.IsOpen, Is.False);
+            Assert.That(m_popups.IsShowing(PopupType.About), Is.True);
+            var popup = Find<AboutPopup>();
+            var template = Field<AboutTemplate>(popup, "m_template");
+            Assert.That(Field<TMP_Text>(popup, "m_title").text, Is.EqualTo(template.Title));
+            var icon = Field<RawImage>(popup, "m_companyIcon");
+            Assert.That(icon.texture, Is.SameAs(template.CompanyIcon));
+            Assert.That(icon.uvRect, Is.EqualTo(template.IconRegion));
+            Assert.That(Field<TMP_Text>(popup, "m_developer").text, Is.EqualTo(template.Developer));
+            Assert.That(Field<TMP_Text>(popup, "m_developerLabel").text, Is.EqualTo(template.DeveloperLabel));
+            Assert.That(Field<TMP_Text>(popup, "m_privacyPolicyLabel").text, Is.EqualTo(template.PrivacyPolicyLabel));
+            Assert.That(Field<TMP_Text>(popup, "m_supportLabel").text, Is.EqualTo(template.SupportLabel));
+            Assert.That(Field<Button>(popup, "m_privacyPolicy").interactable,
+                Is.EqualTo(AboutPopup.IsWebLink(template.PrivacyPolicyUrl)));
+            Assert.That(Field<Button>(popup, "m_support").interactable,
+                Is.EqualTo(AboutPopup.IsWebLink(template.SupportUrl)));
+
+            TapTarget(popup.Panel.Find("Close"));
+            yield return Until(() => !popup.IsActive, "close About");
+        }
+
+        [UnityTest]
         public IEnumerator PrefabListsKeepTheirRowsAndVisitConfirmationAcrossReopens()
         {
             yield return LoadMap();

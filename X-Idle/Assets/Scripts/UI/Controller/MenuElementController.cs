@@ -18,7 +18,7 @@ namespace UI.Controller
         public Node Node { get; } = new();
         internal MenuElement Type => m_menuElement;
         internal Transform Target => m_elementButton.transform;
-        internal Sprite Icon => m_itemIcon.sprite;
+        internal Sprite Icon => m_itemIcon ? m_itemIcon.sprite : null;
         internal bool IsCityMap => m_menuElement == MenuElement.CityOverview;
 
         internal bool IsCityInfo => m_menuElement == MenuElement.CityInfo;
@@ -60,6 +60,9 @@ namespace UI.Controller
                         break;
                     case MenuElement.Settings:
                         Node.TriggerEvent(new ShowPopupEventArgs(new ShowEmptyContext(PopupType.Settings)));
+                        break;
+                    case MenuElement.About:
+                        Node.TriggerEvent(new ShowPopupEventArgs(new ShowEmptyContext(PopupType.About)));
                         break;
                 }
             });
