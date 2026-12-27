@@ -110,6 +110,23 @@ public static class WaterExtractorShadowBaker
     }
 }
 
+public static class WorkshopShadowBaker
+{
+    public const string Variant = "Assets/Scenes/District/CityCoreArt/Workshop/Workshop.prefab";
+    public const string Template = "Assets/AssetDataBase/Buildings/Workshop.asset";
+    public const string Settlement = "Settlement 06";
+
+    [MenuItem("AFTER/City Core/Bake Workshop shadows")]
+    public static void Bake()
+    {
+        var baker = new CityCoreBuildingShadowBaker(
+            "Assets/Scenes/InProgress/Workshop/Workshop 20x20.prefab", Variant, "Workshop", 1f, 40f, 16f,
+            new Vector3(1.03f, .87f, 1f), true);
+        baker.Bake(site => site.yard.transform.Find(Settlement) != null);
+        CityCoreDistrictBuilder.CreateWorkshopPaving();
+    }
+}
+
 // Red and green encode the highest occluder along each sun ray. Alpha is the filtered ground shadow.
 internal sealed class CityCoreBuildingShadowBaker
 {
