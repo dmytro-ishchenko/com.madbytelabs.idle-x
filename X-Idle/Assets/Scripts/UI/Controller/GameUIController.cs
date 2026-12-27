@@ -114,14 +114,26 @@ namespace UI.Controller
         {
             var safeArea = Screen.safeArea;
             var screenSize = new Vector2Int(Screen.width, Screen.height);
-            if (screenSize.x <= 0 || screenSize.y <= 0 ||
+            if (screenSize.x <= 0 || screenSize.y <= 0 || safeArea.width <= 0 || safeArea.height <= 0 ||
                 (safeArea == m_lastSafeArea && screenSize == m_lastScreenSize))
                 return;
 
-            m_safeArea.anchorMin = new Vector2(safeArea.xMin / screenSize.x, safeArea.yMin / screenSize.y);
-            m_safeArea.anchorMax = new Vector2(safeArea.xMax / screenSize.x, safeArea.yMax / screenSize.y);
+            SetSafeArea(new Rect(safeArea.position / (Vector2)screenSize, safeArea.size / (Vector2)screenSize));
             m_lastSafeArea = safeArea;
             m_lastScreenSize = screenSize;
+        }
+
+        private void SetSafeArea(Rect safeArea)
+        {
+            m_safeArea.anchorMin = safeArea.min;
+            m_safeArea.anchorMax = safeArea.max;
+
+            // Express the canvas edges relative to the safe area so only the dimmers extend past it.
+            var min = -safeArea.min / safeArea.size;
+            var max = (Vector2.one - safeArea.min) / safeArea.size;
+            m_menuController.Background.anchorMin = min;
+            m_menuController.Background.anchorMax = max;
+            m_popupManager.SetBackgroundAnchors(min, max);
         }
 
         public void UpdateUserInfo(UserResources resources)
