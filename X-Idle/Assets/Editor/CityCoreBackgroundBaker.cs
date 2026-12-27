@@ -77,6 +77,11 @@ public static class CityCoreBackgroundBaker
         settings.spriteGenerateFallbackPhysicsOutline = false;
         settings.spriteAlignment = (int)SpriteAlignment.Center;
         importer.SetTextureSettings(settings);
+        var android = importer.GetPlatformTextureSettings("Android");
+        android.overridden = true;
+        android.maxTextureSize = Width;
+        android.format = TextureImporterFormat.ASTC_4x4;
+        importer.SetPlatformTextureSettings(android);
         importer.SaveAndReimport();
         var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Output);
         if (!sprite || sprite.texture.width != Width || sprite.texture.height != Height ||

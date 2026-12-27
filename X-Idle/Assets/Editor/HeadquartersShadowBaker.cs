@@ -377,6 +377,11 @@ internal sealed class CityCoreBuildingShadowBaker
         settings.spriteGenerateFallbackPhysicsOutline = false;
         settings.spriteAlignment = (int)SpriteAlignment.Center;
         importer.SetTextureSettings(settings);
+        var android = importer.GetPlatformTextureSettings("Android");
+        android.overridden = true;
+        android.maxTextureSize = Size;
+        android.format = TextureImporterFormat.ASTC_4x4;
+        importer.SetPlatformTextureSettings(android);
         importer.SaveAndReimport();
         return AssetDatabase.LoadAssetAtPath<Texture2D>(mapPath);
     }
