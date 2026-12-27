@@ -1,5 +1,6 @@
 using Common.Pattern.BobbleEvent;
 using Sound;
+using UI.Enum;
 using UnityEngine;
 using UnityEngine.UI;
 using Node = Common.Pattern.BobbleEvent.Node;
@@ -25,6 +26,11 @@ namespace UI.Controller
         public Node Node { get; } = new();
 
         internal bool IsOpen => m_menuToggle.isOn;
+        internal Transform ToggleTarget => m_menuToggle.transform;
+        internal RectTransform Panel => m_menuPanel;
+
+        internal MenuElementController GetItem(MenuElement type) =>
+            System.Array.Find(m_menuElements, item => item.Type == type);
 
         private void Awake()
         {

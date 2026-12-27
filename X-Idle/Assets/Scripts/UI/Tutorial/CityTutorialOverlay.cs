@@ -35,6 +35,7 @@ namespace UI.Tutorial
         private TMP_Text m_title;
         private TMP_Text m_message;
         private UnityEngine.UI.Button m_skip;
+        private Action m_dismissHint;
         private Sprite m_sprite;
         private Transform m_target;
         private ScrollRect m_scroll;
@@ -76,6 +77,12 @@ namespace UI.Tutorial
             }
         }
 
+        internal void ShowHint(TutorialStep step, Action dismiss)
+        {
+            m_dismissHint = dismiss;
+            Show(step);
+        }
+
         public void Show(TutorialStep step)
         {
             if (!m_canvas)
@@ -93,6 +100,7 @@ namespace UI.Tutorial
         public void Hide()
         {
             m_step = null;
+            m_dismissHint = null;
             if (m_canvas)
             {
                 m_canvas.gameObject.SetActive(false);
@@ -106,6 +114,8 @@ namespace UI.Tutorial
             m_title.text = lineBreak < 0 ? text : text.Substring(0, lineBreak);
             m_message.text = lineBreak < 0 ? string.Empty : text.Substring(lineBreak + 1);
             m_icon.sprite = m_sprite;
+            var action = m_dismissHint == null ? "Skip tutorial" : "Got it";
+            ((TMP_Text)m_skip.targetGraphic).text = m_controller.ResolveText?.Invoke(action) ?? action;
             m_skip.gameObject.SetActive(!m_panel);
             m_cardWidth = 0;
         }
@@ -166,7 +176,6 @@ namespace UI.Tutorial
             m_message = Label(m_card, "Message", artwork.Body, Body);
 
             var skip = Label(m_card, "Skip", artwork.Body, Body);
-            skip.text = m_controller.ResolveText?.Invoke("Skip tutorial") ?? "Skip tutorial";
             skip.raycastTarget = true;
             skip.alignment = TextAlignmentOptions.Center;
             m_skip = skip.gameObject.AddComponent<UnityEngine.UI.Button>();
@@ -175,7 +184,13 @@ namespace UI.Tutorial
             colors.highlightedColor = new Color32(255, 205, 99, 255);
             colors.pressedColor = new Color32(255, 181, 48, 255);
             m_skip.colors = colors;
-            m_skip.onClick.AddListener(m_controller.Skip);
+            m_skip.onClick.AddListener(() =>
+            {
+                if (m_dismissHint != null)
+                    m_dismissHint();
+                else
+                    m_controller.Skip();
+            });
         }
 
         private static T Element<T>(Transform parent, string name) where T : Graphic
