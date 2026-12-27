@@ -112,8 +112,16 @@ public static class IronworksDistrictBuilder
 
         if (art.Count != 7 || entry.transform.childCount != 0 || occupied.transform.childCount != 0)
             throw new InvalidOperationException("Unexpected preview contents.");
-        district.art = art.Select(pair => new CityCoreDistrict.BuildingArt
-            { source = pair.Key, variant = pair.Value }).ToArray();
+        var greenhouse = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(GreenhouseShadowBaker.Template);
+        district.art = art.Select(pair => pair.Key == greenhouse.View
+            ? new CityCoreDistrict.BuildingArt
+            {
+                source = pair.Key,
+                variant = AssetDatabase.LoadAssetAtPath<GameObject>(GreenhouseShadowBaker.Variant),
+                // Ironworks reuses Settlement 02 on every plot.
+                paving = AssetDatabase.LoadAssetAtPath<Material>(CityCoreDistrictBuilder.EnergyFarmConcrete)
+            }
+            : new CityCoreDistrict.BuildingArt { source = pair.Key, variant = pair.Value }).ToArray();
         pan.populatedPreview = pan.blockedPreview = null;
         Object.DestroyImmediate(review);
         Object.DestroyImmediate(entry);
@@ -215,4 +223,3 @@ public static class IronworksDistrictBuilder
                   $"camera far {main.farClipPlane}, light {sun.intensity}, shadows {sun.shadows}.");
     }
 }
-

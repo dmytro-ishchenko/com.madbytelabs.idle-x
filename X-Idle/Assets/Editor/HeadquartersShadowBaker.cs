@@ -75,6 +75,24 @@ public static class WarehouseShadowBaker
     }
 }
 
+public static class GreenhouseShadowBaker
+{
+    public const string Variant = "Assets/Scenes/District/CityCoreArt/Greenhouse/Greenhouse.prefab";
+    public const string Template = "Assets/AssetDataBase/Buildings/Greenhouse.asset";
+    public const string Settlement = "Settlement 05";
+
+    [MenuItem("AFTER/City Core/Bake Greenhouse shadows")]
+    public static void Bake()
+    {
+        var baker = new CityCoreBuildingShadowBaker(
+            "Assets/Scenes/InProgress/Greenhouse/Greenhouse 20x20.prefab", Variant, "Greenhouse", 1f, 40f, 16f,
+            new Vector3(1.03f, .87f, 1f), true);
+        // The greenhouse plot starts vacant.
+        baker.Bake(site => site.yard.transform.Find(Settlement) != null);
+        CityCoreDistrictBuilder.CreateGreenhousePaving();
+    }
+}
+
 // Red and green encode the highest occluder along each sun ray. Alpha is the filtered ground shadow.
 internal sealed class CityCoreBuildingShadowBaker
 {
@@ -159,6 +177,8 @@ internal sealed class CityCoreBuildingShadowBaker
             for (int i = 0; i < sources.Length; i++)
             {
                 var original = sources[i];
+                // Keep the original glazing shader and its alpha blending.
+                if (original.renderQueue >= (int)RenderQueue.Transparent) continue;
                 if (!materials.TryGetValue(original, out var material))
                 {
                     material = GetMaterial(shader, original.name);
@@ -259,7 +279,9 @@ internal sealed class CityCoreBuildingShadowBaker
             var materials = renderer.sharedMaterials;
             for (int part = 0; part < mesh.subMeshCount; part++)
             {
-                if (materials[part].IsKeywordEnabled("_ALPHATEST_ON")) continue;
+                var material = materials[part];
+                if (material.renderQueue >= (int)RenderQueue.Transparent || material.IsKeywordEnabled("_ALPHATEST_ON"))
+                    continue;
                 var indices = mesh.GetIndices(part);
                 for (int i = 0; i < indices.Length; i += 3)
                     Rasterize(vertices[indices[i]], vertices[indices[i + 1]], vertices[indices[i + 2]], heights, contacts);

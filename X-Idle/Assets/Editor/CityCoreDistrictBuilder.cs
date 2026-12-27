@@ -23,6 +23,7 @@ public static class CityCoreDistrictBuilder
         if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Scenes/District", "CityCoreArt");
         var energyFarm = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(EnergyFarmShadowBaker.Template);
         var warehouse = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(WarehouseShadowBaker.Template);
+        var greenhouse = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(GreenhouseShadowBaker.Template);
         var scrapYard = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(ScrapYardShadowBaker.Template);
         var review = Camera.main.GetComponent<CityCoreDaylightReview>();
         var clearance = Camera.main.GetComponent<CityCoreClearanceReview>();
@@ -62,6 +63,11 @@ public static class CityCoreDistrictBuilder
             {
                 variant = AssetDatabase.LoadAssetAtPath<GameObject>(WarehouseShadowBaker.Variant);
                 paving = AssetDatabase.LoadAssetAtPath<Material>(WarehouseConcrete);
+            }
+            else if (source == greenhouse.View)
+            {
+                variant = AssetDatabase.LoadAssetAtPath<GameObject>(GreenhouseShadowBaker.Variant);
+                paving = AssetDatabase.LoadAssetAtPath<Material>(GreenhouseConcrete);
             }
             else if (source == scrapYard.View)
                 variant = AssetDatabase.LoadAssetAtPath<GameObject>(ScrapYardShadowBaker.Variant);
@@ -104,6 +110,8 @@ public static class CityCoreDistrictBuilder
                 SetPaving(site.yard, "Settlement 02", paving, paving);
             if (source == warehouse.View)
                 SetPaving(site.yard, WarehouseShadowBaker.Settlement, paving, paving);
+            if (source == greenhouse.View)
+                SetPaving(site.yard, GreenhouseShadowBaker.Settlement, paving, paving);
             if (source == scrapYard.View)
                 SetScrapYardPaving(site.yard);
             district.sites[i] = site;
@@ -137,14 +145,17 @@ public static class CityCoreDistrictBuilder
 
     public const string EnergyFarmConcrete = Folder + "/Energy-Farm/Energy Farm concrete.mat";
     public const string WarehouseConcrete = Folder + "/Warehouse/Warehouse concrete.mat";
+    public const string GreenhouseConcrete = Folder + "/Greenhouse/Greenhouse concrete.mat";
     const string ScrapYardConcrete = Folder + "/Scrap-Yard/Scrap Yard concrete.mat";
 
     public static void CreateEnergyFarmPaving() => CreatePaving(EnergyFarmConcrete, -1.5f);
     public static void CreateScrapYardPaving() => CreatePaving(ScrapYardConcrete, -2.75f);
     public static void CreateWarehousePaving() => CreatePaving(WarehouseConcrete, -3.75f);
 
-    // Settlements 02 through 04 occupy the last three columns of the bottom atlas row.
-    static void CreatePaving(string path, float offsetX)
+    public static void CreateGreenhousePaving() => CreatePaving(GreenhouseConcrete, -.25f, -1.5f);
+
+    // Settlement 05 starts the upper atlas row.
+    static void CreatePaving(string path, float offsetX, float offsetY = -.25f)
     {
         var slab = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/HQ concrete.mat");
         var concrete = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -154,7 +165,7 @@ public static class CityCoreDistrictBuilder
             AssetDatabase.CreateAsset(concrete, path);
         }
         concrete.mainTextureScale = new Vector2(5f, 2.5f);
-        concrete.mainTextureOffset = new Vector2(offsetX, -.25f);
+        concrete.mainTextureOffset = new Vector2(offsetX, offsetY);
         concrete.color = new Color32(220, 209, 193, 255);
         EditorUtility.SetDirty(concrete);
         AssetDatabase.SaveAssetIfDirty(concrete);
