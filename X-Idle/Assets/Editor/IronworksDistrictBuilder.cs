@@ -122,6 +122,8 @@ public static class IronworksDistrictBuilder
                 AssetDatabase.LoadAssetAtPath<GameObject>(WorkshopShadowBaker.Variant),
             [AssetDatabase.LoadAssetAtPath<BuildingTemplate>(RadioTowerShadowBaker.Template).View] =
                 AssetDatabase.LoadAssetAtPath<GameObject>(RadioTowerShadowBaker.Variant),
+            [AssetDatabase.LoadAssetAtPath<BuildingTemplate>(ScrapYardShadowBaker.Template).View] =
+                AssetDatabase.LoadAssetAtPath<GameObject>(ScrapYardShadowBaker.Variant),
             [AssetDatabase.LoadAssetAtPath<BuildingTemplate>(WaterExtractorShadowBaker.Template).View] =
                 AssetDatabase.LoadAssetAtPath<GameObject>(WaterExtractorShadowBaker.Variant)
         };
