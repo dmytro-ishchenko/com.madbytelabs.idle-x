@@ -6,6 +6,7 @@ using Data.Interface;
 using Data.Model;
 using Data.Persistent;
 using Data.Utility;
+using MadByteLabs.Analytics;
 using MadByteLabs.Tutorial;
 using UI.Config;
 using UI.Controller;
@@ -491,8 +492,18 @@ namespace UI.Tutorial
             return new TutorialProgress { completed = completed, skipped = saved.Skipped };
         }
 
-        void ITutorialProgressStorage.Save(string key, TutorialProgress progress) =>
+        void ITutorialProgressStorage.Save(string key, TutorialProgress progress)
+        {
+            var previous = m_data.Tutorial;
             SaveProgress(key, progress.completed, progress.skipped);
+
+            // The runner counts only required steps. Saved progress can also contain menu hints.
+            if (!progress.skipped && progress.completed.Length == m_controller.Runner.Count &&
+                (previous?.Key != key || progress.completed.Except(previous.Completed).Any()))
+            {
+                AnalyticsService.Track("tutorial:completed", Time.realtimeSinceStartup);
+            }
+        }
 
         // The intro runner only retains its own step IDs. Keep optional hints in the same city checkpoint.
         private void SaveProgress(string key, string[] completed, bool skipped) =>

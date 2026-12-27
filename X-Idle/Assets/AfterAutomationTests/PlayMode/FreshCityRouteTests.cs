@@ -14,6 +14,7 @@ using Data.Model;
 using Data.Processor;
 using GameEnvironment.Controller;
 using GameEnvironment.View;
+using MadByteLabs.Analytics;
 using MadByteLabs.Tutorial;
 using NUnit.Framework;
 using SceneLoader;
@@ -70,6 +71,15 @@ namespace MadByteLabs.After.Automation.Tests
                 Seconds++;
                 OnProcess.Invoke();
             }
+        }
+
+        private sealed class TutorialAnalytics : IAnalyticsProvider
+        {
+            public readonly List<string> Events = new();
+
+            public void Track(string eventId, float? value) => Events.Add(eventId);
+
+            public void TrackResource(bool source, string currency, float amount, string itemType, string itemId) { }
         }
 
         private ApplicationData m_data;
@@ -605,6 +615,7 @@ namespace MadByteLabs.After.Automation.Tests
         [TearDown]
         public void TearDown()
         {
+            AnalyticsService.Configure(null);
             if (m_folder != null && Directory.Exists(m_folder))
             {
                 Directory.Delete(m_folder, true);
@@ -615,6 +626,8 @@ namespace MadByteLabs.After.Automation.Tests
         public IEnumerator TutorialTargetsTheHighlightedControlsAndPersistsSkipWithTheCity()
         {
             yield return LoadMap();
+            var analytics = new TutorialAnalytics();
+            AnalyticsService.Configure(analytics);
             var guide = Find<TutorialController>();
             Assert.That(guide, Is.Not.Null);
             yield return Hint(guide, "city.map");
@@ -678,6 +691,7 @@ namespace MadByteLabs.After.Automation.Tests
             TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
             Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Skipped));
             Assert.That(m_loader.Load(assets).Tutorial.Skipped, Is.True);
+            Assert.That(analytics.Events, Does.Contain("tutorial:skipped").And.Not.Contain("tutorial:completed"));
             OpenMenu(MenuElement.CityOverview);
             yield return Ready("Map");
             Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Skipped));
@@ -690,6 +704,8 @@ namespace MadByteLabs.After.Automation.Tests
         public IEnumerator TutorialFollowsProductionAndEndsAfterHeadquartersFinishes()
         {
             yield return LoadMap();
+            var analytics = new TutorialAnalytics();
+            AnalyticsService.Configure(analytics);
             var guide = Find<TutorialController>();
             yield return EnterCityCore();
             yield return Hint(guide, "power.plot");
@@ -723,10 +739,12 @@ namespace MadByteLabs.After.Automation.Tests
             TapTarget(guide.FindTarget("focus"));
             yield return Ready("CityCore");
             Assert.That(guide.Runner.Status, Is.Not.EqualTo(TutorialStatus.Completed));
+            Assert.That(analytics.Events, Does.Not.Contain("tutorial:completed"));
             Advance(3);
             yield return null;
             Assert.That(hq.Level, Is.EqualTo(2));
             Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Completed));
+            Assert.That(analytics.Events.Count(id => id == "tutorial:completed"), Is.EqualTo(1));
             Assert.That(m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Tutorial.Completed,
                 Does.Contain("hq.confirm"));
             Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
@@ -736,6 +754,8 @@ namespace MadByteLabs.After.Automation.Tests
         public IEnumerator BuildingsHintWaitsForFinishedIronworksConstructionAndSurvivesTravel()
         {
             yield return LoadMap();
+            var analytics = new TutorialAnalytics();
+            AnalyticsService.Configure(analytics);
             Building(BuildingType.MainBuilding).SetLevel(3);
             TapTarget(Find<MapController>().GetDistrictTarget(DistrictName.Ironworks));
             Click(Find<DistrictInfoPopup>(), "m_enterButton");
@@ -767,12 +787,16 @@ namespace MadByteLabs.After.Automation.Tests
             var saved = m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Tutorial;
             Assert.That(saved.Completed, Does.Contain("menu.buildings").And.Contain("hq.confirm"));
             Assert.That(saved.Skipped, Is.False);
+            Assert.That(analytics.Events.Count(id => id == "tutorial:step:menu.buildings"), Is.EqualTo(1));
+            Assert.That(analytics.Events.Count(id => id == "tutorial:completed"), Is.EqualTo(1));
         }
 
         [UnityTest]
         public IEnumerator BalanceHintCountsActualEnergyUseAndResumesTheIntroAfterDismissal()
         {
             yield return LoadMap();
+            var analytics = new TutorialAnalytics();
+            AnalyticsService.Configure(analytics);
             yield return EnterCityCore();
             var guide = Find<TutorialController>();
             var yard = m_data.GetAvailableBuilding().Single(t => t.BuildingContext.BuildingType == BuildingType.ScrapYard);
@@ -804,6 +828,14 @@ namespace MadByteLabs.After.Automation.Tests
             var saved = m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Tutorial;
             Assert.That(saved.Completed, Does.Contain("menu.balance").And.Contain("power.build"));
             Assert.That(saved.Skipped, Is.False);
+            Assert.That(analytics.Events.Count(id => id == "tutorial:step:menu.balance"), Is.EqualTo(1));
+            Assert.That(analytics.Events, Does.Not.Contain("tutorial:completed"));
+
+            Building(BuildingType.MainBuilding).SetLevel(2);
+            m_data.UserResources.InvokeUpdateResources();
+            yield return null;
+            Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Completed));
+            Assert.That(analytics.Events.Count(id => id == "tutorial:completed"), Is.EqualTo(1));
         }
 
         private static IEnumerator CheckMenuHint(MenuElement type, string title, string purpose)
