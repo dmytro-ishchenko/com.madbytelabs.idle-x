@@ -25,6 +25,7 @@ public static class CityCoreDistrictBuilder
         var warehouse = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(WarehouseShadowBaker.Template);
         var greenhouse = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(GreenhouseShadowBaker.Template);
         var workshop = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(WorkshopShadowBaker.Template);
+        var radioTower = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(RadioTowerShadowBaker.Template);
         var waterExtractor = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(WaterExtractorShadowBaker.Template);
         var scrapYard = AssetDatabase.LoadAssetAtPath<BuildingTemplate>(ScrapYardShadowBaker.Template);
         var review = Camera.main.GetComponent<CityCoreDaylightReview>();
@@ -76,6 +77,11 @@ public static class CityCoreDistrictBuilder
                 variant = AssetDatabase.LoadAssetAtPath<GameObject>(WorkshopShadowBaker.Variant);
                 paving = AssetDatabase.LoadAssetAtPath<Material>(WorkshopConcrete);
             }
+            else if (source == radioTower.View)
+            {
+                variant = AssetDatabase.LoadAssetAtPath<GameObject>(RadioTowerShadowBaker.Variant);
+                paving = AssetDatabase.LoadAssetAtPath<Material>(RadioTowerConcrete);
+            }
             else if (source == waterExtractor.View)
             {
                 variant = AssetDatabase.LoadAssetAtPath<GameObject>(WaterExtractorShadowBaker.Variant);
@@ -126,6 +132,8 @@ public static class CityCoreDistrictBuilder
                 SetPaving(site.yard, GreenhouseShadowBaker.Settlement, paving, paving);
             if (source == workshop.View)
                 SetPaving(site.yard, WorkshopShadowBaker.Settlement, paving, paving);
+            if (source == radioTower.View)
+                SetPaving(site.yard, RadioTowerShadowBaker.Settlement, paving, paving);
             if (source == waterExtractor.View)
                 SetPaving(site.yard, WaterExtractorShadowBaker.Settlement, paving, paving);
             if (source == scrapYard.View)
@@ -163,6 +171,7 @@ public static class CityCoreDistrictBuilder
     public const string WarehouseConcrete = Folder + "/Warehouse/Warehouse concrete.mat";
     public const string GreenhouseConcrete = Folder + "/Greenhouse/Greenhouse concrete.mat";
     public const string WorkshopConcrete = Folder + "/Workshop/Workshop concrete.mat";
+    public const string RadioTowerConcrete = Folder + "/RadioTower/Radio Tower concrete.mat";
     public const string WaterExtractorConcrete = Folder + "/WaterExtractor/Water Extractor concrete.mat";
     const string ScrapYardConcrete = Folder + "/Scrap-Yard/Scrap Yard concrete.mat";
 
@@ -172,6 +181,7 @@ public static class CityCoreDistrictBuilder
 
     public static void CreateGreenhousePaving() => CreatePaving(GreenhouseConcrete, -.25f, -1.5f);
     public static void CreateWorkshopPaving() => CreatePaving(WorkshopConcrete, -1.5f, -1.5f);
+    public static void CreateRadioTowerPaving() => CreatePaving(RadioTowerConcrete, -3.75f, -1.5f);
     public static void CreateWaterExtractorPaving() => CreatePaving(WaterExtractorConcrete, -2.75f, -1.5f);
 
     // Settlement 05 starts the upper atlas row.

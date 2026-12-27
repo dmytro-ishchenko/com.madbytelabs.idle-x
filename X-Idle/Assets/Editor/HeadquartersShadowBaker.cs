@@ -127,6 +127,23 @@ public static class WorkshopShadowBaker
     }
 }
 
+public static class RadioTowerShadowBaker
+{
+    public const string Variant = "Assets/Scenes/District/CityCoreArt/RadioTower/Radio Tower.prefab";
+    public const string Template = "Assets/AssetDataBase/Buildings/RadioTower.asset";
+    public const string Settlement = "Settlement 08";
+
+    [MenuItem("AFTER/City Core/Bake Radio Tower shadows")]
+    public static void Bake()
+    {
+        var baker = new CityCoreBuildingShadowBaker(
+            "Assets/Scenes/InProgress/RadioTower/Radio Tower 20x20.prefab", Variant, "Radio Tower", 1f, 40f, 16f,
+            new Vector3(1.03f, .87f, 1f), true);
+        baker.Bake(site => site.yard.transform.Find(Settlement) != null);
+        CityCoreDistrictBuilder.CreateRadioTowerPaving();
+    }
+}
+
 // Red and green encode the highest occluder along each sun ray. Alpha is the filtered ground shadow.
 internal sealed class CityCoreBuildingShadowBaker
 {
