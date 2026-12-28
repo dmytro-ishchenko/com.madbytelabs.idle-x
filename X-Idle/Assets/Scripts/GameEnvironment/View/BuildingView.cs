@@ -1,3 +1,4 @@
+using System;
 using Common.Pattern.BobbleEvent;
 using Data.Enum;
 using Data.Events;
@@ -19,6 +20,7 @@ namespace GameEnvironment.View
         private ParticleSystem m_completion;
         private BuildingModel m_work;
         private SoundSystem m_workAudio;
+        private Func<long> m_remainingMs;
         private bool m_upgrading;
 
         public GameObject GameObject => gameObject;
@@ -31,7 +33,7 @@ namespace GameEnvironment.View
             m_id = model.Id;
         }
 
-        internal void PlayConstruction(BuildingModel model, bool headquarters, long nowUtcMs)
+        internal void PlayConstruction(BuildingModel model, bool headquarters, Func<long> remainingMs)
         {
             ClearEffects();
             if (!isActiveAndEnabled || !model.IsBusy)
@@ -40,7 +42,8 @@ namespace GameEnvironment.View
             m_work = model;
             m_upgrading = model.Construction == ConstructionStatus.Upgrading;
             m_workAudio = SoundSystem.Instance;
-            m_workAudio.SetWorkActive(m_upgrading, true);
+            m_remainingMs = remainingMs;
+            m_workAudio.SetWorkActive(m_upgrading, true, m_remainingMs);
             var effects = Resources.Load<BuildingEffects>(nameof(BuildingEffects));
             if (effects)
             {
@@ -50,7 +53,7 @@ namespace GameEnvironment.View
                     return;
 
                 float duration = model.Template.ConstructionSeconds;
-                float remaining = Mathf.Clamp((model.CompletesAtUtcMs - nowUtcMs) / 1000f, 0, duration);
+                float remaining = Mathf.Clamp(remainingMs() / 1000f, 0, duration);
                 // Bind before seeking so reloaded jobs resume at the same opacity.
                 if (model.IsConstructing)
                     BuildingEffects.FadeBakedShadows(m_construction, transform, duration);
@@ -120,7 +123,8 @@ namespace GameEnvironment.View
         private void StopWorkAudio()
         {
             if (m_workAudio)
-                m_workAudio.SetWorkActive(m_upgrading, false);
+                m_workAudio.SetWorkActive(m_upgrading, false, m_remainingMs);
+            m_remainingMs = null;
             m_workAudio = null;
         }
 

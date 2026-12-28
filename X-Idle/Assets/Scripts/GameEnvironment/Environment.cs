@@ -111,7 +111,8 @@ namespace GameEnvironment
             var plot = GetPlaceholderTransform(model.Id)?.GetComponent<PlaceHolder>();
             if (plot && plot.View is BuildingView view)
             {
-                view.PlayConstruction(model, plot.Type == PlaceHolderType.Core, m_applicationData.UtcMilliseconds);
+                view.PlayConstruction(model, plot.Type == PlaceHolderType.Core,
+                    () => model.CompletesAtUtcMs - m_applicationData.UtcMilliseconds);
             }
         }
     }
