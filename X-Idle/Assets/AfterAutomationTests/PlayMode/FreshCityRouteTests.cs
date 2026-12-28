@@ -449,6 +449,24 @@ namespace MadByteLabs.After.Automation.Tests
         [UnityTest]
         public IEnumerator DistrictReloadRestoresActiveConstructionAndUpgradeOnly()
         {
+            static void AssertShadow(GameObject building, float expected)
+            {
+                const string opacity = "_BakedShadowOpacity";
+                var receivers = building.GetComponentsInChildren<Renderer>(true)
+                    .Where(r => r.sharedMaterial && r.sharedMaterial.HasProperty(opacity)).ToArray();
+                Assert.That(receivers.OfType<SpriteRenderer>().Any(), Is.True);
+                Assert.That(receivers.OfType<MeshRenderer>().Any(), Is.True);
+                var properties = new MaterialPropertyBlock();
+                foreach (var receiver in receivers)
+                {
+                    receiver.GetPropertyBlock(properties);
+                    float shared = receiver.sharedMaterial.GetFloat(opacity);
+                    Assert.That(shared, Is.EqualTo(1f), "Other buildings must keep their own shadows.");
+                    float actual = properties.HasFloat(opacity) ? properties.GetFloat(opacity) : shared;
+                    Assert.That(actual, Is.EqualTo(expected).Within(.001f), receiver.name);
+                }
+            }
+
             CreateSession();
             var environment = new GameEnvironment.Environment(m_data);
             m_data.InitApplicationData(null);
@@ -469,6 +487,7 @@ namespace MadByteLabs.After.Automation.Tests
                 var instance = anchor.View.GameObject;
                 var art = instance.transform.Find("View");
                 var build = instance.transform.Find("Construction");
+                AssertShadow(instance, 0f);
                 Assert.That(build.Find("SM_Bld_Crane_01(Clone)"), Is.Not.Null);
                 AssertWorkEffects(build);
                 var sections = art.Cast<Transform>().Where(t => t.gameObject.activeSelf).ToArray();
@@ -487,9 +506,17 @@ namespace MadByteLabs.After.Automation.Tests
                 environment.BindDistrict(scene, district);
                 instance = anchor.View.GameObject;
                 Assert.That(instance.transform.Find("Construction/SM_Bld_Crane_01(Clone)"), Is.Not.Null);
+                AssertShadow(instance, 0f);
+                // Seek a restored build to the fade boundary and midpoint without waiting on wall time.
+                var view = (BuildingView)anchor.View;
+                view.PlayConstruction(building, false, building.CompletesAtUtcMs - 1000);
+                AssertShadow(instance, 0f);
+                view.PlayConstruction(building, false, building.CompletesAtUtcMs - 500);
+                AssertShadow(instance, .5f);
                 Advance(2);
                 yield return null;
                 Assert.That(anchor.View.IsUnderConstruction, Is.False);
+                AssertShadow(instance, 1f);
                 var finish = instance.transform.Find("FX_LevelUp_01(Clone)").GetComponent<ParticleSystem>();
                 Assert.That(finish.IsAlive(), Is.True);
                 art = instance.transform.Find("View");
@@ -499,6 +526,7 @@ namespace MadByteLabs.After.Automation.Tests
                 request = m_data.GetUpgradeBuildingContext(building).Request;
                 m_data.BuildingProcess(request);
                 Assert.That(anchor.View.GameObject, Is.SameAs(instance));
+                AssertShadow(instance, 1f);
                 Assert.That(finish.gameObject.activeSelf, Is.False);
                 Assert.That(building.Level, Is.EqualTo(1));
                 var scaffold = instance.transform.Find("Construction");
@@ -509,6 +537,7 @@ namespace MadByteLabs.After.Automation.Tests
                 Advance(1);
                 environment.BindDistrict(scene, district);
                 var upgrade = anchor.View.GameObject.transform.Find("Construction");
+                AssertShadow(anchor.View.GameObject, 1f);
                 Assert.That(upgrade.Find("SM_Prop_Scaffold_01(Clone)"), Is.Not.Null);
                 AssertWorkEffects(upgrade);
                 Assert.That(upgrade.GetComponentsInChildren<Collider>().All(c => !c.enabled), Is.True);
@@ -537,6 +566,7 @@ namespace MadByteLabs.After.Automation.Tests
                 m_data.BuildingProcess(create);
                 Assert.That(outgoing.gameObject.activeSelf, Is.False, "Rebuilding must clear the outgoing effect immediately.");
                 var rebuilding = anchor.View.GameObject;
+                AssertShadow(rebuilding, 0f);
                 m_data.BuildingProcess(remove);
                 Assert.That(anchor.View.GameObject, Is.SameAs(rebuilding));
                 yield return null;

@@ -51,6 +51,9 @@ namespace GameEnvironment.View
 
                 float duration = model.Template.ConstructionSeconds;
                 float remaining = Mathf.Clamp((model.CompletesAtUtcMs - nowUtcMs) / 1000f, 0, duration);
+                // Bind before seeking so reloaded jobs resume at the same opacity.
+                if (model.IsConstructing)
+                    BuildingEffects.FadeBakedShadows(m_construction, transform, duration);
                 m_construction.SetAutoKill(false);
                 m_construction.timeScale = m_construction.Duration() / duration;
                 m_construction.Goto((duration - remaining) * m_construction.timeScale, andPlay: true);
