@@ -1,0 +1,593 @@
+{
+  "shots": [
+    {
+      "name": "01_City",
+      "frames": 75,
+      "site": 0,
+      "action": 0,
+      "from": [
+        -11,
+        1,
+        -8,
+        24,
+        57,
+        97,
+        39
+      ],
+      "to": [
+        -1,
+        8,
+        0,
+        58,
+        28,
+        45,
+        34
+      ],
+      "delay": 0,
+      "duration": 0,
+      "stock": true,
+      "source": "01_Arrival",
+      "offset": 15
+    },
+    {
+      "name": "02_Clear",
+      "frames": 135,
+      "site": 7,
+      "action": 3,
+      "from": [
+        0,
+        1,
+        0,
+        -11,
+        46,
+        48,
+        35
+      ],
+      "to": [
+        0,
+        0,
+        0,
+        83,
+        42,
+        41,
+        35
+      ],
+      "delay": 45,
+      "duration": 86,
+      "stock": true,
+      "source": "02_Clear",
+      "offset": 0
+    },
+    {
+      "name": "03_Relay",
+      "frames": 165,
+      "site": 7,
+      "action": 1,
+      "from": [
+        0,
+        0.02,
+        0,
+        83.24,
+        42,
+        40.96,
+        35
+      ],
+      "to": [
+        0,
+        5,
+        1,
+        218,
+        23,
+        42,
+        35
+      ],
+      "delay": 30,
+      "duration": 100,
+      "angle": 90,
+      "second": [
+        -0.25,
+        6.5,
+        1.5,
+        195,
+        17,
+        29.5,
+        35
+      ],
+      "exit": [
+        -0.3,
+        6.8,
+        1.5,
+        242,
+        24,
+        35.3,
+        35
+      ]
+    },
+    {
+      "name": "04_Beacon",
+      "frames": 45,
+      "site": 7,
+      "action": 0,
+      "from": [
+        0,
+        10,
+        3,
+        2,
+        35,
+        23,
+        32
+      ],
+      "to": [
+        -0.4,
+        13,
+        5,
+        55,
+        18,
+        14,
+        29
+      ],
+      "delay": 0,
+      "duration": 0,
+      "stock": true,
+      "source": "04_Signal",
+      "offset": 15
+    },
+    {
+      "name": "05_Energy",
+      "frames": 180,
+      "site": 1,
+      "action": 1,
+      "from": [
+        0,
+        1,
+        0,
+        -45,
+        44,
+        49,
+        35
+      ],
+      "to": [
+        0,
+        5,
+        0,
+        76,
+        25,
+        38,
+        35
+      ],
+      "delay": 60,
+      "duration": 93,
+      "angle": 120,
+      "second": [
+        -2,
+        4,
+        0,
+        54,
+        22,
+        35,
+        35
+      ],
+      "exit": [
+        -1,
+        6,
+        0,
+        97,
+        20,
+        34,
+        34
+      ]
+    },
+    {
+      "name": "06_Rotors",
+      "frames": 60,
+      "site": 1,
+      "action": 0,
+      "from": [
+        -6.4,
+        9.3,
+        4,
+        3,
+        20,
+        14,
+        32
+      ],
+      "to": [
+        -0.5,
+        11.5,
+        3,
+        54,
+        14,
+        12.5,
+        30
+      ],
+      "delay": 0,
+      "duration": 0,
+      "stock": true,
+      "source": "06_Rotors",
+      "offset": 10
+    },
+    {
+      "name": "07_Grid",
+      "frames": 120,
+      "site": 1,
+      "action": 2,
+      "from": [
+        0,
+        4,
+        0,
+        101,
+        37,
+        46,
+        34
+      ],
+      "to": [
+        -1,
+        4,
+        -1,
+        1,
+        26,
+        35,
+        35
+      ],
+      "delay": 60,
+      "duration": 42
+    },
+    {
+      "name": "08_Glass",
+      "frames": 60,
+      "site": 4,
+      "action": 0,
+      "from": [
+        -1,
+        2,
+        0,
+        -9,
+        48,
+        28,
+        34
+      ],
+      "to": [
+        1,
+        3,
+        1,
+        37,
+        25,
+        24,
+        35
+      ],
+      "delay": 0,
+      "duration": 0,
+      "stock": true,
+      "source": "12_Crops",
+      "offset": 0
+    },
+    {
+      "name": "09_Water",
+      "frames": 60,
+      "site": 6,
+      "action": 0,
+      "from": [
+        0,
+        2,
+        0,
+        12,
+        25,
+        24,
+        38
+      ],
+      "to": [
+        -3,
+        4,
+        1,
+        45,
+        41,
+        34,
+        36
+      ],
+      "delay": 0,
+      "duration": 0,
+      "stock": true,
+      "source": "13_Water",
+      "offset": 0
+    },
+    {
+      "name": "10_Assembly",
+      "frames": 135,
+      "site": 5,
+      "action": 1,
+      "from": [
+        0,
+        1,
+        0,
+        -74,
+        49,
+        47,
+        36
+      ],
+      "to": [
+        0,
+        4,
+        0,
+        37,
+        28,
+        37,
+        35
+      ],
+      "delay": 60,
+      "duration": 60
+    },
+    {
+      "name": "11_Hoist",
+      "frames": 45,
+      "site": 2,
+      "action": 0,
+      "from": [
+        -5.3,
+        5,
+        -3.4,
+        40,
+        30,
+        14,
+        33
+      ],
+      "to": [
+        -4.8,
+        5,
+        -3.2,
+        20,
+        18,
+        11,
+        31
+      ],
+      "delay": 0,
+      "duration": 0,
+      "poseIn": 29.133333,
+      "poseOut": 30.6
+    },
+    {
+      "name": "12_Magnet",
+      "frames": 71,
+      "site": 2,
+      "action": 0,
+      "from": [
+        -5,
+        4,
+        -3,
+        57,
+        18,
+        12,
+        30
+      ],
+      "to": [
+        -4,
+        6,
+        -2,
+        14,
+        23,
+        15,
+        32
+      ],
+      "delay": 0,
+      "duration": 0,
+      "stock": true,
+      "source": "08_Lift",
+      "offset": 19
+    },
+    {
+      "name": "13_Hydraulics",
+      "frames": 27,
+      "site": 2,
+      "action": 0,
+      "from": [
+        -3,
+        5.55,
+        -2.1,
+        5,
+        24,
+        20,
+        32
+      ],
+      "to": [
+        -1,
+        5.5,
+        -1,
+        -19,
+        31,
+        23,
+        33
+      ],
+      "delay": 0,
+      "duration": 0,
+      "poseIn": 33,
+      "poseOut": 35.23
+    },
+    {
+      "name": "14_Yard",
+      "frames": 22,
+      "site": 2,
+      "action": 0,
+      "from": [
+        -1,
+        5,
+        0,
+        9,
+        26,
+        28,
+        33
+      ],
+      "to": [
+        0,
+        3,
+        0,
+        -45,
+        43,
+        41,
+        36
+      ],
+      "delay": 0,
+      "duration": 0,
+      "stock": true,
+      "source": "09_Process",
+      "offset": 68
+    },
+    {
+      "name": "15_Weld",
+      "frames": 150,
+      "site": 5,
+      "action": 2,
+      "from": [
+        0,
+        4,
+        0,
+        8,
+        37,
+        42,
+        35
+      ],
+      "to": [
+        -2,
+        4,
+        -1,
+        80,
+        23,
+        31,
+        32
+      ],
+      "delay": 60,
+      "duration": 60
+    },
+    {
+      "name": "16_Arm",
+      "frames": 30,
+      "site": 5,
+      "action": 0,
+      "from": [
+        -4.8,
+        2.7,
+        1.4,
+        95,
+        24,
+        11,
+        33
+      ],
+      "to": [
+        -4.8,
+        2.8,
+        1,
+        71,
+        16,
+        10.5,
+        33
+      ],
+      "delay": 0,
+      "duration": 0,
+      "weld": true
+    },
+    {
+      "name": "17_Logistics",
+      "frames": 60,
+      "site": 3,
+      "action": 0,
+      "from": [
+        -7,
+        1.8,
+        0.8,
+        125,
+        19,
+        13,
+        32
+      ],
+      "to": [
+        -3.8,
+        3,
+        1.3,
+        81,
+        27,
+        21,
+        36
+      ],
+      "delay": 0,
+      "duration": 0,
+      "unload": true
+    },
+    {
+      "name": "18_Headquarters",
+      "frames": 150,
+      "site": 0,
+      "action": 2,
+      "from": [
+        0,
+        8,
+        0,
+        93,
+        35,
+        57,
+        36
+      ],
+      "to": [
+        -1,
+        10.8,
+        -1,
+        15,
+        23,
+        43,
+        34
+      ],
+      "delay": 60,
+      "duration": 60
+    },
+    {
+      "name": "19_Ascend",
+      "frames": 90,
+      "site": 0,
+      "action": 0,
+      "from": [
+        -1,
+        10.8,
+        -1,
+        14.8,
+        23,
+        43,
+        34
+      ],
+      "to": [
+        0,
+        3,
+        0,
+        -15,
+        50,
+        117,
+        38
+      ],
+      "delay": 0,
+      "duration": 0,
+      "stock": false
+    },
+    {
+      "name": "20_Inception",
+      "frames": 120,
+      "site": 0,
+      "action": 0,
+      "from": [
+        0,
+        3,
+        0,
+        -15,
+        50,
+        117,
+        38
+      ],
+      "to": [
+        1,
+        1,
+        0,
+        -27,
+        57,
+        139,
+        39
+      ],
+      "delay": 0,
+      "duration": 0
+    }
+  ]
+}
