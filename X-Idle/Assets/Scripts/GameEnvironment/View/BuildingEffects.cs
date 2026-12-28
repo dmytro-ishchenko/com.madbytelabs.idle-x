@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DG.Tweening;
 using GameEnvironment.Controller;
 using Sound;
@@ -48,6 +49,48 @@ namespace GameEnvironment.View
             // Keep this stopped until the model completes, including when seeking a restored job.
             completion = Prepare(m_levelUp, m_sparkMaterial, site, Vector3.up * .8f, upgrade ? 7.5f : 6f, 2.6f);
             return sequence;
+        }
+
+        private static readonly int ShadowOpacity = Shader.PropertyToID("_BakedShadowOpacity");
+
+        internal static void FadeBakedShadows(Sequence sequence, Transform building, float duration)
+        {
+            // The finished model casts shadows on the ground sprite and on its own sections.
+            // Preserve per-plot projection overrides without modifying any shared materials.
+            var targets = new List<(Renderer renderer, MaterialPropertyBlock original)>();
+            var materials = new List<Material>();
+            foreach (var renderer in building.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.GetSharedMaterials(materials);
+                if (!materials.Exists(m => m && m.HasProperty(ShadowOpacity))) continue;
+                var original = renderer.HasPropertyBlock() ? new MaterialPropertyBlock() : null;
+                if (original != null) renderer.GetPropertyBlock(original);
+                targets.Add((renderer, original));
+            }
+            if (targets.Count == 0) return;
+
+            var properties = new MaterialPropertyBlock();
+            void SetOpacity(float alpha)
+            {
+                foreach (var (renderer, original) in targets)
+                {
+                    if (!renderer) continue;
+                    if (alpha >= 1f)
+                    {
+                        renderer.SetPropertyBlock(original);
+                        continue;
+                    }
+                    renderer.GetPropertyBlock(properties);
+                    properties.SetFloat(ShadowOpacity, alpha);
+                    renderer.SetPropertyBlock(properties);
+                }
+            }
+
+            // One second in game time, expressed in the assembly sequence's local time.
+            float end = sequence.Duration();
+            float fade = end / Mathf.Max(1f, duration);
+            SetOpacity(0f);
+            sequence.Insert(end - fade, DOVirtual.Float(0f, 1f, fade, SetOpacity).SetEase(Ease.InOutSine));
         }
 
         private static Sequence CreateSite(Transform parent, string name, out Transform site)
