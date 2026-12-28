@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 namespace UI.Popup.Upgrade
 {
-    internal class UpgradeBuildingPopup : BasePopup
+    internal class UpgradeBuildingPopup : BuildingDetailPopup
     {
         private static readonly Color Cream = new Color32(235, 211, 177, 255);
         private static readonly Color Unmet = new Color32(220, 126, 99, 255);
@@ -89,7 +89,7 @@ namespace UI.Popup.Upgrade
                     Close();
                 });
             FitRequirements();
-            base.Show(context, complete);
+            ShowBuilding(context, upgrade.BuildingType, complete);
             Canvas.ForceUpdateCanvases();
             m_scrollRect.verticalNormalizedPosition = 1f;
         }
@@ -102,14 +102,9 @@ namespace UI.Popup.Upgrade
                 Mathf.Clamp(LayoutUtility.GetPreferredHeight(m_scrollRect.content), 380f, 1280f);
         }
 
-        public override void Close(Action complete = null)
-        {
-            ClearPopup();
-            base.Close(complete);
-        }
-
         protected override void ClearPopup()
         {
+            base.ClearPopup();
             foreach (var row in m_rows)
             {
                 row.gameObject.SetActive(false);

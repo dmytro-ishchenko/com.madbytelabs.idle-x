@@ -123,14 +123,15 @@ namespace UI
         private void ShowBuildingsInfoHandler(ShowBuildingsInfoEventArgs args)
         {
             m_gameUIController.PopupManager.ShowPopup(new ShowSelectBuildingInfoContext(PopupType.BuildingInfo,
-                m_applicationData, args.BuildingModel.Id));
+                m_applicationData, args.BuildingModel.Id, args.BuildingModel.Template.BuildingContext.BuildingType));
         }
 
 
         private void ShowUpgradeBuildingHandler(ShowUpgradeBuildingEventArgs args)
         {
             m_gameUIController.PopupManager.ShowPopup(new ShowUpgradeBuildingContext(PopupType.UpgradeBuilding,
-                m_applicationData.GetUpgradeBuildingContext(args.BuildingModel)));
+                m_applicationData.GetUpgradeBuildingContext(args.BuildingModel),
+                args.BuildingModel.Template.BuildingContext.BuildingType));
         }
 
         private int m_pauseVersion;
