@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 namespace UI.Popup.Info
 {
-    internal class BuildingInfoPopup : BasePopup
+    internal class BuildingInfoPopup : BuildingDetailPopup
     {
         [SerializeField] private TMP_Text m_name;
         [SerializeField] private TMP_Text m_description;
@@ -111,7 +111,7 @@ namespace UI.Popup.Info
                 }
 
                 DisplayCondition(model.Condition);
-                base.Show(context, complete);
+                ShowBuilding(context, obj.BuildingType, complete);
             }
         }
 
@@ -142,15 +142,9 @@ namespace UI.Popup.Info
 
         private void OnDestroy() => Unsubscribe();
 
-        public override void Close(Action complete = null)
-        {
-            ClearPopup();
-
-            base.Close(complete);
-        }
-
         protected override void ClearPopup()
         {
+            base.ClearPopup();
             Unsubscribe();
             foreach (var element in m_elements)
             {

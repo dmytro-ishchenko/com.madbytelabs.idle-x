@@ -13,6 +13,7 @@ Shader "AFTER/City Core/HQ Baked Shadows"
         _RoofHeight ("Roof height in mesh space", Float) = 0
         [HDR] _EmissionColor ("Emission", Color) = (0,0,0,0)
         _ShadowMap ("Baked shadow", 2D) = "black" {}
+        [HideInInspector] _BakedShadowOpacity ("Baked shadow opacity", Range(0, 1)) = 1
         _Projection ("Light slope XY, center ZW", Vector) = (0,0,0,0)
         _Scale ("Inverse span, height, shadow strength, bias", Vector) = (1,1,1,0)
         [Toggle(_GROUND)] _Ground ("Ground", Float) = 0
@@ -47,6 +48,7 @@ Shader "AFTER/City Core/HQ Baked Shadows"
                 half4 _BaseColor, _EmissionColor, _RoofTint;
                 float _RoofHeight;
                 half _Brightness, _Saturation, _Contrast, _Smoothness;
+                half _BakedShadowOpacity;
             CBUFFER_END
 
             struct Attributes
@@ -82,7 +84,7 @@ Shader "AFTER/City Core/HQ Baked Shadows"
             {
                 #if defined(_GROUND)
                     half alpha = SAMPLE_TEXTURE2D(_ShadowMap, sampler_ShadowMap, i.uv).a;
-                    return half4(0.015, 0.024, 0.048, alpha);
+                    return half4(0.015, 0.024, 0.048, alpha * _BakedShadowOpacity);
                 #else
                     half4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
                     #if defined(_ALPHATEST_ON)
@@ -97,7 +99,7 @@ Shader "AFTER/City Core/HQ Baked Shadows"
                     float2 uv = (p.xz + p.y * _Projection.xy - _Projection.zw) * _Scale.x + 0.5;
                     float2 depth = SAMPLE_TEXTURE2D(_ShadowMap, sampler_ShadowMap, uv).rg;
                     float height = dot(depth, float2(1, 1.0/255.0)) * _Scale.y;
-                    sun.shadowAttenuation = 1 - _Scale.z * smoothstep(0.035, 0.14, height - p.y);
+                    sun.shadowAttenuation = 1 - _BakedShadowOpacity * _Scale.z * smoothstep(0.035, 0.14, height - p.y);
                     half3 albedo = lerp(Luminance(base.rgb), base.rgb, _Saturation);
                     albedo = saturate(((albedo - 0.5h) * _Contrast + 0.5h) * _Brightness);
                     #if defined(_ROOF_TINT)

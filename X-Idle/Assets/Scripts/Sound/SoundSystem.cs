@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Common.Pattern;
 using UnityEngine;
 
@@ -7,8 +9,14 @@ namespace Sound
     {
         private const string EffectVolumeKey = "EffectVolume";
         private const string AmbientVolumeKey = "AmbientVolume";
+        private const float AmbientFadeSeconds = 0.25f;
+        private const int WorkFadeMilliseconds = 500;
         private SoundTemplate m_soundTemplate;
         private AudioSource m_ambientSource;
+        private AudioClip m_sceneAmbient;
+        private AudioClip m_buildingAmbient;
+        private int m_sceneSample;
+        private float m_ambientGain = 1f;
         private AudioSource m_effectSource;
         private AudioSource m_curtainSource;
         private float m_curtainOpenness = 1f;
@@ -18,8 +26,8 @@ namespace Sound
         private const float CurtainGain = 0.28f;
         private AudioSource m_construction;
         private AudioSource m_upgrade;
-        private int m_constructionCount;
-        private int m_upgradeCount;
+        private readonly List<Func<long>> m_constructionTimers = new();
+        private readonly List<Func<long>> m_upgradeTimers = new();
         private SoundType m_lastEffect;
         private double m_lastPlayTime = -1;
 
@@ -79,6 +87,9 @@ namespace Sound
 
         private void Update()
         {
+            UpdateAmbient(Time.unscaledDeltaTime);
+            ApplyWorkVolumes();
+
             if (!m_curtainSource.isPlaying)
                 return;
 
@@ -92,40 +103,99 @@ namespace Sound
         public void SetCurtainOpenness(float fraction)
         {
             m_curtainOpenness = Mathf.Clamp01(fraction);
-            m_ambientSource.volume = AmbientVolume * m_curtainOpenness;
-            m_construction.volume = m_upgrade.volume = EffectVolume * m_curtainOpenness;
+            ApplyAmbientVolume();
+            ApplyWorkVolumes();
         }
 
         public void PlayAmbientSound(SoundType type)
         {
             var clip = m_soundTemplate ? m_soundTemplate[type] : null;
-            if (!clip)
+            if (m_sceneAmbient != clip)
             {
-                m_ambientSource.Stop();
-                m_ambientSource.clip = null;
-                return;
+                m_sceneAmbient = clip;
+                m_sceneSample = 0;
             }
 
-            if (m_ambientSource.clip == clip && m_ambientSource.isPlaying)
+            // Scene navigation already fades the audio with the curtains.
+            if (m_buildingAmbient || (m_ambientSource.clip == clip && m_ambientSource.isPlaying))
                 return;
 
+            m_ambientGain = 1f;
+            SwitchAmbientClip(clip);
+            ApplyAmbientVolume();
+        }
+
+        public void SetBuildingAmbient(SoundType? type)
+        {
+            m_buildingAmbient = type.HasValue && m_soundTemplate ? m_soundTemplate[type.Value] : null;
+        }
+
+        private void UpdateAmbient(float deltaTime)
+        {
+            // Follow the latest request, including a close or replacement mid-fade.
+            var target = m_buildingAmbient ? m_buildingAmbient : m_sceneAmbient;
+            float step = deltaTime / AmbientFadeSeconds;
+            if (m_ambientSource.clip != target)
+            {
+                if (step < m_ambientGain)
+                {
+                    m_ambientGain -= step;
+                    ApplyAmbientVolume();
+                    return;
+                }
+
+                // Switch only at silence. Carry any fractional frame into the fade-in.
+                step -= m_ambientGain;
+                m_ambientGain = 0f;
+                ApplyAmbientVolume();
+                if (m_sceneAmbient && m_ambientSource.clip == m_sceneAmbient)
+                    m_sceneSample = m_ambientSource.timeSamples;
+                SwitchAmbientClip(target);
+            }
+
+            if (m_ambientGain < 1f)
+            {
+                m_ambientGain = Mathf.Min(1f, m_ambientGain + step);
+                ApplyAmbientVolume();
+            }
+        }
+
+        private void SwitchAmbientClip(AudioClip clip)
+        {
+            m_ambientSource.Stop();
             m_ambientSource.clip = clip;
+            if (!clip)
+                return;
+
+            if (clip == m_sceneAmbient && m_sceneSample > 0)
+                m_ambientSource.timeSamples = m_sceneSample;
             m_ambientSource.Play();
         }
 
+        private void ApplyAmbientVolume() =>
+            m_ambientSource.volume = AmbientVolume * m_curtainOpenness * m_ambientGain;
+
         // One voice per kind of work, shared by all visible sites.
-        public void SetWorkActive(bool upgrading, bool active)
+        public void SetWorkActive(bool upgrading, bool active, Func<long> remainingMs = null)
         {
             var source = upgrading ? m_upgrade : m_construction;
-            ref int count = ref (upgrading ? ref m_upgradeCount : ref m_constructionCount);
+            var timers = upgrading ? m_upgradeTimers : m_constructionTimers;
             if (!active)
             {
-                if (count > 0 && --count == 0)
+                if (!timers.Remove(remainingMs))
+                    return;
+                if (timers.Count == 0)
+                {
+                    source.volume = 0;
                     source.Stop();
-                return;
+                    return;
+                }
             }
+            else
+                timers.Add(remainingMs);
 
-            if (count++ != 0 || !m_soundTemplate)
+            ApplyWorkVolume(source, timers);
+            if (!active || timers.Count != 1 || !m_soundTemplate)
                 return;
 
             source.clip = m_soundTemplate[upgrading ? SoundType.UpgradeLoop : SoundType.ConstructionLoop];
@@ -133,17 +203,40 @@ namespace Sound
                 source.Play();
         }
 
+        private void ApplyWorkVolumes()
+        {
+            if (m_constructionTimers.Count > 0)
+                ApplyWorkVolume(m_construction, m_constructionTimers);
+            if (m_upgradeTimers.Count > 0)
+                ApplyWorkVolume(m_upgrade, m_upgradeTimers);
+        }
+
+        private void ApplyWorkVolume(AudioSource source, List<Func<long>> timers)
+        {
+            // Fade only when the last visible job of this kind is about to finish.
+            long remaining = 0;
+            foreach (var timer in timers)
+            {
+                remaining = Math.Max(remaining, timer?.Invoke() ?? WorkFadeMilliseconds);
+                if (remaining >= WorkFadeMilliseconds)
+                    break;
+            }
+
+            float gain = Mathf.Clamp01(remaining / (float)WorkFadeMilliseconds);
+            source.volume = EffectVolume * m_curtainOpenness * gain;
+        }
+
         public void SetEffectVolume(float volume)
         {
             m_effectSource.volume = Mathf.Clamp01(volume);
-            m_construction.volume = m_upgrade.volume = EffectVolume * m_curtainOpenness;
+            ApplyWorkVolumes();
             PlayerPrefs.SetFloat(EffectVolumeKey, EffectVolume);
         }
 
         public void SetAmbientVolume(float volume)
         {
             AmbientVolume = Mathf.Clamp01(volume);
-            m_ambientSource.volume = AmbientVolume * m_curtainOpenness;
+            ApplyAmbientVolume();
             PlayerPrefs.SetFloat(AmbientVolumeKey, AmbientVolume);
         }
     }

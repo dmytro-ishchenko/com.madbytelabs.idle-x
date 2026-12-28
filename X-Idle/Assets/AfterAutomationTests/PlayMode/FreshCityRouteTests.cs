@@ -18,6 +18,7 @@ using MadByteLabs.Analytics;
 using MadByteLabs.Tutorial;
 using NUnit.Framework;
 using SceneLoader;
+using Sound;
 using TMPro;
 using UI;
 using UI.Config;
@@ -118,6 +119,87 @@ namespace MadByteLabs.After.Automation.Tests
             yield return Until(() => startup.IsCompleted, "initialize map");
             startup.GetAwaiter().GetResult();
             m_popups = Find<GameUIController>().PopupManager;
+        }
+
+        [UnityTest]
+        public IEnumerator HeadquartersAmbienceFollowsInfoAndUpgradeUntilCloseOrReplacement()
+        {
+            yield return LoadMap();
+            yield return EnterCityCore();
+            yield return CheckBuildingAmbience(BuildingType.MainBuilding);
+        }
+
+        [UnityTest]
+        public IEnumerator EveryConstructibleBuildingPlaysItsAmbienceInBothPopups()
+        {
+            yield return LoadMap();
+            yield return EnterCityCore();
+            Building(BuildingType.MainBuilding).SetLevel(4);
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            foreach (BuildingType type in Enum.GetValues(typeof(BuildingType)))
+            {
+                if (type is BuildingType.DestroyedBuilding or BuildingType.MainBuilding)
+                    continue;
+
+                // Fund one building at a time in the test save and reuse its plot.
+                Assert.That(assets.TryGetBuildingTemplateByType(type, out var template), Is.True);
+                var costs = m_data.GetCreateBuildingContext(template).Resources;
+                if (costs != null)
+                    foreach (var cost in costs)
+                        m_data.UserResources.SetGameResource(cost.ResourceType, cost.RequireAmount);
+                yield return Build(type);
+                yield return CheckBuildingAmbience(type);
+                m_data.BuildingProcess(new BuildingProcessEventArgs(Building(type).Id, template.Id,
+                    BuildingActionType.DismantleBuildingRequest));
+                yield return Ready("CityCore");
+            }
+        }
+
+        private IEnumerator CheckBuildingAmbience(BuildingType buildingType)
+        {
+            var building = Building(buildingType);
+            var sound = SoundSystem.Instance;
+            var template = Resources.Load<SoundTemplate>("SoundTemplate");
+            var ambience = template[BuildingDetailPopup.AmbientFor(buildingType).Value];
+            Assert.That(ambience, Is.Not.Null);
+            var city = template[SoundType.CityCoreAmbient];
+            Assert.That(city, Is.Not.Null);
+            Assert.That(city, Is.Not.SameAs(ambience));
+            var background = sound.GetComponents<AudioSource>().Single(source => source.clip == city);
+
+            IEnumerator ExpectAmbience(AudioClip clip, PopupType type)
+            {
+                yield return Until(() => background.clip == clip && background.isPlaying &&
+                    Mathf.Approximately(background.volume, sound.AmbientVolume), $"finish {clip.name} fade for {type}");
+                Assert.That(background.loop, Is.True);
+                Assert.That(sound.GetComponents<AudioSource>().Count(source =>
+                    source.clip == city || source.clip == ambience), Is.EqualTo(1));
+            }
+
+            foreach (var type in new[] { PopupType.BuildingInfo, PopupType.UpgradeBuilding })
+            {
+                SelectPlot(building.Id);
+                Assert.That(m_popups.IsShowing(PopupType.SelectBuilding), Is.True);
+                yield return new WaitForSecondsRealtime(0.6f);
+                Assert.That(background.clip, Is.SameAs(city));
+                Click(Find<SelectBuildingPopup>(), type == PopupType.BuildingInfo ? "m_info" : "m_upgrade");
+                Assert.That(m_popups.IsShowing(type), Is.True);
+                yield return ExpectAmbience(ambience, type);
+
+                if (type == PopupType.BuildingInfo)
+                {
+                    TapTarget(Find<BuildingInfoPopup>().Panel.Find("Close"));
+                    yield return Ready("CityCore");
+                }
+                else
+                {
+                    m_popups.ShowPopup(new UI.Event.Context.ShowBuildingContext(PopupType.SelectBuilding, building));
+                    Assert.That(m_popups.IsShowing(PopupType.SelectBuilding), Is.True);
+                }
+
+                yield return ExpectAmbience(city, type);
+            }
+            m_popups.CloseAllPopups();
         }
 
         [UnityTest]
@@ -459,6 +541,24 @@ namespace MadByteLabs.After.Automation.Tests
         [UnityTest]
         public IEnumerator DistrictReloadRestoresActiveConstructionAndUpgradeOnly()
         {
+            static void AssertShadow(GameObject building, float expected)
+            {
+                const string opacity = "_BakedShadowOpacity";
+                var receivers = building.GetComponentsInChildren<Renderer>(true)
+                    .Where(r => r.sharedMaterial && r.sharedMaterial.HasProperty(opacity)).ToArray();
+                Assert.That(receivers.OfType<SpriteRenderer>().Any(), Is.True);
+                Assert.That(receivers.OfType<MeshRenderer>().Any(), Is.True);
+                var properties = new MaterialPropertyBlock();
+                foreach (var receiver in receivers)
+                {
+                    receiver.GetPropertyBlock(properties);
+                    float shared = receiver.sharedMaterial.GetFloat(opacity);
+                    Assert.That(shared, Is.EqualTo(1f), "Other buildings must keep their own shadows.");
+                    float actual = properties.HasFloat(opacity) ? properties.GetFloat(opacity) : shared;
+                    Assert.That(actual, Is.EqualTo(expected).Within(.001f), receiver.name);
+                }
+            }
+
             CreateSession();
             var environment = new GameEnvironment.Environment(m_data);
             m_data.InitApplicationData(null);
@@ -479,6 +579,7 @@ namespace MadByteLabs.After.Automation.Tests
                 var instance = anchor.View.GameObject;
                 var art = instance.transform.Find("View");
                 var build = instance.transform.Find("Construction");
+                AssertShadow(instance, 0f);
                 Assert.That(build.Find("SM_Bld_Crane_01(Clone)"), Is.Not.Null);
                 AssertWorkEffects(build);
                 var sections = art.Cast<Transform>().Where(t => t.gameObject.activeSelf).ToArray();
@@ -497,9 +598,24 @@ namespace MadByteLabs.After.Automation.Tests
                 environment.BindDistrict(scene, district);
                 instance = anchor.View.GameObject;
                 Assert.That(instance.transform.Find("Construction/SM_Bld_Crane_01(Clone)"), Is.Not.Null);
+                AssertShadow(instance, 0f);
+                // Seek a restored build to the fade boundary and midpoint without waiting on wall time.
+                var view = (BuildingView)anchor.View;
+                view.PlayConstruction(building, false, () => 1000);
+                AssertShadow(instance, 0f);
+                view.PlayConstruction(building, false, () => 500);
+                AssertShadow(instance, .5f);
+                var audio = SoundSystem.Instance;
+                var sounds = Resources.Load<SoundTemplate>("SoundTemplate");
+                var loop = audio.GetComponents<AudioSource>().Single(s => s.clip == sounds[SoundType.ConstructionLoop]);
+                view.PlayConstruction(building, false, () => 250);
+                Assert.AreEqual(audio.EffectVolume * .5f, loop.volume, .001f);
                 Advance(2);
                 yield return null;
                 Assert.That(anchor.View.IsUnderConstruction, Is.False);
+                Assert.IsFalse(loop.isPlaying);
+                Assert.AreEqual(0, loop.volume);
+                AssertShadow(instance, 1f);
                 var finish = instance.transform.Find("FX_LevelUp_01(Clone)").GetComponent<ParticleSystem>();
                 Assert.That(finish.IsAlive(), Is.True);
                 art = instance.transform.Find("View");
@@ -509,6 +625,7 @@ namespace MadByteLabs.After.Automation.Tests
                 request = m_data.GetUpgradeBuildingContext(building).Request;
                 m_data.BuildingProcess(request);
                 Assert.That(anchor.View.GameObject, Is.SameAs(instance));
+                AssertShadow(instance, 1f);
                 Assert.That(finish.gameObject.activeSelf, Is.False);
                 Assert.That(building.Level, Is.EqualTo(1));
                 var scaffold = instance.transform.Find("Construction");
@@ -519,13 +636,20 @@ namespace MadByteLabs.After.Automation.Tests
                 Advance(1);
                 environment.BindDistrict(scene, district);
                 var upgrade = anchor.View.GameObject.transform.Find("Construction");
+                AssertShadow(anchor.View.GameObject, 1f);
                 Assert.That(upgrade.Find("SM_Prop_Scaffold_01(Clone)"), Is.Not.Null);
                 AssertWorkEffects(upgrade);
                 Assert.That(upgrade.GetComponentsInChildren<Collider>().All(c => !c.enabled), Is.True);
                 m_data.BuildingProcess(request);
                 Assert.That(upgrade.gameObject.activeSelf, Is.True, "A stale request restarted the effect.");
+                var upgradeLoop = audio.GetComponents<AudioSource>().Single(s => s.clip == sounds[SoundType.UpgradeLoop]);
+                ((BuildingView)anchor.View).PlayConstruction(building, false, () => 125);
+                Assert.AreEqual(audio.EffectVolume * .25f, upgradeLoop.volume, .001f);
+                upgrade = anchor.View.GameObject.transform.Find("Construction");
                 Advance(2);
                 yield return Until(() => !upgrade, "remove construction props");
+                Assert.IsFalse(upgradeLoop.isPlaying);
+                Assert.AreEqual(0, upgradeLoop.volume);
                 Assert.That(building.Level, Is.EqualTo(2));
                 Assert.That(anchor.View.GameObject.transform.Find("View").localScale, Is.EqualTo(Vector3.one));
                 finish = anchor.View.GameObject.transform.Find("FX_LevelUp_01(Clone)").GetComponent<ParticleSystem>();
@@ -547,6 +671,7 @@ namespace MadByteLabs.After.Automation.Tests
                 m_data.BuildingProcess(create);
                 Assert.That(outgoing.gameObject.activeSelf, Is.False, "Rebuilding must clear the outgoing effect immediately.");
                 var rebuilding = anchor.View.GameObject;
+                AssertShadow(rebuilding, 0f);
                 m_data.BuildingProcess(remove);
                 Assert.That(anchor.View.GameObject, Is.SameAs(rebuilding));
                 yield return null;
