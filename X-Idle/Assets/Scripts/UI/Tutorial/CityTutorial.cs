@@ -6,6 +6,7 @@ using Data.Interface;
 using Data.Model;
 using Data.Persistent;
 using Data.Utility;
+using GameEnvironment.View;
 using MadByteLabs.Tutorial;
 using UI.Config;
 using UI.Controller;
@@ -31,9 +32,26 @@ namespace UI.Tutorial
         private static readonly TutorialStep BalanceHint = new("menu.balance",
             "Menu  ›  <color=#FFBF4A>Balance</color>\nCompare production and consumption.", Focus);
 
+        private static readonly TutorialStep TimerHint = new("work.timer",
+            "<color=#FFBF4A>Work timers</color>\nEach crew handles one job at a time.\nTap for time left. Work continues offline.", Focus);
+        private static readonly TutorialStep QueueHint = new("work.queue",
+            "<color=#FFBF4A>Work queue</color>\nIf crews are busy, new jobs wait here.", Focus);
+        private static readonly TutorialStep QueueInstructions = new(QueueHint.Id,
+            "<color=#FFBF4A>Work queue</color>\nCrews busy? Order a job as usual.\nA free crew starts the next ready job.", Focus);
+        private static readonly TutorialStep NoSlotsHint = new("work.noSlots",
+            "<color=#FFBF4A>Work queue</color>  ·  0 slots\nQueued jobs wait for a free crew.", Focus);
+        private static readonly TutorialStep NoSlotsInstructions = new(NoSlotsHint.Id,
+            NoSlotsHint.Message + "\nWith no slots, wait for a job to finish.", Focus);
+        private static readonly TutorialStep QueuedHint = new("work.queued",
+            "<color=#FFBF4A>Job queued</color>\n#1 is first. You pay when work starts.\nTap here to view or cancel jobs.", Focus);
+        private static readonly TutorialStep CancelHint = new("work.cancel",
+            "<color=#FFBF4A>Waiting jobs</color>\nTap Cancel, then confirm to remove a job.", Focus);
+
         private readonly HashSet<string> m_facts = new();
         private readonly HashSet<string> m_seenHints = new();
         private TutorialStep m_menuHint;
+        private TutorialStep m_workHint;
+        private Transform m_workHud;
         private float m_hintDeadline;
         private bool m_menuOpen;
         private IApplicationData m_data;
@@ -56,7 +74,7 @@ namespace UI.Tutorial
         private string m_building = string.Empty;
         private Sprite m_buildingIcon;
 
-        internal void Initialize(PopupManager popups, MenuController menu, Transform scrap)
+        internal void Initialize(PopupManager popups, MenuController menu, Transform scrap, Transform workHud)
         {
             m_sequence = Resources.Load<TutorialSequence>("CityCoreTutorial");
             if (!m_sequence)
@@ -69,6 +87,7 @@ namespace UI.Tutorial
             m_popups = popups;
             m_menu = menu;
             m_scrap = scrap;
+            m_workHud = workHud;
             m_controller = gameObject.AddComponent<TutorialController>();
             m_controller.PlayOnStart = false;
             m_controller.ResolveText = ResolveText;
@@ -93,6 +112,8 @@ namespace UI.Tutorial
             m_camera = district.HasValue ? Camera.main : null;
             m_temporaryHint = null;
             m_menuHint = null;
+            m_workHint = null;
+            m_overlay.Hide();
             m_dirty = true;
             m_facts.Clear();
             m_controller.Pause(true);
@@ -102,8 +123,7 @@ namespace UI.Tutorial
         private void Update()
         {
             var runner = m_controller.Runner;
-            if (runner == null || runner.Status == TutorialStatus.Skipped ||
-                (runner.Status == TutorialStatus.Completed && m_menuHint == null && m_seenHints.Count == 2))
+            if (runner == null || runner.Status == TutorialStatus.Skipped)
             {
                 return;
             }
@@ -112,19 +132,22 @@ namespace UI.Tutorial
             var selection = popup is CreateBuildingPopup create ? create.Selection : null;
             bool hidden = m_data.AppStatus != AppStatus.Running ||
                 (popup && popup is not (DistrictInfoPopup or CreateBuildingPopup or
-                    SelectBuildingPopup or UpgradeBuildingPopup));
+                    SelectBuildingPopup or UpgradeBuildingPopup or WorkQueuePopup));
             if (m_temporaryHint != null && m_controller.Runner.Current?.Id == m_temporaryHint &&
                 Time.unscaledTime >= m_hideAtSeconds)
             {
                 m_dirty = true;
             }
 
-            bool expired = m_menuHint != null && Time.unscaledTime >= m_hintDeadline;
+            bool expired = (m_menuHint != null || m_workHint != null) && Time.unscaledTime >= m_hintDeadline;
             if (!m_dirty && !expired && m_menuOpen == m_menu.IsOpen && hidden == m_hidden &&
                 m_popup == popup && m_selection == selection)
             {
                 return;
             }
+
+            if (m_workHint != null && (expired || hidden || m_menu.IsOpen || m_popup != popup))
+                DismissWorkHint();
 
             m_dirty = false;
             m_popup = popup;
@@ -135,11 +158,15 @@ namespace UI.Tutorial
             if (m_menuHint != null && (expired || hidden || popup))
                 DismissMenuHint();
 
+            if (!hidden && !m_menuOpen && m_menuHint == null && (!popup || popup is WorkQueuePopup) &&
+                ShowWorkHint(popup as WorkQueuePopup))
+                return;
+
             // Menu hints can appear after the City Core introduction has finished.
             if (!hidden && !popup && ShowMenuHint())
                 return;
 
-            if (hidden || m_menuOpen)
+            if (hidden || m_menuOpen || popup is WorkQueuePopup)
             {
                 m_controller.Pause(true);
                 return;
@@ -202,12 +229,76 @@ namespace UI.Tutorial
                 m_menuHint = hint;
                 m_hintDeadline = Time.unscaledTime + WaitHintSeconds;
                 m_overlay.ShowHint(hint, DismissMenuHint);
-                m_seenHints.Add(hint.Id);
-                var key = m_sequence.GetStorageKey(m_controller.Profile);
-                var saved = m_data.Tutorial;
-                SaveProgress(key, saved?.Key == key ? saved.Completed : System.Array.Empty<string>(), false);
+                RememberHint(hint);
             }
             return true;
+        }
+
+        private void RememberHint(TutorialStep hint)
+        {
+            m_seenHints.Add(hint.Id);
+            var key = m_sequence.GetStorageKey(m_controller.Profile);
+            var saved = m_data.Tutorial;
+            SaveProgress(key, saved?.Key == key ? saved.Completed : System.Array.Empty<string>(), false);
+        }
+
+        private TutorialStep NextWorkHint(WorkQueuePopup panel, TutorialStep queue)
+        {
+            // Keep an open card until it expires or the state it describes changes.
+            TutorialStep Pending(TutorialStep step) =>
+                step == m_workHint || !m_seenHints.Contains(step.Id) ? step : null;
+
+            bool waiting = m_data.QueuedJobs.Count > 0;
+            if (panel)
+                return Pending(waiting ? CancelHint : queue);
+            if (waiting)
+                return Pending(QueuedHint);
+            if (m_seenHints.Contains(TimerHint.Id) && m_seenHints.Contains(queue.Id) && m_workHint == null)
+                return null;
+            if (!m_district.HasValue || !m_data.ActiveJobs.Any(job =>
+                    job.DistrictOwner == m_district && job.DurationMs > BuildingEffects.ShortWorkSeconds * 1000))
+                return null;
+
+            return Pending(TimerHint) ?? Pending(queue);
+        }
+
+        private bool ShowWorkHint(WorkQueuePopup panel)
+        {
+            bool queueEnabled = m_data.QueueCapacity > 0 || m_data.QueuedJobs.Count > 0;
+            var queue = queueEnabled
+                ? (panel ? QueueHint : QueueInstructions)
+                : (panel ? NoSlotsHint : NoSlotsInstructions);
+            var hint = NextWorkHint(panel, queue);
+            if (hint == null)
+            {
+                if (m_workHint != null)
+                    DismissWorkHint();
+                return false;
+            }
+            if (hint == m_workHint)
+                return true;
+
+            var target = panel ? (queueEnabled ? panel.WaitingTarget : panel.CrewsTarget) : m_workHud;
+            if (!target || !target.gameObject.activeInHierarchy)
+                return false;
+
+            m_controller.Pause(true);
+            m_controller.Register(Focus, target);
+            var config = UIConfig.Instance;
+            m_overlay.SetContext(panel?.Panel, hint == TimerHint ? config.TutorialArtwork.WorkDuration :
+                config.WorkIcon(ConstructionJobKind.Build), panel?.RestingPosition);
+            m_workHint = hint;
+            m_hintDeadline = Time.unscaledTime + (hint == TimerHint ? 6f : WaitHintSeconds);
+            m_overlay.ShowHint(hint, DismissWorkHint, hint == TimerHint && !m_seenHints.Contains(queue.Id));
+            RememberHint(hint);
+            return true;
+        }
+
+        private void DismissWorkHint()
+        {
+            m_workHint = null;
+            m_overlay.Hide();
+            m_dirty = true;
         }
 
         private bool HasTwoEnergyConsumers()
@@ -490,7 +581,8 @@ namespace UI.Tutorial
 
             var completed = saved.Completed;
             foreach (var id in completed)
-                if (id == BuildingsHint.Id || id == BalanceHint.Id)
+                if (id == BuildingsHint.Id || id == BalanceHint.Id || id == TimerHint.Id ||
+                    id == QueueHint.Id || id == NoSlotsHint.Id || id == QueuedHint.Id || id == CancelHint.Id)
                     m_seenHints.Add(id);
 
             return new TutorialProgress { completed = completed, skipped = saved.Skipped };

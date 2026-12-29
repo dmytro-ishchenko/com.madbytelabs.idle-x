@@ -37,6 +37,7 @@ namespace UI.Tutorial
         private TMP_Text m_message;
         private UnityEngine.UI.Button m_skip;
         private Action m_dismissHint;
+        private bool m_hasNext;
         private Sprite m_sprite;
         private Transform m_target;
         private ScrollRect m_scroll;
@@ -86,8 +87,9 @@ namespace UI.Tutorial
             }
         }
 
-        internal void ShowHint(TutorialStep step, Action dismiss)
+        internal void ShowHint(TutorialStep step, Action dismiss, bool hasNext = false)
         {
+            m_hasNext = hasNext;
             m_dismissHint = dismiss;
             Show(step);
         }
@@ -124,7 +126,7 @@ namespace UI.Tutorial
             m_title.text = lineBreak < 0 ? text : text.Substring(0, lineBreak);
             m_message.text = lineBreak < 0 ? string.Empty : text.Substring(lineBreak + 1);
             m_icon.sprite = m_sprite;
-            var action = m_dismissHint == null ? "Skip tutorial" : "Got it";
+            var action = m_dismissHint == null ? "Skip tutorial" : m_hasNext ? "Next" : "Got it";
             ((TMP_Text)m_skip.targetGraphic).text = m_controller.ResolveText?.Invoke(action) ?? action;
             m_skip.gameObject.SetActive(!m_panel);
             m_cardWidth = 0;
@@ -540,8 +542,10 @@ namespace UI.Tutorial
             Place(m_icon.rectTransform, padding + 5f, center - iconSize * .5f + 5f, iconSize - 10f, iconSize - 10f);
             SizeText(m_title, compact ? 18f : 22f, 15f);
             SizeText(m_message, compact ? 14f : 16f, 12f);
-            Place(m_title.rectTransform, textLeft, center, textWidth - skipWidth, compact ? 23f : 30f);
-            Place(m_message.rectTransform, textLeft, center - (compact ? 22f : 27f), textWidth, compact ? 20f : 24f);
+            bool twoLines = !compact && m_message.text.Contains('\n');
+            Place(m_title.rectTransform, textLeft, center + (twoLines ? 8f : 0f), textWidth - skipWidth, compact ? 23f : 30f);
+            Place(m_message.rectTransform, textLeft, twoLines ? 7f : center - (compact ? 22f : 27f),
+                textWidth, twoLines ? 42f : compact ? 20f : 24f);
             var skip = (TMP_Text)m_skip.targetGraphic;
             SizeText(skip, 13.5f, 12f);
             Place(skip.rectTransform, width - 100f, height - 44f, 92f, 44f);
@@ -563,7 +567,8 @@ namespace UI.Tutorial
         private void PositionArrow(Rect safe, Rect target)
         {
             float motion = 2.5f * Mathf.Sin(Time.unscaledTime * 3.9f);
-            if (m_panel)
+            // The crew counter sits directly below the resource strip.
+            if (m_panel || m_step.Id.StartsWith("work.", StringComparison.Ordinal))
             {
                 bool left = m_sideCard || target.xMin - safe.xMin >= 40f || target.center.x >= safe.center.x;
                 float x = left ? target.xMin - 24f : target.xMax + 24f;

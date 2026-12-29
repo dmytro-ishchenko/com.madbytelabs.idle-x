@@ -1274,6 +1274,86 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(m_loader.Load(assets).Tutorial, Is.Null);
         }
 
+        private static IEnumerator WorkHint(TutorialController guide, Transform target, string title, string message)
+        {
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            Assert.That(guide.FindTarget("focus"), Is.SameAs(target));
+            var card = GameObject.Find("Tutorial Overlay/Instruction").transform;
+            var heading = card.Find("Title").GetComponent<TMP_Text>();
+            var body = card.Find("Message").GetComponent<TMP_Text>();
+            Assert.That(heading.text, Does.Contain(title));
+            Assert.That(body.text, Does.Contain(message));
+            Assert.That(heading.isTextTruncated || body.isTextTruncated, Is.False, heading.text + " / " + body.text);
+            Assert.That(card.Find("Icon").GetComponent<Image>().sprite, Is.Not.Null);
+            Assert.That(card.parent.Find("Focus").GetComponent<Graphic>().raycastTarget, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator TutorialExplainsTimersWithoutOfferingDisabledQueueSlots()
+        {
+            CreateSession(fastTimers: false);
+            yield return StartMap();
+            yield return Ready("Map");
+            yield return EnterCityCore();
+            var guide = Find<TutorialController>();
+            yield return Hint(guide, "power.plot");
+            var hud = GameObject.Find("WorkQueueHud").transform;
+            var plot = guide.FindTarget("focus").GetComponent<PlaceHolder>();
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            Assert.IsTrue(assets.TryGetBuildingTemplateByType(BuildingType.EnergyFarm, out var farm));
+            m_data.BuildingProcess(new BuildingProcessEventArgs(plot.Id, farm.Id,
+                BuildingActionType.CreateBuildingRequest));
+            yield return WorkHint(guide, hud, "Work timers", "time left");
+            var next = GameObject.Find("Tutorial Overlay/Instruction/Skip").transform;
+            Assert.That(next.GetComponent<TMP_Text>().text, Is.EqualTo("Next"));
+            TapTarget(next);
+            yield return WorkHint(guide, hud, "0 slots", "free crew");
+            Assert.That(next.GetComponent<TMP_Text>().text, Is.EqualTo("Got it"));
+            TapTarget(next);
+            yield return null;
+            Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
+            var saved = m_loader.Load(assets).Tutorial;
+            Assert.That(saved.Completed, Does.Contain("work.timer").And.Contain("work.noSlots"));
+            Assert.IsFalse(saved.Skipped);
+            Assert.IsEmpty(m_data.QueuedJobs);
+            Advance(15);
+            yield return Hint(guide, "yard.plot");
+        }
+
+        [UnityTest]
+        public IEnumerator TimerHintOpensWaitingSectionAndRespectsTutorialSkip()
+        {
+            CreateSession(fastTimers: false);
+            JsonUtility.FromJsonOverwrite("{\"m_queueCapacity\":1}", m_balance);
+            yield return StartMap();
+            yield return Ready("Map");
+            yield return EnterCityCore();
+            var guide = Find<TutorialController>();
+            yield return Hint(guide, "power.plot");
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            Assert.IsTrue(assets.TryGetBuildingTemplateByType(BuildingType.EnergyFarm, out var farm));
+            var plot = guide.FindTarget("focus").GetComponent<PlaceHolder>();
+            m_data.BuildingProcess(new BuildingProcessEventArgs(plot.Id, farm.Id,
+                BuildingActionType.CreateBuildingRequest));
+            var hud = GameObject.Find("WorkQueueHud").transform;
+            yield return WorkHint(guide, hud, "Work timers", "offline");
+            TapTarget(hud);
+            var panel = Find<WorkQueuePopup>();
+            yield return WorkHint(guide, panel.WaitingTarget, "Work queue", "new jobs wait");
+            Assert.IsEmpty(m_data.QueuedJobs);
+            m_popups.CloseAllPopups();
+            yield return Ready("CityCore");
+            Advance(15);
+            yield return Hint(guide, "yard.plot");
+            TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
+            Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Skipped));
+            Assert.That(m_loader.Load(assets).Tutorial.Completed, Does.Contain("work.queue"));
+            TapTarget(hud);
+            yield return null;
+            Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
+        }
+
         [UnityTest]
         public IEnumerator TutorialRespectsQueuedPlotsAndWaitsForTheStarterAfterResume()
         {
@@ -1297,9 +1377,20 @@ namespace MadByteLabs.After.Automation.Tests
                 p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked).ToArray();
             var nearest = plots.Single(p => p.Transform == guide.FindTarget("focus"));
             Submit(plots.First(p => p != nearest), BuildingType.ScrapYard);
+            var hud = GameObject.Find("WorkQueueHud").transform;
+            yield return WorkHint(guide, hud, "Work timers", "time left");
+            TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
+            yield return WorkHint(guide, hud, "Work queue", "next ready job");
             // Afford another farm so that only the reservation can suppress a duplicate prompt.
             m_data.UserResources.SetGameResource(GameResourceType.Scrap, 100);
             Submit(nearest, BuildingType.Warehouse);
+            yield return WorkHint(guide, hud, "Job queued", "pay when work starts");
+            TapTarget(hud);
+            var panel = Find<WorkQueuePopup>();
+            yield return WorkHint(guide, panel.WaitingTarget, "Waiting jobs", "Cancel");
+            Assert.That(m_data.QueuedJobs.Count, Is.EqualTo(1));
+            m_popups.CloseAllPopups();
+            yield return Ready("CityCore");
             yield return Hint(guide, "power.plot");
             Assert.That(guide.FindTarget("focus"), Is.Not.SameAs(nearest.Transform));
             Assert.IsTrue(m_data.TryCancelQueuedJob(m_data.QueuedJobs.Single().JobId));
@@ -1320,6 +1411,10 @@ namespace MadByteLabs.After.Automation.Tests
             m_popups.CloseAllPopups();
             yield return Ready("CityCore");
             Assert.That(m_data.ActiveJobs.Single().PlotId, Is.EqualTo(nearest.Id));
+            var learned = m_loader.Load(assets).Tutorial.Completed;
+            Assert.That(learned, Does.Contain("work.timer").And.Contain("work.queue")
+                .And.Contain("work.queued").And.Contain("work.cancel"));
+            Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
             Advance(13);
             yield return null;
             Assert.IsFalse(guide.Runner.IsComplete("power.build"));

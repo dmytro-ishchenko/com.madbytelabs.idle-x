@@ -32,7 +32,8 @@ namespace UI.Controller
             if (!m_tutorial)
             {
                 m_tutorial = gameObject.AddComponent<CityTutorial>();
-                m_tutorial.Initialize(m_popupManager, m_menuController, m_resourcesViewController.ScrapTarget);
+                m_tutorial.Initialize(m_popupManager, m_menuController, m_resourcesViewController.ScrapTarget,
+                    m_workHud.Root);
             }
 
             m_tutorial.Bind(data, district, cityTarget);

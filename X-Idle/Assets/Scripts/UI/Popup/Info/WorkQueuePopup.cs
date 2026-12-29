@@ -17,6 +17,9 @@ namespace UI.Popup.Info
         private readonly List<(ConstructionJob job, BuildingListRow row, long seconds)> m_timers = new();
         private string m_confirmId;
 
+        internal Transform CrewsTarget => m_crewsHeading.transform;
+        internal Transform WaitingTarget => m_waitingHeading.transform;
+
         protected override void Populate()
         {
             m_data.OnConstructionChanged += Refresh;
