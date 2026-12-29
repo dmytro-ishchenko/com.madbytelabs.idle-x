@@ -133,6 +133,7 @@ namespace MadByteLabs.After.Automation.Tests
             var message = Field<TMP_Text>(view, "m_message");
             var role = Field<TMP_Text>(view, "m_role");
             var speaker = Field<TMP_Text>(view, "m_name");
+            var portrait = Field<Image>(view, "m_portrait");
             int count = 0;
             foreach (var line in pack.Lines)
             {
@@ -142,6 +143,8 @@ namespace MadByteLabs.After.Automation.Tests
                     line.Translations.Single(t => t.Locale == "en").Text);
                 view.Show(card);
                 view.Read(1);
+                Assert.That(portrait.sprite, Is.SameAs(person.Portrait), line.Id);
+                Assert.That(portrait.preserveAspect, Is.True);
                 foreach (var label in new[] { message, role, speaker })
                 {
                     label.ForceMeshUpdate();

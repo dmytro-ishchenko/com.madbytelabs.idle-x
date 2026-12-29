@@ -96,6 +96,23 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
+        public void LaunchPortraitsAreDistinctAndMatchTheirSpeakersInReview()
+        {
+            var source = AssetDatabase.LoadAssetAtPath<DialogueCatalog>(NarrativeCatalogAudit.CatalogPath);
+            var preview = DialoguePreview.Catalog.Cast.Characters.ToDictionary(c => c.Id);
+            Assert.That(source.Cast.Characters.Length, Is.EqualTo(9));
+            foreach (var person in source.Cast.Characters)
+            {
+                var sprite = person.Portrait;
+                Assert.That(sprite, Is.Not.Null, person.Id);
+                Assert.That("speaker." + sprite.name.ToLowerInvariant(), Is.EqualTo(person.Id));
+                Assert.That(sprite.rect.size, Is.EqualTo(Vector2.one * 384), person.Id);
+                Assert.That(AssetDatabase.Contains(sprite), Is.True, person.Id);
+                Assert.That(preview[person.Id].Portrait, Is.SameAs(sprite), person.Id);
+            }
+        }
+
+        [Test]
         public void LaunchCopyHasTenStableEnglishSlotsForEveryActiveKey()
         {
             var source = AssetDatabase.LoadAssetAtPath<DialogueCatalog>(NarrativeCatalogAudit.CatalogPath);

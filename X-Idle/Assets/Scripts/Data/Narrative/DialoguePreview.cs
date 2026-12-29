@@ -33,17 +33,10 @@ namespace Data.Narrative
             // The review set uses no gated facts. Never approve the draft lore database here.
             pack.Lore = ScriptableObject.CreateInstance<FactCatalog>();
             pack.hideFlags = pack.Cast.hideFlags = pack.Lore.hideFlags = HideFlags.HideAndDontSave;
-            var atlas = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(AtlasPath);
-            string[] cells = { "speaker.marcus", "speaker.nora", "speaker.tessa", "speaker.ruth", "speaker.iris",
-                "speaker.mara", "speaker.elias", "speaker.arthur", "speaker.viktor" };
+            // The cloned catalog keeps the same portrait assets as the journal and dialogue cards.
             foreach (var person in pack.Cast.Characters)
-            {
-                int cell = System.Array.IndexOf(cells, person.Id);
-                if (cell < 0)
-                    continue;
-                person.Portrait = person.Portrait ? person.Portrait : Portrait(atlas, cell);
-                person.Status = Approval.Approved;
-            }
+                if (person.Portrait)
+                    person.Status = Approval.Approved;
             foreach (var line in pack.Lines)
             {
                 if (line.Status != Approval.InReview)

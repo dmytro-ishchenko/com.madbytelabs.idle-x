@@ -1,6 +1,6 @@
 # Step 2.3 — Narrative catalogs
 
-The [dialogue asset](../X-Idle/Assets/AssetDataBase/Narrative/Dialogue.asset) links the [cast](../X-Idle/Assets/AssetDataBase/Narrative/Characters.asset) and [facts](../X-Idle/Assets/AssetDataBase/Narrative/Facts.asset). The three authoring assets live outside Resources. The Editor can load them for selection tests. They contain nine launch speakers, nine sourced role notes and [1,380 English lines in review](LivingWorldNarrative.md#step-211--english-launch-dialogue). The preview uses temporary portraits. No review content is exported automatically.
+The [dialogue asset](../X-Idle/Assets/AssetDataBase/Narrative/Dialogue.asset) links the [cast](../X-Idle/Assets/AssetDataBase/Narrative/Characters.asset) and [facts](../X-Idle/Assets/AssetDataBase/Narrative/Facts.asset). The three authoring assets live outside Resources. The Editor can load them for selection tests. They contain nine launch speakers, nine sourced role notes and [1,380 English lines in review](LivingWorldNarrative.md#step-211--english-launch-dialogue). The card and journal use the [cast portraits](LivingWorldNarrative.md#cast-portraits) assigned in the character catalog. No review content is exported automatically.
 
 ## Working in Unity
 
