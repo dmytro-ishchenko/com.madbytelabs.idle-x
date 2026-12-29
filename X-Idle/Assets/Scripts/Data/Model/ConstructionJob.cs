@@ -56,6 +56,28 @@ namespace Data.Model
         public long DurationMs => CompletesAtUtcMs - StartedAtUtcMs;
         public bool PaymentSettled => State is ConstructionJobState.Active or ConstructionJobState.Completed;
 
+        // Older checkpoints store only the paid operation and its deadline.
+        internal static ConstructionJob FromRunning(BuildingModel site, int durationSeconds)
+        {
+            var kind = site.Construction switch
+            {
+                ConstructionStatus.Building => ConstructionJobKind.Build,
+                ConstructionStatus.Upgrading => ConstructionJobKind.Upgrade,
+                ConstructionStatus.ClearingRubble => ConstructionJobKind.ClearRubble,
+                _ => throw new ArgumentException("No work on this site.", nameof(site))
+            };
+            long start = Math.Max(0, site.CompletesAtUtcMs - durationSeconds * 1000L);
+            int level = kind == ConstructionJobKind.Upgrade ? site.Level : 0;
+            bool clear = kind == ConstructionJobKind.ClearRubble;
+            return new ConstructionJob(kind, site.DistrictOwner, site.Id, clear ? null : site.Template.Id,
+                level, clear ? 0 : level + 1, start)
+            {
+                State = ConstructionJobState.Active,
+                StartedAtUtcMs = start,
+                CompletesAtUtcMs = site.CompletesAtUtcMs
+            };
+        }
+
         internal static ConstructionJob QueueBuild(PlaceholderModel plot, IBuildingTemplate template, long nowUtcMs)
         {
             if (plot.Status != PlaceHolderStatus.Unlocked)

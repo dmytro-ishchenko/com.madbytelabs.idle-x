@@ -29,9 +29,12 @@ namespace Data.Model
             }
         }
 
-        internal void StartUpgrade(BuildingModel building, long nowUtcMs)
+        internal void StartUpgrade(BuildingModel building, long nowUtcMs, int? durationSeconds = null) =>
+            StartWork(building, ConstructionStatus.Upgrading, nowUtcMs, durationSeconds);
+
+        internal void StartWork(BuildingModel building, ConstructionStatus status, long nowUtcMs, int? durationSeconds)
         {
-            building.StartConstruction(ConstructionStatus.Upgrading, nowUtcMs);
+            building.StartConstruction(status, nowUtcMs, durationSeconds);
             m_nextCompletionUtcMs = Math.Min(m_nextCompletionUtcMs, building.CompletesAtUtcMs);
         }
 
@@ -60,7 +63,8 @@ namespace Data.Model
             return changed;
         }
 
-        public void CreateBuilding(DistrictName districtName, string id, BuildingTemplate buildingTemplate, long nowUtcMs)
+        public void CreateBuilding(DistrictName districtName, string id, BuildingTemplate buildingTemplate, long nowUtcMs,
+            int? durationSeconds = null)
         {
             if (m_buildingsMap.TryGetValue(id, out var buildingModel))
             {
@@ -68,7 +72,7 @@ namespace Data.Model
 
                 buildingModel.SerDistrict(districtName);
                 buildingModel.SetTemplate(buildingTemplate);
-                buildingModel.StartConstruction(ConstructionStatus.Building, nowUtcMs);
+                buildingModel.StartConstruction(ConstructionStatus.Building, nowUtcMs, durationSeconds);
 
                 AddBuildingToHelpMaps(buildingModel);
             }

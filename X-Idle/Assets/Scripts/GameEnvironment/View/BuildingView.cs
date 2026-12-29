@@ -52,7 +52,7 @@ namespace GameEnvironment.View
                 if (m_construction == null)
                     return;
 
-                float duration = model.Template.ConstructionSeconds;
+                float duration = model.ConstructionSeconds > 0 ? model.ConstructionSeconds : model.Template.ConstructionSeconds;
                 float remaining = Mathf.Clamp(remainingMs() / 1000f, 0, duration);
                 // Bind before seeking so reloaded jobs resume at the same opacity.
                 if (model.IsConstructing)

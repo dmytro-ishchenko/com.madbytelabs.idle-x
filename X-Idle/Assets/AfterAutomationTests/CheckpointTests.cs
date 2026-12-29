@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Data;
 using Data.ContentLibrary;
+using Data.ContentLibrary.Templates;
 using Data.ContentLibrary.Templates.Placeholder;
 using Data.Enum;
 using Data.Events;
@@ -37,6 +38,7 @@ namespace MadByteLabs.After.Automation.Tests
             }
         }
 
+        private ConstructionBalanceTemplate m_balance;
         private IAssetLibrary m_assets;
         private IPlaceholderMapTemplate m_placeholders;
         private string m_folder;
@@ -49,6 +51,8 @@ namespace MadByteLabs.After.Automation.Tests
         [SetUp]
         public void SetUp()
         {
+            m_balance = UnityEngine.Object.Instantiate(Resources.Load<ConstructionBalanceTemplate>("ConstructionBalance"));
+            JsonUtility.FromJsonOverwrite("{\"m_fastTimers\":true,\"m_crewCount\":3,\"m_queueCapacity\":0}", m_balance);
             m_assets = Resources.Load<AssetLibrary>("AssetLibrary");
             m_placeholders = Resources.Load<PlaceholderMapTemplate>("PlaceholderMap");
             m_folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
@@ -61,6 +65,7 @@ namespace MadByteLabs.After.Automation.Tests
         [TearDown]
         public void TearDown()
         {
+            UnityEngine.Object.DestroyImmediate(m_balance);
             if (Directory.Exists(m_folder)) Directory.Delete(m_folder, true);
         }
 
@@ -68,7 +73,7 @@ namespace MadByteLabs.After.Automation.Tests
         {
             m_ticks = new ManualTicks();
             return new ApplicationData(new UserDataLoader(m_path), m_ticks, () => m_now,
-                () => m_realtime, m_assets, m_placeholders, () => m_now * 1000 + m_milliseconds);
+                () => m_realtime, m_assets, m_placeholders, () => m_now * 1000 + m_milliseconds, m_balance);
         }
 
         private ApplicationData StartSession()
@@ -422,7 +427,8 @@ namespace MadByteLabs.After.Automation.Tests
             app.OnPlaceHolderStatusChanged += _ => plotChanges++;
 
             app.UnlockPlaceHolder(request);
-            Assert.That(app.UserPlaceHolderData[plot.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
+            Assert.That(app.UserPlaceHolderData[plot.Id].Status, Is.EqualTo(status));
+            Assert.That(app.ActiveJobs.Single().PlotId, Is.EqualTo(plot.Id));
             Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Scrap), Is.EqualTo(150));
             Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Parts), Is.EqualTo(10));
             Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Data),
@@ -434,12 +440,18 @@ namespace MadByteLabs.After.Automation.Tests
             app.UnlockPlaceHolder(request);
             Assert.That(app.GetPlaceHolderRequirements(plot.Id).CanUpgrade, Is.False);
             Assert.That(resourceChanges, Is.EqualTo(1));
-            Assert.That(plotChanges, Is.EqualTo(1));
+            Assert.That(plotChanges, Is.Zero);
             Assert.That(File.ReadAllText(m_path), Is.EqualTo(primary));
             Assert.That(File.ReadAllText(m_path + ".bak"), Is.EqualTo(backup));
 
             var restarted = StartSession();
             restarted.SetCurrentDistrict(district);
+            restarted.OnPlaceHolderStatusChanged += _ => plotChanges++;
+            restarted.UnlockPlaceHolder(request);
+            Advance(2);
+            Assert.That(restarted.UserPlaceHolderData[plot.Id].Status, Is.EqualTo(status));
+            Advance(1);
+            Assert.That(plotChanges, Is.EqualTo(1));
             restarted.UnlockPlaceHolder(request);
             Assert.That(restarted.UserPlaceHolderData[plot.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
             foreach (var cost in preview.Resources)

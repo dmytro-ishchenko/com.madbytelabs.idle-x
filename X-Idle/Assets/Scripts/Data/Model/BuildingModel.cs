@@ -31,10 +31,13 @@ namespace Data.Model
         public bool IsBusy => Construction != ConstructionStatus.None;
         public bool IsConstructing => Construction == ConstructionStatus.Building;
 
-        internal void StartConstruction(ConstructionStatus status, long nowUtcMs)
+        public int ConstructionSeconds { get; internal set; }
+
+        internal void StartConstruction(ConstructionStatus status, long nowUtcMs, int? durationSeconds = null)
         {
             Construction = status;
-            CompletesAtUtcMs = nowUtcMs + Template.ConstructionSeconds * 1000L;
+            ConstructionSeconds = durationSeconds ?? Template.ConstructionSeconds;
+            CompletesAtUtcMs = nowUtcMs + ConstructionSeconds * 1000L;
         }
 
         internal void CompleteConstruction()
@@ -43,6 +46,7 @@ namespace Data.Model
                 m_level++;
             Construction = ConstructionStatus.None;
             CompletesAtUtcMs = 0;
+            ConstructionSeconds = 0;
         }
 
         public void SetTemplate(IBuildingTemplate template)

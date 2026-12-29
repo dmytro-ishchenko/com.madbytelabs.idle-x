@@ -17,15 +17,17 @@ namespace Data.Utility
 {
     public static class DataUtility
     {
-        internal static bool CanCreateBuilding(UserBuildingsData buildingsData, IBuildingTemplate template)
+        internal static bool CanCreateBuilding(UserBuildingsData buildingsData, IBuildingTemplate template,
+            int reservedCopies = 0)
         {
             var context = template.BuildingContext;
             if (context.BuildingType is BuildingType.MainBuilding or BuildingType.DestroyedBuilding)
                 return false;
 
-            if (buildingsData.TryGetBuildingsByType(context.BuildingType, out var existing) &&
-                (context.DuplicateModel is not { CanDuplicate: true } ||
-                 existing.Count >= context.DuplicateModel.MaxDuplicateAmount))
+            if (buildingsData.TryGetBuildingsByType(context.BuildingType, out var existing))
+                reservedCopies += existing.Count;
+            if (reservedCopies > 0 && (context.DuplicateModel is not { CanDuplicate: true } ||
+                                       reservedCopies >= context.DuplicateModel.MaxDuplicateAmount))
                 return false;
 
             return context.CreateBuildingRequirements == null || context.CreateBuildingRequirements.All(
@@ -83,10 +85,10 @@ namespace Data.Utility
 
         // An empty list is an explicit starter waiver. Missing or malformed prices cannot authorize a purchase.
         internal static IReadOnlyList<(GameResourceType Type, float Cost)> GetCreateCosts(
-            UserBuildingsData data, IBuildingTemplate template)
+            UserBuildingsData data, IBuildingTemplate template, int reservedCopies = 0)
         {
             var context = template.BuildingContext;
-            if (context.FreeIfNoneOwned &&
+            if (context.FreeIfNoneOwned && reservedCopies == 0 &&
                 (!data.TryGetBuildingsByType(context.BuildingType, out var existing) || existing.Count == 0))
             {
                 return Array.Empty<(GameResourceType, float)>();
@@ -120,7 +122,7 @@ namespace Data.Utility
 
         internal static CreateBuildingRequirementsContext GetCreateBuildingRequirementContext(
             UserResources userResources, UserBuildingsData userBuildingsData, IBuildingTemplate buildingTemplate,
-            IAssetLibrary assetLibrary)
+            IAssetLibrary assetLibrary, bool canSchedule = true, int reservedCopies = 0)
         {
             List<BuildingContextModel> buildings = null;
             List<ResourceContextModel> resources = null;
@@ -143,7 +145,7 @@ namespace Data.Utility
                 }
             }
 
-            var createCosts = GetCreateCosts(userBuildingsData, buildingTemplate);
+            var createCosts = GetCreateCosts(userBuildingsData, buildingTemplate, reservedCopies);
             if (createCosts is { Count: > 0 })
             {
                 resources = new List<ResourceContextModel>();
@@ -157,7 +159,7 @@ namespace Data.Utility
 
             return new CreateBuildingRequirementsContext(buildingTemplate.Name, buildingTemplate.Description,
                 buildingTemplate.Icon, buildings, resources, createCosts != null,
-                CanCreateBuilding(userBuildingsData, buildingTemplate));
+                canSchedule && CanCreateBuilding(userBuildingsData, buildingTemplate, reservedCopies));
         }
 
         internal static bool CanUpgrade(BuildingModel building, UserData user,
@@ -171,7 +173,7 @@ namespace Data.Utility
         }
 
         internal static UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel,
-            IAssetLibrary assetLibrary, UserData user)
+            IAssetLibrary assetLibrary, UserData user, bool canSchedule = true)
         {
             var data = user.UserBuildingsData;
             var plot = user.UserPlaceHolderData.PlaceHolderDataMap[buildingModel.Id];
@@ -194,7 +196,7 @@ namespace Data.Utility
                 }
             }
 
-            var canUpgrade = CanUpgrade(buildingModel, user, out var costs);
+            var canUpgrade = CanUpgrade(buildingModel, user, out var costs) && canSchedule;
             foreach (var (type, amount) in costs)
             {
                 assetLibrary.TryGetGameResource(type, out var resource);
@@ -368,7 +370,7 @@ namespace Data.Utility
         }
 
         internal static PlaceHolderRequirementsModel GetPlaceHolderRequirements(string id, IAssetLibrary assets,
-            IPlaceholderMapTemplate templates, UserData user, DistrictName district)
+            IPlaceholderMapTemplate templates, UserData user, DistrictName district, bool canSchedule = true)
         {
             if (!TryGetUnlockTerms(id, templates, user, district, out _, out var requirements, out var costs))
             {
@@ -392,28 +394,37 @@ namespace Data.Utility
                     user.UserResources.GetGameResourceValue(type), cost));
             }
 
-            var canUnlock = buildings.All(item => item.Level >= item.RequireLevel) &&
+            var canUnlock = canSchedule && buildings.All(item => item.Level >= item.RequireLevel) &&
                             resources.All(item => item.Count >= item.RequireAmount);
             return new PlaceHolderRequirementsModel("", buildings, resources, canUnlock);
+        }
+
+        internal static bool TryGetUnlockCosts(string id, IPlaceholderMapTemplate templates, UserData user,
+            DistrictName? district, out PlaceholderModel plot, out Dictionary<GameResourceType, float> costs)
+        {
+            return TryGetUnlockTerms(id, templates, user, district, out plot, out var requirements, out costs) &&
+                   requirements.RequiredBuildings.All(item =>
+                       HighestOccupiedLevel(user, item.BuildingType) >= item.RequireLevel);
         }
 
         internal static bool TryUnlockPlaceHolder(string id, IPlaceholderMapTemplate templates, UserData user,
             DistrictName? district = null)
         {
-            if (!TryGetUnlockTerms(id, templates, user, district, out var plot, out var requirements, out var costs) ||
-                requirements.RequiredBuildings.Any(item =>
-                    HighestOccupiedLevel(user, item.BuildingType) < item.RequireLevel) ||
+            if (!TryGetUnlockCosts(id, templates, user, district, out var plot, out var costs) ||
                 !user.UserResources.TrySpend(costs.Select(pair => (pair.Key, pair.Value))))
-            {
                 return false;
-            }
 
-            var unlocked = new PlaceholderModel(id, plot.DistrictOwner, plot.TemplateId,
-                PlaceHolderStatus.Unlocked, plot.PlaceHolderType);
-            unlocked.SetTransform(plot.Transform);
-            user.UserPlaceHolderData.UpdatePlaceHolderStatus(id, unlocked);
+            ApplyUnlock(user, plot);
             user.UserResources.InvokeUpdateResources();
             return true;
+        }
+
+        internal static void ApplyUnlock(UserData user, PlaceholderModel plot)
+        {
+            var unlocked = new PlaceholderModel(plot.Id, plot.DistrictOwner, plot.TemplateId,
+                PlaceHolderStatus.Unlocked, plot.PlaceHolderType);
+            unlocked.SetTransform(plot.Transform);
+            user.UserPlaceHolderData.UpdatePlaceHolderStatus(plot.Id, unlocked);
         }
 
         public static string ValueToString(float value)

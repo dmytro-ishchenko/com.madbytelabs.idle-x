@@ -7,6 +7,7 @@ using System.Reflection;
 using Common.Enum;
 using Data;
 using Data.ContentLibrary;
+using Data.ContentLibrary.Templates;
 using Data.Enum;
 using Data.Events;
 using Data.Loader;
@@ -73,6 +74,7 @@ namespace MadByteLabs.After.Automation.Tests
             }
         }
 
+        private ConstructionBalanceTemplate m_balance;
         private ApplicationData m_data;
         private Ticks m_ticks;
         private PopupManager m_popups;
@@ -86,8 +88,10 @@ namespace MadByteLabs.After.Automation.Tests
             var path = Path.Combine(m_folder, "SaveModel.json");
             m_ticks = new Ticks();
             m_loader = new UserDataLoader(path);
+            m_balance = UnityEngine.Object.Instantiate(Resources.Load<ConstructionBalanceTemplate>("ConstructionBalance"));
+            JsonUtility.FromJsonOverwrite("{\"m_fastTimers\":true,\"m_crewCount\":3,\"m_queueCapacity\":0}", m_balance);
             m_data = new ApplicationData(m_loader, m_ticks,
-                () => 1000000L + m_ticks.Seconds, () => m_ticks.Seconds);
+                () => 1000000L + m_ticks.Seconds, () => m_ticks.Seconds, balance: m_balance);
         }
 
         private IEnumerator LoadMap()
@@ -525,7 +529,7 @@ namespace MadByteLabs.After.Automation.Tests
             OpenMenu(MenuElement.CityOverview);
             yield return Ready("Map");
             yield return PlayRoute("reset");
-            Assert.That(m_ticks.Seconds, Is.EqualTo(2 * (1674 + 10 * 3)));
+            Assert.That(m_ticks.Seconds, Is.EqualTo(2 * (1674 + 11 * 3)));
         }
 
         [UnityTest]
@@ -687,7 +691,7 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [UnityTest]
-        public IEnumerator ClearRubblePlaysOnlyAfterPaymentAndAllowsImmediateBuilding()
+        public IEnumerator ClearRubblePlaysAtThePaidDeadlineAndThenAllowsBuilding()
         {
             CreateSession();
             var environment = new GameEnvironment.Environment(m_data);
@@ -723,6 +727,11 @@ namespace MadByteLabs.After.Automation.Tests
                 m_data.UserResources.SetGameResource(GameResourceType.Parts, 10);
                 m_data.UserResources.SetGameResource(GameResourceType.Data, 10);
                 m_data.UnlockPlaceHolder(request);
+                Advance(2);
+                Assert.That(m_data.IsPlotReserved(plot.Id), Is.True);
+                Assert.That(anchor.transform.Find("Dismantle"), Is.Null);
+                Assert.That(originals.All(o => o.activeInHierarchy), Is.True);
+                Advance(1);
                 var effect = anchor.transform.Find("Dismantle");
                 Assert.That(m_data.UserPlaceHolderData[plot.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
                 Assert.That(originals.All(o => !o.activeSelf), Is.True);
@@ -770,6 +779,7 @@ namespace MadByteLabs.After.Automation.Tests
         [TearDown]
         public void TearDown()
         {
+            if (m_balance) Object.DestroyImmediate(m_balance);
             if (m_folder != null && Directory.Exists(m_folder))
             {
                 Directory.Delete(m_folder, true);
@@ -1093,10 +1103,12 @@ namespace MadByteLabs.After.Automation.Tests
             var parts = Stock(GameResourceType.Parts);
             SelectPlot(locked.Id);
             Click(Find<LockedPlaceholderPopup>(), "m_unlock");
-            Assert.That(m_data.UserPlaceHolderData[locked.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
-            Assert.That(locked.Transform.Find("Dismantle/FX_Impact_Stone_01(Clone)"), Is.Not.Null);
             Assert.That(Stock(GameResourceType.Scrap), Is.EqualTo(scrap - 150).Within(0.001));
             Assert.That(Stock(GameResourceType.Parts), Is.EqualTo(parts - 10).Within(0.001));
+            Assert.That(m_data.IsPlotReserved(locked.Id), Is.True);
+            Advance(3);
+            Assert.That(m_data.UserPlaceHolderData[locked.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
+            Assert.That(locked.Transform.Find("Dismantle/FX_Impact_Stone_01(Clone)"), Is.Not.Null);
             var saved = m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary"));
             Assert.That(saved.PlaceHolders.Single(item => item.Id == locked.Id).PlaceHolderStatus,
                 Is.EqualTo(PlaceHolderStatus.Unlocked));

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Data.ContentLibrary;
+using Data.ContentLibrary.Templates;
 using Data.Enum;
 using Data.Events;
 using Data.Model;
@@ -20,35 +21,55 @@ namespace Data.Factory
         private readonly Func<long> m_utcMilliseconds;
         private readonly IAssetLibrary m_assetLibrary;
 
+        internal static bool CanBuildOn(UserData user, PlaceholderModel plot, BuildingTemplate template,
+            int reservedCopies = 0)
+        {
+            return plot.Status == PlaceHolderStatus.Unlocked &&
+                   user.UserBuildingsData.TryGetBuildingModel(plot.Id, out var site) && !site.IsBusy &&
+                   site.DistrictOwner == plot.DistrictOwner && site.Template.Id == plot.TemplateId &&
+                   site.Template.BuildingContext.BuildingType == BuildingType.DestroyedBuilding &&
+                   DataUtility.CanCreateBuilding(user.UserBuildingsData, template, reservedCopies);
+        }
+
+        internal static void ApplyBuild(UserData user, PlaceholderModel plot, BuildingTemplate template,
+            long nowUtcMs, int? durationSeconds = null)
+        {
+            user.UserBuildingsData.CreateBuilding(plot.DistrictOwner, plot.Id, template, nowUtcMs, durationSeconds);
+            user.UserPlaceHolderData.UpdatePlaceHolderStatus(plot.Id, new PlaceholderModel(plot.Id,
+                plot.DistrictOwner, template.Id, PlaceHolderStatus.Occupied, plot.PlaceHolderType));
+        }
+
+        internal static bool MatchesUpgradeRequest(UserData user, BuildingProcessEventArgs args,
+            out BuildingModel building)
+        {
+            building = null;
+            return args?.BuildingActionType == BuildingActionType.UpgradeBuildingRequest &&
+                   !string.IsNullOrEmpty(args.BuildingId) &&
+                   user.UserBuildingsData.TryGetBuildingModel(args.BuildingId, out building) &&
+                   args.TemplateId == building.Template.Id && args.ExpectedLevel == building.Level &&
+                   user.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id, out var plot) &&
+                   ReferenceEquals(plot, args.ExpectedPlot) && plot.DistrictOwner == building.DistrictOwner &&
+                   plot.Status == PlaceHolderStatus.Occupied &&
+                   DataUtility.MeetsUpgradeRequirements(user.UserBuildingsData, building);
+        }
+
         public bool TryCreateBuilding(DistrictName districtName, UserData userData, BuildingProcessEventArgs args,
             out BuildingModel buildingModel)
         {
             buildingModel = null;
-            var buildings = userData.UserBuildingsData;
-            var plots = userData.UserPlaceHolderData;
             if (args?.BuildingActionType != BuildingActionType.CreateBuildingRequest ||
                 string.IsNullOrEmpty(args.TemplateId) || string.IsNullOrEmpty(args.BuildingId) ||
                 !m_assetLibrary.TryGetBuildingTemplate(args.TemplateId, out var template) ||
-                !plots.PlaceHolderDataMap.TryGetValue(args.BuildingId, out var plot) ||
-                plot.DistrictOwner != districtName || plot.Status != PlaceHolderStatus.Unlocked ||
-                !buildings.TryGetBuildingModel(args.BuildingId, out var building) ||
-                building.DistrictOwner != districtName || building.Template.Id != plot.TemplateId ||
-                building.Template.BuildingContext.BuildingType != BuildingType.DestroyedBuilding ||
-                !DataUtility.CanCreateBuilding(buildings, template))
-            {
+                !userData.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(args.BuildingId, out var plot) ||
+                plot.DistrictOwner != districtName || !CanBuildOn(userData, plot, template))
                 return false;
-            }
 
-            var costs = DataUtility.GetCreateCosts(buildings, template);
+            var costs = DataUtility.GetCreateCosts(userData.UserBuildingsData, template);
             if (costs == null || !userData.UserResources.TrySpend(costs))
-            {
                 return false;
-            }
 
-            buildings.CreateBuilding(districtName, building.Id, template, m_utcMilliseconds());
-            plots.UpdatePlaceHolderStatus(plot.Id, new PlaceholderModel(plot.Id, districtName, template.Id,
-                PlaceHolderStatus.Occupied, plot.PlaceHolderType));
-            buildingModel = building;
+            ApplyBuild(userData, plot, template, m_utcMilliseconds());
+            buildingModel = userData.UserBuildingsData.BuildingsMap[plot.Id];
             userData.UserResources.InvokeUpdateResources();
             return true;
         }
@@ -56,25 +77,12 @@ namespace Data.Factory
         public bool TryUpgradeBuilding(UserData userData, BuildingProcessEventArgs args, out BuildingModel buildingModel)
         {
             buildingModel = null;
-            var buildings = userData.UserBuildingsData;
-            if (args?.BuildingActionType != BuildingActionType.UpgradeBuildingRequest ||
-                string.IsNullOrEmpty(args.BuildingId) ||
-                !buildings.TryGetBuildingModel(args.BuildingId, out var building) ||
-                args.TemplateId != building.Template.Id || args.ExpectedLevel != building.Level ||
-                !userData.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id, out var plot) ||
-                !ReferenceEquals(plot, args.ExpectedPlot) || plot.DistrictOwner != building.DistrictOwner ||
-                plot.Status != PlaceHolderStatus.Occupied || !DataUtility.MeetsUpgradeRequirements(buildings, building))
-            {
-                return false;
-            }
-
-            if (!DataUtility.TryGetUpgradeCosts(building, out var costs) ||
+            if (!MatchesUpgradeRequest(userData, args, out var building) ||
+                !DataUtility.TryGetUpgradeCosts(building, out var costs) ||
                 !userData.UserResources.TrySpend(costs.Select(cost => (cost.Key, cost.Value))))
-            {
                 return false;
-            }
 
-            buildings.StartUpgrade(building, m_utcMilliseconds());
+            userData.UserBuildingsData.StartUpgrade(building, m_utcMilliseconds());
             buildingModel = building;
             userData.UserResources.InvokeUpdateResources();
             return true;

@@ -22,6 +22,14 @@ namespace Data
         IReadOnlyDictionary<string, PlaceholderModel> UserPlaceHolderData { get; }
         IList<IBuildingTemplate> GetAvailableBuilding();
         void BuildingProcess(BuildingProcessEventArgs args);
+        IReadOnlyList<ConstructionJob> ActiveJobs { get; }
+        IReadOnlyList<ConstructionJob> QueuedJobs { get; }
+        int CrewCount { get; }
+        int QueueCapacity { get; }
+        bool IsPlotReserved(string plotId);
+        bool TryCancelQueuedJob(string jobId);
+        event Action<ConstructionJob> OnConstructionStarted;
+        event Action<ConstructionJob> OnConstructionCompleted;
         event Action<UserResources> OnUserResourcesChanged;
         event Action<BuildingModel> OnBuildingCreated;
         event Action<BuildingModel> OnBuildingUpgradeStarted;

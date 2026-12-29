@@ -106,7 +106,8 @@ namespace UI
 
         private void OnBuildingActionRequestHandler(BuildingRequestEventArgs args)
         {
-            if (m_navigating || !m_applicationData.UserPlaceHolderData.TryGetValue(args.BuildingId, out var plot) ||
+            if (m_navigating || m_applicationData.IsPlotReserved(args.BuildingId) ||
+                !m_applicationData.UserPlaceHolderData.TryGetValue(args.BuildingId, out var plot) ||
                 plot.DistrictOwner != m_currentDistrict)
                 return;
             if (plot.Status != PlaceHolderStatus.Occupied)
@@ -231,7 +232,8 @@ namespace UI
 
         private void SelectPlaceHolderHandler(SelectPlaceHolderEventArgs args)
         {
-            m_gameUIController.PopupManager.SelectPlaceHolder(args, m_applicationData);
+            if (!m_applicationData.IsPlotReserved(args.PlaceHolderId))
+                m_gameUIController.PopupManager.SelectPlaceHolder(args, m_applicationData);
         }
 
         private void UnlockPlaceholderHandler(UnlockPlaceholderEventArgs args)
@@ -240,9 +242,9 @@ namespace UI
                 return;
 
             m_applicationData.UnlockPlaceHolder(args);
-            if (before.Status != PlaceHolderStatus.Unlocked &&
+            if (!before.HasRubble && before.Status != PlaceHolderStatus.Unlocked &&
                 m_applicationData.UserPlaceHolderData[args.PlaceHolderId].Status == PlaceHolderStatus.Unlocked)
-                SoundSystem.Instance.PlaySoundEffect(before.HasRubble ? SoundType.ClearRubble : SoundType.Unlock);
+                SoundSystem.Instance.PlaySoundEffect(SoundType.Unlock);
         }
 
 
@@ -341,8 +343,17 @@ namespace UI
             m_applicationData.OnUserResourcesChanged += OnUserResourcesChangedHandler;
             m_applicationData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
             m_applicationData.OnProgressReset += InitControllers;
-            m_applicationData.OnBuildingCreated += _ => SoundSystem.Instance.PlaySoundEffect(SoundType.Build);
-            m_applicationData.OnBuildingUpgradeStarted += _ => SoundSystem.Instance.PlaySoundEffect(SoundType.Upgrade);
+            m_applicationData.OnConstructionStarted += job =>
+            {
+                if (job.DistrictOwner != m_currentDistrict)
+                    return;
+                SoundSystem.Instance.PlaySoundEffect(job.Kind switch
+                {
+                    ConstructionJobKind.Build => SoundType.Build,
+                    ConstructionJobKind.Upgrade => SoundType.Upgrade,
+                    _ => SoundType.ClearRubble
+                });
+            };
             m_applicationData.OnBuildingDeleted += _ => SoundSystem.Instance.PlaySoundEffect(SoundType.Dismantle);
             m_applicationData.OnAppStatusChanged += OnAppStatusChangedHandler;
             if (m_applicationData.AppStatus == AppStatus.Running)

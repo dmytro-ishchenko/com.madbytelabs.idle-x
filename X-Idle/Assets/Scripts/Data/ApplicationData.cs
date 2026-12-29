@@ -34,7 +34,7 @@ namespace Data
 
         internal ApplicationData(UserDataLoader loader, IProcessor ticks, Func<long> utcSeconds,
             Func<double> realtime, IAssetLibrary assets = null, IPlaceholderMapTemplate placeholders = null,
-            Func<long> utcMilliseconds = null)
+            Func<long> utcMilliseconds = null, ConstructionBalanceTemplate balance = null)
         {
             m_userDataLoader = loader;
             m_ticks = ticks;
@@ -44,6 +44,7 @@ namespace Data
             m_realtime = realtime;
             m_assetLibrary = assets;
             m_placeholderMapTemplate = placeholders;
+            m_balance = balance;
         }
 
         private readonly IProcessor m_ticks;
@@ -54,6 +55,16 @@ namespace Data
         private IAssetLibrary m_assetLibrary;
         private IPlaceholderMapTemplate m_placeholderMapTemplate;
         private UserData m_userData;
+        private ConstructionBalanceTemplate m_balance;
+        private ConstructionScheduler m_scheduler;
+        public IReadOnlyList<ConstructionJob> ActiveJobs => m_scheduler.ActiveJobs;
+        public IReadOnlyList<ConstructionJob> QueuedJobs => m_scheduler.QueuedJobs;
+        public int CrewCount => m_balance.CrewCount;
+        public int QueueCapacity => m_balance.QueueCapacity;
+        public bool IsPlotReserved(string plotId) => m_scheduler.IsReserved(plotId);
+        public event Action<ConstructionJob> OnConstructionStarted;
+        public event Action<ConstructionJob> OnConstructionCompleted;
+
         private IBuildingFactory m_buildingFactory;
         private readonly UserDataProcessor m_userDataProcessor = new();
         private readonly UserDataLoader m_userDataLoader;
@@ -94,6 +105,9 @@ namespace Data
             if (m_placeholderMapTemplate == null)
                 m_placeholderMapTemplate = Resources.Load<PlaceholderMapTemplate>("PlaceholderMap");
 
+            if (m_balance == null)
+                m_balance = Resources.Load<ConstructionBalanceTemplate>("ConstructionBalance");
+
             LoadSaveData();
 
             if (m_userData == null)
@@ -129,7 +143,7 @@ namespace Data
             {
                 m_userData = new UserData(m_assetLibrary, save);
 
-                m_userDataProcessor.Init(m_assetLibrary, m_userData);
+                BindCity();
                 m_timeWatermark = save.Time;
                 ApplyOfflineProgress(save.Time);
             }
@@ -140,18 +154,55 @@ namespace Data
             m_userData = userData;
             m_timeWatermark = 0;
             m_offlineReward = null;
-            m_userDataProcessor.Init(m_assetLibrary, m_userData);
+            BindCity();
 
             SaveUserData();
         }
 
+        private void BindCity()
+        {
+            m_userDataProcessor.Init(m_assetLibrary, m_userData);
+            m_scheduler = new ConstructionScheduler(m_userData, m_assetLibrary, m_placeholderMapTemplate, m_balance);
+        }
+
+        private void PublishWorkChanges()
+        {
+            while (m_scheduler.TryDequeueChange(out var job))
+            {
+                if (job.State == ConstructionJobState.Completed)
+                {
+                    OnConstructionCompleted?.Invoke(job);
+                    continue;
+                }
+
+                var building = UserBuildingsData.BuildingsMap[job.PlotId];
+                if (job.Kind == ConstructionJobKind.Build)
+                    OnBuildingCreated?.Invoke(building);
+                else if (job.Kind == ConstructionJobKind.Upgrade)
+                    OnBuildingUpgradeStarted?.Invoke(building);
+                OnConstructionStarted?.Invoke(job);
+            }
+        }
+
         private void UpdateConstruction()
         {
-            if (m_currentStatus != AppStatus.Running || !UserBuildingsData.CompleteDue(UtcMilliseconds))
+            if (m_currentStatus != AppStatus.Running)
                 return;
 
+            if (m_scheduler.Advance(UtcMilliseconds, retryWaiting: false))
+                CommitWork();
+        }
+
+        private void ProcessPendingWork()
+        {
+            if (m_scheduler.Advance(UtcMilliseconds, retryWaiting: true))
+                CommitWork();
+        }
+
+        private void CommitWork()
+        {
             SaveUserData();
-            m_userData.UserResources.InvokeUpdateResources();
+            UserResources.InvokeUpdateResources();
         }
 
         private void OnProductionTick()
@@ -160,9 +211,9 @@ namespace Data
                 return;
 
             m_userDataProcessor.Advance(1);
-            if (UserBuildingsData.CompleteDue(UtcMilliseconds) || m_realtime() >= m_nextCheckpoint)
+            if (m_scheduler.Advance(UtcMilliseconds, retryWaiting: true) || m_realtime() >= m_nextCheckpoint)
                 SaveUserData();
-            m_userData.UserResources.InvokeUpdateResources();
+            UserResources.InvokeUpdateResources();
         }
 
         private void OnResourcesChangedHandler(UserResources data) => OnUserResourcesChanged?.Invoke(data);
@@ -192,81 +243,67 @@ namespace Data
 
         public IList<IBuildingTemplate> GetAvailableBuilding()
         {
-            var userBuildings = m_userData.UserBuildingsData.BuildingsMap.Values.ToList();
-
-            IList<IBuildingTemplate> templates = new List<IBuildingTemplate>();
-
-            foreach (var buildingTemplate in m_assetLibrary.Buildings)
+            var templates = new List<IBuildingTemplate>();
+            foreach (var template in m_assetLibrary.Buildings)
             {
-                if (buildingTemplate.BuildingContext.BuildingType == BuildingType.DestroyedBuilding ||
-                    buildingTemplate.BuildingContext.BuildingType == BuildingType.MainBuilding)
+                var context = template.BuildingContext;
+                if (context.BuildingType is BuildingType.DestroyedBuilding or BuildingType.MainBuilding)
                     continue;
 
-                var buildings = userBuildings.Where(b =>
-                        b.Template.BuildingContext.BuildingType.Equals(buildingTemplate.BuildingContext.BuildingType))
-                    .ToList();
-
-                if (buildings.Count > 0)
-                {
-                    var building = buildings[0];
-                    if (building.Template.BuildingContext.DuplicateModel.CanDuplicate && buildings.Count <
-                        building.Template.BuildingContext.DuplicateModel.MaxDuplicateAmount)
-                        templates.Add(buildingTemplate);
-                }
-                else
-                {
-                    templates.Add(buildingTemplate);
-                }
+                UserBuildingsData.TryGetBuildingsByType(context.BuildingType, out var buildings);
+                int count = (buildings?.Count ?? 0) + m_scheduler.PendingCopies(template.Id);
+                if (count == 0 || (context.DuplicateModel is { CanDuplicate: true } duplicates &&
+                                   count < duplicates.MaxDuplicateAmount))
+                    templates.Add(template);
             }
-
             return templates;
         }
 
         public void BuildingProcess(BuildingProcessEventArgs args)
         {
-            switch (args.BuildingActionType)
+            if (m_currentStatus != AppStatus.Running || string.IsNullOrEmpty(args?.BuildingId))
+                return;
+
+            ProcessPendingWork();
+            if (args.BuildingActionType == BuildingActionType.DismantleBuildingRequest)
             {
-                case BuildingActionType.CreateBuildingRequest:
-                    if (m_buildingFactory.TryCreateBuilding(m_currentDistrict, m_userData, args,
-                            out BuildingModel newBuildingModel))
-                    {
-                        SaveUserData();
-                        OnBuildingCreated?.Invoke(newBuildingModel);
-                    }
-
-                    break;
-                case BuildingActionType.UpgradeBuildingRequest:
-                    if (m_buildingFactory.TryUpgradeBuilding(m_userData, args, out var upgraded))
-                    {
-                        SaveUserData();
-                        OnBuildingUpgradeStarted?.Invoke(upgraded);
-                    }
-
-                    break;
-                case BuildingActionType.DismantleBuildingRequest:
-                    if (m_buildingFactory.TryDismantleBuilding(m_assetLibrary, m_userData, args,
-                            out BuildingModel defaultBuildingModel))
-                    {
-                        SaveUserData();
-                        OnBuildingDeleted?.Invoke(defaultBuildingModel);
-                    }
-
-                    break;
+                if (!IsPlotReserved(args.BuildingId) &&
+                    m_buildingFactory.TryDismantleBuilding(m_assetLibrary, m_userData, args, out var removed))
+                {
+                    SaveUserData();
+                    OnBuildingDeleted?.Invoke(removed);
+                }
+                return;
             }
+
+            if (m_scheduler.TrySubmit(m_currentDistrict, args, UtcMilliseconds))
+                CommitWork();
         }
 
+        public bool TryCancelQueuedJob(string jobId)
+        {
+            if (m_currentStatus != AppStatus.Running || !m_scheduler.TryCancel(jobId))
+                return false;
+
+            CommitWork();
+            return true;
+        }
 
         public UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel) =>
-            DataUtility.GetUpgradeBuildingContext(buildingModel, m_assetLibrary, m_userData);
+            DataUtility.GetUpgradeBuildingContext(buildingModel, m_assetLibrary, m_userData,
+                m_scheduler.HasSpace && !IsPlotReserved(buildingModel.Id));
 
         public bool CanBuildAny()
         {
+            if (!m_scheduler.HasSpace)
+                return false;
+
             foreach (var template in m_assetLibrary.Buildings)
             {
-                if (!DataUtility.CanCreateBuilding(UserBuildingsData, template))
+                if (!DataUtility.CanCreateBuilding(UserBuildingsData, template, m_scheduler.PendingCopies(template.Id)))
                     continue;
 
-                var costs = DataUtility.GetCreateCosts(UserBuildingsData, template);
+                var costs = DataUtility.GetCreateCosts(UserBuildingsData, template, m_scheduler.PendingCopies(template.Id));
                 if (costs != null && costs.All(item => UserResources.GetGameResourceValue(item.Type) >= item.Cost))
                     return true;
             }
@@ -274,19 +311,32 @@ namespace Data
         }
 
         public bool CanUpgradeBuilding(string id) =>
+            m_scheduler.HasSpace && !IsPlotReserved(id) &&
             UserBuildingsData.TryGetBuildingModel(id, out var building) &&
             DataUtility.CanUpgrade(building, m_userData, out _);
 
         public PlaceHolderRequirementsModel GetPlaceHolderRequirements(string id)
         {
+            bool available = !IsPlotReserved(id) && (m_scheduler.HasSpace ||
+                (id != null && UserPlaceHolderData.TryGetValue(id, out var plot) && !plot.HasRubble));
             return DataUtility.GetPlaceHolderRequirements(id, m_assetLibrary, m_placeholderMapTemplate,
-                m_userData, m_currentDistrict);
+                m_userData, m_currentDistrict, available);
         }
 
         public void UnlockPlaceHolder(UnlockPlaceholderEventArgs args)
         {
-            if (DataUtility.TryUnlockPlaceHolder(args.PlaceHolderId, m_placeholderMapTemplate, m_userData,
-                    m_currentDistrict))
+            if (m_currentStatus != AppStatus.Running || string.IsNullOrEmpty(args.PlaceHolderId) ||
+                !UserPlaceHolderData.TryGetValue(args.PlaceHolderId, out var plot) ||
+                plot.DistrictOwner != m_currentDistrict)
+                return;
+
+            ProcessPendingWork();
+            if (plot.HasRubble)
+            {
+                if (m_scheduler.TryClear(plot, UtcMilliseconds))
+                    CommitWork();
+            }
+            else if (DataUtility.TryUnlockPlaceHolder(plot.Id, m_placeholderMapTemplate, m_userData, m_currentDistrict))
             {
                 SaveUserData();
             }
@@ -317,7 +367,8 @@ namespace Data
         public CreateBuildingRequirementsContext GetCreateBuildingContext(IBuildingTemplate template)
         {
             return DataUtility.GetCreateBuildingRequirementContext(m_userData.UserResources,
-                m_userData.UserBuildingsData, template, m_assetLibrary);
+                m_userData.UserBuildingsData, template, m_assetLibrary, m_scheduler.HasSpace,
+                m_scheduler.PendingCopies(template.Id));
         }
 
         public OfflineReward GetOfflineReward()
@@ -378,7 +429,9 @@ namespace Data
         {
             // Persist exactly the interval that was simulated, even across a clock rollback.
             long now = Math.Max(since, m_utcSeconds());
-            m_offlineReward = m_userDataProcessor.UpdateAccordingCurrentTime(since, now, UtcMilliseconds);
+            long nowMs = UtcMilliseconds;
+            m_offlineReward = m_userDataProcessor.UpdateAccordingCurrentTime(since, now, nowMs);
+            m_scheduler.CompleteDue(nowMs);
             SaveUserData(now);
         }
 
@@ -390,6 +443,7 @@ namespace Data
             // In-memory progress covers this instant even when the disk write needs a retry.
             m_timeWatermark = time;
             m_nextCheckpoint = m_realtime() + (saved ? CheckpointIntervalSeconds : RetryIntervalSeconds);
+            PublishWorkChanges();
         }
 
         public void OnApplicationQuit()
