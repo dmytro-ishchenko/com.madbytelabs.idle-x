@@ -15,7 +15,7 @@ namespace Data.Restoration
         public IReadOnlyList<TerritoryProgress> Territory { get; }
         public IReadOnlyList<ResourceProgress> Stock { get; }
         public IReadOnlyList<ResourceProgress> Produced { get; }
-        public IReadOnlyList<ResourceProgress> Delivery { get; }
+        public IReadOnlyList<DeliveryProgress> Delivery { get; }
         public bool RequirementsMet { get; }
         public bool DeliveryAvailable { get; }
         public bool IsReady => RequirementsMet && DeliveryAvailable;
@@ -30,10 +30,13 @@ namespace Data.Restoration
             Buildings = Array.AsReadOnly(Array.ConvertAll(goal.Buildings, rule => new BuildingProgress(rule, city, assets)));
             Territory = Array.AsReadOnly(Array.ConvertAll(goal.Territory, rule => new TerritoryProgress(rule, city, canEnter)));
 
-            ResourceProgress Available(ResourceAmount rule) =>
-                new(rule, city.Resources.Find(r => r.ResourceType == rule.Resource)?.Amount ?? 0);
-            Stock = Array.AsReadOnly(Array.ConvertAll(goal.Stock, Available));
-            Delivery = Array.AsReadOnly(Array.ConvertAll(goal.Delivery, Available));
+            double Available(ResourceAmount rule) =>
+                city.Resources.Find(r => r.ResourceType == rule.Resource)?.Amount ?? 0;
+            Stock = Array.AsReadOnly(Array.ConvertAll(goal.Stock, rule => new ResourceProgress(rule,
+                Available(rule), city.Restoration.Paid(goal.Id, rule.Resource))));
+            Delivery = Array.AsReadOnly(Array.ConvertAll(goal.Delivery, rule => new DeliveryProgress(rule,
+                Available(rule), city.Restoration.Paid(goal.Id, rule.Resource),
+                goal.ProtectedReserve?.FirstOrDefault(r => r.Resource == rule.Resource)?.Amount ?? 0)));
             Produced = Array.AsReadOnly(Array.ConvertAll(goal.Produced, rule => new ResourceProgress(rule,
                 city.Restoration.Produced.Find(total => total.Resource == rule.Resource)?.Amount ?? 0)));
 
@@ -48,13 +51,16 @@ namespace Data.Restoration
         public GameResourceType Resource { get; }
         public double Current { get; }
         public int Required { get; }
-        public bool Met => Current >= Required;
+        // Stock already contributed to this same objective must not be required a second time.
+        public int Contributed { get; }
+        public bool Met => Current + Contributed >= Required;
 
-        internal ResourceProgress(ResourceAmount rule, double current)
+        internal ResourceProgress(ResourceAmount rule, double current, int contributed = 0)
         {
             Resource = rule.Resource;
             Required = rule.Amount;
             Current = current;
+            Contributed = contributed;
         }
     }
 

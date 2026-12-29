@@ -183,6 +183,36 @@ namespace Data.Model
 
         public SaveModel ToSave(long time, int millisecond = 0, DialogueSelector selector = null)
         {
+            // The first checkpoint follows legacy offline catch-up. Keep this boundary on a failed write.
+            Restoration ??= new RestorationSave { TrackingStartedAtUtcMs = time * 1000L + millisecond, Receipts = new() };
+            var snapshot = CaptureCity(time, millisecond);
+            AttachHistory(snapshot, selector);
+            return snapshot;
+        }
+
+        internal void AttachHistory(SaveModel snapshot, DialogueSelector selector)
+        {
+            var events = Narrative.Snapshot();
+            Dialogue.Resolve(selector, events);
+            Dialogue.PrepareJournal(selector, Narrative, events);
+            snapshot.NarrativeEvents = events;
+            snapshot.Dialogue = m_dialogue.Snapshot();
+#if UNITY_EDITOR
+            snapshot.PreviewDialogue = m_preview?.Snapshot() ?? m_savedPreview;
+#endif
+        }
+
+        internal void AcceptRestoration(SaveModel snapshot, bool paid)
+        {
+            Restoration = snapshot.Restoration;
+            if (paid)
+                foreach (var resource in snapshot.Resources)
+                    UserResources.SetGameResource(resource.ResourceType, resource.Amount);
+        }
+
+        // A quote reads the live city without resolving dialogue or publishing a checkpoint.
+        internal SaveModel CaptureCity(long time, int millisecond)
+        {
             List<PlaceHolderSaveModel> placeholders = new();
 
             foreach (var buildingContext in UserPlaceHolderData.PlaceHolderDataMap.Values)
@@ -214,20 +244,8 @@ namespace Data.Model
             foreach (var job in QueuedJobs)
                 jobs.Add(job.ToSave());
 
-            // The first checkpoint follows legacy offline catch-up. Keep this boundary on a failed write.
-            Restoration ??= new RestorationSave { TrackingStartedAtUtcMs = time * 1000L + millisecond };
-            var events = Narrative.Snapshot();
-            Dialogue.Resolve(selector, events);
-            Dialogue.PrepareJournal(selector, Narrative, events);
             return new SaveModel(time, placeholders, buildings, resources, SaveModel.CurrentSchemaVersion,
-                Tutorial, jobs, millisecond)
-            {
-                Restoration = Restoration.Snapshot(),
-                NarrativeEvents = events, Dialogue = m_dialogue.Snapshot(),
-#if UNITY_EDITOR
-                PreviewDialogue = m_preview?.Snapshot() ?? m_savedPreview,
-#endif
-            };
+                Tutorial, jobs, millisecond) { Restoration = Restoration.Snapshot() };
         }
     }
 }

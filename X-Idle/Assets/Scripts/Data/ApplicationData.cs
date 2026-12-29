@@ -40,7 +40,7 @@ namespace Data
         internal ApplicationData(UserDataLoader loader, IProcessor ticks, Func<long> utcSeconds,
             Func<double> realtime, IAssetLibrary assets = null, IPlaceholderMapTemplate placeholders = null,
             Func<long> utcMilliseconds = null, ConstructionBalanceTemplate balance = null,
-            DialogueCatalog dialogue = null)
+            DialogueCatalog dialogue = null, RestorationCatalog restoration = null)
         {
             m_userDataLoader = loader;
             m_ticks = ticks;
@@ -51,6 +51,7 @@ namespace Data
             m_placeholderMapTemplate = placeholders;
             m_balance = balance;
             m_dialogue = dialogue;
+            m_restorationCatalog = restoration;
         }
 
         private readonly IProcessor m_ticks;
@@ -85,6 +86,7 @@ namespace Data
         private readonly UserDataLoader m_userDataLoader;
         private long TimeWatermarkMs => m_userData?.TimeWatermarkMs ?? 0;
         private RestorationCatalog m_restorationCatalog;
+        private RestorationQuote m_openQuote;
         public RestorationStatus Restoration { get; private set; }
         private double m_nextCheckpoint;
         private bool m_applicationPaused;
@@ -132,7 +134,8 @@ namespace Data
             m_preview = DialoguePreview.IsPreview(catalog);
 #endif
             m_selector = DialogueSelector.Create(catalog);
-            m_restorationCatalog = RestorationCatalog.Load();
+            if (!m_restorationCatalog)
+                m_restorationCatalog = RestorationCatalog.Load();
             LoadSaveData();
 
             if (m_userData == null)
@@ -176,6 +179,7 @@ namespace Data
         {
             m_userData = userData;
             Restoration = null;
+            m_openQuote = null;
             m_offlineReward = null;
             BindCity();
 
@@ -575,18 +579,77 @@ namespace Data
             return changed;
         }
 
+        public RestorationQuote GetRestorationQuote()
+        {
+            m_openQuote = null;
+            if (m_currentStatus != AppStatus.Running || ShouldSuspend || !m_restorationCatalog)
+                return null;
+            var goal = m_restorationCatalog.Current(m_userData.Restoration);
+            if (goal == null || goal.Delivery.Length == 0)
+                return null;
+
+            long now = UtcMilliseconds;
+            var snapshot = m_userData.CaptureCity(now / 1000, (int)(now % 1000));
+            var live = RestorationStatus.Evaluate(goal, snapshot, m_assetLibrary, CanEnterDistrict);
+            return m_openQuote = new RestorationQuote(goal, live, m_restorationCatalog.ContentVersion);
+        }
+
+        public DeliveryResult ConfirmRestorationDelivery(RestorationQuote quote)
+        {
+            if (m_currentStatus != AppStatus.Running || ShouldSuspend)
+                return DeliveryResult.NotRunning;
+            if (quote == null || quote != m_openQuote || !m_restorationCatalog)
+                return DeliveryResult.StaleQuote;
+
+            // Settle due jobs at their normal price before checking balances for this delivery.
+            ProcessPendingWork();
+            var current = m_restorationCatalog.Current(m_userData.Restoration);
+            if (current == null || current.Id != quote.ObjectiveId || quote != m_openQuote || ShouldSuspend)
+                return DeliveryResult.StaleQuote;
+
+            long now = UtcMilliseconds;
+            var checkpoint = m_userData.CaptureCity(now / 1000, (int)(now % 1000));
+            var live = RestorationStatus.Evaluate(current, checkpoint, m_assetLibrary, CanEnterDistrict);
+            var result = quote.Stage(checkpoint, current, live, m_restorationCatalog.ContentVersion);
+            if (result is not (DeliveryResult.Completed or DeliveryResult.Contributed))
+                return result;
+
+            if (result == DeliveryResult.Completed)
+                current = m_restorationCatalog.Complete(checkpoint.Restoration, current, now);
+            m_userData.AttachHistory(checkpoint, m_selector);
+            if (!CommitCheckpoint(checkpoint, current, true))
+                return DeliveryResult.SaveFailed;
+            UserResources.InvokeUpdateResources();
+            return result;
+        }
+
         private void SaveUserData() => SaveUserData(UtcMilliseconds);
 
         private bool SaveUserData(long timeMs)
         {
             var checkpoint = m_userData.ToSave(timeMs / 1000, (int)(timeMs % 1000), m_selector);
             var current = m_restorationCatalog ? m_restorationCatalog.Current(checkpoint.Restoration) : null;
+            return CommitCheckpoint(checkpoint, current, false);
+        }
+
+        private bool CommitCheckpoint(SaveModel checkpoint, RestorationObjective current, bool paid)
+        {
+            long timeMs = checkpoint.Time * 1000L + checkpoint.Millisecond;
+            // Free objectives also settle on offline return. Paid objectives always wait for confirmation.
+            while (current != null && current.Delivery.Length == 0 &&
+                   RestorationStatus.Evaluate(current, checkpoint, m_assetLibrary, CanEnterDistrict).RequirementsMet)
+            {
+                current = m_restorationCatalog.Complete(checkpoint.Restoration, current, timeMs);
+            }
             if (current != null)
                 checkpoint.Restoration.CurrentObjectiveId = current.Id;
+
             bool saved = m_userDataLoader.Save(checkpoint);
             if (saved)
             {
-                m_userData.Restoration.CurrentObjectiveId = checkpoint.Restoration.CurrentObjectiveId;
+                if (paid || current?.Id != m_userData.Restoration.CurrentObjectiveId)
+                    m_openQuote = null;
+                m_userData.AcceptRestoration(checkpoint, paid);
                 Restoration = current == null ? null :
                     RestorationStatus.Evaluate(current, checkpoint, m_assetLibrary, CanEnterDistrict);
                 m_userData.Narrative.MarkSaved();
@@ -601,6 +664,7 @@ namespace Data
 
         public void OnApplicationQuit()
         {
+            m_openQuote = null;
             if (m_userData == null)
                 return;
 
@@ -648,6 +712,7 @@ namespace Data
 
         private void PauseGame()
         {
+            m_openQuote = null;
             m_userData.UserResources.OnUserResourcesChanged -= OnResourcesChangedHandler;
             m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged -= OnPlaceHolderStatusChangedHandler;
             m_ticks.StopProcess();

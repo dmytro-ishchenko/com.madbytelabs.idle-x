@@ -11,7 +11,8 @@ namespace Data.Persistent
     public class SaveModel
     {
         internal const int RestorationSchemaVersion = 7;
-        internal const int CurrentSchemaVersion = RestorationSchemaVersion;
+        internal const int DeliverySchemaVersion = 8;
+        internal const int CurrentSchemaVersion = DeliverySchemaVersion;
         [SerializeField] private List<PlaceHolderSaveModel> m_placeholders;
         [SerializeField] private List<BuildingSaveModel> m_buildings;
         [SerializeField] private List<ResourceSaveModel> m_resources;
@@ -32,7 +33,8 @@ namespace Data.Persistent
 
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] internal RestorationSave Restoration { get; set; }
         internal bool HasValidRestoration() => SchemaVersion < RestorationSchemaVersion ||
-            Restoration != null && Restoration.IsValid(Time * 1000L + Millisecond);
+            Restoration != null && (SchemaVersion < DeliverySchemaVersion || Restoration.Receipts != null) &&
+            Restoration.IsValid(Time * 1000L + Millisecond);
 
         [JsonProperty] internal List<NarrativeEvent> NarrativeEvents { get; set; }
         [JsonProperty] internal DialogueSave Dialogue { get; set; }

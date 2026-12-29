@@ -51,6 +51,8 @@ namespace Data
         CreateBuildingRequirementsContext GetCreateBuildingContext(IBuildingTemplate template);
         OfflineReward GetOfflineReward();
         RestorationStatus Restoration { get; }
+        RestorationQuote GetRestorationQuote();
+        DeliveryResult ConfirmRestorationDelivery(RestorationQuote quote);
         TutorialSave Tutorial { get; }
         void SaveTutorial(TutorialSave tutorial);
         void ResetProgress();

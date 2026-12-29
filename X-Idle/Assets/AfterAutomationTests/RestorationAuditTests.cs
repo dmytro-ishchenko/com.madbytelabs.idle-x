@@ -68,7 +68,7 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
-        public void FreshCityCanReachAllTenObjectivesWithoutRewards()
+        public void FreshCityCanCompleteAllTenObjectivesWithoutApplyingBenefits()
         {
             LoadCity();
             Assert.That(m_app.CrewCount, Is.EqualTo(1));
@@ -149,6 +149,7 @@ namespace MadByteLabs.After.Automation.Tests
             AssertOpen(gate);
             AssertOpen(ring);
             CollectionAssert.AreEqual(final, ResourcesInReport.Select(Stock));
+            Assert.That(m_app.Restoration, Is.Null);
             Assert.That(m_app.ActiveJobs, Is.Empty);
 
             m_rows.Insert(0, "objective,elapsed_s,stage_work_s,occupied,free,stage_job_costs,delivery," +
@@ -235,12 +236,24 @@ namespace MadByteLabs.After.Automation.Tests
         {
             Assert.That(id, Is.EqualTo(m_rows.Count + 1));
             WaitFor(() => delivery.All(item => Stock(item.Type) >= item.Amount), $"delivery {id}");
-            // Check the draft against real, committed state before the fixture pays. Never grant rewards here.
             var city = new UserDataLoader(Path.Combine(m_folder, "SaveModel.json")).Load(m_assets);
             var objective = RestorationCatalog.Load().Objectives.Single(o => o.Id == id.ToString());
             var status = RestorationStatus.Evaluate(objective, city, m_assets, m_app.CanEnterDistrict);
             Assert.That(status.IsReady, Is.True, $"Objective {id} incomplete on the audited route");
-            Assert.That(m_app.UserResources.TrySpend(delivery), Is.True);
+            if (delivery.Length > 0)
+            {
+                var quote = m_app.GetRestorationQuote();
+                Assert.That(quote.ObjectiveId, Is.EqualTo(objective.Id));
+                CollectionAssert.AreEquivalent(delivery.Select(d => (d.Type, (int)d.Amount)), quote.Payment);
+                Assert.That(m_app.ConfirmRestorationDelivery(quote), Is.EqualTo(DeliveryResult.Completed));
+                Assert.That(m_app.ConfirmRestorationDelivery(quote), Is.EqualTo(DeliveryResult.StaleQuote));
+            }
+            var saved = new UserDataLoader(Path.Combine(m_folder, "SaveModel.json")).Load(m_assets).Restoration;
+            Assert.That(saved.Completed.Count, Is.EqualTo(id));
+            Assert.That(saved.Completed.Last().RewardId, Is.EqualTo(objective.Reward.Id));
+            Assert.That(saved.Completed.Last().StoryPending, Is.True);
+            Assert.That(saved.Receipts.Count(r => r.ObjectiveId == objective.Id), Is.EqualTo(delivery.Length == 0 ? 0 : 1));
+            Assert.That(saved.CurrentObjectiveId, Is.EqualTo(id == 10 ? null : (id + 1).ToString()));
             var plots = m_app.UserPlaceHolderData.Values.Where(p => m_app.CanEnterDistrict(p.DistrictOwner)).ToList();
             int occupied = plots.Count(p => p.Status == PlaceHolderStatus.Occupied);
             int free = plots.Count(p => p.Status == PlaceHolderStatus.Unlocked);

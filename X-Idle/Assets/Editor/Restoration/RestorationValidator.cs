@@ -87,7 +87,13 @@ namespace After.Restoration.Editor
 
                 int conditions = CheckBuildings(item.Buildings) + CheckTerritory(item.Territory) +
                     CheckResources(item.Stock, "Stock") + CheckResources(item.Produced, "Produced", true) +
-                    CheckResources(item.Delivery, "Delivery");
+                    CheckResources(item.Delivery, "Delivery", reserves: item.ProtectedReserve, partial: item.AllowPartialDelivery);
+                CheckResources(item.ProtectedReserve, "Protected reserve");
+                if (item.AllowPartialDelivery && !(item.Delivery?.Length > 0))
+                    Error("Partial payments require a delivery.");
+                if (item.ProtectedReserve?.Any(r => r != null &&
+                        item.Delivery?.Any(d => d != null && d.Resource == r.Resource) != true) == true)
+                    Error("Reserve must belong to a delivery resource.");
                 if (conditions == 0)
                     Error("Missing conditions or delivery.");
                 CheckReward(item.Reward);
@@ -148,7 +154,8 @@ namespace After.Restoration.Editor
             return keys.Count;
         }
 
-        private int CheckResources(ResourceAmount[] amounts, string field, bool lifetime = false)
+        private int CheckResources(ResourceAmount[] amounts, string field, bool skipCapacity = false,
+            ResourceAmount[] reserves = null, bool partial = false)
         {
             var seen = new HashSet<GameResourceType>();
             foreach (var entry in amounts ?? Array.Empty<ResourceAmount>())
@@ -164,7 +171,7 @@ namespace After.Restoration.Editor
 
                 if (entry.Amount <= 0 || !seen.Add(entry.Resource))
                     Error($"{field} has a duplicate resource or invalid amount for {entry.Resource}.");
-                if (lifetime)
+                if (skipCapacity)
                     continue;
 
                 // Optimistic upper bound only. Full route feasibility is covered by the separate audit.
@@ -175,7 +182,8 @@ namespace After.Restoration.Editor
                 }
                 long capacity = DataUtility.GetCapacity(resource, warehouse.BuildingContext.MaxLevel);
                 capacity = capacity * Copies(warehouse) * Copies(producer) * (100 + m_benefits.StoragePercent) / 100;
-                if (entry.Amount > capacity)
+                var reserve = reserves?.FirstOrDefault(r => r != null && r.Resource == entry.Resource)?.Amount ?? 0;
+                if ((partial ? 1L : entry.Amount) + reserve > capacity)
                     Error($"{field} exceeds maximum capacity for {entry.Resource} ({capacity}).");
             }
             return seen.Count;

@@ -34,7 +34,8 @@ namespace MadByteLabs.After.Automation.Tests
 
         private static void AssertEmptyRestoration(SaveModel save, long startMs)
         {
-            Assert.That(save.SchemaVersion, Is.EqualTo(7));
+            Assert.That(save.SchemaVersion, Is.EqualTo(8));
+            Assert.That(save.Restoration.Receipts, Is.Empty);
             Assert.That(save.Restoration.TrackingStartedAtUtcMs, Is.EqualTo(startMs));
             Assert.That(save.Restoration.CurrentObjectiveId, Is.EqualTo("1"));
             Assert.That(save.Restoration.Completed, Is.Empty);

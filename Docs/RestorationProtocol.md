@@ -2,7 +2,7 @@
 
 [Integration task TASK-QJMWRK](https://app.notion.com/p/4457ba91531780e097a0efcef9b83424) · `feat/restoration-protocol` · baseline `74ff5a3fa`
 
-**3.4 evaluates the current objective and counts output in schema 7.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). Delivery, completion and benefits remain pending. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
+**3.5 commits deliveries and objective completion in schema 8.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). Saved grants will affect work and production in 3.6 and 3.7. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
 
 ## 3.2 catalog and validation
 
@@ -20,9 +20,9 @@ Edit the asset in the Unity Inspector, then run **Tools → A.F.T.E.R. → Resto
 [Save format](../X-Idle/Assets/Scripts/Data/Restoration/RestorationSave.cs) · [Checkpoint tests](../X-Idle/Assets/AfterAutomationTests/CheckpointTests.Restoration.cs)
 
 - A new or reset profile starts with empty production totals and completion history. A null current ID can represent an unassigned profile or a completed campaign. Resolve against the history and catalog before assigning an objective.
-- For schemas through 6, the existing load path restores the city and settles the elapsed offline interval first. The first schema 7 snapshot records that checkpoint time as the tracking boundary. If writing fails, the running session keeps that boundary for retry. Old stock, events and pre-migration income grant no historical production or rewards.
+- For schemas through 6, the existing load path restores the city and settles the elapsed offline interval first. The first snapshot with Restoration progress records that checkpoint time as the tracking boundary. If writing fails, the running session keeps that boundary for retry. Old stock, events and pre-migration income grant no historical production or rewards.
 - Production totals store fractional units per resource. Each completion stores its objective ID, reward ID, content revision, completion time and a separate copy of the awarded modifiers and unlocks. Loading does not consult the draft catalog or reapply benefits.
-- The same replacement operation commits the city, work, tutorial, dialogue and Restoration progress. Schema 7 requires a valid Restoration block. An incomplete or invalid block rejects the entire checkpoint. Recovery tries the backup and then the temporary file without combining profiles. Existing protections for a newer schema still apply.
+- The same replacement operation commits the city, work, tutorial, dialogue and Restoration progress. Schema 7 and later require a valid Restoration block. An incomplete or invalid block rejects the entire checkpoint. Recovery tries the backup and then the temporary file without combining profiles. Existing protections for a newer schema still apply.
 
 ## 3.4 objective progress and actual production
 
@@ -31,9 +31,20 @@ Edit the asset in the Unity Inspector, then run **Tools → A.F.T.E.R. → Resto
 - `IApplicationData.Restoration` exposes the latest successful checkpoint. Loading, transactions, work completion, pause, resume and periodic saves refresh it. A failed write keeps the previous view until retry. The view can lag running production by the normal checkpoint interval. Delivery confirmation must always recheck live balances.
 - A fresh city starts at 01 when a catalog is available. An existing assignment uses its stable ID. An unassigned city selects the first incomplete objective with its predecessor complete. Preserve unknown IDs across catalog changes. Never reopen completed objectives because a building or resource was spent.
 - Compare the highest finished level and number of qualifying buildings. Upgrades keep their previous level until the job finishes. Check district access separately from paid plot identity and open state. The gate can already be occupied. No generic clearance event substitutes for a specific plot.
-- Stock and delivery are separate checks against the same inventory. The snapshot distinguishes requirements met, enough stock for delivery, and overall readiness. Nothing spends, awards benefits or completes an objective in this step.
+- Stock and delivery are separate checks against the same inventory. The snapshot distinguishes requirements met, enough stock for delivery, and overall readiness. Reading progress alone has no side effects.
 - The real recipe tick records the increase actually credited to inventory after input and storage limits, before the next recipe can consume it. Totals use double precision and survive spending. Previews simulate copied stocks. Resource setters, purchases, refunds and grants cannot increment production.
 - Gameplay and offline simulation share the city's time boundary. Replaying an absence processes only uncovered time, including when a write fails. The whole absence is covered even when production reaches its eight-hour cap. Schema 6 catch-up still precedes tracking.
+
+## 3.5 confirmation and completion
+
+[Delivery contract](../X-Idle/Assets/Scripts/Data/Restoration/RestorationDelivery.cs) · [Transaction tests](../X-Idle/Assets/AfterAutomationTests/CheckpointTests.RestorationDelivery.cs)
+
+- For the future objective panel, call `GetRestorationQuote()` when opening confirmation. Show the exact `Payment`, the contributed and remaining units, protected balances and whether this finishes the objective. Only enable confirmation on `Ready`. Never submit a quote automatically. No player-facing panel is wired in this step.
+- Pass the same quote to `ConfirmRestorationDelivery` on explicit acceptance. The latest quote belongs to one running session. Pause, reset, replacement and successful submission invalidate it. The transaction settles due city jobs first, rechecks the objective, terms, stock, production and reserves, then stages the quoted amount. A rise in available stock never increases the payment.
+- All ten draft objectives use full delivery with no fixed reserve, following RB-04. `ProtectedReserve` configures a minimum retained amount per payment resource. Optional `AllowPartialDelivery` offers up to the outstanding amount in whole units above that minimum. Prior contributions count toward the matching stock condition on that objective only. At 03 the same 50 Food satisfy the check and the charge.
+- City stock, receipt, completion, granted values, pending story marker and next ID commit together. A failed write leaves the live balances and progress unchanged. The same quote can be explicitly retried while valid. Periodic retries never perform a pending debit. A partial payment advances only the receipt totals.
+- Objectives without a delivery complete at a successful city checkpoint, including on return. At 05 the work scheduler remains the only payer. Both an open gate and an occupied former gate qualify. At 10 the current ID clears and the city remains playable. Story delivery follows in 3.9.
+- The schema 8 receipt list is mandatory. Schema 7 keeps its tracking boundary, production, completion history and existing assignment with an empty receipt list. Earlier saves keep the migration rule above. The [route audit](../X-Idle/Assets/AfterAutomationTests/RestorationAuditTests.cs) now confirms real payments for 01–10 without applying the recorded benefits.
 
 ## Experience to prove first
 

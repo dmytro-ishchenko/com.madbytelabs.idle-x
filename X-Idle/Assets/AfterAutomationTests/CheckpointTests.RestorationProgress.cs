@@ -39,12 +39,12 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(app.ActiveJobs.Count, Is.EqualTo(2));
             Assert.That(app.Restoration.Buildings.All(row => row.HighestLevel == 1 && !row.Met), Is.True);
             Advance(3);
-            Assert.That(app.Restoration.IsReady, Is.True);
+            Assert.That(app.Restoration.ObjectiveId, Is.EqualTo("2"));
             Assert.That(initial.IsReady, Is.False);
-            Assert.That(Read().Restoration.Completed, Is.Empty);
+            Assert.That(Read().Restoration.Completed.Single().ObjectiveId, Is.EqualTo("1"));
             var reopened = StartSession();
-            Assert.That(reopened.Restoration.ObjectiveId, Is.EqualTo("1"));
-            Assert.That(reopened.Restoration.IsReady, Is.True);
+            Assert.That(reopened.Restoration.ObjectiveId, Is.EqualTo("2"));
+            Assert.That(Read().Restoration.Completed.Count, Is.EqualTo(1));
         }
 
         [Test]

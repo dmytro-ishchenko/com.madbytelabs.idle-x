@@ -40,6 +40,20 @@ namespace Data.Restoration
             return null;
         }
 
+        internal RestorationObjective Complete(RestorationSave progress, RestorationObjective goal, long timeMs)
+        {
+            var reward = goal.Reward;
+            progress.Completed.Add(new RestorationCompletion
+            {
+                ObjectiveId = goal.Id, RewardId = reward.Id, ContentVersion = ContentVersion,
+                CompletedAtUtcMs = timeMs, StoryPending = true,
+                Modifiers = reward.Modifiers, Unlocks = reward.Unlocks
+            }.Snapshot());
+            var next = Array.Find(Objectives, item => item.PreviousId == goal.Id);
+            progress.CurrentObjectiveId = next?.Id;
+            return next != null && !progress.Completed.Exists(c => c.ObjectiveId == next.Id) ? next : null;
+        }
+
         public int SchemaVersion = CurrentSchema;
         [Min(1)] public int ContentVersion = 1;
         public RestorationObjective[] Objectives = Array.Empty<RestorationObjective>();
@@ -59,8 +73,11 @@ namespace Data.Restoration
         public TerritoryCondition[] Territory = Array.Empty<TerritoryCondition>();
         public ResourceAmount[] Stock = Array.Empty<ResourceAmount>();
         public ResourceAmount[] Produced = Array.Empty<ResourceAmount>();
-        [Tooltip("One full payment. Stock is checked before payment. Site clearance has its own price.")]
+        [Tooltip("Stock is checked before payment. Site clearance has its own price.")]
         public ResourceAmount[] Delivery = Array.Empty<ResourceAmount>();
+        [Tooltip("Leave these amounts in inventory after a contribution.")]
+        public ResourceAmount[] ProtectedReserve = Array.Empty<ResourceAmount>();
+        public bool AllowPartialDelivery;
         public RestorationReward Reward = new();
     }
 
