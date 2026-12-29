@@ -110,7 +110,10 @@ namespace Data.Processor
                     storage.Add(new OfflineStorageModel(resource.Icon, resource.Name, amount, capacity));
             }
 
-            return new OfflineReward(elapsed, rewards, storage, completed, changedPlots);
+            // Include only orders that started while away and were still running on return.
+            var started = scheduler?.ActiveJobs.Where(job => changedPlots.Contains(job.PlotId)).ToArray()
+                          ?? Array.Empty<ConstructionJob>();
+            return new OfflineReward(elapsed, rewards, storage, completed, changedPlots, started);
         }
 
         internal IReadOnlyList<(GameResourcesTemplate Resource, float Capacity)> Advance(int ticks)

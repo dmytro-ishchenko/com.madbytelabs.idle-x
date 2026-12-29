@@ -383,6 +383,115 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(group.alpha, Is.Zero);
         }
 
+        private static void AssertWorkTarget(Transform target)
+        {
+            var rect = (RectTransform)target;
+            var center = rect.TransformPoint(rect.rect.center);
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = center }, hits);
+            Assert.That(hits.Count, Is.Positive, target.name);
+            Assert.That(hits[0].gameObject.transform.IsChildOf(rect), Is.True, $"{target.name} blocked by {hits[0].gameObject.name}");
+        }
+
+        [UnityTest]
+        public IEnumerator WorkQueueTracksOrdersAcrossCancellationResumeAndTravel()
+        {
+            CreateSession();
+            JsonUtility.FromJsonOverwrite("{\"m_fastTimers\":false,\"m_crewCount\":1,\"m_queueCapacity\":2}", m_balance);
+            yield return StartMap();
+            yield return Ready("Map");
+            yield return Hint(Find<TutorialController>(), "city.map");
+            TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
+            yield return EnterCityCore();
+
+            var hud = GameObject.Find("WorkQueueHud").transform;
+            var root = Find<PlaceholderViewController>().transform;
+            var camera = Camera.main;
+            var plots = m_data.UserPlaceHolderData.Values
+                .Where(p => p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked)
+                .OrderBy(p => Vector2.Distance(camera.WorldToViewportPoint(p.Transform.position), Vector2.one * .5f))
+                .ToArray();
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            void Submit(int index, BuildingType type)
+            {
+                Assert.That(assets.TryGetBuildingTemplateByType(type, out var template), Is.True);
+                m_data.BuildingProcess(new BuildingProcessEventArgs(plots[index].Id, template.Id,
+                    BuildingActionType.CreateBuildingRequest));
+            }
+            Transform Marker(int index) => root.Find("WorkStatus_" + plots[index].Id);
+            string TextAt(Transform parent, string path) => parent.Find(path).GetComponent<TMP_Text>().text;
+            var popup = Find<WorkQueuePopup>();
+            BuildingListRow[] Rows() => popup.GetComponentsInChildren<BuildingListRow>();
+            m_data.UserResources.SetGameResource(GameResourceType.Scrap, 50);
+            Submit(0, BuildingType.EnergyFarm);
+            Submit(1, BuildingType.ScrapYard);
+            Submit(2, BuildingType.Warehouse);
+            yield return null;
+            Assert.That(TextAt(hud, "Busy"), Is.EqualTo("1/1"));
+            Assert.That(TextAt(hud, "Waiting"), Is.EqualTo("2/2"));
+            Assert.That(TextAt(Marker(0), "Remaining"), Is.EqualTo("00:15"));
+            Assert.That(TextAt(Marker(1), "Remaining"), Is.EqualTo("#1"));
+            Assert.That(TextAt(Marker(2), "Remaining"), Is.EqualTo("#2"));
+            Assert.That(Marker(1).Find("Progress").gameObject.activeSelf, Is.False);
+            Assert.That(root.Find("PlotStatus_" + plots[1].Id).gameObject.activeSelf, Is.False);
+            AssertWorkTarget(hud);
+            AssertWorkTarget(Marker(0));
+            TapTarget(Marker(0));
+            Assert.That(m_popups.IsShowing(PopupType.WorkQueue), Is.True);
+            Assert.That(Rows().Length, Is.EqualTo(3));
+            Advance(3);
+            yield return null;
+            Assert.That(TextAt(Rows()[0].transform, "Value"), Does.Contain("00:12"));
+            Assert.That(((RectTransform)Marker(0).Find("Progress/Fill")).anchorMax.x, Is.EqualTo(.2f).Within(.001f));
+            yield return new WaitForSecondsRealtime(.4f);
+            AssertWorkTarget(Rows()[1].transform);
+            Click(Rows()[1], "m_button");
+            Assert.That(TextAt(Rows()[1].transform, "Value"), Is.EqualTo("Confirm cancel"));
+            Assert.That(m_data.QueuedJobs.Count, Is.EqualTo(2));
+            Click(Rows()[1], "m_button");
+            yield return null;
+            Assert.That(m_data.QueuedJobs.Single().PlotId, Is.EqualTo(plots[2].Id));
+            Assert.That(TextAt(Marker(2), "Remaining"), Is.EqualTo("#1"));
+            Assert.That(root.Find("PlotStatus_" + plots[1].Id).gameObject.activeSelf, Is.True);
+            Assert.That(Stock(GameResourceType.Scrap), Is.EqualTo(50));
+            m_popups.CloseAllPopups();
+            Submit(1, BuildingType.ScrapYard);
+            TapTarget(hud);
+            Advance(12);
+            yield return null;
+            Assert.That(TextAt(Rows()[0].transform, "Value"), Does.Contain("01:00"));
+            Assert.That(TextAt(Marker(2), "Remaining"), Is.EqualTo("01:00"));
+            Assert.That(TextAt(hud, "Waiting"), Is.EqualTo("1/2"));
+            Assert.That(Stock(GameResourceType.Scrap), Is.EqualTo(25));
+
+            m_data.SetPaused(true);
+            m_ticks.ElapseOffline(63);
+            m_data.SetPaused(false);
+            var report = Find<OfflineRewardPopup>();
+            var work = report.transform.Find("Popup/City Work");
+            var labels = work.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToArray();
+            Assert.That(labels, Does.Contain("Built").And.Contain("Started"));
+            Assert.That(m_data.GetOfflineReward().StartedJobs.Single().PlotId, Is.EqualTo(plots[1].Id));
+            yield return Until(() => m_popups.IsShowing(PopupType.OfflineReward), "reveal the work report");
+            m_popups.CloseAllPopups();
+            yield return null;
+            Assert.That(TextAt(Marker(1), "Remaining"), Is.EqualTo("00:07"));
+            OpenMenu(MenuElement.CityOverview);
+            yield return Ready("Map");
+            Assert.That(Marker(1), Is.Null);
+            AssertWorkTarget(hud);
+            TapTarget(hud);
+            Click(Rows().Single(), "m_button");
+            yield return Ready("CityCore");
+            yield return Until(() => EventSystem.current && EventSystem.current.enabled, "finish the site visit");
+            Assert.That(m_popups.IsPopupOpen, Is.False);
+            Assert.That(Marker(1).gameObject.activeInHierarchy, Is.True);
+            Advance(7);
+            yield return null;
+            Assert.That(TextAt(hud, "Busy"), Is.EqualTo("0/1"));
+            Assert.That(TextAt(hud, "Waiting"), Is.EqualTo("0/2"));
+        }
+
         [UnityTest]
         public IEnumerator BuildingMarkersFollowProductionAndUpgradeWithoutBlockingInput()
         {
@@ -442,6 +551,8 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(marker.GetComponentsInChildren<Image>(true).All(i => !i.raycastTarget && i.sprite), Is.True);
             Advance(3);
             yield return Until(() => marker.gameObject.activeInHierarchy, "show marker after construction");
+            Assert.That(WorkDisplay.Clock(3599), Is.EqualTo("59:59"));
+            Assert.That(WorkDisplay.Clock(3600), Is.EqualTo("01:00:00"));
             var status = marker.Find("Status").GetComponent<Image>();
             var upgrade = marker.Find("UpgradeAvailable").gameObject;
             Assert.That(status.sprite, Is.SameAs(config.StatusIcon(BuildingStatus.MissingInput)));
@@ -475,6 +586,9 @@ namespace MadByteLabs.After.Automation.Tests
             yield return null;
             Assert.That(anchor.View.IsUnderConstruction, Is.True);
             Assert.That(marker.gameObject.activeSelf, Is.False);
+            var work = root.Find("WorkStatus_" + plot.Id);
+            Assert.That(work.Find("Operation").GetComponent<Image>().sprite, Is.SameAs(config.UpgradeAvailable));
+            Assert.That(work.Find("Remaining").GetComponent<TMP_Text>().text, Is.EqualTo("00:03"));
             Stock(0, 0);
             Advance(3);
             yield return Until(() => marker.gameObject.activeInHierarchy, "restore status after upgrade");

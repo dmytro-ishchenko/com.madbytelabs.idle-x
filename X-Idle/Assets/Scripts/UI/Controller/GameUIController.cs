@@ -20,6 +20,7 @@ namespace UI.Controller
         [SerializeField] private RectTransform m_topDivider;
         private CityTutorial m_tutorial;
         private RectTransform m_mapDivider;
+        private WorkHud m_workHud;
         private Rect m_lastSafeArea;
         private Vector2Int m_lastScreenSize;
         public Node Node { get; } = new();
@@ -55,6 +56,7 @@ namespace UI.Controller
             if (m_mapDivider != null)
             {
                 m_menuController.PositionToggleBelow(m_mapDivider);
+                m_workHud?.Position((RectTransform)m_menuController.ToggleTarget, map: true);
                 return;
             }
 
@@ -62,6 +64,7 @@ namespace UI.Controller
                 m_safeArea.anchorMax.x, m_safeArea.anchorMax.y);
             ApplyDistrictHeaderLayout(safeArea);
             m_menuController.PositionToggleBelow(m_topDivider);
+            m_workHud?.Position((RectTransform)m_resourcesViewController.transform, map: false);
         }
 
         private void ApplyDistrictHeaderLayout(Rect safeArea)
@@ -140,14 +143,21 @@ namespace UI.Controller
         {
             m_resourcesViewController.UpdateUserResources(resources);
             m_placeholderView.InvalidateBuildingStatuses();
+            m_workHud?.Refresh();
             if (m_tutorial)
             {
                 m_tutorial.Invalidate();
             }
         }
 
-        public void InitPlaceHoldersView(IReadOnlyDictionary<string, PlaceholderModel> userPlaceHolderData, IApplicationData data) =>
-            m_placeholderView.InitPlaceHoldersView(userPlaceHolderData, data, (RectTransform)m_resourcesViewController.transform);
+        public void InitPlaceHoldersView(IReadOnlyDictionary<string, PlaceholderModel> userPlaceHolderData, IApplicationData data,
+            System.Action openQueue)
+        {
+            m_workHud ??= new WorkHud(m_safeArea, m_menuController.transform);
+            m_workHud.Bind(data, openQueue);
+            m_placeholderView.InitPlaceHoldersView(userPlaceHolderData, data,
+                (RectTransform)m_resourcesViewController.transform, m_workHud.Root, openQueue);
+        }
 
         public void UpdatePlaceHoldersView(PlaceholderModel model) => m_placeholderView.UpdatePlaceHoldersView(model);
 

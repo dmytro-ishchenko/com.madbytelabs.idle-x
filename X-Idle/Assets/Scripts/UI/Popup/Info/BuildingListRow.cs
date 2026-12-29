@@ -37,6 +37,8 @@ namespace UI.Popup.Info
             gameObject.SetActive(true);
         }
 
+        internal void SetValue(string value) => m_value.text = value;
+
         internal void Hide()
         {
             m_click = null;

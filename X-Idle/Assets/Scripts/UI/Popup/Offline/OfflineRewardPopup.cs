@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Data.Model;
 using Data.Model.Popup;
+using UI.Config;
+using UI.Controller;
 using Data.Utility;
 using TMPro;
 using UI.Event.Context;
@@ -17,6 +20,8 @@ namespace UI.Popup.Offline
         [SerializeField] private BlockModel m_storageBlock;
         [SerializeField] private GameObject m_storageDivider;
 
+        private BlockModel m_workBlock;
+        private GameObject m_workDivider;
         private readonly List<InfoElement> m_views = new();
 
         public override void Show(IShowPopupContext context, Action complete = null)
@@ -43,6 +48,8 @@ namespace UI.Popup.Offline
             long seconds = model.Time;
             m_timeLabel.text = $"{seconds / 3600:00}:{seconds / 60 % 60:00}:{seconds % 60:00}";
 
+            PopulateWork(model);
+
             foreach (var entry in model.ResourceRewardModels)
                 AddRow(m_resourcesBlock, entry.Icon, entry.ResourceName, $"+{DataUtility.ValueToString(entry.Amount)}");
 
@@ -60,6 +67,42 @@ namespace UI.Popup.Offline
                 AddRow(m_storageBlock, entry.Icon, entry.ResourceName, $"{amount} / {capacity}");
             }
         }
+
+        private void PopulateWork(OfflineReward model)
+        {
+            bool show = model.CompletedJobs.Count > 0 || model.StartedJobs.Count > 0;
+            if (show && m_workBlock == null)
+            {
+                // Reuse the report's existing responsive section before binding its resource rows.
+                var source = m_resourcesBlock.Panel.transform;
+                var panel = Instantiate(source.gameObject, source.parent);
+                panel.name = "City Work";
+                panel.transform.SetSiblingIndex(source.GetSiblingIndex());
+                panel.transform.Find("Heading").GetComponentInChildren<TMP_Text>(true).text = "CITY WORK";
+                var row = panel.GetComponentInChildren<InfoElement>(true);
+                m_workBlock = new BlockModel { Root = row.transform.parent, Panel = panel, ResourceSource = row };
+                m_workDivider = Instantiate(m_storageDivider, source.parent);
+                m_workDivider.transform.SetSiblingIndex(source.GetSiblingIndex());
+            }
+            if (m_workBlock == null)
+                return;
+
+            m_workBlock.Panel.SetActive(show);
+            m_workDivider.SetActive(show);
+            foreach (var job in model.CompletedJobs)
+                AddWork(job, job.Kind switch
+                {
+                    ConstructionJobKind.Upgrade => "Upgraded",
+                    ConstructionJobKind.ClearRubble => "Cleared",
+                    _ => "Built"
+                });
+            foreach (var job in model.StartedJobs)
+                AddWork(job, "Started");
+        }
+
+        private void AddWork(ConstructionJob job, string result) =>
+            AddRow(m_workBlock, UIConfig.Instance.WorkIcon(job.Kind),
+                $"{WorkDisplay.Title(job)}\n<size=80%>{WorkDisplay.District(job)}</size>", result);
 
         public override void Close(Action complete = null)
         {

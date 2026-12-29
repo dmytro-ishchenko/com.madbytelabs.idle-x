@@ -18,6 +18,7 @@ namespace UI.Popup.Info
         private Action<BuildingModel> m_visit;
 
         protected abstract void Populate();
+        protected void Visit(BuildingModel building) => m_visit?.Invoke(building);
 
         public override void Show(IShowPopupContext context, Action complete = null)
         {

@@ -20,6 +20,9 @@ namespace UI.Controller
         private IApplicationData m_data;
         private RectTransform m_resources;
         private bool m_statusDirty;
+        private RectTransform m_hud;
+        private System.Action m_openQueue;
+        private readonly Dictionary<string, WorkMarker> m_work = new();
         private readonly Dictionary<string, PlaceHolder> m_worldPlots = new();
         private readonly Dictionary<string, BuildingStatusMarker> m_markers = new();
 
@@ -29,13 +32,20 @@ namespace UI.Controller
         public void Pause()
         {
             m_locked = true;
+            foreach (var work in m_work.Values)
+                work.Hide();
             foreach (var marker in m_markers.Values)
                 marker.Hide();
         }
 
         public void InitPlaceHoldersView(IReadOnlyDictionary<string, PlaceholderModel> userPlaceHolderData,
-            IApplicationData applicationData, RectTransform resources)
+            IApplicationData applicationData, RectTransform resources, RectTransform hud, System.Action openQueue)
         {
+            m_hud = hud;
+            m_openQueue = openQueue;
+            foreach (var work in m_work.Values)
+                work.Remove();
+            m_work.Clear();
             m_data = applicationData;
             m_resources = resources;
             m_camera = Camera.main;
@@ -115,6 +125,8 @@ namespace UI.Controller
                 if (!anchor || !m_data.UserPlaceHolderData.TryGetValue(id, out var plot) ||
                     (plot.Status == PlaceHolderStatus.Occupied && !statuses.ContainsKey(id)))
                 {
+                    if (m_work.Remove(id, out var stale))
+                        stale.Remove();
                     if (m_markers.Remove(id, out var old))
                         old.Remove();
                     continue;
@@ -133,7 +145,21 @@ namespace UI.Controller
                 }
                 if (!empty)
                     marker.SetStatus(statuses[id], m_data.CanUpgradeBuilding(id));
-                else if (plot.Status == PlaceHolderStatus.Unlocked)
+                if (m_data.IsPlotReserved(id))
+                {
+                    marker.Hide();
+                    if (!m_work.TryGetValue(id, out var work))
+                        m_work[id] = work = new WorkMarker(m_root, anchor, m_openQueue);
+                    work.Bind(m_data);
+                    continue;
+                }
+
+                if (m_work.Remove(id, out var finished))
+                    finished.Remove();
+
+                if (!empty)
+                    continue;
+                if (plot.Status == PlaceHolderStatus.Unlocked)
                     marker.SetPlot(false, canBuild ??= m_data.CanBuildAny());
                 else
                     marker.SetPlot(true, false);
@@ -154,8 +180,13 @@ namespace UI.Controller
                 safe.yMax = Mathf.Min(safe.yMax, m_resources.TransformPoint(m_resources.rect.min).y);
                 const float markerScale = 1.25f;
                 var scale = markerScale * Mathf.Min(m_camera.pixelWidth / 1080f, m_camera.pixelHeight / 1920f);
-                foreach (var marker in m_markers.Values)
-                    marker.UpdatePosition(m_camera, safe, scale);
+                foreach (var (id, marker) in m_markers)
+                    if (!m_work.ContainsKey(id))
+                        marker.UpdatePosition(m_camera, safe, scale);
+
+                long now = m_data.UtcMilliseconds;
+                foreach (var work in m_work.Values)
+                    work.Update(m_camera, safe, scale, m_hud, now);
             }
 
             foreach (var data in m_placeholderData)

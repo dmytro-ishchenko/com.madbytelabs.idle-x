@@ -82,7 +82,7 @@ namespace UI
             foreach (var plot in activePlots.Values)
                 plot.SetTransform(m_environment.GetPlaceholderTransform(plot.Id));
 
-            m_gameUIController.InitPlaceHoldersView(activePlots, m_applicationData);
+            m_gameUIController.InitPlaceHoldersView(activePlots, m_applicationData, OpenWorkQueue);
             var cityTarget = m_currentDistrict.HasValue ? null :
                 m_contentScene.GetComponent<IMapController>()?.GetDistrictTarget(DistrictName.CityCore);
             m_gameUIController.BindTutorial(m_applicationData, m_currentDistrict, cityTarget);
@@ -106,10 +106,15 @@ namespace UI
 
         private void OnBuildingActionRequestHandler(BuildingRequestEventArgs args)
         {
-            if (m_navigating || m_applicationData.IsPlotReserved(args.BuildingId) ||
+            if (m_navigating ||
                 !m_applicationData.UserPlaceHolderData.TryGetValue(args.BuildingId, out var plot) ||
                 plot.DistrictOwner != m_currentDistrict)
                 return;
+            if (m_applicationData.IsPlotReserved(plot.Id))
+            {
+                OpenWorkQueue();
+                return;
+            }
             if (plot.Status != PlaceHolderStatus.Occupied)
             {
                 SelectPlaceHolderHandler(new SelectPlaceHolderEventArgs(plot.Id, plot.Status));
@@ -139,15 +144,21 @@ namespace UI
         private bool m_interruptedVisit;
         private bool m_resumePending;
 
+        private void OpenWorkQueue()
+        {
+            if (!m_gameUIController.PopupManager.IsPopupOpen)
+                OpenBuildingList(PopupType.WorkQueue);
+        }
+
         private void OpenBuildingList(PopupType type)
         {
             if (m_navigating || m_visiting || m_applicationData.AppStatus != AppStatus.Running)
                 return;
             m_gameUIController.PopupManager.ShowPopup(new ShowBuildingListContext(type, m_applicationData,
-                building => _ = VisitBuilding(building)));
+                building => _ = VisitBuilding(building, type == PopupType.WorkQueue)));
         }
 
-        private async Task VisitBuilding(BuildingModel building)
+        private async Task VisitBuilding(BuildingModel building, bool focusOnly)
         {
             if (m_visiting || m_navigating || !m_applicationData.CanEnterDistrict(building.DistrictOwner))
                 return;
@@ -173,6 +184,16 @@ namespace UI
                 if (Cancelled() || m_contentScene.GetComponent<IWorldPlotController>() is not { } world)
                     return;
                 if (!await world.FocusBuilding(building.Id, Cancelled) || Cancelled()) return;
+
+                // A work order can be an empty lot, or finish while the camera moves.
+                if (focusOnly)
+                    return;
+                if (m_applicationData.IsPlotReserved(building.Id))
+                {
+                    manager.ShowPopup(new ShowBuildingListContext(PopupType.WorkQueue, m_applicationData,
+                        target => _ = VisitBuilding(target, true)));
+                    return;
+                }
 
                 bool shown = false;
                 manager.ShowPopup(new ShowBuildingContext(PopupType.SelectBuilding, building), () => shown = true);
@@ -232,7 +253,9 @@ namespace UI
 
         private void SelectPlaceHolderHandler(SelectPlaceHolderEventArgs args)
         {
-            if (!m_applicationData.IsPlotReserved(args.PlaceHolderId))
+            if (m_applicationData.IsPlotReserved(args.PlaceHolderId))
+                OpenWorkQueue();
+            else
                 m_gameUIController.PopupManager.SelectPlaceHolder(args, m_applicationData);
         }
 

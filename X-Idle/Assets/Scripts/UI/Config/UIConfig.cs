@@ -1,4 +1,6 @@
 using Data.Enum;
+using Data.Model;
+using TMPro;
 using UnityEngine;
 
 namespace UI.Config
@@ -37,6 +39,23 @@ namespace UI.Config
         [SerializeField] private Sprite m_buildAvailable;
         [SerializeField] private Sprite m_buildUnavailable;
         [SerializeField] private Sprite m_plotLock;
+
+        [Header("Construction")]
+        [SerializeField] private Popup.Info.WorkQueuePopup m_workQueue;
+        [SerializeField] private TMP_FontAsset m_workFont;
+        [SerializeField] private Sprite m_workBuild;
+        [SerializeField] private Sprite m_workClear;
+        [SerializeField] private Sprite m_workClock;
+
+        internal Popup.Info.WorkQueuePopup WorkQueue => m_workQueue;
+        internal TMP_FontAsset WorkFont => m_workFont;
+        internal Sprite WorkClock => m_workClock;
+        internal Sprite WorkIcon(ConstructionJobKind kind) => kind switch
+        {
+            ConstructionJobKind.Upgrade => m_upgradeAvailable,
+            ConstructionJobKind.ClearRubble => m_workClear,
+            _ => m_workBuild
+        };
 
         [Header("City tutorial")]
         [SerializeField] private Popup.PopupArtwork m_tutorialArtwork;
