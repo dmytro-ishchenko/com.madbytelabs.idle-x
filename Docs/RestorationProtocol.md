@@ -2,7 +2,18 @@
 
 [Integration task TASK-QJMWRK](https://app.notion.com/p/4457ba91531780e097a0efcef9b83424) · `feat/restoration-protocol` · baseline `74ff5a3fa`
 
-**3.1 audited.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). Gameplay changes remain pending. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
+**3.2 catalog validated in Unity Edit Mode.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). Gameplay changes remain pending. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
+
+## 3.2 catalog and validation
+
+The [draft catalog](../X-Idle/Assets/AssetDataBase/Restoration/RestorationCatalog.asset) contains ten objectives. It lives outside Resources and has no gameplay consumer yet. Its English descriptions are working copy. The [schema](../X-Idle/Assets/Scripts/Data/Restoration/RestorationCatalog.cs) and content version both start at 1. Increment the content version for approved data changes. Change the schema version when the format changes. Keep objective and reward IDs stable across revisions.
+
+Edit the asset in the Unity Inspector, then run **Tools → A.F.T.E.R. → Restoration → Validate catalog**. The [Editor validator](../X-Idle/Assets/Editor/Restoration/RestorationValidator.cs) reports the objective index and ID for each error. Run `RestorationCatalogTests` and `RestorationAuditTests` in Edit Mode before accepting a balance change. The validator checks an upper bound for storage. The audit checks a particular sequence of purchases and production. If reference prices change, review the audited route and regenerate its CSV.
+
+- **Order.** Only the first objective has an empty `PreviousId`. Every later entry references the one directly above it. `TargetSeconds` is cumulative pacing guidance.
+- **Conditions.** Require all listed checks. Each building row counts completed copies at or above its level. Territory distinguishes district access from an open paid plot. Use the district and plot ID together. The 05 gate reuses the scheduler's price and duration. It has no separate stock check or delivery.
+- **Resources.** `Stock` checks the balance before a full `Delivery`. Only the delivery is spent. `Produced` measures lifetime production and has no storage ceiling. All three lists use positive whole units.
+- **Rewards.** Modifiers use positive magnitudes. The kind specifies whether to add production, storage or hours, or reduce a cost. Following the audit, the draft uses +1 offline hour at 06 and +3 at 09. Crew and waiting slot values are absolute minima. The restored HQ and archive are one-time unlocks. The draft has no effect on current jobs, offline processing or saves.
 
 ## Experience to prove first
 

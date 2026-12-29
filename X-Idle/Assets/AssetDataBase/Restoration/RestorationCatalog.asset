@@ -1,0 +1,292 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3bcb7ae15d4482988012184cd473d65, type: 3}
+  m_Name: RestorationCatalog
+  m_EditorClassIdentifier: com.madbytelabs.data::Data.Restoration.RestorationCatalog
+  SchemaVersion: 1
+  ContentVersion: 1
+  Objectives:
+  - Id: "1"
+    PreviousId: ""
+    Title: Emergency Power
+    Description: Get the power grid and scrap supply running.
+    TargetSeconds: 600
+    Buildings:
+    - Building: 3
+      Level: 2
+      Count: 1
+    - Building: 5
+      Level: 2
+      Count: 1
+    Territory: []
+    Stock: []
+    Produced: []
+    Delivery: []
+    Reward:
+      Id: restoration.1
+      Description: Increase Energy production.
+      Modifiers:
+      - Kind: 1
+        Value: 10
+      Unlocks: []
+  - Id: "2"
+    PreviousId: "1"
+    Title: Basic Infrastructure
+    Description: Expand headquarters and make room for supplies.
+    TargetSeconds: 1800
+    Buildings:
+    - Building: 1
+      Level: 2
+      Count: 1
+    - Building: 2
+      Level: 2
+      Count: 1
+    Territory: []
+    Stock: []
+    Produced: []
+    Delivery:
+    - Resource: 1
+      Amount: 60
+    Reward:
+      Id: restoration.2
+      Description: Increase resource storage.
+      Modifiers:
+      - Kind: 2
+        Value: 20
+      Unlocks: []
+  - Id: "3"
+    PreviousId: "2"
+    Title: Sustainable Settlement
+    Description: Secure food and clean water for the settlement.
+    TargetSeconds: 7200
+    Buildings:
+    - Building: 4
+      Level: 3
+      Count: 1
+    - Building: 8
+      Level: 3
+      Count: 1
+    Territory: []
+    Stock:
+    - Resource: 3
+      Amount: 50
+    Produced: []
+    Delivery:
+    - Resource: 3
+      Amount: 50
+    - Resource: 4
+      Amount: 60
+    Reward:
+      Id: restoration.3
+      Description: Reduce Water use in production recipes.
+      Modifiers:
+      - Kind: 3
+        Value: 10
+      Unlocks: []
+  - Id: "4"
+    PreviousId: "3"
+    Title: Industrial Recovery
+    Description: Upgrade headquarters and restart industrial production.
+    TargetSeconds: 21600
+    Buildings:
+    - Building: 1
+      Level: 3
+      Count: 1
+    - Building: 6
+      Level: 5
+      Count: 1
+    Territory: []
+    Stock: []
+    Produced: []
+    Delivery:
+    - Resource: 7
+      Amount: 150
+    Reward:
+      Id: restoration.4
+      Description: Unlock a second city crew.
+      Modifiers: []
+      Unlocks:
+      - Kind: 1
+        Value: 2
+  - Id: "5"
+    PreviousId: "4"
+    Title: Communication Network
+    Description: Build a Radio Tower and clear the Ironworks Data Gate.
+    TargetSeconds: 43200
+    Buildings:
+    - Building: 1
+      Level: 4
+      Count: 1
+    - Building: 7
+      Level: 1
+      Count: 1
+    Territory:
+    - Check: 2
+      District: 2
+      PlotId: 8df548e0311657061adbf97
+    Stock: []
+    Produced: []
+    Delivery: []
+    Reward:
+      Id: restoration.5
+      Description: Unlock waiting slots for city work.
+      Modifiers: []
+      Unlocks:
+      - Kind: 2
+        Value: 2
+  - Id: "6"
+    PreviousId: "5"
+    Title: Resource Independence
+    Description: Expand storage and produce enough Parts to support the city.
+    TargetSeconds: 86400
+    Buildings:
+    - Building: 2
+      Level: 1
+      Count: 2
+    Territory: []
+    Stock: []
+    Produced:
+    - Resource: 7
+      Amount: 1200
+    Delivery:
+    - Resource: 7
+      Amount: 700
+    - Resource: 3
+      Amount: 800
+    Reward:
+      Id: restoration.6
+      Description: Extend offline production.
+      Modifiers:
+      - Kind: 4
+        Value: 1
+      Unlocks: []
+  - Id: "7"
+    PreviousId: "6"
+    Title: District Restoration
+    Description: Open the damaged sites in City Core and Ironworks.
+    TargetSeconds: 172800
+    Buildings: []
+    Territory:
+    - Check: 1
+      District: 2
+      PlotId: ""
+    - Check: 2
+      District: 2
+      PlotId: 8df548e0311657061adbf97
+    - Check: 2
+      District: 0
+      PlotId: 8de88d4dccca2d89357a0c8
+    Stock: []
+    Produced: []
+    Delivery:
+    - Resource: 5
+      Amount: 300
+    Reward:
+      Id: restoration.7
+      Description: Reduce the cost of new buildings.
+      Modifiers:
+      - Kind: 5
+        Value: 15
+      Unlocks: []
+  - Id: "8"
+    PreviousId: "7"
+    Title: Autonomous City
+    Description: Expand headquarters, storage and workshop capacity.
+    TargetSeconds: 259200
+    Buildings:
+    - Building: 1
+      Level: 5
+      Count: 1
+    - Building: 2
+      Level: 11
+      Count: 1
+    - Building: 6
+      Level: 10
+      Count: 1
+    Territory: []
+    Stock: []
+    Produced: []
+    Delivery:
+    - Resource: 7
+      Amount: 4500
+    - Resource: 4
+      Amount: 7000
+    Reward:
+      Id: restoration.8
+      Description: Unlock a third city crew.
+      Modifiers: []
+      Unlocks:
+      - Kind: 1
+        Value: 3
+  - Id: "9"
+    PreviousId: "8"
+    Title: Regional Stabilization
+    Description: Strengthen the regional power and food supply.
+    TargetSeconds: 432000
+    Buildings:
+    - Building: 3
+      Level: 14
+      Count: 1
+    - Building: 4
+      Level: 13
+      Count: 1
+    Territory: []
+    Stock: []
+    Produced: []
+    Delivery:
+    - Resource: 5
+      Amount: 3000
+    - Resource: 3
+      Amount: 16000
+    Reward:
+      Id: restoration.9
+      Description: Extend offline production further.
+      Modifiers:
+      - Kind: 4
+        Value: 3
+      Unlocks: []
+  - Id: "10"
+    PreviousId: "9"
+    Title: Restoration Protocol
+    Description: Secure the final supplies and restore headquarters.
+    TargetSeconds: 604800
+    Buildings:
+    - Building: 2
+      Level: 16
+      Count: 1
+    - Building: 6
+      Level: 15
+      Count: 1
+    - Building: 7
+      Level: 5
+      Count: 1
+    Territory: []
+    Stock: []
+    Produced:
+    - Resource: 1
+      Amount: 120000
+    Delivery:
+    - Resource: 7
+      Amount: 25000
+    - Resource: 5
+      Amount: 6000
+    Reward:
+      Id: restoration.10
+      Description: Increase production, restore headquarters and open the archive.
+      Modifiers:
+      - Kind: 6
+        Value: 10
+      Unlocks:
+      - Kind: 3
+        Value: 1
+      - Kind: 4
+        Value: 1

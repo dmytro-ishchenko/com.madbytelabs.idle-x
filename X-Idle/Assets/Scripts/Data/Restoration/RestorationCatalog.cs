@@ -1,0 +1,96 @@
+using System;
+using Data.Enum;
+using UnityEngine;
+
+namespace Data.Restoration
+{
+    [CreateAssetMenu(menuName = "AFTER/Restoration/Catalog")]
+    public sealed class RestorationCatalog : ScriptableObject
+    {
+        public const int CurrentSchema = 1;
+        public int SchemaVersion = CurrentSchema;
+        [Min(1)] public int ContentVersion = 1;
+        public RestorationObjective[] Objectives = Array.Empty<RestorationObjective>();
+    }
+
+    [Serializable]
+    public sealed class RestorationObjective
+    {
+        public string Id;
+        [Tooltip("Empty on the first objective. Otherwise use the preceding objective ID.")]
+        public string PreviousId;
+        public string Title;
+        [TextArea] public string Description;
+        [Tooltip("Pacing reference only. Never a time gate.")]
+        public int TargetSeconds;
+        public BuildingCondition[] Buildings = Array.Empty<BuildingCondition>();
+        public TerritoryCondition[] Territory = Array.Empty<TerritoryCondition>();
+        public ResourceAmount[] Stock = Array.Empty<ResourceAmount>();
+        public ResourceAmount[] Produced = Array.Empty<ResourceAmount>();
+        [Tooltip("One full payment. Stock is checked before payment. Site clearance has its own price.")]
+        public ResourceAmount[] Delivery = Array.Empty<ResourceAmount>();
+        public RestorationReward Reward = new();
+    }
+
+    [Serializable]
+    public sealed class BuildingCondition
+    {
+        public BuildingType Building;
+        [Min(1)] public int Level = 1;
+        [Min(1)] public int Count = 1;
+    }
+
+    public enum TerritoryCheck { DistrictAccess = 1, OpenPlot = 2 }
+
+    [Serializable]
+    public sealed class TerritoryCondition
+    {
+        public TerritoryCheck Check;
+        public DistrictName District;
+        public string PlotId;
+    }
+
+    [Serializable]
+    public sealed class ResourceAmount
+    {
+        public GameResourceType Resource;
+        [Min(1)] public int Amount;
+    }
+
+    [Serializable]
+    public sealed class RestorationReward
+    {
+        public string Id;
+        [TextArea] public string Description;
+        public RestorationModifier[] Modifiers = Array.Empty<RestorationModifier>();
+        public RestorationUnlock[] Unlocks = Array.Empty<RestorationUnlock>();
+    }
+
+    public enum ModifierKind
+    {
+        EnergyProductionPercent = 1,
+        StoragePercent = 2,
+        RecipeWaterSavingPercent = 3,
+        OfflineHoursAdded = 4,
+        NewBuildingDiscountPercent = 5,
+        AllProductionPercent = 6
+    }
+
+    [Serializable]
+    public sealed class RestorationModifier
+    {
+        public ModifierKind Kind;
+        [Tooltip("Positive magnitude in the units named by Kind.")]
+        public int Value;
+    }
+
+    public enum UnlockKind { MinimumCrews = 1, MinimumQueueSlots = 2, RestoredHeadquarters = 3, Archive = 4 }
+
+    [Serializable]
+    public sealed class RestorationUnlock
+    {
+        public UnlockKind Kind;
+        [Tooltip("Absolute minimum for crews and waiting slots. Use 1 for one-time unlocks.")]
+        public int Value = 1;
+    }
+}
