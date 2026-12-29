@@ -8,6 +8,7 @@ namespace Data.Narrative
         DialogueCard Peek(DistrictName district);
         bool Begin(string lineId);
         bool IsCurrent(string lineId);
+        void Interrupt(string lineId);
         void Finish(string lineId);
         void Confirm(string lineId, DistrictName? archiveOverflow = null);
         void ArchiveRemaining(DistrictName district);

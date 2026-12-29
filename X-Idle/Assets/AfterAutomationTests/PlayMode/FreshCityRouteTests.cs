@@ -548,6 +548,46 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [UnityTest]
+        public IEnumerator DialogueInterruptedByScrapHintStaysUnreadWithoutFlashingAgain()
+        {
+            yield return LoadMap();
+            yield return EnterCityCore();
+            var guide = Find<TutorialController>();
+            yield return Hint(guide, "power.plot");
+            yield return Build(BuildingType.EnergyFarm);
+            yield return Hint(guide, "yard.plot");
+
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            var plot = guide.FindTarget("focus").GetComponent<PlaceHolder>();
+            Assert.That(assets.TryGetBuildingTemplateByType(BuildingType.ScrapYard, out var yard), Is.True);
+            m_data.BuildingProcess(new BuildingProcessEventArgs(plot.Id, yard.Id,
+                BuildingActionType.CreateBuildingRequest));
+            yield return Until(() => GameObject.Find("DialogueCard") &&
+                GameObject.Find("DialogueCard").GetComponent<CanvasGroup>().alpha == 1, "Marcus during construction");
+            var journal = (IDialogueJournal)m_data;
+            var feed = (IDialogueFeed)m_data;
+            var intro = journal.Entries.Single(e => e.Id.StartsWith("dlg.hq.introduce."));
+            // The portrait finishes sliding after the frame itself becomes opaque.
+            yield return new WaitForSecondsRealtime(.5f);
+            Assert.That(m_loader.Load(assets).Dialogue.Presented, Does.Contain(intro.Id));
+            Assert.That(feed.IsCurrent(intro.Id), Is.True);
+
+            Advance(3);
+            yield return Hint(guide, "storage.wait");
+            yield return null;
+            Assert.That(GameObject.Find("DialogueCard"), Is.Null);
+            Assert.That(feed.IsCurrent(intro.Id), Is.False);
+            yield return Until(() => !GameObject.Find("Tutorial Overlay"), "scrap hint expires");
+            yield return Until(() => GameObject.Find("DialogueCard"), "next queued reaction");
+            Assert.That(GameObject.Find("DialogueCard/Message").GetComponent<TMP_Text>().text,
+                Is.Not.EqualTo(intro.Text));
+            Assert.That(journal.Entries.Single(e => e.Id == intro.Id).Unread, Is.True);
+            Assert.That(m_loader.Load(assets).Dialogue.Read, Does.Not.Contain(intro.Id));
+            journal.Read(intro.Id);
+            Assert.That(m_loader.Load(assets).Dialogue.Read, Does.Contain(intro.Id));
+        }
+
+        [UnityTest]
         public IEnumerator DialogueBurstStopsAfterThreeAndKeepsOverflowUnread()
         {
             yield return PrepareDialogueBurst();

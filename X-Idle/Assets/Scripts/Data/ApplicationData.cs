@@ -498,6 +498,8 @@ namespace Data
 
         bool IDialogueFeed.IsCurrent(string lineId) => m_userData.Dialogue.IsCurrent(lineId);
 
+        void IDialogueFeed.Interrupt(string lineId) => m_userData.Dialogue.Interrupt(lineId);
+
         void IDialogueFeed.Finish(string lineId)
         {
             if (m_userData.Dialogue.IsCurrent(lineId) && m_userData.Dialogue.Presented(lineId))

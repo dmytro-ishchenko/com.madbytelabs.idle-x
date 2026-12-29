@@ -207,8 +207,7 @@ namespace Data.Narrative
                     continue;
                 if (!Presented(id))
                     Archive(id);
-                if (IsCurrent(id))
-                    m_showing = null;
+                Interrupt(id);
             }
         }
 
@@ -225,8 +224,7 @@ namespace Data.Narrative
                 Present(line);
             if (!Presented(id))
                 Archive(id);
-            if (IsCurrent(id))
-                m_showing = null;
+            Interrupt(id);
             m_read.Add(id);
             m_dirty = true;
             return true;
@@ -280,6 +278,13 @@ namespace Data.Narrative
 
             m_showing = lineId;
             return true;
+        }
+
+        // Begin and Confirm already checkpoint an unread entry. Only the active presentation is transient.
+        internal void Interrupt(string lineId)
+        {
+            if (IsCurrent(lineId))
+                m_showing = null;
         }
 
         internal void CancelFailedWrite(string lineId)

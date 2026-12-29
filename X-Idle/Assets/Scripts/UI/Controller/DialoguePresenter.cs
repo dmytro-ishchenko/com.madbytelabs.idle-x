@@ -59,6 +59,15 @@ namespace UI.Controller
             m_view?.Hide();
         }
 
+        internal void InterruptForTutorial()
+        {
+            if (m_current == null)
+                return;
+
+            m_feed.Interrupt(m_current.Id);
+            CloseCard();
+        }
+
         internal void Tick(bool blocked, float delta)
         {
             if (m_suspended || !m_district.HasValue || m_feed == null)
@@ -113,14 +122,19 @@ namespace UI.Controller
             else
             {
                 m_feed.Finish(m_current.Id);
-                m_view.Hide();
-                m_current = null;
-                m_wait = Gap;
-                if (m_count == Burst)
-                {
-                    m_feed.ArchiveRemaining(m_district.Value);
-                    m_count = 0;
-                }
+                CloseCard();
+            }
+        }
+
+        private void CloseCard()
+        {
+            m_view.Hide();
+            m_current = null;
+            m_wait = Gap;
+            if (m_count == Burst)
+            {
+                m_feed.ArchiveRemaining(m_district.Value);
+                m_count = 0;
             }
         }
 

@@ -76,7 +76,8 @@ The [presenter](../X-Idle/Assets/Scripts/UI/Controller/DialoguePresenter.cs) bin
 
 - The panel enters in 0.30 seconds and the portrait slides in from the left in 0.35 seconds. A quiet copy of the existing opening cue plays once at 22% gain with the effects volume. No voice track is needed.
 - The entire line appears together. The nine-second reading interval begins at full visibility. Tap the card to hold or resume it. The cross dismisses it. The exit lasts 0.25 seconds.
-- Show district events only in their district. Prioritize story clues and the HQ introduction. Wait for the relevant site’s completion effect, including demolition and clearance. The map, tutorial overlay, menus, popups, offline report, travel, camera visits and application pause suppress cards. A temporary interruption freezes the timer.
+- Show district events only in their district. Prioritize story clues and the HQ introduction. Wait for the relevant site’s completion effect, including demolition and clearance. The map, menus, popups, offline report, travel, camera visits and application pause suppress cards. Temporary interruptions freeze the timer.
+- A tutorial hint closes the current card immediately. The message stays unread in the journal and never resumes automatically. Queued cards wait until the hint clears.
 - Separate consecutive cards by 1.5 seconds. After three, preserve excess reservations in the unread inbox for step 2.9. Other districts keep their place. Construction timers, payments and crew availability stay independent.
 
 Save schema 5 adds an inbox of line IDs. Before revealing a card, checkpoint it in the inbox. A failed write defers display. An interrupted reveal stays unread without granting flags or repeating automatically on restart. Confirmation after the first fully visible frame moves the ID to presented and applies grants. Schema 4 reservations migrate with an empty inbox.

@@ -122,8 +122,14 @@ namespace UI.Controller
         private void LateUpdate()
         {
             m_menuController.SetUnread(m_popupManager.Journal.Data?.UnreadCount ?? 0);
+            if (m_tutorial && m_tutorial.IsVisible)
+            {
+                m_dialogue?.InterruptForTutorial();
+                return;
+            }
+
             var events = EventSystem.current;
-            m_dialogue?.Tick(m_popupManager.IsPopupOpen || m_menuController.IsOpen || m_tutorial.IsVisible ||
+            m_dialogue?.Tick(m_popupManager.IsPopupOpen || m_menuController.IsOpen ||
                 !events || !events.isActiveAndEnabled, Time.unscaledDeltaTime);
         }
 

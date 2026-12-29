@@ -261,6 +261,30 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(Read().PreviewDialogue, Is.Null);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void InterruptedCardCannotBeFinishedOrReplayedAfterReload(bool confirmed)
+        {
+            var app = StartSession();
+            var feed = (IDialogueFeed)app;
+            var id = feed.Peek(DistrictName.CityCore).Id;
+            Assert.That(feed.Begin(id), Is.True);
+            if (confirmed)
+                feed.Confirm(id);
+
+            feed.Interrupt(id);
+            Assert.That(feed.IsCurrent(id), Is.False);
+            feed.Confirm(id);
+            feed.Finish(id);
+            Assert.That(((IDialogueJournal)app).Entries.Single().Unread, Is.True);
+            Assert.That(feed.Peek(DistrictName.CityCore), Is.Null);
+
+            var recovered = StartSession();
+            Assert.That(((IDialogueFeed)recovered).Peek(DistrictName.CityCore), Is.Null);
+            Assert.That(((IDialogueJournal)recovered).Entries.Single().Unread, Is.True);
+            Assert.That(Read().Dialogue.Presented.Contains(id), Is.EqualTo(confirmed));
+        }
+
         [TestCase(0)] // Reserved, still eligible for the HUD.
         [TestCase(1)] // Durable intent, visibility unknown.
         [TestCase(2)] // Confirmed, not yet dismissed.
