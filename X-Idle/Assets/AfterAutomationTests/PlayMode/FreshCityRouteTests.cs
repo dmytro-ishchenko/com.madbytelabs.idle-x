@@ -533,6 +533,90 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [UnityTest]
+        public IEnumerator LongWorkRestoresAssemblyAndKeepsQueuedSitesStatic()
+        {
+            CreateSession();
+            JsonUtility.FromJsonOverwrite("{\"m_fastTimers\":false,\"m_crewCount\":1,\"m_queueCapacity\":2}", m_balance);
+            var environment = new GameEnvironment.Environment(m_data);
+            m_data.InitApplicationData(null);
+            yield return SceneManager.LoadSceneAsync("CityCore", LoadSceneMode.Additive);
+            var scene = SceneManager.GetSceneByName("CityCore");
+            environment.BindDistrict(scene, DistrictName.CityCore);
+            var plots = m_data.UserPlaceHolderData.Values.Where(p =>
+                p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked).Take(2).ToArray();
+            var first = environment.GetPlaceholderTransform(plots[0].Id).GetComponent<PlaceHolder>();
+            var second = environment.GetPlaceholderTransform(plots[1].Id).GetComponent<PlaceHolder>();
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            Assert.That(assets.TryGetBuildingTemplateByType(BuildingType.EnergyFarm, out var farm), Is.True);
+            Assert.That(assets.TryGetBuildingTemplateByType(BuildingType.ScrapYard, out var yard), Is.True);
+            var request = new BuildingProcessEventArgs(plots[1].Id, yard.Id, BuildingActionType.CreateBuildingRequest);
+            m_data.BuildingProcess(new BuildingProcessEventArgs(plots[0].Id, farm.Id, BuildingActionType.CreateBuildingRequest));
+            m_data.BuildingProcess(request);
+            var barrier = second.transform.Find("QueuedWork");
+            Assert.That(barrier.GetComponentsInChildren<MeshRenderer>().Length, Is.EqualTo(3));
+            Assert.That(barrier.GetComponentsInChildren<Collider>().All(c => !c.enabled), Is.True);
+            Assert.That(barrier.GetComponentInChildren<ParticleSystem>(), Is.Null);
+            Assert.That(second.PlotPaint.enabled, Is.False);
+            Assert.That(m_data.TryCancelQueuedJob(m_data.QueuedJobs.Single().JobId), Is.True);
+            Assert.That(barrier.gameObject.activeSelf, Is.False);
+            Assert.That(second.PlotPaint.enabled, Is.True);
+            m_data.BuildingProcess(request);
+
+            Transform[] Parts() => first.View.GameObject.transform.Find("View").Cast<Transform>()
+                .Where(t => t.gameObject.activeSelf).ToArray();
+            Transform Crane() => first.View.GameObject.transform.Find("Construction/SM_Bld_Crane_01(Clone)");
+            Advance(1);
+            yield return null;
+            Assert.That(Crane().localScale.x, Is.EqualTo(.54f).Within(.001f));
+            var rotation = Crane().Find("SM_Bld_Crane_Top_01").localRotation;
+            Advance(6);
+            yield return null;
+            Assert.That(Quaternion.Angle(rotation, Crane().Find("SM_Bld_Crane_Top_01").localRotation), Is.GreaterThan(1));
+            var scales = Parts().Select(p => p.localScale).ToArray();
+            Assert.That(scales.Any(scale => scale == Vector3.one), Is.True);
+            Assert.That(scales.Any(scale => scale == Vector3.zero), Is.True);
+            environment.BindDistrict(scene, DistrictName.CityCore);
+            yield return null;
+            Assert.That(Parts().Select(p => p.localScale), Is.EqualTo(scales));
+            Assert.That(second.GetComponentsInChildren<PlotWorkView>().Length, Is.EqualTo(1));
+            Assert.That(second.PlotPaint.enabled, Is.False);
+            Assert.That(first.View.GameObject.transform.Find("Construction").GetComponentsInChildren<ParticleSystem>()
+                .All(p => !p.isPlaying), Is.True, "Rebinding must not replay dust or sparks.");
+
+            Advance(8);
+            yield return null;
+            Assert.That(Parts().All(p => p.localScale == Vector3.one), Is.True);
+            Assert.That(second.transform.Find("QueuedWork"), Is.Null);
+            Assert.That(second.View.IsUnderConstruction, Is.True);
+            m_data.UserResources.SetGameResource(GameResourceType.Scrap, 100);
+            m_data.BuildingProcess(m_data.GetUpgradeBuildingContext(Building(BuildingType.EnergyFarm)).Request);
+            Assert.That(first.transform.Find("QueuedWork"), Is.Not.Null);
+            Assert.That(first.View.IsUnderConstruction, Is.False);
+
+            m_data.SetPaused(true);
+            m_ticks.ElapseOffline(12);
+            m_data.SetPaused(false);
+            yield return null;
+            Assert.That(first.transform.Find("QueuedWork"), Is.Null);
+            Assert.That(first.View.IsUnderConstruction, Is.True);
+            var scaffold = first.View.GameObject.transform.Find("Construction/SM_Prop_Scaffold_01(Clone)");
+            Assert.That(scaffold.localScale.x, Is.EqualTo(1.5f).Within(.001f));
+            Assert.That(Parts().All(p => p.localScale == Vector3.one), Is.True);
+            int Frames() => scaffold.parent.Cast<Transform>().Count(t =>
+                t.name == scaffold.name && t.localScale.x > 1f);
+            Assert.That(Frames(), Is.EqualTo(2));
+            Advance(1);
+            yield return null;
+            Assert.That(Frames(), Is.EqualTo(4));
+            Advance(2);
+            yield return null;
+            Assert.That(Building(BuildingType.EnergyFarm).Level, Is.EqualTo(2));
+            Assert.That(first.View.IsUnderConstruction, Is.False);
+            environment.ClearDistrict();
+            yield return SceneManager.UnloadSceneAsync(scene);
+        }
+
+        [UnityTest]
         public IEnumerator ResumeRestoresOnlyTheCurrentWorkOnQueuedPlots()
         {
             CreateSession();
@@ -733,6 +817,57 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [UnityTest]
+        public IEnumerator QueuedClearanceRestoresAfterRestartAndResetRestoresDebris()
+        {
+            CreateSession();
+            JsonUtility.FromJsonOverwrite("{\"m_fastTimers\":false,\"m_crewCount\":1,\"m_queueCapacity\":1}", m_balance);
+            var environment = new GameEnvironment.Environment(m_data);
+            m_data.InitApplicationData(null);
+            yield return SceneManager.LoadSceneAsync("CityCore", LoadSceneMode.Additive);
+            var scene = SceneManager.GetSceneByName("CityCore");
+            environment.BindDistrict(scene, DistrictName.CityCore);
+            Building(BuildingType.MainBuilding).SetLevel(2);
+            var plots = m_data.UserPlaceHolderData.Values.Where(p => p.DistrictOwner == DistrictName.CityCore);
+            var open = plots.First(p => p.Status == PlaceHolderStatus.Unlocked);
+            var rubble = plots.Single(p => p.HasRubble);
+            var anchor = environment.GetPlaceholderTransform(rubble.Id).GetComponent<PlaceHolder>();
+            var pieces = anchor.Rubble.SelectMany(o => o.GetComponentsInChildren<MeshRenderer>())
+                .Where(r => r.enabled).ToArray();
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            Assert.That(assets.TryGetBuildingTemplateByType(BuildingType.EnergyFarm, out var farm), Is.True);
+            m_data.BuildingProcess(new BuildingProcessEventArgs(open.Id, farm.Id, BuildingActionType.CreateBuildingRequest));
+            m_data.UserResources.SetGameResource(GameResourceType.Scrap, 150);
+            m_data.UserResources.SetGameResource(GameResourceType.Parts, 10);
+            m_data.UnlockPlaceHolder(new UnlockPlaceholderEventArgs(rubble.Id));
+            Assert.That(anchor.transform.Find("QueuedWork"), Is.Not.Null);
+            Assert.That(anchor.transform.Find("Clearance"), Is.Null);
+            Assert.That(pieces.All(r => r.enabled), Is.True);
+            m_data.SetPaused(true);
+            environment.ClearDistrict();
+            m_ticks.ElapseOffline(24);
+
+            // Load the actual checkpoint into a new application, nine seconds into clearance.
+            m_data = new ApplicationData(m_loader, m_ticks,
+                () => 1000000L + m_ticks.Seconds, () => m_ticks.Seconds, balance: m_balance);
+            environment = new GameEnvironment.Environment(m_data);
+            m_data.InitApplicationData(null);
+            environment.BindDistrict(scene, DistrictName.CityCore);
+            yield return null;
+            Assert.That(anchor.transform.Find("QueuedWork"), Is.Null);
+            Assert.That(anchor.transform.Find("Dismantle"), Is.Null);
+            var clearance = anchor.transform.Find("Clearance");
+            Assert.That(clearance.GetComponentsInChildren<ParticleSystem>().All(p => !p.isPlaying), Is.True);
+            Assert.That(pieces.Count(r => !r.enabled), Is.InRange(1, pieces.Length - 1));
+            Assert.That(m_data.ActiveJobs.Single().RemainingMs(m_data.UtcMilliseconds), Is.EqualTo(6000));
+            m_data.ResetProgress();
+            yield return null;
+            Assert.That(anchor.transform.Find("Clearance"), Is.Null);
+            Assert.That(pieces.All(r => r.enabled && r.gameObject.activeInHierarchy), Is.True);
+            environment.ClearDistrict();
+            yield return SceneManager.UnloadSceneAsync(scene);
+        }
+
+        [UnityTest]
         public IEnumerator ClearRubblePlaysAtThePaidDeadlineAndThenAllowsBuilding()
         {
             CreateSession();
@@ -768,8 +903,19 @@ namespace MadByteLabs.After.Automation.Tests
                 m_data.UserResources.SetGameResource(GameResourceType.Scrap, 150);
                 m_data.UserResources.SetGameResource(GameResourceType.Parts, 10);
                 m_data.UserResources.SetGameResource(GameResourceType.Data, 10);
+                var meshes = originals.SelectMany(o => o.GetComponentsInChildren<MeshRenderer>())
+                    .Where(r => r.enabled).ToArray();
                 m_data.UnlockPlaceHolder(request);
+                var clearance = anchor.transform.Find("Clearance");
+                Assert.That(clearance, Is.Not.Null);
+                Assert.That(clearance.GetComponentsInChildren<Collider>().All(c => !c.enabled), Is.True);
                 Advance(2);
+                yield return null;
+                int hidden = meshes.Count(r => !r.enabled);
+                Assert.That(hidden, Is.InRange(1, meshes.Length - 1));
+                environment.BindDistrict(scene, district);
+                Assert.That(meshes.Count(r => !r.enabled), Is.EqualTo(hidden));
+                Assert.That(clearance.gameObject.activeSelf, Is.False);
                 Assert.That(m_data.IsPlotReserved(plot.Id), Is.True);
                 Assert.That(anchor.transform.Find("Dismantle"), Is.Null);
                 Assert.That(originals.All(o => o.activeInHierarchy), Is.True);
@@ -777,6 +923,7 @@ namespace MadByteLabs.After.Automation.Tests
                 var effect = anchor.transform.Find("Dismantle");
                 Assert.That(m_data.UserPlaceHolderData[plot.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
                 Assert.That(originals.All(o => !o.activeSelf), Is.True);
+                Assert.That(meshes.All(r => r.enabled), Is.True, "Reset must recover the original obstacles.");
                 Assert.That(effect.Find("View").GetComponentInChildren<MeshRenderer>(), Is.Not.Null);
                 Assert.That(effect.GetComponentsInChildren<Collider>(true).All(c => !c.enabled), Is.True);
                 var debris = effect.Find("FX_Impact_Stone_01(Clone)").GetComponent<ParticleSystem>();

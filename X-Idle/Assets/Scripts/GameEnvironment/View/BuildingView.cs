@@ -22,6 +22,7 @@ namespace GameEnvironment.View
         private SoundSystem m_workAudio;
         private Func<long> m_remainingMs;
         private bool m_upgrading;
+        private float m_duration;
 
         public GameObject GameObject => gameObject;
         public bool IsUnderConstruction => m_work?.IsBusy == true;
@@ -47,25 +48,40 @@ namespace GameEnvironment.View
             var effects = Resources.Load<BuildingEffects>(nameof(BuildingEffects));
             if (effects)
             {
-                m_construction = effects.Play(transform, m_upgrading,
-                    headquarters, out m_completion);
+                m_duration = model.ConstructionSeconds > 0 ? model.ConstructionSeconds : model.Template.ConstructionSeconds;
+                m_construction = effects.Play(transform, m_upgrading, headquarters, m_duration, out m_completion);
                 if (m_construction == null)
                     return;
 
-                float duration = model.ConstructionSeconds > 0 ? model.ConstructionSeconds : model.Template.ConstructionSeconds;
-                float remaining = Mathf.Clamp(remainingMs() / 1000f, 0, duration);
-                // Bind before seeking so reloaded jobs resume at the same opacity.
                 if (model.IsConstructing)
-                    BuildingEffects.FadeBakedShadows(m_construction, transform, duration);
+                    BuildingEffects.FadeBakedShadows(m_construction, transform, m_duration);
                 m_construction.SetAutoKill(false);
-                m_construction.timeScale = m_construction.Duration() / duration;
-                m_construction.Goto((duration - remaining) * m_construction.timeScale, andPlay: true);
+
+                if (m_duration > BuildingEffects.ShortWorkSeconds)
+                    SeekWork();
+                else
+                {
+                    // The fast profile uses the original short, continuous animation.
+                    m_construction.timeScale = m_construction.Duration() / m_duration;
+                    m_construction.Goto(ElapsedSeconds() * m_construction.timeScale, andPlay: true);
+                }
             }
+        }
+
+        private float ElapsedSeconds() => Mathf.Clamp(m_duration - m_remainingMs() / 1000f, 0, m_duration);
+
+        private void SeekWork()
+        {
+            // Long jobs use the same clock as the scheduler, including after suspension.
+            m_construction.Goto(ElapsedSeconds(), andPlay: false);
         }
 
         private void LateUpdate()
         {
-            if (m_work != null && !m_work.IsBusy)
+            if (m_work != null && m_work.IsBusy && m_construction != null &&
+                m_duration > BuildingEffects.ShortWorkSeconds)
+                SeekWork();
+            else if (m_work != null && !m_work.IsBusy)
             {
                 StopWorkAudio();
                 SoundSystem.Instance.PlaySoundEffect(m_upgrading ? SoundType.UpgradeComplete : SoundType.Complete);

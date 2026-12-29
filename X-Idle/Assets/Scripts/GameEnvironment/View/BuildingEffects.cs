@@ -1,4 +1,7 @@
 using System.Collections.Generic;
+using Data;
+using Data.Enum;
+using Data.Model;
 using DG.Tweening;
 using GameEnvironment.Controller;
 using Sound;
@@ -9,6 +12,9 @@ namespace GameEnvironment.View
     public sealed class BuildingEffects : ScriptableObject
     {
         [SerializeField] private Transform m_crane;
+        [SerializeField] private Transform m_roadblock;
+        [SerializeField] private Transform m_cone;
+        [SerializeField] private Transform m_wheelbarrow;
         [SerializeField] private Transform m_scaffold;
         [SerializeField] private ParticleSystem m_dust;
         [SerializeField] private ParticleSystem m_stone;
@@ -23,8 +29,10 @@ namespace GameEnvironment.View
 
         // The popup takes 0.3 s to slide off the plot. Keep the action visible after it closes.
         private const float StartTime = .3f;
+        internal const float ShortWorkSeconds = 3f;
 
-        internal Sequence Play(Transform building, bool upgrade, bool headquarters, out ParticleSystem completion)
+        internal Sequence Play(Transform building, bool upgrade, bool headquarters, float duration,
+            out ParticleSystem completion)
         {
             completion = null;
             var art = building.Find("View");
@@ -39,11 +47,11 @@ namespace GameEnvironment.View
 
             if (upgrade)
             {
-                Upgrade(sequence, art, site);
+                Upgrade(sequence, art, site, duration);
             }
             else
             {
-                Assemble(sequence, art, site);
+                Assemble(sequence, art, site, duration);
             }
 
             // Keep this stopped until the model completes, including when seeking a restored job.
@@ -114,6 +122,27 @@ namespace GameEnvironment.View
                 DOTween.Kill(plot);
         }
 
+        internal PlotWorkView ShowPlotWork(PlaceHolder plot, ConstructionJob job, IApplicationData data)
+        {
+            bool queued = job.State == ConstructionJobState.Queued;
+            var site = new GameObject(queued ? "QueuedWork" : "Clearance").transform;
+            site.SetParent(plot.transform, false);
+            float edge = queued && job.Kind == ConstructionJobKind.Build
+                ? 2.5f : plot.PlotBounds.extents.x - 1.5f;
+            // The near corner is visible even on occupied lots. Keep props out of plot hit tests.
+            if (queued)
+                Spawn(m_roadblock, site, new Vector3(-edge + 1.5f, 0, -edge + 1.5f), 45f, 1.95f);
+            else
+                Spawn(m_wheelbarrow, site, new Vector3(-edge + 2f, .1f, -edge + 2f), 45f, 2.2f);
+
+            Spawn(m_cone, site, new Vector3(-edge, 0, -edge + 4f), 0, 1.8f);
+            Spawn(m_cone, site, new Vector3(-edge + 4f, 0, -edge), 0, 1.8f);
+            var view = site.gameObject.AddComponent<PlotWorkView>();
+            view.Init(job, data, plot, queued ? null :
+                Prepare(m_dust, m_dustMaterial, site, Vector3.zero, 2.8f, 1.4f, 4f));
+            return view;
+        }
+
         internal void ClearRubble(PlaceHolder plot)
         {
             if (!plot.isActiveAndEnabled)
@@ -174,18 +203,24 @@ namespace GameEnvironment.View
             sequence.OnComplete(() => SoundSystem.Instance.PlaySoundEffect(completionSound));
         }
 
-        private void Assemble(Sequence sequence, Transform art, Transform site)
+        private void Assemble(Sequence sequence, Transform art, Transform site, float duration)
         {
             var crane = Spawn(m_crane, site, new Vector3(7, 0, -7), -45f, .54f);
             sequence.Insert(0, crane.DOScale(crane.localScale, .32f).From(Vector3.zero).SetEase(Ease.OutCubic));
             var boom = crane.Find("SM_Bld_Crane_Top_01");
-            if (boom)
+            bool sustained = duration > ShortWorkSeconds;
+            if (boom && !sustained)
             {
                 sequence.Insert(StartTime, boom.DOLocalRotate(Vector3.up * 18f, 1.05f)
                     .From(Vector3.down * 24f).SetEase(Ease.InOutSine));
             }
 
             // Each buildable variant orders its groups from the foundation to the perimeter.
+            int count = 0;
+            foreach (Transform part in art)
+                if (part.gameObject.activeSelf)
+                    count++;
+            int index = 0;
             for (int i = 0; i < art.childCount; i++)
             {
                 var section = art.GetChild(i);
@@ -194,9 +229,17 @@ namespace GameEnvironment.View
                     continue;
                 }
 
-                float start = StartTime + .9f * i / Mathf.Max(1, art.childCount - 1);
+                // Sections rise at normal speed, spread across the paid interval.
+                float start = StartTime + (sustained ? duration - 1.6f : .9f) * index++ / Mathf.Max(1, count - 1);
                 sequence.Insert(start, section.DOScale(section.localScale, .28f)
                     .From(Vector3.zero).SetEase(Ease.OutBack, 1.1f));
+            }
+
+            if (sustained)
+            {
+                Sustain(sequence, site, duration, boom);
+                sequence.Insert(duration - .5f, crane.DOScale(Vector3.zero, .5f).SetEase(Ease.InCubic));
+                return;
             }
 
             Dust(sequence, site, .37f, new Vector3(-6, .3f, -3));
@@ -209,33 +252,76 @@ namespace GameEnvironment.View
             sequence.Insert(1.33f, crane.DOScale(Vector3.zero, .25f).SetEase(Ease.InCubic));
         }
 
-        private void Upgrade(Sequence sequence, Transform art, Transform site)
+        private void Sustain(Sequence sequence, Transform site, float duration, Transform boom)
         {
+            // A single reusable pair of effects even for a multi-hour job. Seeking must not
+            // replay bursts from elapsed intervals or fire one during teardown.
+            var dust = Prepare(m_dust, m_dustMaterial, site, Vector3.zero, 2.8f, 1.4f, 4f);
+            var sparks = Prepare(m_sparks, m_sparkMaterial, site, Vector3.zero, 1.8f, 1.85f, 4.5f);
+            float previous = -1f;
+            sequence.Insert(0, DOVirtual.Float(0, duration, duration, elapsed =>
+            {
+                if (boom)
+                    boom.localRotation = Quaternion.Euler(0, -3f - 21f * Mathf.Cos(elapsed * .8f), 0);
+
+                int pulse = Mathf.FloorToInt((elapsed + 2f) / 2.6f);
+                bool emit = previous >= 0 && elapsed - previous < .5f &&
+                            pulse > Mathf.FloorToInt((previous + 2f) / 2.6f) && elapsed < duration - .6f;
+                previous = elapsed;
+                if (!emit)
+                    return;
+
+                bool side = pulse % 4 < 2;
+                bool weld = pulse % 2 == 0;
+                var effect = weld ? sparks : dust;
+                if (!effect)
+                    return;
+
+                float workHeight = boom ? 2f : elapsed < duration * .5f ? 4.5f : 9f;
+                float height = weld ? workHeight : .5f;
+                effect.transform.localPosition = side ? new Vector3(-7, height, -2) : new Vector3(-2, height, -7);
+                if (weld)
+                    effect.transform.localRotation = Quaternion.Euler(-60, side ? 30 : -90, 0);
+                effect.Play();
+            }).SetEase(Ease.Linear));
+        }
+
+        private void Upgrade(Sequence sequence, Transform art, Transform site, float duration)
+        {
+            bool sustained = duration > ShortWorkSeconds;
+            float end = sustained ? duration : 1.36f;
             // Two tiers along the two camera-facing sides of the foundation.
             for (int tier = 0; tier < 2; tier++)
             {
                 float height = 4.5f * tier;
-                float start = tier * .15f;
-                Scaffold(sequence, site, new Vector3(-6.4f, height, 1.3f), 0, start);
-                Scaffold(sequence, site, new Vector3(-5.7f, height, -6.4f), -90, start);
+                // The upper tier marks the second phase of a long upgrade.
+                float start = tier * (sustained ? duration * .45f : .15f);
+                float finish = end - tier * .15f;
+                Scaffold(sequence, site, new Vector3(-6.4f, height, 1.3f), 0, start, finish);
+                Scaffold(sequence, site, new Vector3(-5.7f, height, -6.4f), -90, start, finish);
             }
 
-            Weld(sequence, site, .21f, new Vector3(-8, 4.5f, -2));
-            Dust(sequence, site, .28f, new Vector3(-7, .55f, -1));
-            Weld(sequence, site, .46f, new Vector3(-2, 4.5f, -8));
-            Dust(sequence, site, .53f, new Vector3(-2, .55f, -7.5f));
-            Weld(sequence, site, .7f, new Vector3(-8, 9, -2));
-            Dust(sequence, site, .81f, new Vector3(-5.5f, .55f, -4));
+            if (sustained)
+                Sustain(sequence, site, duration, null);
+            else
+            {
+                Weld(sequence, site, .21f, new Vector3(-8, 4.5f, -2));
+                Dust(sequence, site, .28f, new Vector3(-7, .55f, -1));
+                Weld(sequence, site, .46f, new Vector3(-2, 4.5f, -8));
+                Dust(sequence, site, .53f, new Vector3(-2, .55f, -7.5f));
+                Weld(sequence, site, .7f, new Vector3(-8, 9, -2));
+                Dust(sequence, site, .81f, new Vector3(-5.5f, .55f, -4));
+            }
             var scale = art.localScale;
-            sequence.Insert(.82f, art.DOScale(scale * 1.07f, .18f).SetEase(Ease.OutQuad));
-            sequence.Insert(1f, art.DOScale(scale, .24f).SetEase(Ease.InOutSine));
+            sequence.Insert(end - .54f, art.DOScale(scale * 1.07f, .18f).SetEase(Ease.OutQuad));
+            sequence.Insert(end - .36f, art.DOScale(scale, .24f).SetEase(Ease.InOutSine));
         }
 
-        private void Scaffold(Sequence sequence, Transform site, Vector3 position, float yaw, float start)
+        private void Scaffold(Sequence sequence, Transform site, Vector3 position, float yaw, float start, float end)
         {
             var frame = Spawn(m_scaffold, site, position, yaw, 1.5f);
             sequence.Insert(start, frame.DOScale(frame.localScale, .22f).From(Vector3.zero).SetEase(Ease.OutQuad));
-            sequence.Insert(1.16f - start, frame.DOScale(Vector3.zero, .2f).SetEase(Ease.InQuad));
+            sequence.Insert(end - .2f, frame.DOScale(Vector3.zero, .2f).SetEase(Ease.InQuad));
         }
 
         private static Transform Spawn(Transform prefab, Transform site, Vector3 position, float yaw, float scale)

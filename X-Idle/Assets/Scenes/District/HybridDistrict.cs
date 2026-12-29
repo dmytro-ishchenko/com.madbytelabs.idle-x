@@ -111,9 +111,10 @@ public abstract class HybridDistrict : MonoBehaviour, IWorldPlotController
         {
             bool available = plot.Status == PlaceHolderStatus.Unlocked;
             site.vacant.SetActive(available);
-            if (available && plotPaint && !site.vacant.transform.Find("PlotPaint"))
+            if (available && plotPaint && !site.anchor.PlotPaint)
             {
                 var paint = new GameObject("PlotPaint").AddComponent<SpriteRenderer>();
+                site.anchor.PlotPaint = paint;
                 paint.sprite = plotPaint;
                 paint.transform.SetParent(site.vacant.transform, false);
                 paint.transform.localPosition = Vector3.up * .04f;

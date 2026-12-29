@@ -26,6 +26,7 @@ namespace GameEnvironment.Controller
 
         public PlaceHolderStatus Status => m_placeholderStatus;
         public IBuildingView View { get; private set; }
+        public SpriteRenderer PlotPaint { get; set; }
         internal GameObject[] Rubble { get; private set; }
 
         public void ShowObstacles(PlaceholderModel plot, GameObject[] obstacles)

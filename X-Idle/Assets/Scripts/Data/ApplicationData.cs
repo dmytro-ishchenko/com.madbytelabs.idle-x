@@ -60,6 +60,7 @@ namespace Data
         public int CrewCount => m_balance.CrewCount;
         public int QueueCapacity => m_balance.QueueCapacity;
         public bool IsPlotReserved(string plotId) => m_scheduler.IsReserved(plotId);
+        public event Action OnConstructionChanged;
         public event Action<ConstructionJob> OnConstructionStarted;
         public event Action<ConstructionJob> OnConstructionCompleted;
 
@@ -198,6 +199,7 @@ namespace Data
         private void CommitWork()
         {
             SaveUserData();
+            OnConstructionChanged?.Invoke();
             UserResources.InvokeUpdateResources();
         }
 
@@ -207,7 +209,12 @@ namespace Data
                 return;
 
             m_userDataProcessor.Advance(1);
-            if (m_scheduler.Advance(UtcMilliseconds, retryWaiting: true) || m_realtime() >= m_nextCheckpoint)
+            if (m_scheduler.Advance(UtcMilliseconds, retryWaiting: true))
+            {
+                CommitWork();
+                return;
+            }
+            if (m_realtime() >= m_nextCheckpoint)
                 SaveUserData();
             UserResources.InvokeUpdateResources();
         }
