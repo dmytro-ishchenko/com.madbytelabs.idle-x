@@ -7,6 +7,29 @@ using Data.Persistent;
 
 namespace Data.Restoration
 {
+    // A live, non-authorizing view. Keep the editable catalog and the delivery quote private.
+    public sealed class RestorationPreview
+    {
+        public RestorationStatus Status { get; }
+        public string Title { get; }
+        public bool AllowPartialDelivery { get; }
+        public int Step { get; }
+        public int Total { get; }
+        public IReadOnlyList<(ModifierKind Kind, int Value)> Modifiers { get; }
+        public IReadOnlyList<(UnlockKind Kind, int Value)> Unlocks { get; }
+
+        internal RestorationPreview(RestorationCatalog catalog, RestorationObjective goal, RestorationStatus status)
+        {
+            Status = status;
+            Title = goal.Title;
+            AllowPartialDelivery = goal.AllowPartialDelivery;
+            Step = Array.IndexOf(catalog.Objectives, goal) + 1;
+            Total = catalog.Objectives.Length;
+            Modifiers = Array.ConvertAll(goal.Reward.Modifiers, m => (m.Kind, m.Value));
+            Unlocks = Array.ConvertAll(goal.Reward.Unlocks, u => (u.Kind, u.Value));
+        }
+    }
+
     // A read-only projection of one confirmed city checkpoint. Readiness never authorizes a debit.
     public sealed class RestorationStatus
     {

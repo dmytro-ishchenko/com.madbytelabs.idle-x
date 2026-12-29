@@ -2,6 +2,8 @@ using Sound;
 using System;
 using Common.Pattern.BobbleEvent;
 using UI.Controller;
+using UI.Config;
+using static UI.Controller.DialogueWidgets;
 using UnityEngine;
 using UnityEngine.UI;
 using DG.Tweening;
@@ -23,6 +25,43 @@ namespace UI.Popup
         protected virtual bool UseResponsiveSizing => true;
         public Node Node { get; } = new();
         public event Action OnCloseRequest;
+
+        internal static T CreatePanel<T>(Transform before, string name, float height) where T : BasePopup
+        {
+            var root = DialogueWidgets.Node(before.parent, name, 0, 0, 0, 0);
+            root.SetSiblingIndex(before.GetSiblingIndex());
+            root.gameObject.SetActive(false);
+            root.anchorMax = Vector2.one;
+            root.pivot = Vector2.one * .5f;
+            var group = root.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = 0;
+            group.interactable = group.blocksRaycasts = false;
+            var popup = root.gameObject.AddComponent<T>();
+            var art = UIConfig.Instance.TutorialArtwork;
+            var dimmer = Graphic(root, "Background", null, 0, 0, 0, 0);
+            dimmer.rectTransform.anchorMax = Vector2.one;
+            dimmer.rectTransform.pivot = Vector2.one * .5f;
+            dimmer.color = new Color32(11, 8, 5, 140);
+            var frame = Graphic(root, "Panel", art.Frame, 0, 0, 900, height);
+            frame.type = Image.Type.Sliced;
+            frame.raycastTarget = true;
+            var panel = frame.rectTransform;
+            panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.one * .5f;
+            var close = Graphic(panel, "Close", null, 764, height - 136, 120, 120);
+            close.color = Color.clear;
+            Graphic(close.transform, "Cross", art.Close, 36, 36, 48, 48).preserveAspect = true;
+            popup.Configure(panel, art, Clickable(dimmer), Clickable(close));
+            root.gameObject.SetActive(true);
+            return popup;
+        }
+
+        protected static Button Clickable(Image plate)
+        {
+            plate.raycastTarget = true;
+            var button = plate.gameObject.AddComponent<Button>();
+            button.targetGraphic = plate;
+            return button;
+        }
 
         protected void Configure(RectTransform panel, PopupArtwork artwork, params Button[] closeButtons)
         {

@@ -43,6 +43,16 @@ namespace UI.Popup.Create
         internal BuildingElement Selection => m_selected;
         internal Transform BuildTarget => m_createButton.transform;
 
+        internal void HighlightBuilding(BuildingType type)
+        {
+            var row = m_elements.FirstOrDefault(item => item.Template.BuildingContext.BuildingType == type);
+            if (!row) return;
+            Select(row);
+            Canvas.ForceUpdateCanvases();
+            m_scrollRect.verticalNormalizedPosition = 1f -
+                row.transform.GetSiblingIndex() / (float)Math.Max(1, m_elements.Count - 1);
+        }
+
         internal BuildingElement GetAvailableRow(BuildingType type)
         {
             foreach (var row in m_elements)

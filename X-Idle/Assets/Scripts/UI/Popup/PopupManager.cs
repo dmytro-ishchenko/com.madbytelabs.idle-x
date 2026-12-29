@@ -30,6 +30,7 @@ namespace UI.Popup
         private TaskCompletionSource<bool> m_navigationCoverage;
         public Node Node { get; } = new();
 
+        internal Info.RestorationPopup Restoration { get; private set; }
         internal Info.JournalPopup Journal { get; private set; }
 
         private void Awake()
@@ -38,7 +39,11 @@ namespace UI.Popup
             var queue = Instantiate(Config.UIConfig.Instance.WorkQueue, curtains.parent);
             queue.transform.SetSiblingIndex(curtains.GetSiblingIndex());
             m_popupMap.Add(PopupType.WorkQueue, queue);
-            Journal = Info.JournalPopup.Create(curtains);
+            Journal = BasePopup.CreatePanel<Info.JournalPopup>(curtains, "Journal", 1410);
+            // The curtains live on the full canvas. Keep the checklist under the safe-area manager.
+            Restoration = BasePopup.CreatePanel<Info.RestorationPopup>(m_popupMap[PopupType.OfflineReward].transform,
+                "Restoration", 1510);
+            m_popupMap.Add(PopupType.Restoration, Restoration);
             m_popupMap.Add(PopupType.Journal, Journal);
 
             foreach (var popup in m_popupMap.Values)

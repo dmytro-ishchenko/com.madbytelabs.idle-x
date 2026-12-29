@@ -1,0 +1,285 @@
+using System;
+using System.Globalization;
+using Data;
+using Data.Restoration;
+using TMPro;
+using UI.Controller;
+using UI.Event.Context;
+using UnityEngine;
+using UnityEngine.UI;
+using static UI.Controller.DialogueWidgets;
+
+namespace UI.Popup.Info
+{
+    internal sealed class RestorationPopup : BasePopup
+    {
+        private static readonly Color Gold = new Color32(255, 190, 79, 255);
+        private static readonly Color Cream = WorkDisplay.Cream;
+        private static readonly Color Green = new Color32(187, 209, 135, 255);
+        private readonly Entry[] m_rows = new Entry[12];
+        private readonly Image[] m_steps = new Image[10];
+        private TMP_Text m_heading, m_protocol, m_name, m_hint, m_reward, m_button;
+        private Image m_icon, m_primary;
+        private Button m_back;
+        private RestorationHud m_hud;
+        private IApplicationData m_data;
+        private RestorationView m_view;
+        private RestorationQuote m_quote;
+        private string m_feedback;
+        private bool m_finished, m_submitting;
+        private int m_used;
+
+        internal Action<RestorationView> Navigate { get; set; }
+
+        internal void Bind(RestorationHud hud, IApplicationData data)
+        {
+            m_hud = hud;
+            m_data = data;
+        }
+
+        public override void Show(IShowPopupContext context, Action complete = null)
+        {
+            if (!m_heading) Build();
+            m_quote = null;
+            m_feedback = null;
+            m_finished = false;
+            Render(m_hud.View);
+            base.Show(context, complete);
+        }
+
+        public override void Close(Action complete = null)
+        {
+            ClearPopup();
+            base.Close(complete);
+        }
+
+        protected override void ClearPopup()
+        {
+            m_quote = null;
+            m_view = null;
+        }
+
+        private void Update()
+        {
+            if (!IsActive || m_finished || m_submitting || m_view == null) return;
+            if (m_hud.View == null)
+            {
+                Close();
+                return;
+            }
+            if (m_view == m_hud.View) return;
+            if (m_view.Preview.Status.ObjectiveId != m_hud.View.Preview.Status.ObjectiveId)
+            {
+                m_quote = null;
+                m_feedback = null;
+            }
+            Render(m_hud.View);
+        }
+
+        private void Build()
+        {
+            m_heading = Label(Panel, "Title", Artwork.Heading, 100, 1368, 700, 110, 82, Cream);
+            m_heading.alignment = TextAlignmentOptions.Midline;
+            Graphic(Panel, "Rule", null, 48, 1358, 804, 4).color = Gold;
+            m_icon = Graphic(Panel, "Emblem", null, 50, 1168, 162, 162);
+            m_icon.preserveAspect = true;
+            m_protocol = Label(Panel, "Protocol", Artwork.Number, 232, 1266, 614, 64, 40, Gold);
+            m_name = Label(Panel, "Name", Artwork.Number, 232, 1184, 614, 90, 58, Cream);
+            m_name.fontSizeMin = 32;
+            for (int i = 0; i < m_steps.Length; i++)
+                m_steps[i] = Graphic(Panel, "Stage" + i, null, 234 + 61 * i, 1168, 54, 12);
+            for (int i = 0; i < m_rows.Length; i++)
+                m_rows[i] = new Entry(Panel, Artwork, i);
+            var prize = Graphic(Panel, "Reward", Artwork.Rows, 48, 277, 804, 116);
+            prize.type = Image.Type.Sliced;
+            Label(prize.transform, "Label", Artwork.Heading, 20, 0, 164, 116, 45, Gold).text = "REWARD";
+            m_reward = Label(prize.transform, "Value", Artwork.Number, 195, 6, 588, 104, 42, Cream);
+            m_reward.textWrappingMode = TextWrappingModes.Normal;
+            m_hint = Label(Panel, "Hint", Artwork.Body, 52, 175, 796, 98, 38, Cream);
+            m_hint.alignment = TextAlignmentOptions.Midline;
+            m_hint.textWrappingMode = TextWrappingModes.Normal;
+            var back = Graphic(Panel, "Back", Artwork.Rows, 48, 48, 250, 117);
+            back.type = Image.Type.Sliced;
+            var caption = Label(back.transform, "Label", Artwork.Number, 0, 0, 250, 117, 49, Cream);
+            caption.text = "Back";
+            caption.alignment = TextAlignmentOptions.Midline;
+            m_back = Clickable(back);
+            m_back.onClick.AddWithSound(() => { m_quote = null; m_feedback = null; Render(m_hud.View); });
+            m_primary = Graphic(Panel, "Action", Artwork.Amber, 48, 48, 804, 117);
+            m_primary.type = Image.Type.Sliced;
+            m_button = Label(m_primary.transform, "Label", Artwork.Number, 18, 0, 768, 117, 54, Cream);
+            m_button.alignment = TextAlignmentOptions.Midline;
+            Clickable(m_primary).onClick.AddWithSound(Act);
+        }
+
+        private void Act()
+        {
+            if (!IsActive || m_submitting || m_view == null) return;
+            if (m_finished) { Close(); return; }
+            if (m_quote != null)
+            {
+                Submit();
+                return;
+            }
+
+            m_hud.Refresh();
+            var live = m_hud.View;
+            if (live == null) { Close(); return; }
+            // Never reinterpret a tap on a shortcut as accepting a new objective or a payment.
+            if (live.Preview.Status.ObjectiveId != m_view.Preview.Status.ObjectiveId ||
+                live.Action != m_view.Action || live.Target != m_view.Target)
+            {
+                Render(live);
+                return;
+            }
+            if (!live.Review)
+            {
+                if (live.Queue || live.Target != null || live.Buildings) Navigate?.Invoke(live);
+                else Close();
+                return;
+            }
+            var quote = m_data.GetRestorationQuote();
+            if (quote?.Result == DeliveryResult.Ready && quote.ObjectiveId == live.Preview.Status.ObjectiveId)
+            {
+                m_quote = quote;
+                m_feedback = null;
+            }
+            else m_feedback = "Conditions changed. Check supplies and try again.";
+            Render(live);
+        }
+
+        private void Submit()
+        {
+            m_submitting = true;
+            try
+            {
+                var result = m_data.ConfirmRestorationDelivery(m_quote);
+                m_quote = null;
+                m_hud.Refresh();
+                if (result == DeliveryResult.Completed)
+                {
+                    m_finished = true;
+                    m_heading.text = "OBJECTIVE COMPLETE";
+                    m_hint.text = "Supplies delivered. Reward applied.";
+                    SetButtons("Continue", false);
+                    return;
+                }
+                m_feedback = result switch
+                {
+                    DeliveryResult.Contributed => "Contribution saved. Check the remaining amounts.",
+                    DeliveryResult.SaveFailed => "Save failed. No supplies sent. Review and retry.",
+                    _ => "Conditions changed. Review the delivery again."
+                };
+                Render(m_hud.View);
+            }
+            finally { m_submitting = false; }
+        }
+
+        private void SetButtons(string caption, bool back)
+        {
+            m_back.gameObject.SetActive(back);
+            m_primary.rectTransform.anchoredPosition = new Vector2(back ? 316 : 48, 48);
+            m_primary.rectTransform.sizeDelta = new Vector2(back ? 536 : 804, 117);
+            m_button.rectTransform.sizeDelta = new Vector2(back ? 500 : 768, 117);
+            m_button.text = caption;
+        }
+
+        internal void Render(RestorationView view)
+        {
+            if (view == null) { Close(); return; }
+            m_view = view;
+            var goal = view.Preview;
+            m_heading.text = m_quote == null ? "RESTORATION PROTOCOL" : "CONFIRM DELIVERY";
+            m_icon.sprite = view.Icon;
+            m_protocol.text = view.Protocol;
+            m_name.text = goal.Title;
+            m_reward.text = view.Reward;
+            for (int i = 0; i < m_steps.Length; i++)
+            {
+                m_steps[i].gameObject.SetActive(i < goal.Total);
+                m_steps[i].color = i == goal.Step - 1 ? Gold :
+                    i < goal.Step ? new Color32(166, 127, 68, 255) : new Color32(88, 76, 56, 255);
+            }
+            m_used = 0;
+            if (m_quote == null)
+            {
+                Group("REQUIREMENTS", view.Checks);
+                Group(view.ClearanceTitle, view.Clearance);
+                Group("DELIVERY", view.Costs);
+                m_hint.text = m_feedback ?? view.Hint;
+                SetButtons(view.Action, false);
+            }
+            else
+            {
+                // The amount to send stays fixed. The remaining stock follows live production.
+                Heading("SEND SUPPLIES");
+                foreach (var (type, amount) in m_quote.Payment)
+                    Add(new RestorationView.Row(type.ToString(), RestorationView.Amount(amount), false, Artwork.GetResource(type)));
+                Heading("REMAINING STOCK");
+                foreach (var (type, amount) in m_quote.Payment)
+                {
+                    float have = m_data.UserResources.GetGameResourceValue(type);
+                    string Units(float n) => n.ToString("N2", CultureInfo.InvariantCulture).TrimEnd('0').TrimEnd('.');
+                    Add(new RestorationView.Row(type.ToString(), $"{Units(have)}  →  {Units(have - amount)}",
+                        false, Artwork.GetResource(type)));
+                }
+                m_hint.text = m_quote.CompletesObjective ? "Confirm to complete this objective." :
+                    "Partial delivery. The reward unlocks after full payment.";
+                SetButtons(m_quote.CompletesObjective ? "Deliver" : "Contribute", true);
+            }
+            float pitch = Mathf.Min(92, 748f / Mathf.Max(1, m_used));
+            for (int i = 0; i < m_used; i++)
+            {
+                var rect = m_rows[i].Plate.rectTransform;
+                rect.anchoredPosition = new Vector2(48, 1150 - (i + 1) * pitch);
+                rect.localScale = new Vector3(1, Mathf.Min(1, pitch / 75), 1);
+            }
+            for (int i = m_used; i < m_rows.Length; i++) m_rows[i].Root.SetActive(false);
+        }
+
+        private void Group(string title, System.Collections.Generic.List<RestorationView.Row> rows)
+        {
+            if (rows.Count == 0) return;
+            Heading(title);
+            foreach (var row in rows) Add(row);
+        }
+
+        private void Heading(string text) => Add(new RestorationView.Row(text, null, false, null));
+
+        private void Add(RestorationView.Row row)
+        {
+            var entry = m_rows[m_used++];
+            entry.Root.SetActive(true);
+            bool heading = row.Value == null;
+            entry.Plate.enabled = !heading;
+            entry.Icon.enabled = row.Icon;
+            entry.Icon.sprite = row.Icon;
+            entry.Name.text = row.Name;
+            entry.Name.font = heading ? Artwork.Heading : Artwork.Body;
+            entry.Name.rectTransform.sizeDelta = new Vector2(heading ? 780 : 384, 72);
+            entry.Name.color = heading ? Gold : Cream;
+            entry.Name.rectTransform.anchoredPosition = new Vector2(heading ? 0 : 89, 0);
+            entry.Value.text = row.Value ?? "";
+            entry.Value.color = row.Met ? Green : Gold;
+        }
+
+        private sealed class Entry
+        {
+            internal readonly GameObject Root;
+            internal readonly Image Plate, Icon;
+            internal readonly TMP_Text Name, Value;
+
+            internal Entry(Transform parent, PopupArtwork art, int index)
+            {
+                Plate = Graphic(parent, "Row" + index, art.Rows, 48, 1080 - 75 * index, 804, 72);
+                Root = Plate.gameObject;
+                Plate.type = Image.Type.Sliced;
+                Icon = Graphic(Plate.transform, "Icon", null, 17, 6, 60, 60);
+                Icon.preserveAspect = true;
+                Name = Label(Plate.transform, "Name", art.Body, 89, 0, 384, 72, 39, Cream);
+                Value = Label(Plate.transform, "Value", art.Number, 480, 0, 304, 72, 40, Gold);
+                Value.alignment = TextAlignmentOptions.MidlineRight;
+            }
+        }
+    }
+}

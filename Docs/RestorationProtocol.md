@@ -2,7 +2,7 @@
 
 [Integration task TASK-QJMWRK](https://app.notion.com/p/4457ba91531780e097a0efcef9b83424) · `feat/restoration-protocol` · baseline `74ff5a3fa`
 
-**3.7 applies earned economic rewards to production and prices.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). The [rewarded route](RestorationEconomy.csv) uses the same purchase order. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
+**3.8 adds the current objective, shortcuts and delivery confirmation.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). The [rewarded route](RestorationEconomy.csv) uses the same purchase order. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
 
 ## 3.2 catalog and validation
 
@@ -60,7 +60,7 @@ Edit the asset in the Unity Inspector, then run **Tools → A.F.T.E.R. → Resto
 - City Core and Ironworks share these limits for construction, upgrades and clearance. The scheduler takes the higher of the configured baseline and each saved minimum. HQ level alone grants no capacity. Resetting the city clears the grants.
 - The scheduler reads the awarded values before offline catch-up and refreshes them after a successful checkpoint. A failed delivery leaves the existing limits in place. Paid jobs keep their original start times and deadlines.
 - On confirmation of 08 the third crew can start work immediately. Dispatch checks current requirements and costs against the stock remaining after delivery. A blocked job keeps its place while the next eligible job starts. A separate work checkpoint records the charge and deadline. If interrupted between saves, offline dispatch retries from the committed delivery time.
-- The district HUD and open queue reflect capacity changes. One-time hints explain the new crew or waiting slots. The map still hides the work HUD. The Play Mode test uses a short route with the authored rewards. The objective panel follows in 3.8.
+- The district HUD and open queue reflect capacity changes. One-time hints explain the new crew or waiting slots. The map still hides the work HUD. The Play Mode test uses a short route with the authored rewards. See 3.8 for the objective controls.
 
 ## 3.7 economic rewards
 
@@ -84,6 +84,17 @@ Edit the asset in the Unity Inspector, then run **Tools → A.F.T.E.R. → Resto
 - Percentage arithmetic uses a double intermediate and returns a float for simulation. Fractional inventory, usage, storage and prices carry through to transactions. Rate and storage labels retain the game's existing rounded format. Construction prices show up to two decimals, so a 25 Scrap warehouse displays and charges 21.25 Scrap after 07.
 - Recheck queued prices when dispatching and retry waiting jobs immediately after a completed delivery. Paid work keeps its charge and deadline. Offline time beyond the earned production limit still advances work and cannot be harvested again.
 - A non-hour modifier can appear once. Savings and discounts must stay below 100%. Added hours accumulate across awards within the signed 32-bit seconds limit. The validator and save reader enforce these constraints.
+
+## 3.8 current action and objective details
+
+[District HUD](../X-Idle/Assets/Scripts/UI/Controller/RestorationHud.cs) · [Action selection](../X-Idle/Assets/Scripts/UI/Controller/RestorationView.cs) · [Objective and confirmation](../X-Idle/Assets/Scripts/UI/Popup/Info/RestorationPopup.cs)
+
+- In a district the player sees the campaign position, one action and a separate progress counter under the resource bar. The arrow folds it into a token. Tap the token to expand. The choice lasts for the current session and survives travel.
+- The map and active tutorial use the token. Tap it to open details directly. Menus and modal windows hide the widget. Character cards keep their bottom position. A city without an active objective has no widget.
+- The panel shows conditions, stock or cumulative production, charges and the reward. The shortcut visits an existing building, opens a site with the missing building selected or shows work already ordered. No shortcut places an order automatically.
+- On 05 the player can inspect Ironworks clearance terms from City Core or the map. The price and duration come from the plot and timer settings. Missing Data directs the player to a producer or its missing input. Time estimates require positive net production. The original clearance popup owns the final decision. A work order already in progress leads to the queue.
+- On 06 lifetime Parts production and the Parts available for delivery are separate. Reviewing a delivery creates a fresh quote. The player can go back without spending. Only the explicit confirmation calls the existing transaction. Failed or stale submissions require another review.
+- `GetRestorationPreview()` reads live progress without replacing a quote or saving. The [Edit Mode tests](../X-Idle/Assets/AfterAutomationTests/CheckpointTests.RestorationPreview.cs) cover preview isolation and district permissions. The [Play Mode scenarios](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.cs) exercise the HUD, safe areas, all ten checklists, the gate and delivery confirmation on isolated test profiles. Story delivery and the continuous 05 to 06 pilot follow in 3.9 and 3.10.
 
 ## Experience to prove first
 

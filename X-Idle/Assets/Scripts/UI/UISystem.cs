@@ -86,6 +86,7 @@ namespace UI
             m_gameUIController.InitPlaceHoldersView(activePlots, m_applicationData, OpenWorkQueue);
             var cityTarget = m_currentDistrict.HasValue ? null :
                 m_contentScene.GetComponent<IMapController>()?.GetDistrictTarget(DistrictName.CityCore);
+            m_gameUIController.PopupManager.Restoration.Navigate = OpenRestorationTarget;
             m_gameUIController.BindTutorial(m_applicationData, m_currentDistrict, cityTarget);
         }
 
@@ -159,7 +160,15 @@ namespace UI
                 building => _ = VisitBuilding(building, type == PopupType.WorkQueue)));
         }
 
-        private async Task VisitBuilding(BuildingModel building, bool focusOnly)
+        private void OpenRestorationTarget(RestorationView view)
+        {
+            if (view.Queue || view.Buildings)
+                OpenBuildingList(view.Queue ? PopupType.WorkQueue : PopupType.Buildings);
+            else if (view.Target != null)
+                _ = VisitBuilding(view.Target, false, view.Create);
+        }
+
+        private async Task VisitBuilding(BuildingModel building, bool focusOnly, BuildingType? create = null)
         {
             if (m_visiting || m_navigating || !m_applicationData.CanEnterDistrict(building.DistrictOwner))
                 return;
@@ -196,6 +205,14 @@ namespace UI
                     return;
                 }
 
+                if (!m_applicationData.UserPlaceHolderData.TryGetValue(building.Id, out var plot)) return;
+                if (plot.Status != PlaceHolderStatus.Occupied)
+                {
+                    manager.SelectPlaceHolder(new SelectPlaceHolderEventArgs(plot.Id, plot.Status), m_applicationData);
+                    if (create.HasValue && manager.ActivePopup is Popup.Create.CreateBuildingPopup picker)
+                        picker.HighlightBuilding(create.Value);
+                    return;
+                }
                 bool shown = false;
                 manager.ShowPopup(new ShowBuildingContext(PopupType.SelectBuilding, building), () => shown = true);
                 while (!shown && !Cancelled() && manager.IsShowing(PopupType.SelectBuilding))

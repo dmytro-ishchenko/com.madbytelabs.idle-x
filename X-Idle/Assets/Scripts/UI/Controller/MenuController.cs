@@ -169,6 +169,8 @@ namespace UI.Controller
                 toggle.anchoredPosition.y - (toggle.rect.height * 0.5f + ToggleGap) * scale.y);
         }
 
+        internal RectTransform ToggleRect => (RectTransform)m_menuToggle.transform;
+
         public void PositionToggleBelow(RectTransform divider)
         {
             var toggle = (RectTransform)m_menuToggle.transform;

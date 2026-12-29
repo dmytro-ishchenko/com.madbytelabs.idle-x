@@ -21,6 +21,7 @@ namespace UI.Controller
         private RectTransform m_resources;
         private bool m_statusDirty;
         private RectTransform m_hud;
+        internal RectTransform Restoration { get; set; }
         private System.Action m_openQueue;
         private readonly Dictionary<string, WorkMarker> m_work = new();
         private readonly Dictionary<string, PlaceHolder> m_worldPlots = new();
@@ -178,6 +179,8 @@ namespace UI.Controller
             {
                 var safe = m_camera.targetTexture ? m_camera.pixelRect : Screen.safeArea;
                 safe.yMax = Mathf.Min(safe.yMax, m_resources.TransformPoint(m_resources.rect.min).y);
+                if (Restoration && Restoration.gameObject.activeInHierarchy)
+                    safe.yMax = Mathf.Min(safe.yMax, Restoration.TransformPoint(Restoration.rect.min).y);
                 const float markerScale = 1.25f;
                 var scale = markerScale * Mathf.Min(m_camera.pixelWidth / 1080f, m_camera.pixelHeight / 1920f);
                 foreach (var (id, marker) in m_markers)

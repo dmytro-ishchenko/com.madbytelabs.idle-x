@@ -22,6 +22,7 @@ namespace UI.Controller
         private CityTutorial m_tutorial;
         private RectTransform m_mapDivider;
         private WorkHud m_workHud;
+        private RestorationHud m_restoration;
         private DialoguePresenter m_dialogue;
         private Rect m_lastSafeArea;
         private Vector2Int m_lastScreenSize;
@@ -39,6 +40,9 @@ namespace UI.Controller
             }
 
             m_tutorial.Bind(data, district, cityTarget);
+            m_restoration ??= new RestorationHud(m_safeArea, m_menuController.transform, m_popupManager);
+            m_restoration.Bind(data, district);
+            m_placeholderView.Restoration = m_restoration.Root;
             m_dialogue ??= new DialoguePresenter(m_safeArea, m_menuController.transform);
             m_dialogue.Bind(data, district);
             m_popupManager.Journal.Data = data as Data.Narrative.IDialogueJournal;
@@ -63,6 +67,7 @@ namespace UI.Controller
             if (m_mapDivider != null)
             {
                 m_menuController.PositionToggleBelow(m_mapDivider);
+                PositionRestoration(m_menuController.ToggleRect, true);
                 return;
             }
 
@@ -71,6 +76,13 @@ namespace UI.Controller
             ApplyDistrictHeaderLayout(safeArea);
             m_menuController.PositionToggleBelow(m_topDivider);
             m_workHud?.Position((RectTransform)m_resourcesViewController.transform);
+            PositionRestoration((RectTransform)m_resourcesViewController.transform, false);
+        }
+
+        private void PositionRestoration(RectTransform anchor, bool map)
+        {
+            m_restoration?.Position(anchor, map, m_tutorial && m_tutorial.IsVisible,
+                m_menuController.IsOpen || m_popupManager.IsPopupOpen);
         }
 
         private void ApplyDistrictHeaderLayout(Rect safeArea)
@@ -121,6 +133,7 @@ namespace UI.Controller
 
         private void LateUpdate()
         {
+            m_restoration?.Tick();
             m_menuController.SetUnread(m_popupManager.Journal.Data?.UnreadCount ?? 0);
             if (m_tutorial && m_tutorial.IsVisible)
             {
@@ -164,6 +177,7 @@ namespace UI.Controller
             m_resourcesViewController.UpdateUserResources(resources);
             m_placeholderView.InvalidateBuildingStatuses();
             m_workHud?.Refresh();
+            m_restoration?.Invalidate();
             if (m_tutorial)
             {
                 m_tutorial.Invalidate();

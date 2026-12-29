@@ -1781,6 +1781,214 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(m_loader.Load(assets).Tutorial, Is.Null);
         }
 
+        private static void AssertProtocolFits(Transform root)
+        {
+            Canvas.ForceUpdateCanvases();
+            foreach (var label in root.GetComponentsInChildren<TMP_Text>())
+            {
+                label.ForceMeshUpdate();
+                Assert.IsFalse(label.isTextOverflowing || label.isTextTruncated, label.name + " / " + label.text);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ProtocolAllTenChecklistsFitTheSafeArea()
+        {
+            yield return LoadMap();
+            yield return null;
+            TapTarget(GameObject.Find("RestorationHud").transform);
+            yield return new WaitForSecondsRealtime(.45f);
+            var popup = m_popups.Restoration;
+            var panel = popup.Panel;
+            yield return Until(() => panel.anchoredPosition == popup.RestingPosition, "protocol panel opened");
+            var ui = Find<GameUIController>();
+            var setter = typeof(GameUIController).GetMethod("SetSafeArea", BindingFlags.Instance | BindingFlags.NonPublic);
+            var safe = Field<RectTransform>(ui, "m_safeArea");
+            var catalog = RestorationCatalog.Load();
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            var city = m_loader.Load(assets);
+            foreach (var bounds in new[] { new Rect(.04f, .05f, .92f, .88f), new Rect(.08f, .17f, .84f, .68f) })
+            {
+                setter.Invoke(ui, new object[] { bounds });
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+                foreach (var goal in catalog.Objectives)
+                {
+                    var status = RestorationStatus.Evaluate(goal, city, assets, m_data.CanEnterDistrict);
+                    var preview = new RestorationPreview(catalog, goal, status);
+                    popup.Render(new RestorationView(m_data, null, preview));
+                    AssertProtocolFits(panel);
+                    Assert.That(panel.Find("Name").GetComponent<TMP_Text>().text, Is.EqualTo(goal.Title));
+                    Assert.That(panel.Find("Reward/Value").GetComponent<TMP_Text>().text, Is.Not.Empty);
+                    var corners = new Vector3[4];
+                    panel.GetWorldCorners(corners);
+                    foreach (var corner in corners)
+                        Assert.IsTrue(safe.rect.Contains(safe.InverseTransformPoint(corner)),
+                            $"{goal.Title}, area {bounds}, corner {safe.InverseTransformPoint(corner)}, safe {safe.rect}, scale {panel.localScale}, parent {((RectTransform)panel.parent).rect}, active {popup.IsActive}, pos {panel.anchoredPosition}");
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ProtocolHudFoldsAndNavigatesFromTheMapToAnEmptySite()
+        {
+            yield return LoadMap();
+            yield return Ready("Map");
+            yield return null;
+            var hud = GameObject.Find("RestorationHud").transform;
+            Assert.IsFalse(hud.Find("Details").gameObject.activeSelf);
+            AssertWorkTarget(hud);
+            TapTarget(hud);
+            var panel = m_popups.Restoration.Panel;
+            yield return new WaitForSecondsRealtime(.45f);
+            AssertProtocolFits(panel);
+            Assert.That(panel.Find("Name").GetComponent<TMP_Text>().text, Is.EqualTo("Emergency Power"));
+            AssertWorkTarget(panel.Find("Action"));
+            TapTarget(panel.Find("Action"));
+            yield return Until(() => m_popups.IsShowing(PopupType.CreateBuilding), "visit construction site");
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("CityCore"));
+            var picker = Find<CreateBuildingPopup>();
+            Assert.That(picker.Selection.Template.BuildingContext.BuildingType, Is.EqualTo(BuildingType.EnergyFarm));
+            Assert.IsEmpty(m_data.ActiveJobs);
+            m_popups.CloseAllPopups();
+            var guide = Find<TutorialController>();
+            yield return Hint(guide, "power.plot");
+            Assert.IsFalse(hud.Find("Details").gameObject.activeSelf);
+            TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            Assert.IsTrue(hud.Find("Details").gameObject.activeSelf);
+            AssertProtocolFits(hud);
+            var fold = hud.Find("Details/Fold");
+            AssertWorkTarget(fold);
+            TapTarget(fold);
+            Assert.IsTrue(hud.Find("Token").gameObject.activeSelf);
+            TapTarget(hud);
+            Assert.IsTrue(fold.gameObject.activeInHierarchy);
+            var crews = (RectTransform)GameObject.Find("WorkQueueHud").transform;
+            var rect = (RectTransform)hud;
+            Assert.Less(rect.TransformPoint(rect.rect.max).x, crews.TransformPoint(crews.rect.min).x);
+            AssertWorkTarget(crews);
+        }
+
+        [UnityTest]
+        public IEnumerator ProtocolDeliveryRequiresReviewAndRechecksLiveStock()
+        {
+            var catalog = Object.Instantiate(RestorationCatalog.Load());
+            try
+            {
+                var goal = catalog.Objectives.Single(o => o.Id == "6");
+                goal.Buildings = Array.Empty<BuildingCondition>();
+                goal.Produced = Array.Empty<ResourceAmount>();
+                goal.PreviousId = "";
+                catalog.Objectives = new[] { goal };
+                CreateSession(restoration: catalog);
+                yield return StartMap();
+                yield return Ready("Map");
+                m_data.UserResources.SetGameResource(GameResourceType.Parts, 820);
+                m_data.UserResources.SetGameResource(GameResourceType.Food, 930);
+                m_data.UserResources.InvokeUpdateResources();
+                yield return null;
+                TapTarget(GameObject.Find("RestorationHud").transform);
+                var panel = m_popups.Restoration.Panel;
+                yield return new WaitForSecondsRealtime(.45f);
+                var action = panel.Find("Action");
+                var caption = action.Find("Label").GetComponent<TMP_Text>();
+                Assert.That(caption.text, Is.EqualTo("Review delivery"));
+                TapTarget(action);
+                AssertProtocolFits(panel);
+                Assert.That(caption.text, Is.EqualTo("Deliver"));
+                Assert.That(panel.GetComponentsInChildren<TMP_Text>().Select(label => label.text),
+                    Does.Contain("820  →  120").And.Contain("930  →  130"));
+                TapTarget(panel.Find("Back"));
+                Assert.That(Stock(GameResourceType.Parts), Is.EqualTo(820));
+                TapTarget(action);
+                m_data.UserResources.SetGameResource(GameResourceType.Parts, 699);
+                TapTarget(action);
+                Assert.That(Stock(GameResourceType.Food), Is.EqualTo(930));
+                Assert.That(m_data.Restoration.ObjectiveId, Is.EqualTo("6"));
+                m_data.UserResources.SetGameResource(GameResourceType.Parts, 820);
+                m_data.UserResources.InvokeUpdateResources();
+                yield return Until(() => caption.text == "Review delivery", "recover delivery stock");
+                TapTarget(action);
+                TapTarget(action);
+                Assert.That(Stock(GameResourceType.Parts), Is.EqualTo(120));
+                Assert.That(Stock(GameResourceType.Food), Is.EqualTo(130));
+                Assert.That(m_data.Restoration, Is.Null);
+                Assert.That(caption.text, Is.EqualTo("Continue"));
+                TapTarget(action);
+                yield return Ready("Map");
+                yield return null;
+                Assert.IsNull(GameObject.Find("RestorationHud"));
+            }
+            finally { Object.DestroyImmediate(catalog); }
+        }
+
+        [UnityTest]
+        public IEnumerator ProtocolGateUsesRealTermsAndTravelsWithoutSpending()
+        {
+            var catalog = Object.Instantiate(RestorationCatalog.Load());
+            try
+            {
+                var gate = catalog.Objectives.Single(o => o.Id == "5");
+                gate.PreviousId = "";
+                catalog.Objectives = new[] { gate };
+                CreateSession(fastTimers: false, restoration: catalog);
+                yield return StartMap();
+                yield return Ready("Map");
+                m_data.UserBuildings.Single(b => b.Template.BuildingContext.BuildingType == BuildingType.MainBuilding).SetLevel(4);
+                m_data.UserResources.SetGameResource(GameResourceType.Scrap, 150);
+                m_data.UserResources.SetGameResource(GameResourceType.Parts, 10);
+                m_data.UserResources.SetGameResource(GameResourceType.Data, 6);
+                yield return null;
+                TapTarget(GameObject.Find("RestorationHud").transform);
+                var panel = m_popups.Restoration.Panel;
+                yield return new WaitForSecondsRealtime(.45f);
+                AssertProtocolFits(panel);
+                var labels = panel.GetComponentsInChildren<TMP_Text>().Select(label => label.text);
+                Assert.That(labels, Does.Contain("6 / 10").And.Contain("CLEARANCE  /  10:00"));
+                var action = panel.Find("Action");
+                Assert.That(action.Find("Label").GetComponent<TMP_Text>().text, Is.EqualTo("Find a building site"));
+                TapTarget(action);
+                yield return Until(() => m_popups.IsShowing(PopupType.CreateBuilding), "build missing Radio Tower");
+                var picker = Find<CreateBuildingPopup>();
+                var tower = picker.Selection.Template;
+                Assert.That(tower.BuildingContext.BuildingType, Is.EqualTo(BuildingType.RadioTower));
+                foreach (var cost in m_data.GetCreateBuildingContext(tower).Resources)
+                    m_data.UserResources.SetGameResource(cost.ResourceType, cost.RequireAmount);
+                m_data.UserResources.InvokeUpdateResources();
+                Click(picker, "m_createButton");
+                FinishJob(m_data.ActiveJobs.Single().PlotId, ConstructionJobKind.Build);
+                yield return Ready("CityCore");
+                m_data.UserResources.SetGameResource(GameResourceType.Scrap, 150);
+                m_data.UserResources.SetGameResource(GameResourceType.Parts, 10);
+                m_data.UserResources.SetGameResource(GameResourceType.Energy, 0);
+                m_data.UserResources.InvokeUpdateResources();
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+                TapTarget(GameObject.Find("RestorationHud").transform);
+                yield return new WaitForSecondsRealtime(.45f);
+                var hint = panel.Find("Hint").GetComponent<TMP_Text>();
+                Assert.That(hint.text, Does.Contain("Energy").And.Not.Contain("About"));
+                m_data.UserResources.SetGameResource(GameResourceType.Energy, 20);
+                m_data.UserResources.InvokeUpdateResources();
+                yield return null;
+                yield return null;
+                Assert.That(hint.text, Does.Contain("About"));
+                m_data.UserResources.SetGameResource(GameResourceType.Data, 10);
+                m_data.UserResources.InvokeUpdateResources();
+                yield return null;
+                yield return null;
+                Assert.That(action.Find("Label").GetComponent<TMP_Text>().text, Is.EqualTo("Go to Ironworks"));
+                TapTarget(action);
+                yield return Until(() => m_popups.IsShowing(PopupType.LockedPlaceHolder), "gate confirmation");
+                Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Ironworks"));
+                Assert.That(Stock(GameResourceType.Data), Is.EqualTo(10));
+                Assert.IsEmpty(m_data.ActiveJobs);
+            }
+            finally { Object.DestroyImmediate(catalog); }
+        }
+
         [UnityTest]
         public IEnumerator RestorationDiscountRefreshesOpenBuildQuoteAndMatchesCharge()
         {

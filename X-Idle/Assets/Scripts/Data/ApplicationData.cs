@@ -577,6 +577,30 @@ namespace Data
             return changed;
         }
 
+        public RestorationPreview GetRestorationPreview()
+        {
+            if (Restoration == null || !m_restorationCatalog || m_userData.Restoration == null)
+                return null;
+            var goal = m_restorationCatalog.Current(m_userData.Restoration);
+            if (goal == null || goal.Id != Restoration.ObjectiveId)
+                return null;
+
+            long now = UtcMilliseconds;
+            var city = m_userData.CaptureCity(now / 1000, (int)(now % 1000));
+            return new RestorationPreview(m_restorationCatalog, goal,
+                RestorationStatus.Evaluate(goal, city, m_assetLibrary, CanEnterDistrict));
+        }
+
+        // Cross-district inspection never changes the selected district or authorizes a purchase.
+        public (PlaceHolderRequirementsModel Requirements, int Seconds) PreviewClearance(string plotId)
+        {
+            if (string.IsNullOrEmpty(plotId) || !UserPlaceHolderData.TryGetValue(plotId, out var plot) ||
+                !plot.HasRubble || !m_balance.TryGetClearSeconds(plot, out int seconds))
+                return default;
+            return (DataUtility.GetPlaceHolderRequirements(plotId, m_assetLibrary, m_placeholderMapTemplate,
+                m_userData, plot.DistrictOwner, m_scheduler.HasSpace && !IsPlotReserved(plotId)), seconds);
+        }
+
         public RestorationQuote GetRestorationQuote()
         {
             m_openQuote = null;

@@ -34,34 +34,6 @@ namespace UI.Popup.Info
 
         internal IDialogueJournal Data { get; set; }
 
-        internal static JournalPopup Create(Transform curtains)
-        {
-            var root = DialogueWidgets.Node(curtains.parent, "Journal", 0, 0, 0, 0);
-            root.SetSiblingIndex(curtains.GetSiblingIndex());
-            root.gameObject.SetActive(false);
-            root.anchorMax = Vector2.one;
-            root.pivot = Vector2.one * .5f;
-            var group = root.gameObject.AddComponent<CanvasGroup>();
-            group.alpha = 0;
-            group.interactable = group.blocksRaycasts = false;
-            var popup = root.gameObject.AddComponent<JournalPopup>();
-            var art = UIConfig.Instance.TutorialArtwork;
-            var dimmer = Graphic(root, "Background", null, 0, 0, 0, 0);
-            dimmer.rectTransform.anchorMax = Vector2.one;
-            dimmer.rectTransform.pivot = Vector2.one * .5f;
-            dimmer.color = new Color32(11, 8, 5, 140);
-            var frame = Graphic(root, "Panel", art.Frame, 0, 0, 900, 1410);
-            frame.type = Image.Type.Sliced;
-            frame.raycastTarget = true;
-            var panel = frame.rectTransform;
-            panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.one * .5f;
-            var close = Graphic(panel, "Close", null, 764, 1274, 120, 120);
-            close.color = Color.clear;
-            Graphic(close.transform, "Cross", art.Close, 36, 36, 48, 48).preserveAspect = true;
-            popup.Configure(panel, art, Clickable(dimmer), Clickable(close));
-            root.gameObject.SetActive(true);
-            return popup;
-        }
 
         public override void Show(IShowPopupContext context, Action complete = null)
         {
@@ -266,13 +238,6 @@ namespace UI.Popup.Info
             return text;
         }
 
-        private static Button Clickable(Image plate)
-        {
-            plate.raycastTarget = true;
-            var button = plate.gameObject.AddComponent<Button>();
-            button.targetGraphic = plate;
-            return button;
-        }
 
         private sealed class Row
         {

@@ -52,6 +52,8 @@ namespace Data
         CreateBuildingRequirementsContext GetCreateBuildingContext(IBuildingTemplate template);
         OfflineReward GetOfflineReward();
         RestorationStatus Restoration { get; }
+        RestorationPreview GetRestorationPreview();
+        (PlaceHolderRequirementsModel Requirements, int Seconds) PreviewClearance(string plotId);
         RestorationQuote GetRestorationQuote();
         DeliveryResult ConfirmRestorationDelivery(RestorationQuote quote);
         TutorialSave Tutorial { get; }

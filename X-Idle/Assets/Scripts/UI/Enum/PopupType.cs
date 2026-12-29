@@ -21,5 +21,6 @@ namespace UI.Enum
         About = 16,
         WorkQueue = 17,
         Journal = 18,
+        Restoration = 19,
     }
 }
