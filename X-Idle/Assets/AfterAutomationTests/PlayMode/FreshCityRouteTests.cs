@@ -83,14 +83,16 @@ namespace MadByteLabs.After.Automation.Tests
         private UserDataLoader m_loader;
         private int m_start;
 
-        private void CreateSession()
+        private void CreateSession(bool fastTimers = true)
         {
             m_folder = Path.Combine(Path.GetTempPath(), "After-" + Guid.NewGuid().ToString("N"));
             var path = Path.Combine(m_folder, "SaveModel.json");
             m_ticks = new Ticks();
+            m_start = 0;
             m_loader = new UserDataLoader(path);
             m_balance = UnityEngine.Object.Instantiate(Resources.Load<ConstructionBalanceTemplate>("ConstructionBalance"));
-            JsonUtility.FromJsonOverwrite("{\"m_fastTimers\":true,\"m_crewCount\":3,\"m_queueCapacity\":0}", m_balance);
+            if (fastTimers)
+                JsonUtility.FromJsonOverwrite("{\"m_fastTimers\":true,\"m_crewCount\":3,\"m_queueCapacity\":0}", m_balance);
             m_data = new ApplicationData(m_loader, m_ticks,
                 () => 1000000L + m_ticks.Seconds, () => m_ticks.Seconds,
                 utcMilliseconds: () => (1000000L + m_ticks.Seconds) * 1000 + m_ticks.Milliseconds, balance: m_balance);
@@ -644,6 +646,20 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [UnityTest]
+        public IEnumerator DefaultTimersCarryTheTutorialToPaidClearanceWithoutGrants()
+        {
+            CreateSession(fastTimers: false);
+            yield return StartMap();
+            yield return Ready("Map");
+            Assert.That(m_data.CrewCount, Is.EqualTo(1));
+            Assert.That(m_data.QueueCapacity, Is.Zero);
+            yield return PlayRoute("default", useDefaultTimers: true);
+            Assert.That(m_ticks.Seconds, Is.EqualTo(1661), "First paid clearance, including the collapse deadline.");
+            Assert.That(m_data.ActiveJobs, Is.Empty);
+            Assert.That(m_data.QueuedJobs, Is.Empty);
+        }
+
+        [UnityTest]
         public IEnumerator MapToFirstPaidUnlockOnNewSaveAndAfterReset()
         {
             yield return LoadMap();
@@ -1193,6 +1209,77 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [UnityTest]
+        public IEnumerator TutorialRespectsQueuedPlotsAndWaitsForTheStarterAfterResume()
+        {
+            CreateSession(fastTimers: false);
+            JsonUtility.FromJsonOverwrite("{\"m_queueCapacity\":2}", m_balance);
+            yield return StartMap();
+            yield return Ready("Map");
+            yield return EnterCityCore();
+            var guide = Find<TutorialController>();
+            yield return Hint(guide, "power.plot");
+
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            void Submit(PlaceholderModel plot, BuildingType type)
+            {
+                Assert.IsTrue(assets.TryGetBuildingTemplateByType(type, out var template));
+                m_data.BuildingProcess(new BuildingProcessEventArgs(plot.Id, template.Id,
+                    BuildingActionType.CreateBuildingRequest));
+            }
+
+            var plots = m_data.UserPlaceHolderData.Values.Where(p =>
+                p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked).ToArray();
+            var nearest = plots.Single(p => p.Transform == guide.FindTarget("focus"));
+            Submit(plots.First(p => p != nearest), BuildingType.ScrapYard);
+            // Afford another farm so that only the reservation can suppress a duplicate prompt.
+            m_data.UserResources.SetGameResource(GameResourceType.Scrap, 100);
+            Submit(nearest, BuildingType.Warehouse);
+            yield return Hint(guide, "power.plot");
+            Assert.That(guide.FindTarget("focus"), Is.Not.SameAs(nearest.Transform));
+            Assert.IsTrue(m_data.TryCancelQueuedJob(m_data.QueuedJobs.Single().JobId));
+            yield return Hint(guide, "power.plot");
+            Assert.That(guide.FindTarget("focus"), Is.SameAs(nearest.Transform));
+
+            Submit(nearest, BuildingType.EnergyFarm);
+            yield return null;
+            Assert.IsNull(guide.Runner.Current, "Do not suggest a second farm while the first is queued.");
+            Assert.IsFalse(guide.Runner.IsComplete("power.build"));
+            Assert.IsTrue(m_data.TryCancelQueuedJob(m_data.QueuedJobs.Single().JobId));
+            yield return Hint(guide, "power.plot");
+            Submit(nearest, BuildingType.EnergyFarm);
+            m_data.SetPaused(true);
+            m_ticks.ElapseOffline(11);
+            m_data.SetPaused(false);
+            yield return Until(() => m_popups.IsShowing(PopupType.OfflineReward), "show the offline dispatch");
+            m_popups.CloseAllPopups();
+            yield return Ready("CityCore");
+            Assert.That(m_data.ActiveJobs.Single().PlotId, Is.EqualTo(nearest.Id));
+            Advance(13);
+            yield return null;
+            Assert.IsFalse(guide.Runner.IsComplete("power.build"));
+            Assert.IsNull(guide.Runner.Current);
+            Advance(1);
+            yield return Hint(guide, "storage.plot");
+            Assert.IsTrue(guide.Runner.IsComplete("power.build"));
+            Assert.IsTrue(guide.Runner.IsComplete("yard.build"));
+
+            // The warehouse finishes with the yard upgrade still waiting for resources.
+            Submit(m_data.UserPlaceHolderData.Values.First(p => p.DistrictOwner == DistrictName.CityCore &&
+                p.Status == PlaceHolderStatus.Unlocked), BuildingType.Warehouse);
+            var yard = Building(BuildingType.ScrapYard);
+            m_data.BuildingProcess(m_data.GetUpgradeBuildingContext(yard).Request);
+            Advance(59);
+            m_data.UserResources.SetGameResource(GameResourceType.Scrap, 0);
+            Advance(1);
+            yield return null;
+            var pending = m_data.QueuedJobs.Single();
+            Assert.That(pending.PlotId, Is.EqualTo(yard.Id));
+            Assert.IsNull(guide.Runner.Current, "An existing upgrade order owns this target.");
+            Assert.IsTrue(m_data.TryCancelQueuedJob(pending.JobId));
+            yield return Hint(guide, "production.wait");
+        }
+
+        [UnityTest]
         public IEnumerator TutorialFollowsProductionAndEndsAfterHeadquartersFinishes()
         {
             yield return LoadMap();
@@ -1386,15 +1473,35 @@ namespace MadByteLabs.After.Automation.Tests
             yield return Ready("CityCore");
         }
 
-        private IEnumerator PlayRoute(string run)
+        private IEnumerator PlayRoute(string run, bool useDefaultTimers = false)
         {
             AssertStart();
             m_start = m_ticks.Seconds;
             yield return EnterCityCore();
 
-            // Same ordered ticks as FreshCityStartsWithOnlyHeadquartersAndCanProgressWithoutGrants.
+            var guide = Find<TutorialController>();
+            if (useDefaultTimers)
+                Assert.That(guide, Is.Not.Null);
+
+            // Keep the original fast route's fixed waits. With the shipped timers, production
+            // during work can make the next purchase affordable earlier, even immediately.
+            void WaitForBuild(int budget, BuildingType type)
+            {
+                var template = m_data.GetAvailableBuilding().Single(t => t.BuildingContext.BuildingType == type);
+                Advance(budget, useDefaultTimers ? m_data.GetCreateBuildingContext(template).Resources : null);
+            }
+
+            void WaitForUpgrade(int budget, BuildingType type) =>
+                Advance(budget, useDefaultTimers ? m_data.GetUpgradeBuildingContext(Building(type)).RequirementsModel.Resources : null);
+
+            if (useDefaultTimers)
+                yield return Hint(guide, "power.plot");
             yield return Build(BuildingType.EnergyFarm);
+            if (useDefaultTimers)
+                yield return Hint(guide, "yard.plot");
             yield return Build(BuildingType.ScrapYard);
+            if (useDefaultTimers)
+                yield return Hint(guide, "storage.wait");
             var freePlot = m_data.UserPlaceHolderData.Values.First(p =>
                 p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked);
             var icon = Find<PlaceholderViewController>().transform.Find("PlotStatus_" + freePlot.Id + "/Status")
@@ -1402,34 +1509,49 @@ namespace MadByteLabs.After.Automation.Tests
             yield return null;
             Assert.That(icon.sprite, Is.SameAs(UIConfig.Instance.BuildUnavailable));
             Assert.That(icon.color, Is.EqualTo(Color.white));
-            Advance(80);
+            WaitForBuild(80, BuildingType.Warehouse);
             yield return null;
             Assert.That(icon.sprite, Is.SameAs(UIConfig.Instance.BuildAvailable));
             Assert.That(icon.color, Is.EqualTo(Color.white));
             Assert.That(Stock(GameResourceType.Energy), Is.Positive);
             Assert.That(Stock(GameResourceType.Scrap), Is.GreaterThanOrEqualTo(25));
+            if (useDefaultTimers)
+                yield return Hint(guide, "storage.plot");
             yield return Build(BuildingType.Warehouse);
             Assert.That(ScrapCapacity(), Is.EqualTo(200));
-            Advance(44);
+            if (useDefaultTimers)
+                yield return Hint(guide, "production.open");
+            WaitForUpgrade(44, BuildingType.ScrapYard);
             yield return Upgrade(BuildingType.ScrapYard);
-            Advance(252);
+            if (useDefaultTimers)
+                yield return Hint(guide, "hq.wait");
+            WaitForUpgrade(252, BuildingType.MainBuilding);
+            if (useDefaultTimers)
+                yield return Hint(guide, "hq.open");
             yield return Upgrade(BuildingType.MainBuilding);
             Assert.That(Building(BuildingType.MainBuilding).Level, Is.EqualTo(2));
-            Advance(73);
+            if (useDefaultTimers)
+            {
+                Assert.That(m_ticks.Seconds, Is.EqualTo(437), "Tutorial completion at HQ level 2.");
+                Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Completed));
+                Assert.That(m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Tutorial.Completed,
+                    Does.Contain("hq.confirm"));
+            }
+            WaitForBuild(73, BuildingType.WaterExtractor);
             yield return Build(BuildingType.WaterExtractor);
-            Advance(94);
+            WaitForBuild(94, BuildingType.Greenhouse);
             yield return Build(BuildingType.Greenhouse);
-            Advance(96);
+            WaitForUpgrade(96, BuildingType.Warehouse);
             yield return Upgrade(BuildingType.Warehouse);
             Assert.That(ScrapCapacity(), Is.EqualTo(350));
-            Advance(481);
+            WaitForUpgrade(481, BuildingType.MainBuilding);
             yield return Upgrade(BuildingType.MainBuilding);
-            Advance(160);
+            WaitForBuild(160, BuildingType.Workshop);
             yield return Build(BuildingType.Workshop);
-            Advance(394);
 
             var locked = m_data.UserPlaceHolderData.Values.Single(plot =>
                 plot.DistrictOwner == DistrictName.CityCore && plot.Status == PlaceHolderStatus.Locked);
+            Advance(394, useDefaultTimers ? m_data.GetPlaceHolderRequirements(locked.Id).Resources : null);
             var scrap = Stock(GameResourceType.Scrap);
             var parts = Stock(GameResourceType.Parts);
             SelectPlot(locked.Id);
@@ -1437,7 +1559,7 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(Stock(GameResourceType.Scrap), Is.EqualTo(scrap - 150).Within(0.001));
             Assert.That(Stock(GameResourceType.Parts), Is.EqualTo(parts - 10).Within(0.001));
             Assert.That(m_data.IsPlotReserved(locked.Id), Is.True);
-            Advance(3);
+            FinishJob(locked.Id, ConstructionJobKind.ClearRubble);
             Assert.That(m_data.UserPlaceHolderData[locked.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
             Assert.That(locked.Transform.Find("Dismantle/FX_Impact_Stone_01(Clone)"), Is.Not.Null);
             var saved = m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary"));
@@ -1466,11 +1588,24 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(saved.Resources.All(item => item.Amount == 0), Is.True);
         }
 
-        private void Advance(int seconds)
+        private void FinishJob(string plotId, ConstructionJobKind kind)
+        {
+            var job = m_data.ActiveJobs.Single(j => j.PlotId == plotId);
+            Assert.That(job.Kind, Is.EqualTo(kind));
+            Assert.That(job.StartedAtUtcMs, Is.EqualTo(m_data.UtcMilliseconds));
+            Advance((int)(job.DurationMs / 1000) - 1);
+            Assert.That(job.State, Is.EqualTo(ConstructionJobState.Active));
+            Advance(1);
+            Assert.That(job.State, Is.EqualTo(ConstructionJobState.Completed));
+        }
+
+        private void Advance(int seconds, IList<ResourceContextModel> stopAt = null)
         {
             var caps = m_data.GetResourceBalance();
             for (var i = 0; i < seconds; i++)
             {
+                if (stopAt != null && stopAt.All(cost => Stock(cost.ResourceType) >= cost.RequireAmount))
+                    break;
                 m_ticks.Step();
                 foreach (var resource in caps)
                 {
@@ -1518,7 +1653,7 @@ namespace MadByteLabs.After.Automation.Tests
                 }
             }
 
-            Advance(3);
+            FinishJob(plot.Id, ConstructionJobKind.Build);
             Debug.Log($"CR-051 {m_ticks.Seconds - m_start}s built {type}: {string.Join(", ", labels)}");
             yield return Ready("CityCore");
         }
@@ -1542,7 +1677,7 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(Stock(cost.ResourceType), Is.EqualTo(cost.Count - cost.RequireAmount).Within(0.001));
             }
 
-            Advance(3);
+            FinishJob(building.Id, ConstructionJobKind.Upgrade);
             Assert.That(building.Level, Is.EqualTo(level + 1));
             Debug.Log($"CR-051 {m_ticks.Seconds - m_start}s upgraded {type} L{building.Level}, cap {ScrapCapacity()}");
             yield return Ready("CityCore");

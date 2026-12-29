@@ -367,6 +367,11 @@ namespace UI.Tutorial
                     continue;
                 }
 
+                // A queued building has no BuildingModel until a crew starts it.
+                if (m_data.QueuedJobs.Any(job => job.DistrictOwner == DistrictName.CityCore &&
+                    job.Kind == ConstructionJobKind.Build && job.BuildingTemplateId == template.Id))
+                    return default;
+
                 var requirements = m_data.GetCreateBuildingContext(template);
                 if (!requirements.HasValidCost || !requirements.MeetsRequirements)
                 {
@@ -402,7 +407,7 @@ namespace UI.Tutorial
 
         private (string, Transform) Upgrade(string stage, BuildingModel building)
         {
-            if (building == null || building.IsBusy)
+            if (building == null || building.IsBusy || m_data.IsPlotReserved(building.Id))
             {
                 return default;
             }
@@ -456,7 +461,7 @@ namespace UI.Tutorial
             foreach (var plot in m_data.UserPlaceHolderData.Values)
             {
                 if (plot.DistrictOwner != DistrictName.CityCore || plot.Status != PlaceHolderStatus.Unlocked ||
-                    !plot.Transform || !m_camera)
+                    m_data.IsPlotReserved(plot.Id) || !plot.Transform || !m_camera)
                 {
                     continue;
                 }
