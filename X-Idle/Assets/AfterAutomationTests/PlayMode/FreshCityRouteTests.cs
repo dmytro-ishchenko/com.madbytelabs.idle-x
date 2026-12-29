@@ -404,6 +404,7 @@ namespace MadByteLabs.After.Automation.Tests
             JsonUtility.FromJsonOverwrite("{\"m_fastTimers\":false,\"m_crewCount\":1,\"m_queueCapacity\":2}", m_balance);
             yield return StartMap();
             yield return Ready("Map");
+            Assert.That(GameObject.Find("WorkQueueHud"), Is.Null, "The initial map must hide the queue.");
             yield return Hint(Find<TutorialController>(), "city.map");
             TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
             yield return EnterCityCore();
@@ -502,6 +503,10 @@ namespace MadByteLabs.After.Automation.Tests
             OpenMenu(MenuElement.CityOverview);
             yield return Ready("Map");
             Assert.That(Marker(1), Is.Null);
+            Assert.That(hud.gameObject.activeInHierarchy, Is.False);
+            yield return EnterCityCore();
+            Assert.That(hud.gameObject.activeInHierarchy, Is.True);
+            Assert.That(TextAt(hud, "Busy"), Is.EqualTo("1/1"));
             AssertWorkTarget(hud);
             TapTarget(hud);
             Click(Rows().Single(), "m_button");
@@ -1571,9 +1576,11 @@ namespace MadByteLabs.After.Automation.Tests
 
             OpenMenu(MenuElement.CityOverview);
             yield return Ready("Map");
+            Assert.That(GameObject.Find("WorkQueueHud"), Is.Null);
             TapTarget(Find<MapController>().GetDistrictTarget(DistrictName.Ironworks));
             Click(Find<DistrictInfoPopup>(), "m_enterButton");
             yield return Ready("Ironworks");
+            AssertWorkTarget(GameObject.Find("WorkQueueHud").transform);
             Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
             var saved = m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Tutorial;
             Assert.That(saved.Completed, Does.Contain("menu.buildings").And.Contain("hq.confirm"));

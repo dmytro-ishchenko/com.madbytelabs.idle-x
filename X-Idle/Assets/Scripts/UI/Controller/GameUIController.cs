@@ -46,6 +46,7 @@ namespace UI.Controller
             m_headerBackground.gameObject.SetActive(!mapActive);
             m_topDivider.gameObject.SetActive(!mapActive);
             m_menuController.SetMapMode(mapActive);
+            m_workHud?.Root.gameObject.SetActive(!mapActive);
         }
 
         private void OnEnable() => Canvas.preWillRenderCanvases += UpdateHeaderLayout;
@@ -57,7 +58,6 @@ namespace UI.Controller
             if (m_mapDivider != null)
             {
                 m_menuController.PositionToggleBelow(m_mapDivider);
-                m_workHud?.Position((RectTransform)m_menuController.ToggleTarget, map: true);
                 return;
             }
 
@@ -65,7 +65,7 @@ namespace UI.Controller
                 m_safeArea.anchorMax.x, m_safeArea.anchorMax.y);
             ApplyDistrictHeaderLayout(safeArea);
             m_menuController.PositionToggleBelow(m_topDivider);
-            m_workHud?.Position((RectTransform)m_resourcesViewController.transform, map: false);
+            m_workHud?.Position((RectTransform)m_resourcesViewController.transform);
         }
 
         private void ApplyDistrictHeaderLayout(Rect safeArea)
@@ -155,6 +155,8 @@ namespace UI.Controller
             System.Action openQueue)
         {
             m_workHud ??= new WorkHud(m_safeArea, m_menuController.transform);
+            // The first scene sets its mode before the shared HUD is created.
+            m_workHud.Root.gameObject.SetActive(m_mapDivider == null);
             m_workHud.Bind(data, openQueue);
             m_placeholderView.InitPlaceHoldersView(userPlaceHolderData, data,
                 (RectTransform)m_resourcesViewController.transform, m_workHud.Root, openQueue);

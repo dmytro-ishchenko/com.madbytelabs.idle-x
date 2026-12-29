@@ -108,14 +108,13 @@ namespace UI.Controller
             m_waiting.text = $"{m_counts.waiting}/{m_counts.capacity}";
         }
 
-        internal void Position(RectTransform reference, bool map)
+        internal void Position(RectTransform resources)
         {
             var parent = (RectTransform)Root.parent;
-            float y = map ? reference.rect.yMax : reference.rect.yMin;
-            var edge = parent.InverseTransformPoint(reference.TransformPoint(new Vector3(0, y)));
+            var edge = parent.InverseTransformPoint(resources.TransformPoint(new Vector3(0, resources.rect.yMin)));
             float scale = Mathf.Min(1, Mathf.Min(parent.rect.width / 1080f, parent.rect.height / 1920f));
             Root.localScale = new Vector3(scale, scale, 1);
-            Root.anchoredPosition = new Vector2(-32 * scale, edge.y - parent.rect.yMax - (map ? 0 : 12 * scale));
+            Root.anchoredPosition = new Vector2(-32 * scale, edge.y - parent.rect.yMax - 12 * scale);
         }
     }
 
