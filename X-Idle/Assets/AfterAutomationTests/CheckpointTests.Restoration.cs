@@ -36,7 +36,7 @@ namespace MadByteLabs.After.Automation.Tests
         {
             Assert.That(save.SchemaVersion, Is.EqualTo(7));
             Assert.That(save.Restoration.TrackingStartedAtUtcMs, Is.EqualTo(startMs));
-            Assert.That(save.Restoration.CurrentObjectiveId, Is.Null);
+            Assert.That(save.Restoration.CurrentObjectiveId, Is.EqualTo("1"));
             Assert.That(save.Restoration.Completed, Is.Empty);
             Assert.That(save.Restoration.Produced, Is.Empty);
         }

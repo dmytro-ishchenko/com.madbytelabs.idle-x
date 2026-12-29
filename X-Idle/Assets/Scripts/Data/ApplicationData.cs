@@ -15,6 +15,7 @@ using Data.Model.Popup;
 using Data.Narrative;
 using Data.Persistent;
 using Data.Processor;
+using Data.Restoration;
 using Data.Utility;
 using UnityEngine;
 
@@ -54,7 +55,7 @@ namespace Data
 
         private readonly IProcessor m_ticks;
         private readonly Func<long> m_utcMilliseconds;
-        public long UtcMilliseconds => Math.Max(m_timeWatermarkMs, m_utcMilliseconds());
+        public long UtcMilliseconds => Math.Max(TimeWatermarkMs, m_utcMilliseconds());
         private readonly Func<double> m_realtime;
         private IAssetLibrary m_assetLibrary;
         private IPlaceholderMapTemplate m_placeholderMapTemplate;
@@ -82,7 +83,9 @@ namespace Data
         private IBuildingFactory m_buildingFactory;
         private readonly UserDataProcessor m_userDataProcessor = new();
         private readonly UserDataLoader m_userDataLoader;
-        private long m_timeWatermarkMs;
+        private long TimeWatermarkMs => m_userData?.TimeWatermarkMs ?? 0;
+        private RestorationCatalog m_restorationCatalog;
+        public RestorationStatus Restoration { get; private set; }
         private double m_nextCheckpoint;
         private bool m_applicationPaused;
         private bool m_applicationUnfocused;
@@ -129,6 +132,7 @@ namespace Data
             m_preview = DialoguePreview.IsPreview(catalog);
 #endif
             m_selector = DialogueSelector.Create(catalog);
+            m_restorationCatalog = RestorationCatalog.Load();
             LoadSaveData();
 
             if (m_userData == null)
@@ -164,7 +168,6 @@ namespace Data
                 m_userData = new UserData(m_assetLibrary, save, m_balance);
 
                 BindCity();
-                m_timeWatermarkMs = save.Time * 1000L + save.Millisecond;
                 ApplyOfflineProgress();
             }
         }
@@ -172,7 +175,7 @@ namespace Data
         private void InitializeProgress(UserData userData)
         {
             m_userData = userData;
-            m_timeWatermarkMs = 0;
+            Restoration = null;
             m_offlineReward = null;
             BindCity();
 
@@ -266,7 +269,7 @@ namespace Data
                 return;
 
             // Scene binding can finish while paused. Preserve the full offline interval.
-            long nowMs = ShouldSuspend ? m_timeWatermarkMs : UtcMilliseconds;
+            long nowMs = ShouldSuspend ? TimeWatermarkMs : UtcMilliseconds;
             if (m_userData.TryIntroduceHeadquarters(nowMs))
                 SaveUserData(nowMs);
         }
@@ -477,14 +480,14 @@ namespace Data
         {
             // Persist exactly the interval that was simulated, even across a clock rollback.
             long nowMs = UtcMilliseconds;
-            m_offlineReward = m_userDataProcessor.SimulateOffline(m_timeWatermarkMs, nowMs, m_scheduler);
+            m_offlineReward = m_userDataProcessor.SimulateOffline(TimeWatermarkMs, nowMs, m_scheduler);
             SaveUserData(nowMs);
         }
 
         internal void AdvanceStory(RevealStage stage, params string[] flags)
         {
             if (m_userData.Dialogue.AdvanceStory(m_selector, stage, flags))
-                SaveUserData(ShouldSuspend ? m_timeWatermarkMs : UtcMilliseconds);
+                SaveUserData(ShouldSuspend ? TimeWatermarkMs : UtcMilliseconds);
         }
 
         IReadOnlyList<JournalEntry> IDialogueJournal.Entries => m_userData.Dialogue.Entries;
@@ -493,7 +496,7 @@ namespace Data
         void IDialogueJournal.Read(string lineId)
         {
             if (m_userData.Dialogue.Read(lineId))
-                SaveUserData(ShouldSuspend ? m_timeWatermarkMs : UtcMilliseconds);
+                SaveUserData(ShouldSuspend ? TimeWatermarkMs : UtcMilliseconds);
         }
 
         bool IDialogueFeed.IsCurrent(string lineId) => m_userData.Dialogue.IsCurrent(lineId);
@@ -551,7 +554,7 @@ namespace Data
 
             if (archiveOverflow.HasValue)
                 ArchivePending(archiveOverflow.Value);
-            SaveUserData(ShouldSuspend ? m_timeWatermarkMs : UtcMilliseconds);
+            SaveUserData(ShouldSuspend ? TimeWatermarkMs : UtcMilliseconds);
         }
 
         void IDialogueFeed.ArchiveRemaining(DistrictName district)
@@ -577,14 +580,20 @@ namespace Data
         private bool SaveUserData(long timeMs)
         {
             var checkpoint = m_userData.ToSave(timeMs / 1000, (int)(timeMs % 1000), m_selector);
+            var current = m_restorationCatalog ? m_restorationCatalog.Current(checkpoint.Restoration) : null;
+            if (current != null)
+                checkpoint.Restoration.CurrentObjectiveId = current.Id;
             bool saved = m_userDataLoader.Save(checkpoint);
             if (saved)
             {
+                m_userData.Restoration.CurrentObjectiveId = checkpoint.Restoration.CurrentObjectiveId;
+                Restoration = current == null ? null :
+                    RestorationStatus.Evaluate(current, checkpoint, m_assetLibrary, CanEnterDistrict);
                 m_userData.Narrative.MarkSaved();
                 m_userData.Dialogue.MarkSaved();
             }
             // In-memory progress covers this instant even when the disk write needs a retry.
-            m_timeWatermarkMs = timeMs;
+            m_userData.TimeWatermarkMs = timeMs;
             m_nextCheckpoint = m_realtime() + (saved ? CheckpointIntervalSeconds : RetryIntervalSeconds);
             PublishWorkChanges();
             return saved;

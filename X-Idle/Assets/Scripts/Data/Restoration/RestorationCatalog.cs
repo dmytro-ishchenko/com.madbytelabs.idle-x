@@ -9,6 +9,37 @@ namespace Data.Restoration
     public sealed class RestorationCatalog : ScriptableObject
     {
         public const int CurrentSchema = 1;
+        public const string AuthoringPath = "Assets/AssetDataBase/Restoration/RestorationCatalog.asset";
+
+        internal static RestorationCatalog Load()
+        {
+            var catalog = Resources.Load<RestorationCatalog>("Restoration/RestorationCatalog");
+#if UNITY_EDITOR
+            if (!catalog)
+                catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<RestorationCatalog>(AuthoringPath);
+#endif
+            return catalog;
+        }
+
+        internal RestorationObjective Current(RestorationSave progress)
+        {
+            if (SchemaVersion != CurrentSchema || ContentVersion < 1 || Objectives == null)
+                return null;
+
+            bool Completed(string id) => progress.Completed.Exists(entry => entry.ObjectiveId == id);
+            foreach (var item in Objectives)
+            {
+                if (item == null || string.IsNullOrWhiteSpace(item.Id))
+                    return null;
+                if (progress.CurrentObjectiveId != null && item.Id != progress.CurrentObjectiveId)
+                    continue;
+                if (Completed(item.Id))
+                    continue;
+                return string.IsNullOrEmpty(item.PreviousId) || Completed(item.PreviousId) ? item : null;
+            }
+            return null;
+        }
+
         public int SchemaVersion = CurrentSchema;
         [Min(1)] public int ContentVersion = 1;
         public RestorationObjective[] Objectives = Array.Empty<RestorationObjective>();

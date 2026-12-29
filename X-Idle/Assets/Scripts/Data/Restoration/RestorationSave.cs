@@ -15,6 +15,22 @@ namespace Data.Restoration
         public List<ProductionTotal> Produced = new();
         public List<RestorationCompletion> Completed = new();
 
+        internal void RecordOutput(GameResourceType resource, double credited)
+        {
+            if (credited <= 0 || !double.IsFinite(credited))
+                return;
+
+            // At most six entries. No per-tick allocation once a producer has run.
+            foreach (var total in Produced)
+            {
+                if (total.Resource != resource)
+                    continue;
+                total.Amount += credited;
+                return;
+            }
+            Produced.Add(new ProductionTotal { Resource = resource, Amount = credited });
+        }
+
         internal RestorationSave Snapshot() => new()
         {
             TrackingStartedAtUtcMs = TrackingStartedAtUtcMs,

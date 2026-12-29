@@ -10,6 +10,7 @@ using Data.Events;
 using Data.Loader;
 using Data.Model;
 using Data.Processor;
+using Data.Restoration;
 using Data.Utility;
 using NUnit.Framework;
 using UnityEngine;
@@ -234,6 +235,11 @@ namespace MadByteLabs.After.Automation.Tests
         {
             Assert.That(id, Is.EqualTo(m_rows.Count + 1));
             WaitFor(() => delivery.All(item => Stock(item.Type) >= item.Amount), $"delivery {id}");
+            // Check the draft against real, committed state before the fixture pays. Never grant rewards here.
+            var city = new UserDataLoader(Path.Combine(m_folder, "SaveModel.json")).Load(m_assets);
+            var objective = RestorationCatalog.Load().Objectives.Single(o => o.Id == id.ToString());
+            var status = RestorationStatus.Evaluate(objective, city, m_assets, m_app.CanEnterDistrict);
+            Assert.That(status.IsReady, Is.True, $"Objective {id} incomplete on the audited route");
             Assert.That(m_app.UserResources.TrySpend(delivery), Is.True);
             var plots = m_app.UserPlaceHolderData.Values.Where(p => m_app.CanEnterDistrict(p.DistrictOwner)).ToList();
             int occupied = plots.Count(p => p.Status == PlaceHolderStatus.Occupied);
@@ -278,6 +284,13 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(job.Kind, Is.EqualTo(kind));
             Assert.That(job.PlotId, Is.EqualTo(id));
             Assert.That(job.TargetLevel, Is.EqualTo(level));
+            if (job.Kind == ConstructionJobKind.ClearRubble)
+            {
+                var city = new UserDataLoader(Path.Combine(m_folder, "SaveModel.json")).Load(m_assets);
+                var goal = RestorationCatalog.Load().Objectives.Single(o => o.Id == (m_rows.Count + 1).ToString());
+                var status = RestorationStatus.Evaluate(goal, city, m_assets, m_app.CanEnterDistrict);
+                Assert.That(status.Territory.Single(t => t.PlotId == id).Met, Is.False);
+            }
             var seconds = (job.DurationMs + 999) / 1000;
             m_work += seconds;
             Elapse(seconds);

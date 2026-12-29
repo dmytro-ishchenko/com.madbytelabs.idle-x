@@ -15,7 +15,7 @@ namespace After.Restoration.Editor
 {
     public sealed class RestorationValidator
     {
-        public const string CatalogPath = "Assets/AssetDataBase/Restoration/RestorationCatalog.asset";
+        public const string CatalogPath = RestorationCatalog.AuthoringPath;
 
         private readonly AssetLibrary m_assets = Resources.Load<AssetLibrary>("AssetLibrary");
         private readonly ConstructionBalanceTemplate m_work = Resources.Load<ConstructionBalanceTemplate>("ConstructionBalance");

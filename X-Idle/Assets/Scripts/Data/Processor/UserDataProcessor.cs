@@ -38,6 +38,9 @@ namespace Data.Processor
 
         internal OfflineReward SimulateOffline(long startMs, long endMs, ConstructionScheduler scheduler)
         {
+            // A retry can overlap an interval already processed in memory, even before a disk retry succeeds.
+            startMs = Math.Max(startMs, m_userData.TimeWatermarkMs);
+            endMs = Math.Max(startMs, endMs);
             long startSecond = startMs / 1000;
             int elapsed = (int)Math.Min(OfflineLimitSeconds, endMs / 1000 - startSecond);
             var before = s_resources.ToDictionary(type => type, m_userData.UserResources.GetGameResourceValue);
@@ -96,6 +99,8 @@ namespace Data.Processor
                 Dispatch(cursor);
             }
 
+            if (endMs > startMs)
+                m_userData.TimeWatermarkMs = endMs;
             var capacities = Advance(0);
             var rewards = new List<ResourceRewardModel>();
             var storage = new List<OfflineStorageModel>();
@@ -202,6 +207,8 @@ namespace Data.Processor
             foreach (var type in s_resources)
                 OrderProducers(type, producers, visited, ordered);
 
+            // Forecasts use copied stocks. Legacy catch-up has no tracking state until its first checkpoint.
+            var progress = ReferenceEquals(stocks, m_userData.UserResources) ? m_userData.Restoration : null;
             for (var tick = 0; tick < ticks; tick++)
             {
                 foreach (var recipe in ordered)
@@ -243,7 +250,10 @@ namespace Data.Processor
 
                     foreach (var (type, amount) in recipe.Inputs)
                         stocks.SetGameResource(type, stocks.GetGameResourceValue(type) - amount * coverage);
-                    stocks.SetGameResource(recipe.Output, Math.Min(capacityByType[recipe.Output], current + output));
+                    var next = Math.Min(capacityByType[recipe.Output], current + output);
+                    stocks.SetGameResource(recipe.Output, next);
+                    // Count the actual float increment before any downstream recipe consumes it.
+                    progress?.RecordOutput(recipe.Output, (double)next - current);
                 }
 
                 if (stopAfterTick?.Invoke() == true)

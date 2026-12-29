@@ -59,6 +59,7 @@ namespace Data.Model
 
         public UserData(IAssetLibrary assetLibrary, SaveModel saveModel, ConstructionBalanceTemplate balance = null)
         {
+            TimeWatermarkMs = saveModel.Time * 1000L + saveModel.Millisecond;
             Narrative = new NarrativeEventLog(saveModel.SchemaVersion >= 3 ? saveModel.NarrativeEvents : null);
             m_dialogue = new DialogueProgress(saveModel.SchemaVersion >= 4 ? saveModel.Dialogue : null);
 #if UNITY_EDITOR
@@ -152,6 +153,7 @@ namespace Data.Model
         internal DialogueProgress Dialogue => m_dialogue;
 #endif
         internal NarrativeEventLog Narrative { get; }
+        internal long TimeWatermarkMs { get; set; }
         internal RestorationSave Restoration { get; private set; }
 
         internal bool TryIntroduceHeadquarters(long nowMs)

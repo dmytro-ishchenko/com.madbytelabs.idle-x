@@ -2,11 +2,11 @@
 
 [Integration task TASK-QJMWRK](https://app.notion.com/p/4457ba91531780e097a0efcef9b83424) · `feat/restoration-protocol` · baseline `74ff5a3fa`
 
-**3.3 city checkpoints use schema 7.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). Gameplay changes remain pending. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
+**3.4 evaluates the current objective and counts output in schema 7.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). Delivery, completion and benefits remain pending. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
 
 ## 3.2 catalog and validation
 
-The [draft catalog](../X-Idle/Assets/AssetDataBase/Restoration/RestorationCatalog.asset) contains ten objectives. It lives outside Resources and has no gameplay consumer yet. Its English descriptions are working copy. The [schema](../X-Idle/Assets/Scripts/Data/Restoration/RestorationCatalog.cs) and content version both start at 1. Increment the content version for approved data changes. Change the schema version when the format changes. Keep objective and reward IDs stable across revisions.
+The [draft catalog](../X-Idle/Assets/AssetDataBase/Restoration/RestorationCatalog.asset) contains ten objectives. It lives outside Resources. Unity Editor can use the draft during the pilot. A player will need an approved catalog at `Resources/Restoration/RestorationCatalog` for objective evaluation. Its English descriptions are working copy. The [schema](../X-Idle/Assets/Scripts/Data/Restoration/RestorationCatalog.cs) and content version both start at 1. Increment the content version for approved data changes. Change the schema version when the format changes. Keep objective and reward IDs stable across revisions.
 
 Edit the asset in the Unity Inspector, then run **Tools → A.F.T.E.R. → Restoration → Validate catalog**. The [Editor validator](../X-Idle/Assets/Editor/Restoration/RestorationValidator.cs) reports the objective index and ID for each error. Run `RestorationCatalogTests` and `RestorationAuditTests` in Edit Mode before accepting a balance change. The validator checks an upper bound for storage. The audit checks a particular sequence of purchases and production. If reference prices change, review the audited route and regenerate its CSV.
 
@@ -19,10 +19,21 @@ Edit the asset in the Unity Inspector, then run **Tools → A.F.T.E.R. → Resto
 
 [Save format](../X-Idle/Assets/Scripts/Data/Restoration/RestorationSave.cs) · [Checkpoint tests](../X-Idle/Assets/AfterAutomationTests/CheckpointTests.Restoration.cs)
 
-- A new or reset profile starts with empty production totals and completion history. A null current objective means the campaign has no active assignment yet. Evaluation and production tracking start in 3.4.
+- A new or reset profile starts with empty production totals and completion history. A null current ID can represent an unassigned profile or a completed campaign. Resolve against the history and catalog before assigning an objective.
 - For schemas through 6, the existing load path restores the city and settles the elapsed offline interval first. The first schema 7 snapshot records that checkpoint time as the tracking boundary. If writing fails, the running session keeps that boundary for retry. Old stock, events and pre-migration income grant no historical production or rewards.
 - Production totals store fractional units per resource. Each completion stores its objective ID, reward ID, content revision, completion time and a separate copy of the awarded modifiers and unlocks. Loading does not consult the draft catalog or reapply benefits.
 - The same replacement operation commits the city, work, tutorial, dialogue and Restoration progress. Schema 7 requires a valid Restoration block. An incomplete or invalid block rejects the entire checkpoint. Recovery tries the backup and then the temporary file without combining profiles. Existing protections for a newer schema still apply.
+
+## 3.4 objective progress and actual production
+
+[Checkpoint projection](../X-Idle/Assets/Scripts/Data/Restoration/RestorationStatus.cs) · [Production ticks](../X-Idle/Assets/Scripts/Data/Processor/UserDataProcessor.cs) · [Progress tests](../X-Idle/Assets/AfterAutomationTests/CheckpointTests.RestorationProgress.cs)
+
+- `IApplicationData.Restoration` exposes the latest successful checkpoint. Loading, transactions, work completion, pause, resume and periodic saves refresh it. A failed write keeps the previous view until retry. The view can lag running production by the normal checkpoint interval. Delivery confirmation must always recheck live balances.
+- A fresh city starts at 01 when a catalog is available. An existing assignment uses its stable ID. An unassigned city selects the first incomplete objective with its predecessor complete. Preserve unknown IDs across catalog changes. Never reopen completed objectives because a building or resource was spent.
+- Compare the highest finished level and number of qualifying buildings. Upgrades keep their previous level until the job finishes. Check district access separately from paid plot identity and open state. The gate can already be occupied. No generic clearance event substitutes for a specific plot.
+- Stock and delivery are separate checks against the same inventory. The snapshot distinguishes requirements met, enough stock for delivery, and overall readiness. Nothing spends, awards benefits or completes an objective in this step.
+- The real recipe tick records the increase actually credited to inventory after input and storage limits, before the next recipe can consume it. Totals use double precision and survive spending. Previews simulate copied stocks. Resource setters, purchases, refunds and grants cannot increment production.
+- Gameplay and offline simulation share the city's time boundary. Replaying an absence processes only uncovered time, including when a write fails. The whole absence is covered even when production reaches its eight-hour cap. Schema 6 catch-up still precedes tracking.
 
 ## Experience to prove first
 
