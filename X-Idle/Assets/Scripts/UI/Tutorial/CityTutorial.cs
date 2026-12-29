@@ -34,14 +34,20 @@ namespace UI.Tutorial
 
         private static readonly TutorialStep TimerHint = new("work.timer",
             "<color=#FFBF4A>Work timers</color>\nEach crew handles one job at a time.\nTap for time left. Work continues offline.", Focus);
-        private static readonly TutorialStep QueueHint = new("work.queue",
+        private static readonly TutorialStep SecondCrewHint = new("work.crew2",
+            "<color=#FFBF4A>Second crew ready</color>\nRun two jobs at once.\nBoth districts share your crews.", Focus);
+        private static readonly TutorialStep ThirdCrewHint = new("work.crew3",
+            "<color=#FFBF4A>Third crew ready</color>\nRun three jobs at once.\nBoth districts share your crews.", Focus);
+        private static readonly TutorialStep QueueUnlockedHint = new("work.queue",
+            "<color=#FFBF4A>Two waiting slots</color>\nOrder jobs while crews are busy.\nBoth districts share the queue.", Focus);
+        private static readonly TutorialStep QueueHint = new(QueueUnlockedHint.Id,
             "<color=#FFBF4A>Work queue</color>\nIf crews are busy, new jobs wait here.", Focus);
         private static readonly TutorialStep QueueInstructions = new(QueueHint.Id,
             "<color=#FFBF4A>Work queue</color>\nCrews busy? Order a job as usual.\nA free crew starts the next ready job.", Focus);
         private static readonly TutorialStep NoSlotsHint = new("work.noSlots",
-            "<color=#FFBF4A>Work queue</color>  ·  0 slots\nQueued jobs wait for a free crew.", Focus);
+            "<color=#FFBF4A>Work queue</color>  ·  0 slots\nWait for a free crew to start a job.", Focus);
         private static readonly TutorialStep NoSlotsInstructions = new(NoSlotsHint.Id,
-            NoSlotsHint.Message + "\nWith no slots, wait for a job to finish.", Focus);
+            NoSlotsHint.Message + "\nGoal 05 unlocks two waiting slots.", Focus);
         private static readonly TutorialStep QueuedHint = new("work.queued",
             "<color=#FFBF4A>Job queued</color>\n#1 is first. You pay when work starts.\nTap here to view or cancel jobs.", Focus);
         private static readonly TutorialStep CancelHint = new("work.cancel",
@@ -250,6 +256,19 @@ namespace UI.Tutorial
             TutorialStep Pending(TutorialStep step) =>
                 step == m_workHint || !m_seenHints.Contains(step.Id) ? step : null;
 
+            if (!m_district.HasValue)
+                return null;
+
+            var earned = m_data.WorkUnlocks;
+            if (earned.Crews == m_data.CrewCount && earned.Crews >= 2)
+            {
+                var crew = Pending(earned.Crews == 3 ? ThirdCrewHint : SecondCrewHint);
+                if (crew != null)
+                    return crew;
+            }
+            if (earned.QueueSlots == 2 && Pending(QueueUnlockedHint) != null)
+                return QueueUnlockedHint;
+
             bool waiting = m_data.QueuedJobs.Count > 0;
             if (panel)
                 return Pending(waiting ? CancelHint : queue);
@@ -257,7 +276,7 @@ namespace UI.Tutorial
                 return Pending(QueuedHint);
             if (m_seenHints.Contains(TimerHint.Id) && m_seenHints.Contains(queue.Id) && m_workHint == null)
                 return null;
-            if (!m_district.HasValue || !m_data.ActiveJobs.Any(job =>
+            if (!m_data.ActiveJobs.Any(job =>
                     job.DistrictOwner == m_district && job.DurationMs > BuildingEffects.ShortWorkSeconds * 1000))
                 return null;
 
@@ -280,7 +299,8 @@ namespace UI.Tutorial
             if (hint == m_workHint)
                 return true;
 
-            var target = panel ? (queueEnabled ? panel.WaitingTarget : panel.CrewsTarget) : m_workHud;
+            bool crewHint = hint == SecondCrewHint || hint == ThirdCrewHint;
+            var target = panel ? (queueEnabled && !crewHint ? panel.WaitingTarget : panel.CrewsTarget) : m_workHud;
             if (!target || !target.gameObject.activeInHierarchy)
                 return false;
 
@@ -584,6 +604,7 @@ namespace UI.Tutorial
             var completed = saved.Completed;
             foreach (var id in completed)
                 if (id == BuildingsHint.Id || id == BalanceHint.Id || id == TimerHint.Id ||
+                    id == SecondCrewHint.Id || id == ThirdCrewHint.Id ||
                     id == QueueHint.Id || id == NoSlotsHint.Id || id == QueuedHint.Id || id == CancelHint.Id)
                     m_seenHints.Add(id);
 

@@ -68,7 +68,7 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
-        public void FreshCityCanCompleteAllTenObjectivesWithoutApplyingBenefits()
+        public void FreshCityCompletesAllTenObjectivesWithSharedCrews()
         {
             LoadCity();
             Assert.That(m_app.CrewCount, Is.EqualTo(1));
@@ -150,6 +150,7 @@ namespace MadByteLabs.After.Automation.Tests
             AssertOpen(ring);
             CollectionAssert.AreEqual(final, ResourcesInReport.Select(Stock));
             Assert.That(m_app.Restoration, Is.Null);
+            Assert.That((m_app.CrewCount, m_app.QueueCapacity), Is.EqualTo((3, 2)));
             Assert.That(m_app.ActiveJobs, Is.Empty);
 
             m_rows.Insert(0, "objective,elapsed_s,stage_work_s,occupied,free,stage_job_costs,delivery," +
@@ -254,6 +255,8 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(saved.Completed.Last().StoryPending, Is.True);
             Assert.That(saved.Receipts.Count(r => r.ObjectiveId == objective.Id), Is.EqualTo(delivery.Length == 0 ? 0 : 1));
             Assert.That(saved.CurrentObjectiveId, Is.EqualTo(id == 10 ? null : (id + 1).ToString()));
+            Assert.That(m_app.CrewCount, Is.EqualTo(id >= 8 ? 3 : id >= 4 ? 2 : 1), objective.Title);
+            Assert.That(m_app.QueueCapacity, Is.EqualTo(id >= 5 ? 2 : 0), objective.Title);
             var plots = m_app.UserPlaceHolderData.Values.Where(p => m_app.CanEnterDistrict(p.DistrictOwner)).ToList();
             int occupied = plots.Count(p => p.Status == PlaceHolderStatus.Occupied);
             int free = plots.Count(p => p.Status == PlaceHolderStatus.Unlocked);

@@ -27,6 +27,7 @@ namespace Data
         IReadOnlyList<ConstructionJob> QueuedJobs { get; }
         int CrewCount { get; }
         int QueueCapacity { get; }
+        (int Crews, int QueueSlots) WorkUnlocks { get; }
         bool IsPlotReserved(string plotId);
         bool TryCancelQueuedJob(string jobId);
         event Action OnConstructionChanged;

@@ -73,8 +73,9 @@ namespace Data
         public IReadOnlyList<ConstructionJob> ActiveJobs => m_scheduler.ActiveJobs;
         public IReadOnlyList<ConstructionJob> QueuedJobs => m_scheduler.QueuedJobs;
         internal IReadOnlyList<NarrativeEvent> NarrativeEvents => m_userData.Narrative.Entries;
-        public int CrewCount => m_balance.CrewCount;
-        public int QueueCapacity => m_balance.QueueCapacity;
+        public int CrewCount => m_scheduler.CrewCount;
+        public int QueueCapacity => m_scheduler.QueueCapacity;
+        public (int Crews, int QueueSlots) WorkUnlocks => m_scheduler.WorkUnlocks;
         public bool IsPlotReserved(string plotId) => m_scheduler.IsReserved(plotId);
         public event Action OnConstructionChanged;
         public event Action<ConstructionJob> OnQueueOrderChanged;
@@ -196,10 +197,11 @@ namespace Data
             m_scheduler = new ConstructionScheduler(m_userData, m_assetLibrary, m_placeholderMapTemplate, m_balance);
         }
 
-        private void PublishWorkChanges()
+        private void PublishWorkChanges(bool changed)
         {
             while (m_scheduler.TryDequeueChange(out var job))
             {
+                changed = true;
                 if (job.State is ConstructionJobState.Queued or ConstructionJobState.Cancelled)
                 {
                     OnQueueOrderChanged?.Invoke(job);
@@ -219,6 +221,8 @@ namespace Data
                     OnBuildingUpgradeStarted?.Invoke(building);
                 OnConstructionStarted?.Invoke(job);
             }
+            if (changed)
+                OnConstructionChanged?.Invoke();
         }
 
         private void UpdateConstruction()
@@ -239,7 +243,6 @@ namespace Data
         private void CommitWork()
         {
             SaveUserData();
-            OnConstructionChanged?.Invoke();
             UserResources.InvokeUpdateResources();
         }
 
@@ -617,9 +620,15 @@ namespace Data
             if (result == DeliveryResult.Completed)
                 current = m_restorationCatalog.Complete(checkpoint.Restoration, current, now);
             m_userData.AttachHistory(checkpoint, m_selector);
+            int crews = CrewCount;
             if (!CommitCheckpoint(checkpoint, current, true))
                 return DeliveryResult.SaveFailed;
-            UserResources.InvokeUpdateResources();
+
+            // Dispatch at the delivery instant using the remaining stock and today's prices.
+            if (CrewCount > crews && QueuedJobs.Count > 0 && m_scheduler.Advance(now, retryWaiting: true))
+                CommitWork();
+            else
+                UserResources.InvokeUpdateResources();
             return result;
         }
 
@@ -644,12 +653,14 @@ namespace Data
             if (current != null)
                 checkpoint.Restoration.CurrentObjectiveId = current.Id;
 
+            bool capacityChanged = false;
             bool saved = m_userDataLoader.Save(checkpoint);
             if (saved)
             {
                 if (paid || current?.Id != m_userData.Restoration.CurrentObjectiveId)
                     m_openQuote = null;
                 m_userData.AcceptRestoration(checkpoint, paid);
+                capacityChanged = m_scheduler.RefreshUnlocks();
                 Restoration = current == null ? null :
                     RestorationStatus.Evaluate(current, checkpoint, m_assetLibrary, CanEnterDistrict);
                 m_userData.Narrative.MarkSaved();
@@ -658,7 +669,9 @@ namespace Data
             // In-memory progress covers this instant even when the disk write needs a retry.
             m_userData.TimeWatermarkMs = timeMs;
             m_nextCheckpoint = m_realtime() + (saved ? CheckpointIntervalSeconds : RetryIntervalSeconds);
-            PublishWorkChanges();
+            PublishWorkChanges(capacityChanged);
+            if (capacityChanged && !paid && m_currentStatus == AppStatus.Running)
+                UserResources.InvokeUpdateResources();
             return saved;
         }
 

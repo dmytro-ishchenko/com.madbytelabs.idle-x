@@ -66,6 +66,6 @@ Use [plot requirements](../X-Idle/Assets/AssetDataBase/Resources/PlaceholderMap.
 
 ## Reproduction and scope
 
-Run `RestorationAuditTests` in Unity Editor Test Runner, Edit Mode. The fixture uses an isolated temporary save, actual construction and offline processing, and test-only full debits via `TrySpend`. It verifies the remaining balances and cleared plots after reload. The test writes `Library/RestorationAudit.csv` and checks stable columns against the committed reference. Waiting time and production lower bounds can vary with tick precision.
+Run `RestorationAuditTests` in Unity Editor Test Runner, Edit Mode. The fixture uses an isolated temporary save, actual construction, offline processing and confirmed deliveries. Since 3.6 it checks shared capacity after each objective and after reload. The route still schedules one job at a time to preserve the original comparison. It verifies the remaining balances and cleared plots after reload. The test writes `Library/RestorationAudit.csv` and checks stable columns against the committed reference. Waiting time and production lower bounds can vary with tick precision.
 
-This checks feasibility on one path. Objective state, reward application, UI, save migration, reservation policy and delivery retry behavior remain future steps. No gameplay balance was modified.
+This report records the original 3.1 feasibility run on one path. See the [stage plan](RestorationProtocol.md) for current implementation status.

@@ -9,6 +9,7 @@ using Data.Events;
 using Data.Factory;
 using Data.Model;
 using Data.Narrative;
+using Data.Restoration;
 using Data.Utility;
 
 namespace Data.Processor
@@ -33,6 +34,7 @@ namespace Data.Processor
             m_queue = user.QueuedJobs;
             ActiveJobs = m_active.AsReadOnly();
             QueuedJobs = m_queue.AsReadOnly();
+            RefreshUnlocks();
         }
 
         private IReadOnlyDictionary<string, PlaceholderModel> Plots => m_user.UserPlaceHolderData.PlaceHolderDataMap;
@@ -40,8 +42,32 @@ namespace Data.Processor
         internal IReadOnlyList<ConstructionJob> QueuedJobs { get; }
         private readonly Queue<ConstructionJob> m_changes = new();
         internal bool TryDequeueChange(out ConstructionJob job) => m_changes.TryDequeue(out job);
-        private bool HasCrew => m_active.Count < m_balance.CrewCount;
-        internal bool HasSpace => HasCrew || m_queue.Count < m_balance.QueueCapacity;
+        internal (int Crews, int QueueSlots) WorkUnlocks { get; private set; }
+        internal int CrewCount => Math.Max(m_balance.CrewCount, WorkUnlocks.Crews);
+        internal int QueueCapacity => Math.Max(m_balance.QueueCapacity, WorkUnlocks.QueueSlots);
+        private bool HasCrew => m_active.Count < CrewCount;
+        internal bool HasSpace => HasCrew || m_queue.Count < QueueCapacity;
+
+        // Bind before offline catch-up. Only committed grants can raise the city-wide minima.
+        internal bool RefreshUnlocks()
+        {
+            var completed = m_user.Restoration?.Completed;
+            if (completed == null)
+                return false;
+
+            var previous = (CrewCount, QueueCapacity);
+            int crews = 0, slots = 0;
+            foreach (var entry in completed)
+            foreach (var grant in entry.Unlocks)
+            {
+                if (grant.Kind == UnlockKind.MinimumCrews)
+                    crews = Math.Max(crews, grant.Value);
+                else if (grant.Kind == UnlockKind.MinimumQueueSlots)
+                    slots = Math.Max(slots, grant.Value);
+            }
+            WorkUnlocks = (crews, slots);
+            return previous != (CrewCount, QueueCapacity);
+        }
 
         internal bool IsReserved(string plotId)
         {

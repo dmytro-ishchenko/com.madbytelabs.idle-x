@@ -14,6 +14,7 @@ using Data.Loader;
 using Data.Model;
 using Data.Processor;
 using Data.Narrative;
+using Data.Restoration;
 using GameEnvironment.Controller;
 using GameEnvironment.View;
 using MadByteLabs.Tutorial;
@@ -84,7 +85,8 @@ namespace MadByteLabs.After.Automation.Tests
         private UserDataLoader m_loader;
         private int m_start;
 
-        private void CreateSession(bool fastTimers = true, DialogueCatalog dialogue = null)
+        private void CreateSession(bool fastTimers = true, DialogueCatalog dialogue = null,
+            RestorationCatalog restoration = null)
         {
             m_folder = Path.Combine(Path.GetTempPath(), "After-" + Guid.NewGuid().ToString("N"));
             var path = Path.Combine(m_folder, "SaveModel.json");
@@ -97,7 +99,7 @@ namespace MadByteLabs.After.Automation.Tests
             m_data = new ApplicationData(m_loader, m_ticks,
                 () => 1000000L + m_ticks.Seconds, () => m_ticks.Seconds,
                 utcMilliseconds: () => (1000000L + m_ticks.Seconds) * 1000 + m_ticks.Milliseconds, balance: m_balance,
-                dialogue: dialogue);
+                dialogue: dialogue, restoration: restoration);
         }
 
         private IEnumerator LoadMap()
@@ -1777,6 +1779,62 @@ namespace MadByteLabs.After.Automation.Tests
             m_data.ResetProgress();
             yield return Hint(guide, "city.map");
             Assert.That(m_loader.Load(assets).Tutorial, Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator RestorationUnlocksUpdateHudAndOpenQueueHints()
+        {
+            var catalog = Object.Instantiate(RestorationCatalog.Load());
+            try
+            {
+                // Keep the authored rewards and shorten only the route to them.
+                RestorationObjective Goal(string id, string previous) => new()
+                {
+                    Id = id, PreviousId = previous,
+                    Reward = catalog.Objectives.Single(o => o.Id == id).Reward,
+                    Delivery = new[] { new ResourceAmount { Resource = GameResourceType.Scrap, Amount = 1 } }
+                };
+                catalog.Objectives = new[] { Goal("4", null), Goal("5", "4"), Goal("8", "5") };
+                CreateSession(fastTimers: false, restoration: catalog);
+                yield return StartMap();
+                yield return Ready("Map");
+                yield return EnterCityCore();
+                var guide = Find<TutorialController>();
+                yield return Hint(guide, "power.plot");
+                var hud = GameObject.Find("WorkQueueHud").transform;
+                var busy = hud.Find("Busy").GetComponent<TMP_Text>();
+                var waiting = hud.Find("Waiting").GetComponent<TMP_Text>();
+                Assert.That(busy.text, Is.EqualTo("0/1"));
+                Assert.IsFalse(waiting.enabled);
+                m_data.UserResources.SetGameResource(GameResourceType.Scrap, 3);
+                void Deliver() => Assert.That(m_data.ConfirmRestorationDelivery(m_data.GetRestorationQuote()),
+                    Is.EqualTo(DeliveryResult.Completed));
+
+                Deliver();
+                yield return WorkHint(guide, hud, "Second crew", "two jobs");
+                Assert.That(busy.text, Is.EqualTo("0/2"));
+                TapTarget(hud);
+                var panel = Find<WorkQueuePopup>();
+                yield return WorkHint(guide, panel.CrewsTarget, "0 slots", "free crew");
+                Assert.IsFalse(panel.WaitingTarget.gameObject.activeInHierarchy);
+
+                Deliver();
+                yield return WorkHint(guide, panel.WaitingTarget, "Two waiting slots", "share the queue");
+                Assert.IsTrue(waiting.enabled);
+                Assert.That(waiting.text, Is.EqualTo("0/2"));
+                Assert.That(panel.WaitingTarget.GetComponent<TMP_Text>().text, Does.Contain("0/2"));
+
+                Deliver();
+                yield return WorkHint(guide, panel.CrewsTarget, "Third crew", "three jobs");
+                Assert.That(busy.text, Is.EqualTo("0/3"));
+                Assert.That(panel.CrewsTarget.GetComponent<TMP_Text>().text, Does.Contain("0/3"));
+                var saved = m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Tutorial;
+                Assert.That(saved.Completed, Does.Contain("work.crew2").And.Contain("work.queue").And.Contain("work.crew3"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(catalog);
+            }
         }
 
         private static IEnumerator WorkHint(TutorialController guide, Transform target, string title, string message)

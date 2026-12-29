@@ -2,7 +2,7 @@
 
 [Integration task TASK-QJMWRK](https://app.notion.com/p/4457ba91531780e097a0efcef9b83424) · `feat/restoration-protocol` · baseline `74ff5a3fa`
 
-**3.5 commits deliveries and objective completion in schema 8.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). Saved grants will affect work and production in 3.6 and 3.7. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
+**3.6 connects shared work capacity to completed Restoration objectives.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). Economic effects are scheduled for 3.7. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
 
 ## 3.2 catalog and validation
 
@@ -44,7 +44,23 @@ Edit the asset in the Unity Inspector, then run **Tools → A.F.T.E.R. → Resto
 - All ten draft objectives use full delivery with no fixed reserve, following RB-04. `ProtectedReserve` configures a minimum retained amount per payment resource. Optional `AllowPartialDelivery` offers up to the outstanding amount in whole units above that minimum. Prior contributions count toward the matching stock condition on that objective only. At 03 the same 50 Food satisfy the check and the charge.
 - City stock, receipt, completion, granted values, pending story marker and next ID commit together. A failed write leaves the live balances and progress unchanged. The same quote can be explicitly retried while valid. Periodic retries never perform a pending debit. A partial payment advances only the receipt totals.
 - Objectives without a delivery complete at a successful city checkpoint, including on return. At 05 the work scheduler remains the only payer. Both an open gate and an occupied former gate qualify. At 10 the current ID clears and the city remains playable. Story delivery follows in 3.9.
-- The schema 8 receipt list is mandatory. Schema 7 keeps its tracking boundary, production, completion history and existing assignment with an empty receipt list. Earlier saves keep the migration rule above. The [route audit](../X-Idle/Assets/AfterAutomationTests/RestorationAuditTests.cs) now confirms real payments for 01–10 without applying the recorded benefits.
+- The schema 8 receipt list is mandatory. Schema 7 keeps its tracking boundary, production, completion history and existing assignment with an empty receipt list. Earlier saves keep the migration rule above. The [route audit](../X-Idle/Assets/AfterAutomationTests/RestorationAuditTests.cs) confirms real payments for 01–10 and checks work capacity at each objective.
+
+## 3.6 shared crews and waiting slots
+
+[Scheduler](../X-Idle/Assets/Scripts/Data/Processor/ConstructionScheduler.cs) · [Checkpoint tests](../X-Idle/Assets/AfterAutomationTests/CheckpointTests.RestorationCapacity.cs) · [Play Mode route](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.cs)
+
+| Last completed milestone | Shared crews | Shared waiting slots |
+| --- | ---: | ---: |
+| Starting city | 1 | 0 |
+| 04 Industrial Recovery | 2 | 0 |
+| 05 Communication Network | 2 | 2 |
+| 08 Autonomous City | 3 | 2 |
+
+- City Core and Ironworks share these limits for construction, upgrades and clearance. The scheduler takes the higher of the configured baseline and each saved minimum. HQ level alone grants no capacity. Resetting the city clears the grants.
+- The scheduler reads the awarded values before offline catch-up and refreshes them after a successful checkpoint. A failed delivery leaves the existing limits in place. Paid jobs keep their original start times and deadlines.
+- On confirmation of 08 the third crew can start work immediately. Dispatch checks current requirements and costs against the stock remaining after delivery. A blocked job keeps its place while the next eligible job starts. A separate work checkpoint records the charge and deadline. If interrupted between saves, offline dispatch retries from the committed delivery time.
+- The district HUD and open queue reflect capacity changes. One-time hints explain the new crew or waiting slots. The map still hides the work HUD. The Play Mode test uses a short route with the authored rewards. The objective panel follows in 3.8.
 
 ## Experience to prove first
 
