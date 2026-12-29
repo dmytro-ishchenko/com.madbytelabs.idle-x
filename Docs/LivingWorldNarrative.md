@@ -1,0 +1,37 @@
+# Living World Narrative System
+
+Stage 2 implementation plan for [TASK-KQWZPV](https://app.notion.com/p/4457ba91531780dd9ac2ebe291612168). Baseline `36e8394d8` on `feat/timer-ballance`. Step 2.0 records the proposed sequence only. Each numbered step below needs separate approval, a focused commit, evidence of verification and a review before the next step.
+
+## Player experience
+
+On the first visit to City Core, the HQ coordinator is present. Introduce them once when the HUD is clear. When a crew finishes the first Energy Farm, its specialist appears beside it. A short card shows the portrait, name, role and response. The player can keep building, continue the tutorial or read the entry later. A second farm shares that specialist and the same set of lines. A level 2 upgrade draws from a separate set.
+
+Physical presence, shared continuity with the comics, protected prebuilt HQ, complete dossiers and full launch coverage are requirements in the [v0.2 design](https://app.notion.com/p/4447ba91531781f290d5e71ef9ef6ca8). The [roadmap](https://app.notion.com/p/4447ba91531781cba1e5cfc72696a960) and implementation details below are proposals. Narrative feedback leaves timers, crews, costs, production and rewards unchanged.
+
+## Steps and acceptance criteria
+
+| Step | Deliverable | Verification before approval |
+| --- | --- | --- |
+| 2.1 | Generate a coverage report from the Unity building catalog, requirements, progression and plot transitions. List available, deferred and unresolved event keys. | Check every reachable upgrade target individually. Exclude the empty placeholder, HQ construction and demolition, district access and failed actions. Establish whether there are one or two playable clearance classes. |
+| 2.2 | Review the [cast](https://app.notion.com/p/4447ba9153178102847ecb981d0e1ae7) and [17 dossiers](https://app.notion.com/p/4447ba91531781cbae5cdc60fac4a65c) against the comic chronology. Map launch speakers to buildings, HQ and clearance. | Sign off identities, biographies, portraits, facts, locations after last demolition, languages and spoiler rules. Keep draft assignments separate from approved canon. |
+| 2.3 | Define versioned character, fact and localized dialogue catalogs. Build an editor validator against the 2.1 report. | Reject duplicate IDs and lines, missing portraits, sources or translations, drafts in release, invalid prerequisites and incomplete sets. Allow isolated test fixtures. |
+| 2.4 | Capture immutable events for build, upgrade, dismantle, clearance and HQ introduction. Use the job ID for timed actions and a stable operation ID for each demolition. | Test free builds, promotions, rebuilds, different target levels and replay. Capture the old plot state and removed model before mutation. A preview, start, queue entry, cancellation, failed action or reset never produces a completion line. |
+| 2.5 | Persist the event record with the city change. Migrate old saves and reconcile offline completions through the same path. | Test interrupted writes, retries, restart, time rollback and a chain of offline jobs. Existing cities retain progress without a flood of historical build lines. Agree on introducing the coordinator once to existing players. |
+| 2.6 | Select one approved, eligible, unseen line per event using a reproducible weighted draw. Save the selected ID before display. Track reveal conditions separately from building level. | Ten eligible lines give ten different results. The eleventh event is silent. Replaying an event consumes no new line. Locked story facts never leak. Important clues have a guaranteed delivery path. |
+| 2.7 | Place a physical character at the designated building, reconcile placement on scene load and add a short arrival or idle animation. Initialize the HQ coordinator first. | One named person per type across copies and districts. Verify relocation, demolition, return, camera zoom and tap targets in City Core and Ironworks. No duplicate characters or construction sounds on reload. |
+| 2.8 | Present one nonblocking portrait card at a time. Defer during tutorial focus, dialogs, travel and offline reports. Keep dialogue delivery independent of the construction queue. | Verify camera and construction input, small screens, long text, simultaneous completions and manual dismissal. Review card timing and any optional sound with existing work cues. |
+| 2.9 | Provide a journal with unread status, filters, explicit rereading and notification settings for all, story only or off. | Preserve deferred and interrupted entries. Send outdated reactions to history. Test a crash before, during and after presentation. A manual reread never spends another line or reveals locked content. |
+| 2.10 | Play through Energy Farm and Water Extractor in a staging build. Cover construction, upgrade to L2 and demolition, HQ introduction and confirmed clearance classes. | Review 80 lines with one clearance class or 90 with two, assuming ten HQ introductions. Verify the end-to-end experience online and offline before scaling up. |
+| 2.11 | Author, review, localize and integrate the remaining launch content in batches by building and event. | Every active key has exactly ten unique approved variants per supported language with consistent IDs. Reconcile the release build with the [content matrix](https://app.notion.com/p/4447ba915317814da801e14b46224889). |
+| 2.12 | Run launch checks and publish a coverage and regression report. | Edit Mode, Play Mode and mobile lifecycle checks pass. Compare identical city routes with presentation on and off. Verify save isolation, frame cost, memory, physical presence, journal recovery and full approved coverage. |
+
+## Integration points and estimates
+
+- [ConstructionScheduler](../X-Idle/Assets/Scripts/Data/Processor/ConstructionScheduler.cs) applies clearance before publishing the job. [UserDataProcessor](../X-Idle/Assets/Scripts/Data/Processor/UserDataProcessor.cs) drains job changes while simulating offline time. Capture both paths before the city checkpoint. A live HUD subscription alone misses offline changes.
+- [ApplicationData](../X-Idle/Assets/Scripts/Data/ApplicationData.cs) publishes work changes after a save attempt, including when a retry is needed. Keep a recoverable pending record and withhold delivery until durable. Handle demolition separately.
+- [CityTutorial](../X-Idle/Assets/Scripts/UI/Tutorial/CityTutorial.cs) owns tutorial focus. Coordinate display with it and existing popups. Narrative delivery never consumes a crew or a waiting slot.
+- At the checked-in level caps, HQ and Radio Tower reach L5 and six types reach L20. This gives 122 potential upgrade keys plus seven build and seven demolition keys. Including one proposed introduction key and one or two clearance keys yields 138 or 139 sets, or 1,380 or 1,390 lines per language. Actual reachability and clearance semantics require step 2.1. A Locked plot alone does not establish a radiation event.
+
+## Follow-up scope
+
+Keep profile identifiers and the journal compatible with a future Prestige adapter. Treat a full profile reset separately. Consent-based measurement, additional story arcs and authoring automation follow the [technical design](https://app.notion.com/p/4447ba91531781ab9f38d1494f78f7c6) and separate approvals. Restoration Protocol and its rewards remain stage 3.
