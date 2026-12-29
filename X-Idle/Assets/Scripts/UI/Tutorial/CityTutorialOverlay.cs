@@ -26,6 +26,7 @@ namespace UI.Tutorial
         private TutorialController m_controller;
         private TutorialStep m_step;
         private Canvas m_canvas;
+        internal bool IsVisible => m_canvas && m_canvas.gameObject.activeInHierarchy;
         private TutorialFocus m_focus;
         private RectTransform m_panel;
         private Vector2? m_panelDestination;

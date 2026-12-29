@@ -6,6 +6,7 @@ using Data.Enum;
 using UI.Tutorial;
 using UI.Popup;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace UI.Controller
 {
@@ -21,6 +22,7 @@ namespace UI.Controller
         private CityTutorial m_tutorial;
         private RectTransform m_mapDivider;
         private WorkHud m_workHud;
+        private DialoguePresenter m_dialogue;
         private Rect m_lastSafeArea;
         private Vector2Int m_lastScreenSize;
         public Node Node { get; } = new();
@@ -37,6 +39,8 @@ namespace UI.Controller
             }
 
             m_tutorial.Bind(data, district, cityTarget);
+            m_dialogue ??= new DialoguePresenter(m_safeArea, m_menuController.transform);
+            m_dialogue.Bind(data, district);
         }
 
         public void SetMapMode(RectTransform mapDivider)
@@ -114,6 +118,13 @@ namespace UI.Controller
 
         private void Update() => ApplySafeArea();
 
+        private void LateUpdate()
+        {
+            var events = EventSystem.current;
+            m_dialogue?.Tick(m_popupManager.IsPopupOpen || m_menuController.IsOpen || m_tutorial.IsVisible ||
+                !events || !events.isActiveAndEnabled, Time.unscaledDeltaTime);
+        }
+
         private void ApplySafeArea()
         {
             var safeArea = Screen.safeArea;
@@ -166,6 +177,7 @@ namespace UI.Controller
 
         public void Pause()
         {
+            m_dialogue?.Suspend();
             m_placeholderView.Pause();
             m_popupManager.CloseAllPopups();
             m_menuController.HideMenu();

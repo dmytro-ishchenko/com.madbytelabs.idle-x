@@ -5,7 +5,7 @@ namespace Data.Narrative
     // Readers see only the last successful city checkpoint. Pending IDs also block replays.
     internal sealed class NarrativeEventLog
     {
-        private readonly HashSet<string> m_recorded = new();
+        private readonly Dictionary<string, NarrativeEvent> m_recorded = new();
         private readonly List<NarrativeEvent> m_committed = new();
         private readonly List<NarrativeEvent> m_pending = new();
 
@@ -21,11 +21,12 @@ namespace Data.Narrative
         }
 
         internal IReadOnlyList<NarrativeEvent> Entries { get; }
-        internal bool HasIntroduction => m_recorded.Contains(NarrativeEvent.HeadquartersKey);
+        internal bool HasIntroduction => m_recorded.ContainsKey(NarrativeEvent.HeadquartersKey);
+        internal NarrativeEvent Find(string eventId) => m_recorded.GetValueOrDefault(eventId);
 
         internal bool TryRecord(NarrativeEvent entry)
         {
-            if (!m_recorded.Add(entry.EventId))
+            if (!m_recorded.TryAdd(entry.EventId, entry))
                 return false;
             m_pending.Add(entry);
             return true;

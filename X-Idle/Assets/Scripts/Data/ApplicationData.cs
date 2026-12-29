@@ -20,7 +20,7 @@ using UnityEngine;
 
 namespace Data
 {
-    internal class ApplicationData : IApplicationData, ILifecycleDelegate
+    internal class ApplicationData : IApplicationData, ILifecycleDelegate, IDialogueFeed
     {
         internal const int CheckpointIntervalSeconds = 30;
         internal const int RetryIntervalSeconds = 5;
@@ -29,6 +29,9 @@ namespace Data
             () => DateTimeOffset.UtcNow.ToUnixTimeSeconds(), () => Time.realtimeSinceStartupAsDouble,
             utcMilliseconds: () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
         {
+#if UNITY_EDITOR
+            m_allowPreview = true;
+#endif
             LifecycleManager.Instance.AddDelegate(this);
             LifecycleManager.Instance.OnFrame += UpdateConstruction;
         }
@@ -60,6 +63,10 @@ namespace Data
         private ConstructionScheduler m_scheduler;
         private readonly DialogueCatalog m_dialogue;
         private DialogueSelector m_selector;
+#if UNITY_EDITOR
+        private readonly bool m_allowPreview;
+        private bool m_preview;
+#endif
         internal IReadOnlyList<DialogueDecision> PendingDialogue => m_userData.Dialogue.Pending;
         public IReadOnlyList<ConstructionJob> ActiveJobs => m_scheduler.ActiveJobs;
         public IReadOnlyList<ConstructionJob> QueuedJobs => m_scheduler.QueuedJobs;
@@ -114,7 +121,13 @@ namespace Data
             if (m_balance == null)
                 m_balance = Resources.Load<ConstructionBalanceTemplate>("ConstructionBalance");
 
-            m_selector = DialogueSelector.Create(m_dialogue ? m_dialogue : DialogueCatalog.Load());
+            var catalog = m_dialogue ? m_dialogue : DialogueCatalog.Load();
+#if UNITY_EDITOR
+            if (m_allowPreview && catalog && catalog.Lines is { Length: 0 })
+                catalog = DialoguePreview.Catalog;
+            m_preview = DialoguePreview.IsPreview(catalog);
+#endif
+            m_selector = DialogueSelector.Create(catalog);
             LoadSaveData();
 
             if (m_userData == null)
@@ -167,6 +180,10 @@ namespace Data
 
         private void BindCity()
         {
+#if UNITY_EDITOR
+            if (m_preview)
+                m_userData.UsePreview();
+#endif
             m_userDataProcessor.Init(m_assetLibrary, m_userData);
             m_scheduler = new ConstructionScheduler(m_userData, m_assetLibrary, m_placeholderMapTemplate, m_balance);
         }
@@ -469,15 +486,75 @@ namespace Data
                 SaveUserData(ShouldSuspend ? m_timeWatermarkMs : UtcMilliseconds);
         }
 
-        internal void ConfirmDialoguePresented(string lineId)
+        DialogueCard IDialogueFeed.Peek(DistrictName district)
         {
-            if (m_userData.Dialogue.ConfirmPresentation(m_selector, lineId))
-                SaveUserData(ShouldSuspend ? m_timeWatermarkMs : UtcMilliseconds);
+            if (m_selector == null)
+                return null;
+
+            DialogueCard next = null;
+            for (int i = 0; i < PendingDialogue.Count; i++)
+            {
+                var decision = PendingDialogue[i];
+                var entry = m_userData.Narrative.Find(decision.EventId);
+                if (entry != null && entry.District != district)
+                    continue;
+
+                bool priority = entry == null || entry.Kind == NarrativeEventKind.HeadquartersIntroduced;
+                if (!priority && next != null)
+                    continue;
+                var card = m_selector.Card(decision, entry);
+                if (card == null)
+                    continue;
+                if (priority)
+                    return card;
+                next = card;
+            }
+            return next;
+        }
+
+        bool IDialogueFeed.Begin(string lineId)
+        {
+            var progress = m_userData.Dialogue;
+            if (!progress.BeginPresentation(lineId))
+                return false;
+            if (SaveUserData(UtcMilliseconds))
+                return true;
+
+            progress.CancelFailedWrite(lineId);
+            return false;
+        }
+
+        void IDialogueFeed.Confirm(string lineId, DistrictName? archiveOverflow)
+        {
+            if (!m_userData.Dialogue.ConfirmPresentation(m_selector, lineId))
+                return;
+
+            if (archiveOverflow.HasValue)
+                ArchivePending(archiveOverflow.Value);
+            SaveUserData(ShouldSuspend ? m_timeWatermarkMs : UtcMilliseconds);
+        }
+
+        void IDialogueFeed.ArchiveRemaining(DistrictName district)
+        {
+            if (ArchivePending(district))
+                SaveUserData(UtcMilliseconds);
+        }
+
+        private bool ArchivePending(DistrictName district)
+        {
+            bool changed = false;
+            foreach (var decision in PendingDialogue)
+            {
+                var entry = m_userData.Narrative.Find(decision.EventId);
+                if (entry == null || entry.District == district)
+                    changed |= m_userData.Dialogue.Archive(decision.LineId);
+            }
+            return changed;
         }
 
         private void SaveUserData() => SaveUserData(UtcMilliseconds);
 
-        private void SaveUserData(long timeMs)
+        private bool SaveUserData(long timeMs)
         {
             var checkpoint = m_userData.ToSave(timeMs / 1000, (int)(timeMs % 1000), m_selector);
             bool saved = m_userDataLoader.Save(checkpoint);
@@ -490,6 +567,7 @@ namespace Data
             m_timeWatermarkMs = timeMs;
             m_nextCheckpoint = m_realtime() + (saved ? CheckpointIntervalSeconds : RetryIntervalSeconds);
             PublishWorkChanges();
+            return saved;
         }
 
         public void OnApplicationQuit()

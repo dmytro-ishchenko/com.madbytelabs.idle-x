@@ -116,6 +116,9 @@ namespace GameEnvironment.View
             });
         }
 
+        public static bool IsFinishing(PlaceHolder plot) => plot &&
+            (DOTween.IsTweening(plot) || plot.View is BuildingView view && view.IsFinishing);
+
         internal static void StopDismantle(PlaceHolder plot)
         {
             if (plot)

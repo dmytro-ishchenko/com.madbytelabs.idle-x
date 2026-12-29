@@ -183,6 +183,8 @@ namespace MadByteLabs.After.Automation.Tests
             progress.MarkSaved();
             Assert.That(progress.Pending.Single().LineId, Is.EqualTo(First.Id));
             Assert.That(progress.HasFlag("heard"), Is.False);
+            Assert.That(progress.BeginPresentation(First.Id), Is.True);
+            progress.MarkSaved();
             Assert.That(progress.ConfirmPresentation(selector, First.Id), Is.True);
             Assert.That(progress.ConfirmPresentation(selector, First.Id), Is.False);
             progress = new DialogueProgress(progress.Snapshot());
@@ -238,6 +240,21 @@ namespace MadByteLabs.After.Automation.Tests
             Reject("story clue must depend only on external");
         }
 
+        [Test]
+        public void SchemaFourReservationsSurviveMigrationWithoutAnInbox()
+        {
+            var progress = new DialogueProgress();
+            var events = new List<NarrativeEvent> { Upgrade(1), Upgrade(2) };
+            progress.Resolve(DialogueSelector.Create(m_dialogue), events);
+            var snapshot = progress.Snapshot();
+            snapshot.Inbox = null;
+            Assert.That(snapshot.IsValid(events, 4), Is.True);
+            Assert.That(snapshot.IsValid(events, 5), Is.False);
+            var restored = new DialogueProgress(snapshot);
+            Assert.That(restored.Pending.Count, Is.EqualTo(2));
+            Assert.That(restored.Snapshot().Inbox, Is.Empty);
+        }
+
         private sealed class TestClock : Data.Processor.IProcessor
         {
             public bool IsStarted { get; private set; }
@@ -291,7 +308,22 @@ namespace MadByteLabs.After.Automation.Tests
                 Array.Reverse(m_dialogue.Lines);
                 app = Start();
                 Assert.That(app.PendingDialogue.Single().LineId, Is.EqualTo(selected.LineId));
-                app.ConfirmDialoguePresented(selected.LineId);
+                IDialogueFeed feed = app;
+                Assert.That(feed.Peek(DistrictName.Ironworks), Is.Null);
+                Assert.That(feed.Peek(DistrictName.CityCore).Id, Is.EqualTo(selected.LineId));
+                Directory.CreateDirectory(path + ".tmp");
+                Assert.That(feed.Begin(selected.LineId), Is.False);
+                Assert.That(loader.Load(assets).Dialogue.Inbox, Is.Empty);
+                Directory.Delete(path + ".tmp");
+                Assert.That(feed.Begin(selected.LineId), Is.True);
+                var interrupted = loader.Load(assets).Dialogue;
+                Assert.That(interrupted.Inbox.Single(), Is.EqualTo(selected.LineId));
+                Assert.That(interrupted.Presented, Is.Empty);
+                Assert.That(interrupted.Flags, Is.Empty);
+                var recovered = new DialogueProgress(interrupted);
+                Assert.That(recovered.Pending, Is.Empty);
+                Assert.That(recovered.ConfirmPresentation(DialogueSelector.Create(m_dialogue), selected.LineId), Is.False);
+                feed.Confirm(selected.LineId);
                 app = Start();
                 Assert.That(app.PendingDialogue, Is.Empty);
                 var saved = loader.Load(assets);

@@ -65,10 +65,27 @@ The current model uses the plot ID as the building instance ID. The event ID dis
 Save schema 4 keeps the profile seed, ordered decisions, confirmed IDs, flags and stage with the city. A schema 3 city retains its original events and starts with no prior selections. Older saves follow the existing city migration. The selector waits when the entire pack is missing, empty, incompatible or has no approved usable lines. Once a compatible pack is active, an absent key receives a gated result. Historical event revisions never draw from a different pack.
 
 - `ApplicationData.PendingDialogue` exposes only committed reservations in order. A failed write keeps the new selection private for the next retry.
-- `ConfirmDialoguePresented(lineId)` confirms a committed line and applies its grants once. Only actual presentation can satisfy a required dialogue ID. Step 2.8 will call this after visibility and handle interrupted presentation.
+- `IDialogueFeed.Confirm` confirms a committed line and applies its grants once. Only actual presentation can satisfy a required dialogue ID.
 - `AdvanceStory(stage, flags)` accepts forward progress and declared external flags from the main story. Building levels have no effect on the stage. Each eligible `story.clue` gets a separate reservation without waiting for another city event. See [catalog rules](NarrativeCatalogs.md) for authoring constraints.
 
 The [Edit Mode fixtures](../X-Idle/Assets/AfterAutomationTests/NarrativeCatalogTests.cs) supply temporary lines and portraits. No production lines, plot milestones or HUD cards are included in this step.
+
+## Step 2.8 — District dialogue cards
+
+The [presenter](../X-Idle/Assets/Scripts/UI/Controller/DialoguePresenter.cs) binds to the shared UI scene at district entry. The [card](../X-Idle/Assets/Scripts/UI/Controller/DialogueCardView.cs) uses the existing Safe Area, tutorial frame, popup artwork and TextMesh Pro fonts. It sits at the bottom, occupies at most a quarter of the safe height, and leaves controls outside its graphics available. The portrait sits in front of the panel. A short line gets a shallower panel.
+
+- The panel enters in 0.30 seconds and the portrait slides in from the left in 0.35 seconds. A quiet copy of the existing opening cue plays once at 22% gain with the effects volume. No voice track is needed.
+- The entire line appears together. The six-second reading interval begins at full visibility. Tap the card to hold or resume it. The cross dismisses it. The exit lasts 0.25 seconds.
+- Show district events only in their district. Prioritize story clues and the HQ introduction. Wait for the relevant site’s completion effect, including demolition and clearance. The map, tutorial overlay, menus, popups, offline report, travel, camera visits and application pause suppress cards. A temporary interruption freezes the timer.
+- Separate consecutive cards by 1.5 seconds. After three, preserve excess reservations in the unread inbox for step 2.9. Other districts keep their place. Construction timers, payments and crew availability stay independent.
+
+Save schema 5 adds an inbox of line IDs. Before revealing a card, checkpoint it in the inbox. A failed write defers display. An interrupted reveal stays unread without granting flags or repeating automatically on restart. Confirmation after the first fully visible frame moves the ID to presented and applies grants. Schema 4 reservations migrate with an empty inbox. The journal screen and read controls belong to step 2.9.
+
+### Trying the card in Unity
+
+In Editor Play Mode, an empty authoring pack enables [temporary English dialogue](../X-Idle/Assets/Scripts/Data/Narrative/DialoguePreview.cs) with [nine temporary portraits](../X-Idle/Assets/Editor/Narrative/TemporaryPortraits.png). Enter City Core and let the tutorial focus clear or skip it. Complete an Energy Farm to see Tessa. The preview supplies one example per key, with shared wording across upgrade levels. Preview decisions live separately from production decisions and the preview assets are excluded from players. A populated authoring pack takes precedence. The release check still requires approved art, text and translations.
+
+The [Play Mode tests](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.cs) cover the tutorial, UI input, short and long text, temporary interruptions, manual and automatic dismissal, and overflow after three cards.
 
 ## Integration points and estimates
 

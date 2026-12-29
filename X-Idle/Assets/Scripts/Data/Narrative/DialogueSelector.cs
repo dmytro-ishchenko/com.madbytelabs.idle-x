@@ -7,6 +7,8 @@ namespace Data.Narrative
     internal sealed class DialogueSelector
     {
         private readonly Dictionary<string, DialogueLine> m_lines;
+        private readonly Dictionary<string, NarrativeCharacter> m_cast;
+        private readonly string m_locale;
         private readonly Dictionary<string, StoryFact> m_facts;
         private readonly HashSet<string> m_external;
         private readonly ILookup<string, DialogueLine> m_pools;
@@ -34,12 +36,13 @@ namespace Data.Narrative
             foreach (var part in new NarrativeCatalog[] { catalog, catalog.Cast, catalog.Lore })
                 retired.UnionWith(part.RetiredIds ?? Array.Empty<string>());
 
-            var cast = Approved(catalog.Cast.Characters, retired)
+            m_locale = catalog.Locales[0];
+            m_cast = Approved(catalog.Cast.Characters, retired)
                 .Where(c => c.Portrait && Translated(c.Names) && Translated(c.Roles))
                 .ToDictionary(c => c.Id);
             m_facts = Approved(catalog.Lore.Facts, retired).ToDictionary(f => f.Id);
             m_lines = Approved(catalog.Lines, retired)
-                .Where(l => !string.IsNullOrWhiteSpace(l.EventKey) && cast.ContainsKey(l.SpeakerId ?? "") &&
+                .Where(l => !string.IsNullOrWhiteSpace(l.EventKey) && m_cast.ContainsKey(l.SpeakerId ?? "") &&
                             l.Weight > 0 && System.Enum.IsDefined(typeof(DialogueCategory), l.Category) &&
                             Translated(l.Translations) && l.GrantedFlags != null &&
                             !l.GrantedFlags.Any(f => string.IsNullOrWhiteSpace(f) || IsExternalFlag(f)) &&
@@ -57,6 +60,19 @@ namespace Data.Narrative
             (records ?? Array.Empty<T>()).Where(r => r != null && !string.IsNullOrWhiteSpace(r.Id))
                 .GroupBy(r => r.Id).Where(group => group.Count() == 1).Select(group => group.First())
                 .Where(r => !retired.Contains(r.Id) && r.Status is Approval.Approved or Approval.Published);
+
+        internal DialogueCard Card(DialogueDecision decision, NarrativeEvent entry)
+        {
+            if (decision.ContentVersion != NarrativeCatalog.CurrentContentVersion ||
+                !TryGetLine(decision.LineId, out var line) ||
+                line.EventKey != (entry?.EventKey ?? DialogueCatalog.StoryClue))
+                return null;
+
+            var speaker = m_cast[line.SpeakerId];
+            string Local(Translation[] values) => values.First(t => t.Locale == m_locale).Text;
+            return new DialogueCard(line.Id, entry?.PlotId, speaker.Portrait,
+                Local(speaker.Names), Local(speaker.Roles), Local(line.Translations));
+        }
 
         internal bool IsExternalFlag(string flag) => m_external.Contains(flag);
         internal bool TryGetLine(string id, out DialogueLine line) => m_lines.TryGetValue(id, out line);

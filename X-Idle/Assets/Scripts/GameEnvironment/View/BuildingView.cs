@@ -25,6 +25,7 @@ namespace GameEnvironment.View
         private float m_duration;
 
         public GameObject GameObject => gameObject;
+        internal bool IsFinishing => m_work is { IsBusy: false } || m_completion && m_completion.IsAlive();
         public bool IsUnderConstruction => m_work?.IsBusy == true;
         public Node Node { get; } = new();
 

@@ -71,6 +71,12 @@ namespace Sound
             return source;
         }
 
+        public void PlayDialogueCue()
+        {
+            if (EffectVolume > 0 && m_soundTemplate && m_soundTemplate[SoundType.Open])
+                m_effectSource.PlayOneShot(m_soundTemplate[SoundType.Open], .22f * m_curtainOpenness);
+        }
+
         public void PlaySoundEffect(SoundType type)
         {
             if (EffectVolume <= 0 || !m_soundTemplate || !m_soundTemplate[type])

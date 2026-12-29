@@ -96,6 +96,8 @@ namespace UI.Tutorial
         }
 
         // The HUD refreshes after successful transactions, construction and production ticks.
+        internal bool IsVisible => m_overlay && m_overlay.IsVisible;
+
         internal void Invalidate() => m_dirty = true;
 
         // The HUD is rebound after travel, resume and a full city reset. Read the new save in each case.

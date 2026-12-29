@@ -201,7 +201,7 @@ namespace Data.Loader
             return headquarters == 1 && plots.Count == buildings.Count &&
                    (save.SchemaVersion < 2 || ValidJobs(save, assets, buildings, plots)) &&
                    (save.SchemaVersion < 3 || ValidNarrative(save, plots)) &&
-                   (save.SchemaVersion < 4 || save.Dialogue != null && save.Dialogue.IsValid(save.NarrativeEvents)) &&
+                   (save.SchemaVersion < 4 || save.Dialogue != null && save.Dialogue.IsValid(save.NarrativeEvents, save.SchemaVersion)) &&
                    save.Resources.All(resource => resource != null && float.IsFinite(resource.Amount) &&
                        resource.Amount >= 0 && assets.TryGetGameResource(resource.ResourceType, out _)) &&
                    save.Resources.Select(resource => resource.ResourceType).Distinct().Count() == save.Resources.Count;

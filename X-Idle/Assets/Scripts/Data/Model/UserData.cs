@@ -44,7 +44,7 @@ namespace Data.Model
         public UserData(UserPlaceHolderData placeHolderData, List<BuildingModel> buildings)
         {
             Narrative = new NarrativeEventLog();
-            Dialogue = new DialogueProgress();
+            m_dialogue = new DialogueProgress();
             UserPlaceHolderData = placeHolderData;
 
             if (buildings is { Count: > 0 })
@@ -59,7 +59,12 @@ namespace Data.Model
         public UserData(IAssetLibrary assetLibrary, SaveModel saveModel, ConstructionBalanceTemplate balance = null)
         {
             Narrative = new NarrativeEventLog(saveModel.SchemaVersion >= 3 ? saveModel.NarrativeEvents : null);
-            Dialogue = new DialogueProgress(saveModel.SchemaVersion >= 4 ? saveModel.Dialogue : null);
+            m_dialogue = new DialogueProgress(saveModel.SchemaVersion >= 4 ? saveModel.Dialogue : null);
+#if UNITY_EDITOR
+            if (saveModel.SchemaVersion >= 5 &&
+                saveModel.PreviewDialogue?.IsValid(saveModel.NarrativeEvents, saveModel.SchemaVersion) == true)
+                m_savedPreview = saveModel.PreviewDialogue;
+#endif
             Tutorial = saveModel.Tutorial;
             foreach (var resource in saveModel.Resources)
             {
@@ -134,7 +139,15 @@ namespace Data.Model
             ActiveJobs.Add(job);
         }
 
-        internal DialogueProgress Dialogue { get; }
+        private readonly DialogueProgress m_dialogue;
+#if UNITY_EDITOR
+        private readonly DialogueSave m_savedPreview;
+        private DialogueProgress m_preview;
+        internal void UsePreview() => m_preview = new DialogueProgress(m_savedPreview);
+        internal DialogueProgress Dialogue => m_preview ?? m_dialogue;
+#else
+        internal DialogueProgress Dialogue => m_dialogue;
+#endif
         internal NarrativeEventLog Narrative { get; }
 
         internal bool TryIntroduceHeadquarters(long nowMs)
@@ -198,7 +211,13 @@ namespace Data.Model
             var events = Narrative.Snapshot();
             Dialogue.Resolve(selector, events);
             return new SaveModel(time, placeholders, buildings, resources, SaveModel.CurrentSchemaVersion,
-                Tutorial, jobs, millisecond) { NarrativeEvents = events, Dialogue = Dialogue.Snapshot() };
+                Tutorial, jobs, millisecond)
+            {
+                NarrativeEvents = events, Dialogue = m_dialogue.Snapshot(),
+#if UNITY_EDITOR
+                PreviewDialogue = m_preview?.Snapshot() ?? m_savedPreview,
+#endif
+            };
         }
     }
 }

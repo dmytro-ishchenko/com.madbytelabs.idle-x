@@ -33,9 +33,10 @@ namespace Data.Narrative
         public RevealStage Stage;
         public List<DialogueDecision> Decisions;
         public string[] Presented;
+        [JsonProperty(Required = Required.Default)] public string[] Inbox;
         public string[] Flags;
 
-        internal bool IsValid(List<NarrativeEvent> events)
+        internal bool IsValid(List<NarrativeEvent> events, int schemaVersion)
         {
             if (!Guid.TryParseExact(Seed, "N", out var seed) || seed == Guid.Empty ||
                 !System.Enum.IsDefined(typeof(RevealStage), Stage) || Decisions == null ||
@@ -65,7 +66,8 @@ namespace Data.Narrative
                 if (!versions.TryGetValue(decision.EventId, out int revision) || revision != decision.ContentVersion)
                     return false;
             }
-            return Presented.All(reserved.Contains);
+            return Presented.All(reserved.Remove) &&
+                   (schemaVersion < 5 || Unique(Inbox) && Inbox.All(reserved.Contains));
         }
 
         private static bool Unique(string[] items) => items != null &&
@@ -80,6 +82,8 @@ namespace Data.Narrative
         private readonly HashSet<string> m_processed = new();
         private readonly HashSet<string> m_reserved = new();
         private readonly HashSet<string> m_presented;
+        private readonly HashSet<string> m_inbox;
+        private string m_showing;
         private readonly HashSet<string> m_flags;
         private int m_nextEvent;
 
@@ -94,6 +98,7 @@ namespace Data.Narrative
             m_seed = saved?.Seed ?? Guid.NewGuid().ToString("N");
             Stage = saved?.Stage ?? RevealStage.Recovery;
             m_flags = new HashSet<string>(saved?.Flags ?? Array.Empty<string>());
+            m_inbox = new HashSet<string>(saved?.Inbox ?? Array.Empty<string>());
             m_presented = new HashSet<string>(saved?.Presented ?? Array.Empty<string>());
             m_decisions = saved == null ? new List<DialogueDecision>() : new List<DialogueDecision>(saved.Decisions);
             foreach (var decision in m_decisions)
@@ -108,11 +113,11 @@ namespace Data.Narrative
         internal DialogueSave Snapshot() => new()
         {
             Seed = m_seed, Stage = Stage, Flags = m_flags.ToArray(), Presented = m_presented.ToArray(),
-            Decisions = new List<DialogueDecision>(m_decisions)
+            Inbox = m_inbox.ToArray(), Decisions = new List<DialogueDecision>(m_decisions)
         };
 
         internal void MarkSaved() => Pending = m_decisions
-            .Where(d => d.LineId != null && !Presented(d.LineId)).ToList().AsReadOnly();
+            .Where(d => d.LineId != null && !Presented(d.LineId) && !m_inbox.Contains(d.LineId)).ToList().AsReadOnly();
 
         internal void Resolve(DialogueSelector selector, IReadOnlyList<NarrativeEvent> events)
         {
@@ -153,13 +158,33 @@ namespace Data.Narrative
             return changed;
         }
 
+        // An interrupted reveal remains unread in the inbox. Only this session can acknowledge it.
+        internal bool BeginPresentation(string lineId)
+        {
+            if (!Pending.Any(d => d.LineId == lineId && d.ContentVersion == NarrativeCatalog.CurrentContentVersion) ||
+                !m_inbox.Add(lineId))
+                return false;
+
+            m_showing = lineId;
+            return true;
+        }
+
+        internal void CancelFailedWrite(string lineId)
+        {
+            m_inbox.Remove(lineId);
+            m_showing = null;
+        }
+
+        internal bool Archive(string lineId) => m_inbox.Add(lineId);
+
         internal bool ConfirmPresentation(DialogueSelector selector, string lineId)
         {
-            if (selector == null || !Pending.Any(d => d.LineId == lineId &&
-                    d.ContentVersion == NarrativeCatalog.CurrentContentVersion) ||
+            if (selector == null || lineId == null || m_showing != lineId ||
                 !selector.TryGetLine(lineId, out var line) || !m_presented.Add(lineId))
                 return false;
 
+            m_showing = null;
+            m_inbox.Remove(lineId);
             m_flags.UnionWith(line.GrantedFlags);
             return true;
         }
