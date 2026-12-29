@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using Data.Enum;
+using Data.Interface;
+
+namespace Data.Model
+{
+    public enum ConstructionJobKind
+    {
+        Build,
+        Upgrade,
+        ClearRubble
+    }
+
+    public enum ConstructionJobState
+    {
+        Queued,
+        Active,
+        Completed,
+        Cancelled
+    }
+
+    public sealed class ConstructionJob
+    {
+        private ConstructionJob(ConstructionJobKind kind, DistrictName district, string plotId,
+            string buildingTemplateId, int currentLevel, int targetLevel, long queuedAtUtcMs)
+        {
+            if (string.IsNullOrWhiteSpace(plotId))
+                throw new ArgumentException("A plot ID is required.", nameof(plotId));
+            if (kind != ConstructionJobKind.ClearRubble && string.IsNullOrWhiteSpace(buildingTemplateId))
+                throw new ArgumentException("A building template ID is required.", nameof(buildingTemplateId));
+            if (queuedAtUtcMs < 0)
+                throw new ArgumentOutOfRangeException(nameof(queuedAtUtcMs));
+
+            JobId = Guid.NewGuid().ToString("N");
+            Kind = kind;
+            DistrictOwner = district;
+            PlotId = plotId;
+            BuildingTemplateId = buildingTemplateId;
+            CurrentLevel = currentLevel;
+            TargetLevel = targetLevel;
+            QueuedAtUtcMs = queuedAtUtcMs;
+        }
+
+        public string JobId { get; }
+        public ConstructionJobKind Kind { get; }
+        public DistrictName DistrictOwner { get; }
+        public string PlotId { get; }
+        public string BuildingTemplateId { get; }
+        public int CurrentLevel { get; }
+        public int TargetLevel { get; }
+        public long QueuedAtUtcMs { get; }
+        public ConstructionJobState State { get; private set; } = ConstructionJobState.Queued;
+        public long StartedAtUtcMs { get; private set; }
+        public long CompletesAtUtcMs { get; private set; }
+        public long DurationMs => CompletesAtUtcMs - StartedAtUtcMs;
+        public bool PaymentSettled => State is ConstructionJobState.Active or ConstructionJobState.Completed;
+
+        internal static ConstructionJob QueueBuild(PlaceholderModel plot, IBuildingTemplate template, long nowUtcMs)
+        {
+            if (plot.Status != PlaceHolderStatus.Unlocked)
+                throw new ArgumentException("Construction requires an open plot.", nameof(plot));
+            if (template.BuildingContext.BuildingType is BuildingType.MainBuilding or BuildingType.DestroyedBuilding)
+                throw new ArgumentException("This template cannot be built.", nameof(template));
+
+            return new ConstructionJob(ConstructionJobKind.Build, plot.DistrictOwner, plot.Id,
+                template.Id, 0, 1, nowUtcMs);
+        }
+
+        internal static ConstructionJob QueueUpgrade(BuildingModel building, long nowUtcMs)
+        {
+            var context = building.Template.BuildingContext;
+            if (building.IsBusy || context.BuildingType == BuildingType.DestroyedBuilding ||
+                building.Level < 1 || building.Level >= context.MaxLevel)
+                throw new ArgumentException("The building cannot be upgraded.", nameof(building));
+
+            return new ConstructionJob(ConstructionJobKind.Upgrade, building.DistrictOwner, building.Id,
+                building.Template.Id, building.Level, building.Level + 1, nowUtcMs);
+        }
+
+        internal static ConstructionJob QueueClear(PlaceholderModel plot, long nowUtcMs)
+        {
+            if (!plot.HasRubble)
+                throw new ArgumentException("Clearance requires rubble.", nameof(plot));
+
+            return new ConstructionJob(ConstructionJobKind.ClearRubble, plot.DistrictOwner, plot.Id,
+                null, 0, 0, nowUtcMs);
+        }
+
+        // The scheduler supplies the current price and duration only when a crew is available.
+        internal bool TryStart(long nowUtcMs, int durationSeconds, UserResources resources,
+            IEnumerable<(GameResourceType Type, float Amount)> costs)
+        {
+            long durationMs = durationSeconds * 1000L;
+            if (State != ConstructionJobState.Queued || nowUtcMs < QueuedAtUtcMs ||
+                durationMs <= 0 || nowUtcMs > long.MaxValue - durationMs ||
+                costs == null || !resources.TrySpend(costs))
+                return false;
+
+            StartedAtUtcMs = nowUtcMs;
+            CompletesAtUtcMs = nowUtcMs + durationMs;
+            State = ConstructionJobState.Active;
+            return true;
+        }
+
+        public long RemainingMs(long nowUtcMs)
+        {
+            if (State != ConstructionJobState.Active || nowUtcMs >= CompletesAtUtcMs)
+                return 0;
+
+            return CompletesAtUtcMs - Math.Max(StartedAtUtcMs, nowUtcMs);
+        }
+
+        public double Progress(long nowUtcMs)
+        {
+            if (State == ConstructionJobState.Completed)
+                return 1;
+
+            return State == ConstructionJobState.Active ? 1d - (double)RemainingMs(nowUtcMs) / DurationMs : 0;
+        }
+
+        internal bool TryComplete(long nowUtcMs)
+        {
+            if (State != ConstructionJobState.Active || nowUtcMs < CompletesAtUtcMs)
+                return false;
+
+            State = ConstructionJobState.Completed;
+            return true;
+        }
+
+        internal bool TryCancel()
+        {
+            if (State != ConstructionJobState.Queued)
+                return false;
+
+            State = ConstructionJobState.Cancelled;
+            return true;
+        }
+    }
+}
