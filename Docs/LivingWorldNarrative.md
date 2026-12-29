@@ -46,7 +46,7 @@ The current model uses the plot ID as the building instance ID. The event ID dis
 
 ## Step 2.5 — City checkpoints and recovery
 
-[Save schema 3](../X-Idle/Assets/Scripts/Data/Persistent/SaveModel.cs) stores immutable narrative snapshots with plots, buildings, jobs, resources and tutorial progress. Each snapshot carries its original ID, UTC time in milliseconds, source, district, plot, building details, levels, cycle and content version. The event key follows from the kind, building type and target level.
+[Save schema 3](../X-Idle/Assets/Scripts/Data/Persistent/SaveModel.cs) introduced immutable narrative snapshots with plots, buildings, jobs, resources and tutorial progress. Each snapshot carries its original ID, UTC time in milliseconds, source, district, plot, building details, levels, cycle and content version. The event key follows from the kind, building type and target level.
 
 - On loading schemas 0–2, start with an empty log. Keep existing city progress and paid work. Completed buildings never generate retrospective events. Jobs that finish during catch-up use the same scheduler as live jobs.
 - On binding an occupied HQ in City Core, save the introduction immediately. Its fixed ID prevents repeats, including while a write is pending. Leaving before this visit keeps the introduction available. Binding while paused preserves the offline interval.
@@ -54,7 +54,21 @@ The current model uses the plot ID as the building instance ID. The event ID dis
 - After a crash, recover the entire last valid checkpoint. A paid job still present there can finish again with its original ID and deadline. An unsaved direct action such as demolition rolls back together with its event. Offline chains retain completion order and deadlines even if the device clock moves back.
 - The [loader](../X-Idle/Assets/Scripts/Data/Loader/UserDataLoader.cs) checks IDs against unfinished work and other events, validates snapshot fields and rejects timestamps beyond the checkpoint. Existing backup and temporary file recovery also cover narrative records. A newer save blocks writes even if its event format has changed.
 
-[Scheduler tests](../X-Idle/Assets/AfterAutomationTests/ConstructionSchedulerTests.cs) and [checkpoint tests](../X-Idle/Assets/AfterAutomationTests/CheckpointTests.cs) cover migration, restart, failed writes, retries, replay, clock rollback and interrupted recovery. The log currently retains all snapshots. Measure save size and latency on long-running profiles before launch. Step 2.6 owns line selection and step 2.8 owns presentation.
+[Scheduler tests](../X-Idle/Assets/AfterAutomationTests/ConstructionSchedulerTests.cs) and [checkpoint tests](../X-Idle/Assets/AfterAutomationTests/CheckpointTests.cs) cover migration, restart, failed writes, retries, replay, clock rollback and interrupted recovery. The log currently retains all snapshots. Measure save size and latency on long-running profiles before launch.
+
+## Step 2.6 — Dialogue selection and story progress
+
+[DialogueSelector](../X-Idle/Assets/Scripts/Data/Narrative/DialogueSelector.cs) uses the exact event key, including the target upgrade level. It checks approval, speaker knowledge, prerequisites, story stage and translations in all configured locales. It orders eligible IDs using ordinal comparison. The profile seed and immutable event ID determine the weighted draw. Moving an entry in the Inspector has no effect.
+
+[DialogueProgress](../X-Idle/Assets/Scripts/Data/Narrative/DialogueProgress.cs) records one outcome per processed event. A reservation immediately excludes the line from later draws in the same offline batch. Ten available alternatives produce ten distinct reservations. An exhausted pool stays silent. A gated event stays silent even after a later unlock. A new event can use newly eligible lines.
+
+Save schema 4 keeps the profile seed, ordered decisions, confirmed IDs, flags and stage with the city. A schema 3 city retains its original events and starts with no prior selections. Older saves follow the existing city migration. The selector waits when the entire pack is missing, empty, incompatible or has no approved usable lines. Once a compatible pack is active, an absent key receives a gated result. Historical event revisions never draw from a different pack.
+
+- `ApplicationData.PendingDialogue` exposes only committed reservations in order. A failed write keeps the new selection private for the next retry.
+- `ConfirmDialoguePresented(lineId)` confirms a committed line and applies its grants once. Only actual presentation can satisfy a required dialogue ID. Step 2.8 will call this after visibility and handle interrupted presentation.
+- `AdvanceStory(stage, flags)` accepts forward progress and declared external flags from the main story. Building levels have no effect on the stage. Each eligible `story.clue` gets a separate reservation without waiting for another city event. See [catalog rules](NarrativeCatalogs.md) for authoring constraints.
+
+The [Edit Mode fixtures](../X-Idle/Assets/AfterAutomationTests/NarrativeCatalogTests.cs) supply temporary lines and portraits. No production lines, plot milestones or HUD cards are included in this step.
 
 ## Integration points and estimates
 

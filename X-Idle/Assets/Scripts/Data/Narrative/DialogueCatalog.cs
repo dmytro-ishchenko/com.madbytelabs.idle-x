@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Data.Narrative
@@ -6,10 +8,49 @@ namespace Data.Narrative
     [CreateAssetMenu(menuName = "AFTER/Narrative/Dialogue")]
     public sealed class DialogueCatalog : NarrativeCatalog
     {
+        public const string AuthoringPath = "Assets/AssetDataBase/Narrative/Dialogue.asset";
+        public const string StoryClue = "story.clue";
+
+        internal static DialogueCatalog Load()
+        {
+            var pack = Resources.Load<DialogueCatalog>("Narrative/Dialogue");
+#if UNITY_EDITOR
+            // Authoring assets stay outside player builds until the approved pack is staged.
+            if (!pack)
+                pack = UnityEditor.AssetDatabase.LoadAssetAtPath<DialogueCatalog>(AuthoringPath);
+#endif
+            return pack;
+        }
+
         public CharacterCatalog Cast;
         public FactCatalog Lore;
         public string[] Locales = { "en" };
         public DialogueLine[] Lines = Array.Empty<DialogueLine>();
+
+        // A mandatory clue must be reachable using only main-story progress, including indirect facts.
+        public static bool IndependentClue(DialogueLine line, ISet<string> external,
+            IReadOnlyDictionary<string, StoryFact> facts)
+        {
+            if (line.RequiredFlags == null || line.RequiredFlags.Length == 0 ||
+                !line.RequiredFlags.All(external.Contains) || line.RequiredDialogueIds?.Length != 0 ||
+                line.SourceFactIds == null)
+                return false;
+
+            var remaining = new Stack<string>(line.SourceFactIds);
+            var visited = new HashSet<string>();
+            while (remaining.Count > 0)
+            {
+                string id = remaining.Pop();
+                if (!visited.Add(id))
+                    continue;
+                if (id == null || !facts.TryGetValue(id, out var fact) || fact.RequiredFlags == null ||
+                    !fact.RequiredFlags.All(external.Contains) || fact.RequiredFactIds == null)
+                    return false;
+                foreach (string prior in fact.RequiredFactIds)
+                    remaining.Push(prior);
+            }
+            return true;
+        }
     }
 
     public enum DialogueCategory { EverydayLife, WorldLore, PersonalStory, RumorsAndNews, HumorAndTales, Relations }

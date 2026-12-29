@@ -9,7 +9,7 @@ namespace Data.Persistent
     [Serializable]
     public class SaveModel
     {
-        internal const int CurrentSchemaVersion = 3;
+        internal const int CurrentSchemaVersion = 4;
         [SerializeField] private List<PlaceHolderSaveModel> m_placeholders;
         [SerializeField] private List<BuildingSaveModel> m_buildings;
         [SerializeField] private List<ResourceSaveModel> m_resources;
@@ -29,6 +29,7 @@ namespace Data.Persistent
         }
 
         [JsonProperty] internal List<NarrativeEvent> NarrativeEvents { get; set; }
+        [JsonProperty] internal DialogueSave Dialogue { get; set; }
         public int SchemaVersion { get; }
         public TutorialSave Tutorial { get; }
         public long Time { get; }

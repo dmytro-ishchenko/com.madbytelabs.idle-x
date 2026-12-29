@@ -35,7 +35,8 @@ namespace Data
 
         internal ApplicationData(UserDataLoader loader, IProcessor ticks, Func<long> utcSeconds,
             Func<double> realtime, IAssetLibrary assets = null, IPlaceholderMapTemplate placeholders = null,
-            Func<long> utcMilliseconds = null, ConstructionBalanceTemplate balance = null)
+            Func<long> utcMilliseconds = null, ConstructionBalanceTemplate balance = null,
+            DialogueCatalog dialogue = null)
         {
             m_userDataLoader = loader;
             m_ticks = ticks;
@@ -45,6 +46,7 @@ namespace Data
             m_assetLibrary = assets;
             m_placeholderMapTemplate = placeholders;
             m_balance = balance;
+            m_dialogue = dialogue;
         }
 
         private readonly IProcessor m_ticks;
@@ -56,6 +58,9 @@ namespace Data
         private UserData m_userData;
         private ConstructionBalanceTemplate m_balance;
         private ConstructionScheduler m_scheduler;
+        private readonly DialogueCatalog m_dialogue;
+        private DialogueSelector m_selector;
+        internal IReadOnlyList<DialogueDecision> PendingDialogue => m_userData.Dialogue.Pending;
         public IReadOnlyList<ConstructionJob> ActiveJobs => m_scheduler.ActiveJobs;
         public IReadOnlyList<ConstructionJob> QueuedJobs => m_scheduler.QueuedJobs;
         internal IReadOnlyList<NarrativeEvent> NarrativeEvents => m_userData.Narrative.Entries;
@@ -109,6 +114,7 @@ namespace Data
             if (m_balance == null)
                 m_balance = Resources.Load<ConstructionBalanceTemplate>("ConstructionBalance");
 
+            m_selector = DialogueSelector.Create(m_dialogue ? m_dialogue : DialogueCatalog.Load());
             LoadSaveData();
 
             if (m_userData == null)
@@ -457,13 +463,29 @@ namespace Data
             SaveUserData(nowMs);
         }
 
+        internal void AdvanceStory(RevealStage stage, params string[] flags)
+        {
+            if (m_userData.Dialogue.AdvanceStory(m_selector, stage, flags))
+                SaveUserData(ShouldSuspend ? m_timeWatermarkMs : UtcMilliseconds);
+        }
+
+        internal void ConfirmDialoguePresented(string lineId)
+        {
+            if (m_userData.Dialogue.ConfirmPresentation(m_selector, lineId))
+                SaveUserData(ShouldSuspend ? m_timeWatermarkMs : UtcMilliseconds);
+        }
+
         private void SaveUserData() => SaveUserData(UtcMilliseconds);
 
         private void SaveUserData(long timeMs)
         {
-            bool saved = m_userDataLoader.Save(m_userData.ToSave(timeMs / 1000, (int)(timeMs % 1000)));
+            var checkpoint = m_userData.ToSave(timeMs / 1000, (int)(timeMs % 1000), m_selector);
+            bool saved = m_userDataLoader.Save(checkpoint);
             if (saved)
+            {
                 m_userData.Narrative.MarkSaved();
+                m_userData.Dialogue.MarkSaved();
+            }
             // In-memory progress covers this instant even when the disk write needs a retry.
             m_timeWatermarkMs = timeMs;
             m_nextCheckpoint = m_realtime() + (saved ? CheckpointIntervalSeconds : RetryIntervalSeconds);

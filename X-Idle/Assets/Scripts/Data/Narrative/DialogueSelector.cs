@@ -1,0 +1,139 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Data.Narrative
+{
+    internal sealed class DialogueSelector
+    {
+        private readonly Dictionary<string, DialogueLine> m_lines;
+        private readonly Dictionary<string, StoryFact> m_facts;
+        private readonly HashSet<string> m_external;
+        private readonly ILookup<string, DialogueLine> m_pools;
+
+        internal static DialogueSelector Create(DialogueCatalog catalog)
+        {
+            if (!catalog || !catalog.Cast || !catalog.Lore || catalog.Lines == null || catalog.Lines.Length == 0 ||
+                catalog.Locales == null || catalog.Locales.Length == 0 || catalog.Locales.Any(string.IsNullOrWhiteSpace))
+                return null;
+
+            foreach (var part in new NarrativeCatalog[] { catalog, catalog.Cast, catalog.Lore })
+                if (part.SchemaVersion != NarrativeCatalog.CurrentSchema ||
+                    part.ContentVersion != NarrativeCatalog.CurrentContentVersion)
+                    return null;
+
+            var selector = new DialogueSelector(catalog);
+            return selector.m_lines.Count == 0 ? null : selector;
+        }
+
+        private DialogueSelector(DialogueCatalog catalog)
+        {
+            m_external = new HashSet<string>((catalog.Lore.ExternalFlags ?? Array.Empty<string>())
+                .Where(id => !string.IsNullOrWhiteSpace(id)));
+            var retired = new HashSet<string>();
+            foreach (var part in new NarrativeCatalog[] { catalog, catalog.Cast, catalog.Lore })
+                retired.UnionWith(part.RetiredIds ?? Array.Empty<string>());
+
+            var cast = Approved(catalog.Cast.Characters, retired)
+                .Where(c => c.Portrait && Translated(c.Names) && Translated(c.Roles))
+                .ToDictionary(c => c.Id);
+            m_facts = Approved(catalog.Lore.Facts, retired).ToDictionary(f => f.Id);
+            m_lines = Approved(catalog.Lines, retired)
+                .Where(l => !string.IsNullOrWhiteSpace(l.EventKey) && cast.ContainsKey(l.SpeakerId ?? "") &&
+                            l.Weight > 0 && System.Enum.IsDefined(typeof(DialogueCategory), l.Category) &&
+                            Translated(l.Translations) && l.GrantedFlags != null &&
+                            !l.GrantedFlags.Any(f => string.IsNullOrWhiteSpace(f) || IsExternalFlag(f)) &&
+                            (l.EventKey != DialogueCatalog.StoryClue ||
+                             DialogueCatalog.IndependentClue(l, m_external, m_facts)))
+                .ToDictionary(l => l.Id);
+            m_pools = m_lines.Values.OrderBy(l => l.Id, StringComparer.Ordinal).ToLookup(l => l.EventKey);
+
+            bool Translated(Translation[] translations) => translations != null &&
+                catalog.Locales.All(locale => translations.Count(t => t != null && t.Locale == locale &&
+                    !string.IsNullOrWhiteSpace(t.Text)) == 1);
+        }
+
+        private static IEnumerable<T> Approved<T>(T[] records, HashSet<string> retired) where T : NarrativeEntry =>
+            (records ?? Array.Empty<T>()).Where(r => r != null && !string.IsNullOrWhiteSpace(r.Id))
+                .GroupBy(r => r.Id).Where(group => group.Count() == 1).Select(group => group.First())
+                .Where(r => !retired.Contains(r.Id) && r.Status is Approval.Approved or Approval.Published);
+
+        internal bool IsExternalFlag(string flag) => m_external.Contains(flag);
+        internal bool TryGetLine(string id, out DialogueLine line) => m_lines.TryGetValue(id, out line);
+
+        internal IEnumerable<DialogueLine> EligibleClues(DialogueProgress progress) =>
+            m_pools[DialogueCatalog.StoryClue].Where(l => !progress.Reserved(l.Id) && Eligible(l, progress));
+
+        internal DialogueDecision Select(NarrativeEvent entry, DialogueProgress progress, string seed)
+        {
+            var pool = m_pools[entry.EventKey];
+            var candidates = new List<DialogueLine>();
+            long total = 0;
+            bool exhausted = pool.Any();
+            foreach (var line in pool)
+            {
+                if (progress.Reserved(line.Id))
+                    continue;
+                exhausted = false;
+                if (entry.ContentVersion != NarrativeCatalog.CurrentContentVersion || !Eligible(line, progress))
+                    continue;
+                candidates.Add(line);
+                total += line.Weight;
+            }
+
+            if (total == 0)
+                return new DialogueDecision(entry.EventId, exhausted ? DialogueResult.Exhausted : DialogueResult.Gated,
+                    null, entry.ContentVersion);
+
+            long ticket = Ticket(seed, entry.EventId, total);
+            foreach (var line in candidates)
+            {
+                ticket -= line.Weight;
+                if (ticket < 0)
+                    return new DialogueDecision(entry.EventId, DialogueResult.Reserved, line.Id, entry.ContentVersion);
+            }
+            throw new InvalidOperationException("Dialogue ticket outside the weighted pool.");
+        }
+
+        // Stable across platforms, catalog order and unrelated Unity random calls.
+        private static long Ticket(string seed, string eventId, long total)
+        {
+            unchecked
+            {
+                ulong value = 14695981039346656037UL;
+                foreach (char ch in seed + eventId)
+                    value = (value ^ ch) * 1099511628211UL;
+                return (long)(value % (ulong)total);
+            }
+        }
+
+        private bool Eligible(DialogueLine line, DialogueProgress progress)
+        {
+            if (!StageAllows(line.MinimumStage, progress) ||
+                line.RequiredFlags == null || !line.RequiredFlags.All(progress.HasFlag) ||
+                line.RequiredDialogueIds == null || !line.RequiredDialogueIds.All(progress.Presented) ||
+                line.SourceFactIds == null)
+                return false;
+
+            var path = new HashSet<string>();
+            foreach (var id in line.SourceFactIds)
+                if (!Available(id) || m_facts[id].KnownBy == null || !m_facts[id].KnownBy.Contains(line.SpeakerId))
+                    return false;
+            return true;
+
+            bool Available(string id)
+            {
+                if (id == null || !m_facts.TryGetValue(id, out var fact) || !path.Add(id) ||
+                    !StageAllows(fact.MinimumStage, progress) || fact.RequiredFlags == null ||
+                    !fact.RequiredFlags.All(progress.HasFlag) || fact.RequiredFactIds == null ||
+                    !fact.RequiredFactIds.All(Available))
+                    return false;
+                path.Remove(id);
+                return true;
+            }
+        }
+
+        private static bool StageAllows(RevealStage minimum, DialogueProgress progress) =>
+            System.Enum.IsDefined(typeof(RevealStage), minimum) && minimum <= progress.Stage;
+    }
+}

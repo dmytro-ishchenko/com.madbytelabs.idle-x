@@ -44,6 +44,7 @@ namespace Data.Model
         public UserData(UserPlaceHolderData placeHolderData, List<BuildingModel> buildings)
         {
             Narrative = new NarrativeEventLog();
+            Dialogue = new DialogueProgress();
             UserPlaceHolderData = placeHolderData;
 
             if (buildings is { Count: > 0 })
@@ -58,6 +59,7 @@ namespace Data.Model
         public UserData(IAssetLibrary assetLibrary, SaveModel saveModel, ConstructionBalanceTemplate balance = null)
         {
             Narrative = new NarrativeEventLog(saveModel.SchemaVersion >= 3 ? saveModel.NarrativeEvents : null);
+            Dialogue = new DialogueProgress(saveModel.SchemaVersion >= 4 ? saveModel.Dialogue : null);
             Tutorial = saveModel.Tutorial;
             foreach (var resource in saveModel.Resources)
             {
@@ -132,6 +134,7 @@ namespace Data.Model
             ActiveJobs.Add(job);
         }
 
+        internal DialogueProgress Dialogue { get; }
         internal NarrativeEventLog Narrative { get; }
 
         internal bool TryIntroduceHeadquarters(long nowMs)
@@ -159,7 +162,7 @@ namespace Data.Model
         public UserResources UserResources { get; } = new();
         public UserPlaceHolderData UserPlaceHolderData { get; } = new();
 
-        public SaveModel ToSave(long time, int millisecond = 0)
+        public SaveModel ToSave(long time, int millisecond = 0, DialogueSelector selector = null)
         {
             List<PlaceHolderSaveModel> placeholders = new();
 
@@ -192,8 +195,10 @@ namespace Data.Model
             foreach (var job in QueuedJobs)
                 jobs.Add(job.ToSave());
 
+            var events = Narrative.Snapshot();
+            Dialogue.Resolve(selector, events);
             return new SaveModel(time, placeholders, buildings, resources, SaveModel.CurrentSchemaVersion,
-                Tutorial, jobs, millisecond) { NarrativeEvents = Narrative.Snapshot() };
+                Tutorial, jobs, millisecond) { NarrativeEvents = events, Dialogue = Dialogue.Snapshot() };
         }
     }
 }

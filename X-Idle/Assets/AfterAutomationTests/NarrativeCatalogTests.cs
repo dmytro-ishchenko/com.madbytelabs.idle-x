@@ -1,8 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using After.Narrative.Editor;
+using Data.ContentLibrary;
+using Data.Enum;
+using Data.Model;
 using Data.Narrative;
+using Data.Persistent;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -72,6 +77,315 @@ namespace MadByteLabs.After.Automation.Tests
                 Id = $"dlg.{pair.Key}.{i}", EventKey = pair.Key, SpeakerId = pair.Value,
                 Status = Approval.Published, SourceUrl = Source, Translations = Both($"{pair.Key} {i}")
             })).ToArray();
+        }
+
+        private static NarrativeEvent Upgrade(int id, int target = 2)
+        {
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            Assert.That(assets.TryGetBuildingTemplateByType(BuildingType.EnergyFarm, out var farm), Is.True);
+            var site = new BuildingModel("farm", DistrictName.CityCore, farm, target);
+            var plot = new PlaceholderModel(site.Id, site.DistrictOwner, farm.Id, PlaceHolderStatus.Occupied,
+                PlaceHolderType.InnerRingA);
+            var job = ConstructionJob.Restore(new ConstructionJobSaveModel
+            {
+                JobId = id.ToString("x32"), Kind = ConstructionJobKind.Upgrade, State = ConstructionJobState.Completed,
+                DistrictOwner = site.DistrictOwner, PlotId = site.Id, BuildingTemplateId = farm.Id,
+                CurrentLevel = target - 1, TargetLevel = target, CompletesAtUtcMs = 1000 + id
+            });
+            return NarrativeEvent.Completed(job, plot, site, offline: false);
+        }
+
+        [Test]
+        public void TenReservationsSurviveReplayAndNeverBorrowFromAnotherLevel()
+        {
+            Populate(new Dictionary<string, string> { [Key] = Speaker, ["upgrade.EnergyFarm.3"] = Speaker });
+            var selector = DialogueSelector.Create(m_dialogue);
+            var entries = Enumerable.Range(1, 11).Select(i => Upgrade(i)).ToList();
+            entries.Insert(1, entries[0]);
+            var progress = new DialogueProgress();
+            progress.Resolve(selector, entries);
+            Assert.That(progress.Pending, Is.Empty);
+            var snapshot = progress.Snapshot();
+            Assert.That(snapshot.Decisions.Count, Is.EqualTo(11));
+            Assert.That(snapshot.Decisions.Last().Result, Is.EqualTo(DialogueResult.Exhausted));
+            Assert.That(snapshot.Decisions.Last().LineId, Is.Null);
+            progress.MarkSaved();
+            CollectionAssert.AreEquivalent(m_dialogue.Lines.Where(l => l.EventKey == Key).Select(l => l.Id),
+                progress.Pending.Select(d => d.LineId));
+            var resumed = new DialogueProgress(snapshot);
+            entries.Add(Upgrade(12, 3));
+            resumed.Resolve(selector, entries);
+            resumed.MarkSaved();
+            CollectionAssert.AreEqual(progress.Pending.Select(d => d.LineId), resumed.Pending.Take(10).Select(d => d.LineId));
+            Assert.That(resumed.Pending.Count, Is.EqualTo(11));
+            Assert.That(resumed.Pending.Last().LineId, Does.StartWith("dlg.upgrade.EnergyFarm.3."));
+        }
+
+        [Test]
+        public void WeightedDrawIsReproducibleAcrossReorderingAndSupportsLargeWeights()
+        {
+            m_dialogue.Lines = m_dialogue.Lines.Take(2).ToArray();
+            var light = First;
+            var heavy = m_dialogue.Lines[1];
+            light.Weight = 1000000000;
+            heavy.Weight = 2000000000;
+            var first = DialogueSelector.Create(m_dialogue);
+            Array.Reverse(m_dialogue.Lines);
+            var second = DialogueSelector.Create(m_dialogue);
+            var entry = Upgrade(1);
+            var progress = new DialogueProgress();
+            int picked = 0;
+            for (int i = 1; i <= 1000; i++)
+            {
+                string seed = i.ToString("x32");
+                var decision = first.Select(entry, progress, seed);
+                Assert.That(second.Select(entry, progress, seed).LineId, Is.EqualTo(decision.LineId));
+                if (decision.LineId == heavy.Id)
+                    picked++;
+            }
+            Assert.That(picked, Is.InRange(600, 730));
+        }
+
+        [Test]
+        public void DraftRetiredMissingTranslationAndUnknownKnowledgeStaySilent()
+        {
+            var lines = m_dialogue.Lines;
+            lines[0].Status = Approval.InReview;
+            lines[1].Status = Approval.Draft;
+            m_dialogue.RetiredIds = new[] { lines[2].Id };
+            lines[3].Translations[1].Text = " ";
+            lines[4].Weight = 0;
+            lines[5].SpeakerId = "unknown";
+            lines[6].SourceFactIds = new[] { Fact.Id };
+            Fact.KnownBy = Array.Empty<string>();
+            lines[7].SourceFactIds = new[] { "unknown" };
+            lines[8].MinimumStage = RevealStage.Investigation;
+            lines[9].RequiredFlags = new[] { "locked" };
+            var progress = new DialogueProgress();
+            progress.Resolve(DialogueSelector.Create(m_dialogue), new[] { Upgrade(1) });
+            Assert.That(progress.Snapshot().Decisions.Single().Result, Is.EqualTo(DialogueResult.Gated));
+        }
+
+        [Test]
+        public void OnlyConfirmedPresentationUnlocksFollowUpAndGatedEventsStaySilent()
+        {
+            m_dialogue.Lines = m_dialogue.Lines.Take(2).ToArray();
+            First.GrantedFlags = new[] { "heard" };
+            var next = m_dialogue.Lines[1];
+            next.RequiredDialogueIds = new[] { First.Id };
+            next.SourceFactIds = new[] { Fact.Id };
+            Fact.RequiredFlags = First.GrantedFlags;
+            var selector = DialogueSelector.Create(m_dialogue);
+            var progress = new DialogueProgress();
+            var entries = new List<NarrativeEvent> { Upgrade(1), Upgrade(2) };
+            progress.Resolve(selector, entries);
+            Assert.That(progress.ConfirmPresentation(selector, First.Id), Is.False);
+            progress.MarkSaved();
+            Assert.That(progress.Pending.Single().LineId, Is.EqualTo(First.Id));
+            Assert.That(progress.HasFlag("heard"), Is.False);
+            Assert.That(progress.ConfirmPresentation(selector, First.Id), Is.True);
+            Assert.That(progress.ConfirmPresentation(selector, First.Id), Is.False);
+            progress = new DialogueProgress(progress.Snapshot());
+            Assert.That(progress.HasFlag("heard"), Is.True);
+            Assert.That(progress.Pending, Is.Empty);
+            entries.Add(Upgrade(3));
+            progress.Resolve(selector, entries);
+            progress.MarkSaved();
+            Assert.That(progress.Pending.Single().LineId, Is.EqualTo(next.Id));
+            Assert.That(progress.Pending.Single().EventId, Is.EqualTo(entries.Last().EventId));
+            Assert.That(progress.Snapshot().Decisions[1].Result, Is.EqualTo(DialogueResult.Gated));
+        }
+
+        [Test]
+        public void MandatoryClueUsesOnlyMainStoryProgressAndNeverNeedsAnotherCityAction()
+        {
+            var clue = new DialogueLine
+            {
+                EventKey = DialogueCatalog.StoryClue, Id = "clue.power", SpeakerId = Speaker, SourceUrl = Source,
+                Status = Approval.Approved, Translations = Both("clue"), SourceFactIds = new[] { Fact.Id },
+                RequiredFlags = new[] { "power" }, MinimumStage = RevealStage.Investigation
+            };
+            m_dialogue.Lines = m_dialogue.Lines.Append(clue).ToArray();
+            m_lore.ExternalFlags = new[] { "power", "investigated" };
+            Fact.RequiredFactIds = new[] { "fact.prior" };
+            var prior = new StoryFact
+            {
+                Id = "fact.prior", Status = Approval.Published, Summary = "Earlier fact",
+                KnownBy = new[] { Speaker }, SourceUrl = Source, RequiredFlags = new[] { "investigated" }
+            };
+            m_lore.Facts = new[] { Fact, prior };
+            Assert.That(Check().Errors, Is.Empty);
+            var selector = DialogueSelector.Create(m_dialogue);
+            var progress = new DialogueProgress();
+            var events = Array.Empty<NarrativeEvent>();
+            Assert.That(progress.AdvanceStory(selector, RevealStage.Recovery, new[] { "power" }), Is.True);
+            progress.Resolve(selector, events);
+            Assert.That(progress.AdvanceStory(selector, RevealStage.Investigation, Array.Empty<string>()), Is.True);
+            progress.Resolve(selector, events);
+            Assert.That(progress.Snapshot().Decisions, Is.Empty);
+            Assert.That(progress.AdvanceStory(selector, RevealStage.Recovery, new[] { "investigated" }), Is.False);
+            Assert.That(progress.AdvanceStory(selector, RevealStage.Investigation, new[] { "invalid" }), Is.False);
+            Assert.That(progress.AdvanceStory(selector, RevealStage.Investigation, new[] { "investigated" }), Is.True);
+            progress.Resolve(selector, events);
+            progress = new DialogueProgress(progress.Snapshot());
+            progress.Resolve(selector, events);
+            Assert.That(progress.Snapshot().Decisions.Single().LineId, Is.EqualTo(clue.Id));
+            prior.RequiredFlags = new[] { "random" };
+            First.GrantedFlags = prior.RequiredFlags;
+            Reject("story clue must depend only on external");
+            prior.RequiredFlags = Array.Empty<string>();
+            clue.RequiredDialogueIds = new[] { First.Id };
+            Reject("story clue must depend only on external");
+        }
+
+        private sealed class TestClock : Data.Processor.IProcessor
+        {
+            public bool IsStarted { get; private set; }
+            public event Action OnProcess;
+            public void StartProcess(float tickTime) => IsStarted = true;
+            public void StopProcess() => IsStarted = false;
+            public void Tick() => OnProcess?.Invoke();
+        }
+
+        [Test]
+        public void NarrativeMigrationRetryRestartAndResetKeepOnlyCommittedReservations()
+        {
+            Populate(new Dictionary<string, string> { [NarrativeEvent.HeadquartersKey] = "speaker.marcus" });
+            foreach (var line in m_dialogue.Lines)
+                line.GrantedFlags = new[] { "introduced" };
+            var folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            var path = Path.Combine(folder, "SaveModel.json");
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            var loader = new Data.Loader.UserDataLoader(path);
+            var clock = new TestClock();
+            long now = 1000;
+            Data.ApplicationData Start()
+            {
+                clock = new TestClock();
+                var app = new Data.ApplicationData(new Data.Loader.UserDataLoader(path), clock,
+                    () => now, () => now, assets, dialogue: m_dialogue);
+                app.InitApplicationData(null);
+                app.SetCurrentDistrict(DistrictName.CityCore);
+                return app;
+            }
+
+            try
+            {
+                var city = UserData.CreateFresh(assets);
+                Assert.That(city.TryIntroduceHeadquarters(now * 1000), Is.True);
+                var snapshot = city.ToSave(now);
+                var legacy = new SaveModel(now, snapshot.PlaceHolders, snapshot.Buildings, snapshot.Resources,
+                    3, snapshot.Tutorial, snapshot.Jobs) { NarrativeEvents = snapshot.NarrativeEvents };
+                Assert.That(loader.Save(legacy), Is.True);
+                Directory.CreateDirectory(path + ".tmp");
+                var app = Start();
+                Assert.That(app.PendingDialogue, Is.Empty);
+                Assert.That(loader.Load(assets).SchemaVersion, Is.EqualTo(3));
+                Directory.Delete(path + ".tmp");
+                now += Data.ApplicationData.RetryIntervalSeconds;
+                clock.Tick();
+                var selected = app.PendingDialogue.Single();
+                Assert.That(selected.EventId, Is.EqualTo(NarrativeEvent.HeadquartersKey));
+                Assert.That(loader.Load(assets).Dialogue.Decisions.Single().LineId, Is.EqualTo(selected.LineId));
+                Assert.That(loader.Load(assets).Dialogue.Flags, Is.Empty);
+                Array.Reverse(m_dialogue.Lines);
+                app = Start();
+                Assert.That(app.PendingDialogue.Single().LineId, Is.EqualTo(selected.LineId));
+                app.ConfirmDialoguePresented(selected.LineId);
+                app = Start();
+                Assert.That(app.PendingDialogue, Is.Empty);
+                var saved = loader.Load(assets);
+                Assert.That(saved.Dialogue.Presented.Single(), Is.EqualTo(selected.LineId));
+                Assert.That(saved.Dialogue.Flags.Single(), Is.EqualTo("introduced"));
+                saved.Dialogue.Decisions.Add(selected);
+                File.WriteAllText(path, new Data.Loader.JsonSerializer().Serialize(saved));
+                Assert.That(loader.Load(assets).Dialogue.Decisions.Count, Is.EqualTo(1));
+                app.ResetProgress();
+                var fresh = loader.Load(assets).Dialogue;
+                Assert.That(fresh.Seed, Is.Not.EqualTo(saved.Dialogue.Seed));
+                Assert.That(fresh.Decisions, Is.Empty);
+                Assert.That(fresh.Flags, Is.Empty);
+            }
+            finally
+            {
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, true);
+            }
+        }
+
+        [Test]
+        public void EmptyDraftOrIncompatiblePackLeavesEventsAvailableForTheApprovedRevision()
+        {
+            var progress = new DialogueProgress();
+            var entries = new[] { Upgrade(1) };
+            var lines = m_dialogue.Lines;
+            m_dialogue.Lines = Array.Empty<DialogueLine>();
+            progress.Resolve(DialogueSelector.Create(m_dialogue), entries);
+            m_dialogue.Lines = lines;
+            foreach (var line in lines)
+                line.Status = Approval.Draft;
+            progress.Resolve(DialogueSelector.Create(m_dialogue), entries);
+            First.Status = Approval.Published;
+            m_lore.ContentVersion++;
+            progress.Resolve(DialogueSelector.Create(m_dialogue), entries);
+            Assert.That(progress.Snapshot().Decisions, Is.Empty);
+            m_lore.ContentVersion--;
+            progress.Resolve(DialogueSelector.Create(m_dialogue), entries);
+            Assert.That(progress.Snapshot().Decisions.Single().LineId, Is.EqualTo(First.Id));
+        }
+
+        [Test]
+        public void OfflineReservationsKeepJobOrderAndSurviveASecondLoad()
+        {
+            Populate(new Dictionary<string, string>
+            {
+                ["build.EnergyFarm"] = Speaker, ["build.ScrapYard"] = "speaker.mara"
+            });
+            var folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            var path = Path.Combine(folder, "SaveModel.json");
+            var balance = Object.Instantiate(Resources.Load<Data.ContentLibrary.Templates.ConstructionBalanceTemplate>(
+                "ConstructionBalance"));
+            JsonUtility.FromJsonOverwrite("{\"m_queueCapacity\":2}", balance);
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            long now = 1000;
+            Data.ApplicationData Start()
+            {
+                var app = new Data.ApplicationData(new Data.Loader.UserDataLoader(path), new TestClock(),
+                    () => now, () => now, assets, balance: balance, dialogue: m_dialogue);
+                app.InitApplicationData(null);
+                app.SetCurrentDistrict(DistrictName.CityCore);
+                return app;
+            }
+
+            try
+            {
+                var app = Start();
+                var plots = app.UserPlaceHolderData.Values.Where(p => p.DistrictOwner == DistrictName.CityCore &&
+                    p.Status == PlaceHolderStatus.Unlocked).ToArray();
+                var types = new[] { BuildingType.EnergyFarm, BuildingType.ScrapYard };
+                for (int i = 0; i < types.Length; i++)
+                {
+                    Assert.That(assets.TryGetBuildingTemplateByType(types[i], out var template), Is.True);
+                    app.BuildingProcess(new Data.Events.BuildingProcessEventArgs(plots[i].Id, template.Id,
+                        BuildingActionType.CreateBuildingRequest));
+                }
+                var jobs = app.ActiveJobs.Concat(app.QueuedJobs).Select(job => job.JobId).ToArray();
+                Assert.That(jobs.Length, Is.EqualTo(2));
+                Assert.That(app.PendingDialogue, Is.Empty);
+                now += 120;
+                app = Start();
+                CollectionAssert.AreEqual(jobs, app.PendingDialogue.Select(d => d.EventId));
+                var lines = app.PendingDialogue.Select(d => d.LineId).ToArray();
+                Assert.That(lines[0], Does.StartWith("dlg.build.EnergyFarm."));
+                Assert.That(lines[1], Does.StartWith("dlg.build.ScrapYard."));
+                CollectionAssert.AreEqual(lines, Start().PendingDialogue.Select(d => d.LineId));
+            }
+            finally
+            {
+                Object.DestroyImmediate(balance);
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, true);
+            }
         }
 
         private NarrativeValidator Check() => NarrativeValidator.Check(m_dialogue, m_manifest);

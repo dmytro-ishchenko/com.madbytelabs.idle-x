@@ -10,7 +10,7 @@ namespace After.Narrative.Editor
 {
     public static class NarrativeCatalogAudit
     {
-        public const string CatalogPath = "Assets/AssetDataBase/Narrative/Dialogue.asset";
+        public const string CatalogPath = DialogueCatalog.AuthoringPath;
         private const string ReportPath = "Library/NarrativeCatalogCoverage.csv";
         private const string IssuesPath = "Library/NarrativeCatalogIssues.txt";
 

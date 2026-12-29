@@ -184,13 +184,20 @@ namespace After.Narrative.Editor
         {
             foreach (var line in m_lines.Values)
             {
-                if (!m_pools.TryGetValue(line.EventKey ?? "", out var pool))
+                bool clue = line.EventKey == DialogueCatalog.StoryClue;
+                if (!m_pools.TryGetValue(line.EventKey ?? "", out var pool) && !clue)
                 {
                     m_errors.Add($"{line.Id}: unknown event {line.EventKey}.");
                     continue;
                 }
-                pool.Authored++;
-                if (line.SpeakerId != pool.SpeakerId)
+                if (clue)
+                {
+                    if (!m_cast.ContainsKey(line.SpeakerId ?? ""))
+                        m_errors.Add($"{line.Id}: unknown story clue speaker.");
+                }
+                else
+                    pool.Authored++;
+                if (!clue && line.SpeakerId != pool.SpeakerId)
                     m_errors.Add($"{line.Id}: expected speaker {pool.SpeakerId} for {line.EventKey}.");
                 if (line.Weight <= 0 || !Enum.IsDefined(typeof(DialogueCategory), line.Category) ||
                     !Enum.IsDefined(typeof(RevealStage), line.MinimumStage))
@@ -211,7 +218,7 @@ namespace After.Narrative.Editor
                     if (line.MinimumStage < fact.MinimumStage)
                         m_errors.Add($"{line.Id}: premature reveal of {id}.");
                 }
-                if (Approved(line))
+                if (!clue && Approved(line))
                     pool.Approved++;
             }
         }
@@ -232,6 +239,9 @@ namespace After.Narrative.Editor
             var flags = new HashSet<string>(external);
             foreach (var line in m_lines.Values)
             {
+                if (line.EventKey == DialogueCatalog.StoryClue &&
+                    !DialogueCatalog.IndependentClue(line, external, m_facts))
+                    m_errors.Add($"{line.Id}: story clue must depend only on external story flags and stage.");
                 foreach (string flag in Items(line.GrantedFlags))
                     if (external.Contains(flag))
                         m_errors.Add($"{line.Id}: optional dialogue cannot grant external story flag '{flag}'.");
