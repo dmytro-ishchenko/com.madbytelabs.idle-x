@@ -41,6 +41,7 @@ namespace UI.Controller
             m_tutorial.Bind(data, district, cityTarget);
             m_dialogue ??= new DialoguePresenter(m_safeArea, m_menuController.transform);
             m_dialogue.Bind(data, district);
+            m_popupManager.Journal.Data = data as Data.Narrative.IDialogueJournal;
         }
 
         public void SetMapMode(RectTransform mapDivider)
@@ -120,6 +121,7 @@ namespace UI.Controller
 
         private void LateUpdate()
         {
+            m_menuController.SetUnread(m_popupManager.Journal.Data?.UnreadCount ?? 0);
             var events = EventSystem.current;
             m_dialogue?.Tick(m_popupManager.IsPopupOpen || m_menuController.IsOpen || m_tutorial.IsVisible ||
                 !events || !events.isActiveAndEnabled, Time.unscaledDeltaTime);

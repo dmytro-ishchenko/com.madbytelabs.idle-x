@@ -1,4 +1,5 @@
 using Data.Narrative;
+using static UI.Controller.DialogueWidgets;
 using TMPro;
 using UI.Config;
 using UnityEngine;
@@ -142,42 +143,6 @@ namespace UI.Controller
             m_root.anchoredPosition = new Vector2(0, Mathf.Lerp(-Height, 42, amount) * scale);
             m_group.alpha = amount;
             m_group.blocksRaycasts = amount >= 1 && !Dismissed;
-        }
-
-        private static RectTransform Node(Transform parent, string name, float x, float y, float w, float h)
-        {
-            var node = new GameObject(name, typeof(RectTransform));
-            node.layer = parent.gameObject.layer;
-            var rect = (RectTransform)node.transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
-            rect.anchoredPosition = new Vector2(x, y);
-            rect.sizeDelta = new Vector2(w, h);
-            return rect;
-        }
-
-        private static Image Graphic(Transform parent, string name, Sprite sprite, float x, float y, float w, float h)
-        {
-            var image = Node(parent, name, x, y, w, h).gameObject.AddComponent<Image>();
-            image.sprite = sprite;
-            image.raycastTarget = false;
-            return image;
-        }
-
-        private static TMP_Text Label(Transform parent, string name, TMP_FontAsset font, float x, float y,
-            float w, float h, float size, Color color)
-        {
-            var label = Node(parent, name, x, y, w, h).gameObject.AddComponent<TextMeshProUGUI>();
-            label.font = font;
-            label.color = color;
-            label.richText = false;
-            label.raycastTarget = false;
-            label.alignment = TextAlignmentOptions.MidlineLeft;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.enableAutoSizing = true;
-            label.fontSizeMax = label.fontSize = size;
-            label.fontSizeMin = size * .75f;
-            return label;
         }
     }
 }

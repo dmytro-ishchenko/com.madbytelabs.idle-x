@@ -79,13 +79,24 @@ The [presenter](../X-Idle/Assets/Scripts/UI/Controller/DialoguePresenter.cs) bin
 - Show district events only in their district. Prioritize story clues and the HQ introduction. Wait for the relevant site’s completion effect, including demolition and clearance. The map, tutorial overlay, menus, popups, offline report, travel, camera visits and application pause suppress cards. A temporary interruption freezes the timer.
 - Separate consecutive cards by 1.5 seconds. After three, preserve excess reservations in the unread inbox for step 2.9. Other districts keep their place. Construction timers, payments and crew availability stay independent.
 
-Save schema 5 adds an inbox of line IDs. Before revealing a card, checkpoint it in the inbox. A failed write defers display. An interrupted reveal stays unread without granting flags or repeating automatically on restart. Confirmation after the first fully visible frame moves the ID to presented and applies grants. Schema 4 reservations migrate with an empty inbox. The journal screen and read controls belong to step 2.9.
+Save schema 5 adds an inbox of line IDs. Before revealing a card, checkpoint it in the inbox. A failed write defers display. An interrupted reveal stays unread without granting flags or repeating automatically on restart. Confirmation after the first fully visible frame moves the ID to presented and applies grants. Schema 4 reservations migrate with an empty inbox.
 
 ### Trying the card in Unity
 
 In Editor Play Mode, an empty authoring pack enables [temporary English dialogue](../X-Idle/Assets/Scripts/Data/Narrative/DialoguePreview.cs) with [nine temporary portraits](../X-Idle/Assets/Editor/Narrative/TemporaryPortraits.png). Enter City Core and let the tutorial focus clear or skip it. Complete an Energy Farm to see Tessa. The preview supplies one example per key, with shared wording across upgrade levels. Preview decisions live separately from production decisions and the preview assets are excluded from players. A populated authoring pack takes precedence. The release check still requires approved art, text and translations.
 
 The [Play Mode tests](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.cs) cover the tutorial, UI input, short and long text, temporary interruptions, manual and automatic dismissal, and overflow after three cards.
+
+## Step 2.9 — Dialogue journal
+
+Open **Menu → Journal** on the map or in a district. A gold diamond marks unread messages. The menu row shows the count. Browse four entries per page, newest first, or combine **All speakers** and **Unread** to filter by a character you have already met. Open a message for its original text, portrait, role and event context. The detail stays open until dismissed.
+
+- **All** shows eligible cards in the relevant district. **Story only** includes the HQ introduction, independent clues, world lore and personal stories. **Off** delivers everything to history. Changing this setting never replays the backlog.
+- A later completion or demolition on a plot sends its earlier reactions to history, including when the later event has no eligible line. The HQ introduction remains independent.
+- Browsing the list leaves messages unread. Finishing or dismissing a HUD card marks it read. Closing the game during the nine-second display keeps it unread without another automatic presentation. Opening the full entry for a frame acknowledges the original line. Only the first presentation of a matching approved line can grant its flags. Rereading never draws another line.
+- Schema 6 saves read IDs, notification preferences and the selected speaker and text with the city checkpoint. Schemas 4 and 5 default to **All** and treat previously confirmed lines as read. Older reservations acquire their text when the matching catalog is available. Saved copy remains readable after retirement, even without a portrait. A full profile reset clears the journal and its settings.
+
+[Edit Mode tests](../X-Idle/Assets/AfterAutomationTests/NarrativeCatalogTests.cs) cover recovery, filtering policy, save migration and stale events. [Play Mode tests](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.cs) exercise the menu, filters, pending cards, reading, paging and badge with the isolated preview.
 
 ## Integration points and estimates
 

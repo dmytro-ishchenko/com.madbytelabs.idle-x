@@ -9,7 +9,7 @@ namespace Data.Persistent
     [Serializable]
     public class SaveModel
     {
-        internal const int CurrentSchemaVersion = 5;
+        internal const int CurrentSchemaVersion = 6;
         [SerializeField] private List<PlaceHolderSaveModel> m_placeholders;
         [SerializeField] private List<BuildingSaveModel> m_buildings;
         [SerializeField] private List<ResourceSaveModel> m_resources;

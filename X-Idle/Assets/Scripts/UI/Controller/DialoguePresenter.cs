@@ -77,6 +77,16 @@ namespace UI.Controller
                 return;
             }
 
+            // A menu action or a newer event on this plot may have retired the paused card.
+            if (!m_feed.IsCurrent(m_current.Id))
+            {
+                m_view.Hide();
+                m_current = null;
+                m_wait = Gap;
+                m_count = 0;
+                return;
+            }
+
             if (m_elapsed < Enter)
             {
                 m_elapsed = Mathf.Min(Enter, m_elapsed + delta);
@@ -102,6 +112,7 @@ namespace UI.Controller
                 m_view.Exit((m_elapsed - Enter - Read) / Exit);
             else
             {
+                m_feed.Finish(m_current.Id);
                 m_view.Hide();
                 m_current = null;
                 m_wait = Gap;

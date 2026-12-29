@@ -30,12 +30,16 @@ namespace UI.Popup
         private TaskCompletionSource<bool> m_navigationCoverage;
         public Node Node { get; } = new();
 
+        internal Info.JournalPopup Journal { get; private set; }
+
         private void Awake()
         {
             var curtains = m_popupMap[PopupType.Curtains].transform;
             var queue = Instantiate(Config.UIConfig.Instance.WorkQueue, curtains.parent);
             queue.transform.SetSiblingIndex(curtains.GetSiblingIndex());
             m_popupMap.Add(PopupType.WorkQueue, queue);
+            Journal = Info.JournalPopup.Create(curtains);
+            m_popupMap.Add(PopupType.Journal, Journal);
 
             foreach (var popup in m_popupMap.Values)
             {

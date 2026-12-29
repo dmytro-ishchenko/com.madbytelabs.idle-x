@@ -20,7 +20,7 @@ using UnityEngine;
 
 namespace Data
 {
-    internal class ApplicationData : IApplicationData, ILifecycleDelegate, IDialogueFeed
+    internal class ApplicationData : IApplicationData, ILifecycleDelegate, IDialogueFeed, IDialogueJournal
     {
         internal const int CheckpointIntervalSeconds = 30;
         internal const int RetryIntervalSeconds = 5;
@@ -484,6 +484,30 @@ namespace Data
         {
             if (m_userData.Dialogue.AdvanceStory(m_selector, stage, flags))
                 SaveUserData(ShouldSuspend ? m_timeWatermarkMs : UtcMilliseconds);
+        }
+
+        IReadOnlyList<JournalEntry> IDialogueJournal.Entries => m_userData.Dialogue.Entries;
+        int IDialogueJournal.UnreadCount => m_userData.Dialogue.UnreadCount;
+        DialogueNotifications IDialogueJournal.Notifications => m_userData.Dialogue.Notifications;
+
+        void IDialogueJournal.SetNotifications(DialogueNotifications value)
+        {
+            if (m_userData.Dialogue.SetNotifications(value))
+                SaveUserData(ShouldSuspend ? m_timeWatermarkMs : UtcMilliseconds);
+        }
+
+        void IDialogueJournal.Read(string lineId)
+        {
+            if (m_userData.Dialogue.Read(lineId))
+                SaveUserData(ShouldSuspend ? m_timeWatermarkMs : UtcMilliseconds);
+        }
+
+        bool IDialogueFeed.IsCurrent(string lineId) => m_userData.Dialogue.IsCurrent(lineId);
+
+        void IDialogueFeed.Finish(string lineId)
+        {
+            if (m_userData.Dialogue.IsCurrent(lineId) && m_userData.Dialogue.Presented(lineId))
+                ((IDialogueJournal)this).Read(lineId);
         }
 
         DialogueCard IDialogueFeed.Peek(DistrictName district)

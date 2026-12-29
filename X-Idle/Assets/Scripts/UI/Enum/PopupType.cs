@@ -20,5 +20,6 @@ namespace UI.Enum
         Buildings = 15,
         About = 16,
         WorkQueue = 17,
+        Journal = 18,
     }
 }

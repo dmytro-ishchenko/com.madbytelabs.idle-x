@@ -5,7 +5,7 @@ using Newtonsoft.Json;
 
 namespace Data.Narrative
 {
-    internal enum NarrativeEventKind { Built, Upgraded, Dismantled, RubbleCleared, HeadquartersIntroduced }
+    public enum NarrativeEventKind { Built, Upgraded, Dismantled, RubbleCleared, HeadquartersIntroduced }
     internal enum NarrativeEventSource { Player, OfflineCompletion, CityEntry }
 
     // Store values only. Buildings are reused when their plot is cleared, dismantled or rebuilt.

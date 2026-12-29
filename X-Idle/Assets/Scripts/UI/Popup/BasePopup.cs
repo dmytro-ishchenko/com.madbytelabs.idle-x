@@ -24,6 +24,13 @@ namespace UI.Popup
         public Node Node { get; } = new();
         public event Action OnCloseRequest;
 
+        protected void Configure(RectTransform panel, PopupArtwork artwork, params Button[] closeButtons)
+        {
+            m_openContext = new OpenContext { RectTransform = panel, OpenDirection = Direction.Up };
+            m_artwork = artwork;
+            m_closeButtons = closeButtons;
+        }
+
         protected void Awake()
         {
             m_canvasGroup = gameObject.GetComponent<CanvasGroup>();

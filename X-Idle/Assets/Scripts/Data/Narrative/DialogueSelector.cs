@@ -74,6 +74,20 @@ namespace Data.Narrative
                 Local(speaker.Names), Local(speaker.Roles), Local(line.Translations));
         }
 
+        internal JournalText Capture(DialogueDecision decision, NarrativeEvent entry)
+        {
+            var card = Card(decision, entry);
+            if (card == null)
+                return null;
+            var line = m_lines[decision.LineId];
+            bool story = entry == null || entry.Kind == NarrativeEventKind.HeadquartersIntroduced ||
+                         line.Category is DialogueCategory.WorldLore or DialogueCategory.PersonalStory;
+            return new JournalText(line.SpeakerId, card.Speaker, card.Role, card.Text, story);
+        }
+
+        internal UnityEngine.Sprite Portrait(string speakerId) =>
+            m_cast.TryGetValue(speakerId, out var speaker) ? speaker.Portrait : null;
+
         internal bool IsExternalFlag(string flag) => m_external.Contains(flag);
         internal bool TryGetLine(string id, out DialogueLine line) => m_lines.TryGetValue(id, out line);
 

@@ -22,6 +22,18 @@ namespace UI.Controller
         [SerializeField] private RectTransform m_menuRows;
         [SerializeField] private MenuElementController[] m_menuElements;
         private float? m_toggleReferenceX;
+        private GameObject m_unreadDot;
+        private TMPro.TMP_Text m_journalLabel;
+        private int m_unread = -1;
+
+        internal void SetUnread(int count)
+        {
+            if (m_unread == count || !m_journalLabel)
+                return;
+            m_unread = count;
+            m_unreadDot.SetActive(count > 0);
+            m_journalLabel.text = count > 0 ? $"Journal ({Mathf.Min(count, 99)}{(count > 99 ? "+" : "")})" : "Journal";
+        }
 
         public Node Node { get; } = new();
 
@@ -41,6 +53,16 @@ namespace UI.Controller
             {
                 items.Insert(index + 1, items[index].CreateBuildingsItem());
                 items.Insert(index + 2, items[index].CreateBalanceItem());
+                var journal = items[index].CreateJournalItem();
+                items.Insert(index + 3, journal);
+                m_journalLabel = journal.GetComponentInChildren<TMPro.TMP_Text>(true);
+                var dot = DialogueWidgets.Graphic(ToggleTarget, "JournalUnread", null, -8, -8, 23, 23);
+                dot.rectTransform.anchorMin = dot.rectTransform.anchorMax = Vector2.one;
+                dot.rectTransform.pivot = Vector2.one * .5f;
+                dot.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
+                dot.color = new Color32(255, 189, 79, 255);
+                m_unreadDot = dot.gameObject;
+                SetUnread(0);
             }
             m_menuElements = items.ToArray();
             foreach (var element in m_menuElements)

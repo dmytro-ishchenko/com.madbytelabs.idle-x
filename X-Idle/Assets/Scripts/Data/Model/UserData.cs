@@ -63,7 +63,7 @@ namespace Data.Model
 #if UNITY_EDITOR
             if (saveModel.SchemaVersion >= 5 &&
                 saveModel.PreviewDialogue?.IsValid(saveModel.NarrativeEvents, saveModel.SchemaVersion) == true)
-                m_savedPreview = saveModel.PreviewDialogue;
+                m_savedPreview = new DialogueProgress(saveModel.PreviewDialogue).Snapshot();
 #endif
             Tutorial = saveModel.Tutorial;
             foreach (var resource in saveModel.Resources)
@@ -210,6 +210,7 @@ namespace Data.Model
 
             var events = Narrative.Snapshot();
             Dialogue.Resolve(selector, events);
+            Dialogue.PrepareJournal(selector, Narrative, events);
             return new SaveModel(time, placeholders, buildings, resources, SaveModel.CurrentSchemaVersion,
                 Tutorial, jobs, millisecond)
             {

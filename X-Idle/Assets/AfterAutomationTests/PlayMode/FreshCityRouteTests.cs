@@ -122,6 +122,124 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
 #if UNITY_EDITOR
+        private IEnumerator PrepareDialogueBurst()
+        {
+            CreateSession(dialogue: DialoguePreview.Catalog);
+            yield return StartMap();
+            yield return Ready("Map");
+            yield return Hint(Find<TutorialController>(), "city.map");
+            TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
+            yield return EnterCityCore();
+
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            var plots = m_data.UserPlaceHolderData.Values.Where(p =>
+                p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked).ToArray();
+            var types = new[] { BuildingType.EnergyFarm, BuildingType.ScrapYard, BuildingType.Warehouse };
+            m_data.UserResources.SetGameResource(GameResourceType.Scrap, 100);
+            for (int i = 0; i < types.Length; i++)
+            {
+                Assert.IsTrue(assets.TryGetBuildingTemplateByType(types[i], out var template));
+                m_data.BuildingProcess(new BuildingProcessEventArgs(plots[i].Id, template.Id,
+                    BuildingActionType.CreateBuildingRequest));
+            }
+            Assert.That(m_data.ActiveJobs.Count, Is.EqualTo(3));
+            Advance(3);
+            Assert.That(m_data.ActiveJobs, Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator JournalIsAvailableOnMapBeforeMeetingAnyone()
+        {
+            yield return LoadMap();
+            yield return Hint(Find<TutorialController>(), "city.map");
+            TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
+            OpenMenu(MenuElement.Journal);
+            yield return new WaitForSecondsRealtime(.5f);
+            var list = Find<JournalPopup>().Panel.Find("Entries");
+            Assert.That(list.Find("Empty").gameObject.activeInHierarchy, Is.True);
+            Assert.That(list.Find("Message0").gameObject.activeSelf, Is.False);
+            AssertWorkTarget(list.Find("StoryOnly"));
+            TapTarget(list.Find("StoryOnly"));
+            Assert.That(m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Dialogue.Notifications,
+                Is.EqualTo(DialogueNotifications.StoryOnly));
+        }
+
+        [UnityTest]
+        public IEnumerator JournalFiltersReadsAndSilencesCardsWithoutReplaying()
+        {
+            yield return PrepareDialogueBurst();
+            yield return Until(() => GameObject.Find("DialogueCard") &&
+                GameObject.Find("DialogueCard").GetComponent<CanvasGroup>().alpha == 1, "HQ introduction");
+            yield return null;
+            var menu = Find<MenuController>();
+            var badge = menu.ToggleTarget.Find("JournalUnread");
+            Assert.That(badge.gameObject.activeSelf, Is.True);
+            menu.ToggleTarget.GetComponent<Toggle>().isOn = true;
+            yield return null;
+            AssertWorkTarget(menu.GetItem(MenuElement.Journal).Target);
+            OpenMenu(MenuElement.Journal);
+            yield return new WaitForSecondsRealtime(.5f);
+            var popup = Find<JournalPopup>();
+            Assert.That(popup.IsActive, Is.True);
+            var panel = popup.Panel;
+            var list = panel.Find("Entries");
+            var journal = (IDialogueJournal)m_data;
+            Assert.That(journal.UnreadCount, Is.EqualTo(4));
+            AssertWorkTarget(list.Find("Message0"));
+            AssertWorkTarget(list.Find("Off"));
+            TapTarget(list.Find("Filter"));
+            yield return null;
+            var option = panel.Find("Speakers").GetComponentsInChildren<Button>()
+                .Single(b => b.GetComponentInChildren<TMP_Text>().text == "Marcus");
+            TapTarget(option.transform);
+            Assert.That(list.Find("Message1").gameObject.activeSelf, Is.False);
+            TapTarget(list.Find("Unread"));
+            TapTarget(list.Find("Message0"));
+            yield return null;
+            var message = panel.Find("Detail/Text").GetComponent<TMP_Text>();
+            Assert.That(message.text, Is.EqualTo(journal.Entries.Single(e => e.Speaker == "Marcus").Text));
+            Assert.That(message.isTextOverflowing, Is.False);
+            Assert.That(journal.UnreadCount, Is.EqualTo(3));
+            TapTarget(panel.Find("Detail/Back"));
+            Assert.That(list.Find("Empty").gameObject.activeSelf, Is.True);
+            TapTarget(list.Find("Unread"));
+            TapTarget(list.Find("Message0"));
+            TapTarget(panel.Find("Detail/Back"));
+            Assert.That(journal.UnreadCount, Is.EqualTo(3));
+            TapTarget(list.Find("Off"));
+            TapTarget(panel.Find("Close"));
+            yield return new WaitForSecondsRealtime(.6f);
+            Assert.That(GameObject.Find("DialogueCard"), Is.Null);
+            var saved = m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary"));
+            Assert.That(saved.PreviewDialogue.Notifications, Is.EqualTo(DialogueNotifications.Off));
+            Assert.That(saved.PreviewDialogue.Read.Single(), Is.EqualTo("preview.intro.MainBuilding"));
+            Assert.That(saved.PreviewDialogue.Decisions.Count, Is.EqualTo(4));
+            Assert.That(saved.PreviewDialogue.Inbox.Length, Is.EqualTo(3));
+            Assert.That(saved.Dialogue.Decisions, Is.Empty);
+            foreach (var entry in journal.Entries)
+                journal.Read(entry.Id);
+            yield return null;
+            Assert.That(badge.gameObject.activeSelf, Is.False);
+
+            OpenMenu(MenuElement.Journal);
+            yield return new WaitForSecondsRealtime(.5f);
+            Assert.That(list.Find("Next").gameObject.activeSelf, Is.False);
+            m_data.UserResources.SetGameResource(GameResourceType.Scrap, 100);
+            m_data.BuildingProcess(m_data.GetUpgradeBuildingContext(Building(BuildingType.EnergyFarm)).Request);
+            Advance(3);
+            yield return null;
+            Assert.That(journal.Entries.Count, Is.EqualTo(5));
+            Assert.That(journal.UnreadCount, Is.EqualTo(1));
+            Assert.That(badge.gameObject.activeSelf, Is.True);
+            TapTarget(list.Find("Next"));
+            Assert.That(list.Find("Message0/Name").GetComponent<TMP_Text>().text, Is.EqualTo("Marcus"));
+            TapTarget(list.Find("Previous"));
+            Assert.That(list.Find("Message0/Name").GetComponent<TMP_Text>().text, Is.EqualTo("Tessa"));
+            TapTarget(panel.Find("Close"));
+            yield return new WaitForSecondsRealtime(.6f);
+            Assert.That(GameObject.Find("DialogueCard"), Is.Null);
+        }
+
         [UnityTest]
         public IEnumerator DialogueCardFollowsTutorialAndAllowsGameplayWhileHeld()
         {
@@ -188,27 +306,8 @@ namespace MadByteLabs.After.Automation.Tests
         [UnityTest]
         public IEnumerator DialogueBurstStopsAfterThreeAndKeepsOverflowUnread()
         {
-            CreateSession(dialogue: DialoguePreview.Catalog);
-            yield return StartMap();
-            yield return Ready("Map");
-            yield return Hint(Find<TutorialController>(), "city.map");
-            TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
-            yield return EnterCityCore();
-
+            yield return PrepareDialogueBurst();
             var assets = Resources.Load<AssetLibrary>("AssetLibrary");
-            var plots = m_data.UserPlaceHolderData.Values.Where(p =>
-                p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked).ToArray();
-            var types = new[] { BuildingType.EnergyFarm, BuildingType.ScrapYard, BuildingType.Warehouse };
-            m_data.UserResources.SetGameResource(GameResourceType.Scrap, 100);
-            for (int i = 0; i < types.Length; i++)
-            {
-                Assert.IsTrue(assets.TryGetBuildingTemplateByType(types[i], out var template));
-                m_data.BuildingProcess(new BuildingProcessEventArgs(plots[i].Id, template.Id,
-                    BuildingActionType.CreateBuildingRequest));
-            }
-            Assert.That(m_data.ActiveJobs.Count, Is.EqualTo(3));
-            Advance(3);
-            Assert.That(m_data.ActiveJobs, Is.Empty);
 
             double closedAt = 0;
             for (int i = 0; i < 3; i++)
@@ -229,6 +328,7 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(GameObject.Find("DialogueCard"), Is.Null);
             var snapshot = m_loader.Load(assets);
             Assert.That(snapshot.PreviewDialogue.Presented.Length, Is.EqualTo(3));
+            Assert.That(snapshot.PreviewDialogue.Read.Length, Is.EqualTo(3));
             Assert.That(snapshot.PreviewDialogue.Inbox.Length, Is.EqualTo(1));
             Assert.That(snapshot.PreviewDialogue.Inbox.Single(), Does.StartWith("preview.build."));
             Assert.That(new DialogueProgress(snapshot.PreviewDialogue).Pending, Is.Empty);

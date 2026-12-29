@@ -29,6 +29,26 @@ namespace UI.Controller
         internal MenuElementController CreateBuildingsItem() =>
             CreateItem(MenuElement.Buildings, "Buildings", m_buildingsIcon);
 
+        internal MenuElementController CreateJournalItem()
+        {
+            var item = CreateItem(MenuElement.Journal, "Journal", null);
+            var icon = item.m_itemIcon;
+            icon.color = Color.clear;
+            var book = DialogueWidgets.Node(icon.transform, "Book", 0, 0, 64, 64);
+            book.anchorMin = book.anchorMax = book.pivot = Vector2.one * .5f;
+            book.localScale = Vector3.one * (icon.rectTransform.rect.height / 64);
+            for (int i = 0; i < 2; i++)
+            {
+                int x = 3 + i * 31;
+                DialogueWidgets.Graphic(book, "Cover", null, x, 7, 28, 44).color = new Color32(173, 113, 39, 255);
+                DialogueWidgets.Graphic(book, "Page", null, x + 2, 13, 24, 42).color = new Color32(249, 209, 139, 255);
+                for (int j = 0; j < 3; j++)
+                    DialogueWidgets.Graphic(book, "Line", null, x + 6, 26 + j * 9, 16, 3).color =
+                        new Color32(121, 81, 35, 255);
+            }
+            return item;
+        }
+
         private MenuElementController CreateItem(MenuElement type, string title, Sprite icon)
         {
             var item = Instantiate(this, transform.parent);
@@ -57,6 +77,9 @@ namespace UI.Controller
                         break;
                     case MenuElement.Buildings:
                         Node.TriggerEvent(new OpenBuildingsEventArgs());
+                        break;
+                    case MenuElement.Journal:
+                        Node.TriggerEvent(new ShowPopupEventArgs(new ShowEmptyContext(PopupType.Journal)));
                         break;
                     case MenuElement.Settings:
                         Node.TriggerEvent(new ShowPopupEventArgs(new ShowEmptyContext(PopupType.Settings)));
