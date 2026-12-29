@@ -182,7 +182,7 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(root.Find("Speaker").GetComponent<TMP_Text>().text, Is.EqualTo("Tessa"));
             double shown = Time.unscaledTimeAsDouble;
             yield return Until(() => !root.gameObject.activeSelf, "automatic dismissal");
-            Assert.That(Time.unscaledTimeAsDouble - shown, Is.InRange(5.9d, 7.5d));
+            Assert.That(Time.unscaledTimeAsDouble - shown, Is.InRange(8.9d, 10.5d));
         }
 
         [UnityTest]

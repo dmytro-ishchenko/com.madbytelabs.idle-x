@@ -75,7 +75,7 @@ The [Edit Mode fixtures](../X-Idle/Assets/AfterAutomationTests/NarrativeCatalogT
 The [presenter](../X-Idle/Assets/Scripts/UI/Controller/DialoguePresenter.cs) binds to the shared UI scene at district entry. The [card](../X-Idle/Assets/Scripts/UI/Controller/DialogueCardView.cs) uses the existing Safe Area, tutorial frame, popup artwork and TextMesh Pro fonts. It sits at the bottom, occupies at most a quarter of the safe height, and leaves controls outside its graphics available. The portrait sits in front of the panel. A short line gets a shallower panel.
 
 - The panel enters in 0.30 seconds and the portrait slides in from the left in 0.35 seconds. A quiet copy of the existing opening cue plays once at 22% gain with the effects volume. No voice track is needed.
-- The entire line appears together. The six-second reading interval begins at full visibility. Tap the card to hold or resume it. The cross dismisses it. The exit lasts 0.25 seconds.
+- The entire line appears together. The nine-second reading interval begins at full visibility. Tap the card to hold or resume it. The cross dismisses it. The exit lasts 0.25 seconds.
 - Show district events only in their district. Prioritize story clues and the HQ introduction. Wait for the relevant site’s completion effect, including demolition and clearance. The map, tutorial overlay, menus, popups, offline report, travel, camera visits and application pause suppress cards. A temporary interruption freezes the timer.
 - Separate consecutive cards by 1.5 seconds. After three, preserve excess reservations in the unread inbox for step 2.9. Other districts keep their place. Construction timers, payments and crew availability stay independent.
 

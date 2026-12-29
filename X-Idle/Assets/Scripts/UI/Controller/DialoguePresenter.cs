@@ -12,7 +12,7 @@ namespace UI.Controller
     internal sealed class DialoguePresenter
     {
         private const float Enter = .35f;
-        private const float Read = 6f;
+        private const float Read = 9f;
         private const float Exit = .25f;
         private const float Gap = 1.5f;
         private const int Burst = 3;
