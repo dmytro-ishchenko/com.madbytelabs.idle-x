@@ -1330,6 +1330,60 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [UnityTest]
+        public IEnumerator TutorialUsesGroundOutlineForRubbleAndRestoresEmptyPlot()
+        {
+            yield return LoadMap();
+            yield return EnterCityCore();
+            var guide = Find<TutorialController>();
+            yield return Hint(guide, "power.plot");
+            var vacant = guide.FindTarget("focus");
+            Assert.That(GameObject.Find("Tutorial Ground"), Is.Null);
+            var blocked = m_data.UserPlaceHolderData.Values.Single(p =>
+                p.DistrictOwner == DistrictName.CityCore && p.HasRubble).Transform;
+            var camera = Camera.main;
+            var start = camera.transform.position;
+            camera.transform.position += blocked.position - vacant.position;
+            guide.Register("focus", blocked);
+            yield return Hint(guide, "power.plot");
+            var ground = blocked.Find("Tutorial Ground").GetComponent<SpriteRenderer>();
+            Assert.That(ground.enabled && ground.gameObject.activeInHierarchy, Is.True);
+            Assert.That(ground.color.a, Is.EqualTo(1f));
+
+            camera.transform.position = start;
+            guide.Register("focus", vacant);
+            yield return Hint(guide, "power.plot");
+            Assert.That(GameObject.Find("Tutorial Ground"), Is.Null);
+        }
+
+        private static void AssertBuildingFocus(TutorialController guide)
+        {
+            var plot = guide.FindTarget("focus").GetComponent<PlaceHolder>();
+            var ground = plot.transform.Find("Tutorial Ground").GetComponent<SpriteRenderer>();
+            Assert.That(ground.sprite, Is.Not.Null);
+            Assert.That(ground.enabled && ground.gameObject.activeInHierarchy, Is.True);
+            var shade = GameObject.Find("Tutorial Overlay/Focus").GetComponent<Graphic>().canvasRenderer.GetMesh();
+            Assert.That(shade.vertexCount, Is.Positive);
+            Assert.That(shade.colors32.All(c => c.r < 100), Is.True,
+                "The overlay must not draw any gold fill or rim over the building.");
+            Assert.That(ground.GetComponent<Collider>(), Is.Null);
+            Assert.That(Vector3.Dot(ground.transform.forward, Vector3.down), Is.GreaterThan(.99f));
+            var pointer = (RectTransform)GameObject.Find("Tutorial Overlay/Pointer").transform;
+            var arrow = new Vector3[4];
+            pointer.GetWorldCorners(arrow);
+            var camera = Camera.main;
+            var roof = plot.View.GameObject.GetComponentsInChildren<MeshRenderer>().Where(r => r.enabled)
+                .Max(r =>
+                {
+                    var box = r.localBounds;
+                    var up = r.localToWorldMatrix.transpose.MultiplyVector(camera.transform.up);
+                    var high = new Vector3(up.x > 0 ? box.max.x : box.min.x, up.y > 0 ? box.max.y : box.min.y,
+                        up.z > 0 ? box.max.z : box.min.z);
+                    return camera.WorldToScreenPoint(r.localToWorldMatrix.MultiplyPoint3x4(high)).y;
+                });
+            Assert.That(arrow.Min(p => p.y), Is.GreaterThan(roof), plot.name);
+        }
+
+        [UnityTest]
         public IEnumerator TutorialFollowsProductionAndEndsAfterHeadquartersFinishes()
         {
             yield return LoadMap();
@@ -1346,10 +1400,12 @@ namespace MadByteLabs.After.Automation.Tests
             yield return Hint(guide, "production.wait");
             Advance(44);
             yield return Hint(guide, "production.open");
+            AssertBuildingFocus(guide);
             var yard = Building(BuildingType.ScrapYard);
             Assert.That(guide.FindTarget("focus"), Is.SameAs(m_data.UserPlaceHolderData[yard.Id].Transform));
             SelectPlot(yard.Id);
             yield return Hint(guide, "production.review");
+            Assert.That(GameObject.Find("Tutorial Ground"), Is.Null);
             TapTarget(guide.FindTarget("focus"));
             yield return Hint(guide, "production.confirm");
             TapTarget(guide.FindTarget("focus"));
@@ -1358,6 +1414,7 @@ namespace MadByteLabs.After.Automation.Tests
             yield return Hint(guide, "hq.wait");
             Advance(252);
             yield return Hint(guide, "hq.open");
+            AssertBuildingFocus(guide);
             var hq = Building(BuildingType.MainBuilding);
             SelectPlot(hq.Id);
             yield return Hint(guide, "hq.review");

@@ -42,6 +42,12 @@ namespace UI.Tutorial
         private ScrollRect m_scroll;
         private PlaceHolder m_plot;
         private Camera m_camera;
+        private SpriteRenderer m_ground;
+        private Sprite m_groundSprite;
+        private GameObject m_building;
+        private GameObject[] m_rubble;
+        private float m_rise;
+        private Vector3 m_roof;
         private bool m_waiting;
         private bool m_compact;
         private bool m_sideCard;
@@ -54,6 +60,7 @@ namespace UI.Tutorial
 
         private void OnDisable()
         {
+            ClearGround();
             if (m_canvas)
             {
                 m_canvas.gameObject.SetActive(false);
@@ -101,6 +108,7 @@ namespace UI.Tutorial
 
         public void Hide()
         {
+            ClearGround();
             m_step = null;
             m_dismissHint = null;
             if (m_canvas)
@@ -241,18 +249,31 @@ namespace UI.Tutorial
             var target = m_controller.FindTarget(m_step.Target);
             if (target != m_target)
             {
+                ClearGround();
                 m_target = target;
                 m_scroll = target ? target.GetComponentInParent<ScrollRect>() : null;
                 m_plot = target ? target.GetComponent<PlaceHolder>() : null;
                 m_camera = m_plot ? Camera.main : null;
             }
 
+            if (m_plot && m_camera)
+                UpdateGround();
+
             Rect bounds = default;
             bool projected = target && Project(scale, out bounds);
             bool visible = projected && safe.Overlaps(bounds);
             m_focus.gameObject.SetActive(visible);
             m_pointer.gameObject.SetActive(visible && !m_waiting);
-            if (visible)
+            if (m_ground)
+                m_ground.gameObject.SetActive(visible);
+            if (visible && m_ground)
+            {
+                float pixelsPerUnit = m_camera.pixelHeight / (2f * m_camera.orthographicSize * scale);
+                m_focus.SetRaisedPlot(m_plotCorners, m_rise * pixelsPerUnit, bounds.yMax);
+                if (m_building)
+                    m_ground.color = new Color(1, 1, 1, .87f + .13f * Mathf.Sin(Time.unscaledTime * 3.9f));
+            }
+            else if (visible)
             {
                 m_focus.SetTarget(bounds, m_plot ? m_plotCorners : null, m_panel, m_waiting);
             }
@@ -262,6 +283,81 @@ namespace UI.Tutorial
             {
                 PositionArrow(safe, bounds);
             }
+        }
+
+        private void ClearGround()
+        {
+            if (m_ground)
+            {
+                m_ground.gameObject.SetActive(false);
+                Destroy(m_ground.gameObject);
+            }
+            // A district can unload the renderer before the persistent tutorial is hidden.
+            if (m_groundSprite)
+            {
+                Destroy(m_groundSprite.texture);
+                Destroy(m_groundSprite);
+            }
+            m_ground = null;
+            m_groundSprite = null;
+            m_building = null;
+            m_rubble = null;
+        }
+
+        private void UpdateGround()
+        {
+            var building = m_plot.View?.GameObject;
+            var rubble = m_plot.Rubble;
+            if (ReferenceEquals(building, m_building) && rubble == m_rubble)
+                return;
+
+            ClearGround();
+            if (!building && rubble == null)
+                return;
+
+            m_building = building;
+            m_rubble = rubble;
+            m_ground = TutorialFocus.CreateGround(m_plot.transform, m_plot.PlotBounds.size.x, building);
+            m_groundSprite = m_ground.sprite;
+
+            // The district camera pans and zooms at a fixed angle. Measure the mesh bounds once
+            // in camera units, keeping the cutout close to each of the two rear plot edges.
+            var up = m_camera.transform.up;
+            var right = m_camera.transform.right;
+            var plot = m_plot.PlotBounds;
+            var back = plot.center + Vector3.Scale(plot.extents, new Vector3(Mathf.Sign(up.x), 0, Mathf.Sign(up.z)));
+            var edgeX = Mathf.Abs(right.x) > .001f ? up - right * (up.x / right.x) : up;
+            var edgeZ = Mathf.Abs(right.z) > .001f ? up - right * (up.z / right.z) : up;
+            m_roof = back;
+            m_rise = 0;
+            void Measure(GameObject root)
+            {
+                foreach (var mesh in root.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!mesh.enabled || mesh.forceRenderingOff)
+                        continue;
+                    // Rotated cranes and antennas have much looser world-aligned bounds.
+                    var box = mesh.localBounds;
+                    var matrix = mesh.localToWorldMatrix;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var point = matrix.MultiplyPoint3x4(new Vector3(
+                            (i & 1) == 0 ? box.min.x : box.max.x,
+                            (i & 2) == 0 ? box.min.y : box.max.y,
+                            (i & 4) == 0 ? box.min.z : box.max.z));
+                        if (Vector3.Dot(point - m_roof, up) > 0)
+                            m_roof = point;
+                        var delta = point - back;
+                        m_rise = Mathf.Max(m_rise, Mathf.Max(Vector3.Dot(delta, edgeX), Vector3.Dot(delta, edgeZ)));
+                    }
+                }
+            }
+
+            if (building)
+                Measure(building);
+            else
+                foreach (var group in rubble)
+                    Measure(group);
         }
 
         private bool Project(float scale, out Rect bounds)
@@ -308,6 +404,8 @@ namespace UI.Tutorial
                 max = Vector2.Max(max, m_plotCorners[i]);
             }
 
+            if (m_ground)
+                max.y = Mathf.Max(max.y, m_camera.WorldToScreenPoint(m_roof).y / scale);
             bounds = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
             return true;
         }
