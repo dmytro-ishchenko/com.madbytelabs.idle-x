@@ -1674,7 +1674,9 @@ namespace MadByteLabs.After.Automation.Tests
             var items = rows.GetComponentsInChildren<InfoElement>();
             var row = items.Single(item => Field<TMP_Text>(item, "m_name").text == label);
             Assert.That(row, Is.SameAs(items.Last()), "Time must follow all requirements and costs.");
-            Assert.That(Field<Image>(row, "m_icon").sprite, Is.SameAs(UIConfig.Instance.WorkClock));
+            var icon = Field<Image>(row, "m_icon");
+            Assert.IsTrue(icon.isActiveAndEnabled);
+            Assert.That(icon.sprite.name, Is.EqualTo("BrassStopwatch"));
             Assert.IsFalse(Field<Image>(row, "m_status").gameObject.activeSelf);
             var value = Field<TMP_Text>(row, "m_value");
             Assert.IsFalse(value.isTextTruncated, value.text);

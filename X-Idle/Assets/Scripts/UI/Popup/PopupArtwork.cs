@@ -11,6 +11,7 @@ namespace UI.Popup
         [SerializeField] private Sprite m_buildingRequirement;
         [SerializeField] private Sprite m_production;
         [SerializeField] private Sprite m_storage;
+        [SerializeField] private Sprite m_workDuration;
         [SerializeField] private Sprite m_Frame;
         [SerializeField] private Sprite m_Rows;
         [SerializeField] private Sprite m_Level;
@@ -35,6 +36,7 @@ namespace UI.Popup
         public Sprite BuildingRequirement => m_buildingRequirement;
         public Sprite Production => m_production;
         public Sprite Storage => m_storage;
+        public Sprite WorkDuration => m_workDuration;
 
         public Sprite Resolve(Sprite original)
         {

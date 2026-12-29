@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Data.Utility;
 using TMPro;
-using UI.Config;
 using UI.Controller;
 using UI.Event.Context;
 using UI.Popup.Info;
@@ -78,7 +77,7 @@ namespace UI.Popup.Upgrade
                         reason ??= $"Need {DataUtility.ValueToString(resource.RequireAmount - resource.Count)} more {resource.Name}";
                 }
 
-            Add(m_requirementRows, UIConfig.Instance.WorkClock, "Upgrade time",
+            Add(m_requirementRows, Artwork?.WorkDuration, "Upgrade time",
                 WorkDisplay.Duration(model.DurationSeconds));
             m_upgrade.gameObject.SetActive(model.CanUpgrade);
             m_reason.transform.parent.gameObject.SetActive(!model.CanUpgrade);
