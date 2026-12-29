@@ -14,6 +14,8 @@ Shared continuity with the comics, protected prebuilt HQ, complete dossiers and 
 
 ## Steps and acceptance criteria
 
+[Step 2.1 results](NarrativeCoverage.md) and [verified gameplay keys](NarrativeCoverage.csv) establish the baseline for cast mapping and catalog validation.
+
 | Step | Deliverable | Verification before approval |
 | --- | --- | --- |
 | 2.1 | Generate a coverage report from the Unity building catalog, requirements, progression and plot transitions. List available, deferred and unresolved event keys. | Check every reachable upgrade target individually. Exclude the empty placeholder, HQ construction and demolition, district access and failed actions. Establish whether there are one or two playable clearance classes. |
@@ -25,7 +27,7 @@ Shared continuity with the comics, protected prebuilt HQ, complete dossiers and 
 | 2.7 | **Post-release update.** Place characters at designated buildings, restore placement on scene load and add a short arrival or idle animation. Define where each specialist goes after the last building of their type is demolished. | Reuse launch character IDs and preserve the journal and HQ introduction state. Verify one person per type across copies and districts, relocation, demolition, return, camera zoom and tap targets in City Core and Ironworks. No duplicate characters, repeated introductions or construction sounds on reload. |
 | 2.8 | Present one nonblocking portrait card at a time, including the one-time HQ introduction. Defer during tutorial focus, dialogs, travel and offline reports. Keep dialogue delivery independent of the construction queue. | Verify camera and construction input, small screens, long text, simultaneous completions and manual dismissal. Review card timing and any optional sound with existing work cues. |
 | 2.9 | Provide a journal with unread status, filters, explicit rereading and notification settings for all, story only or off. | Preserve deferred and interrupted entries. Send outdated reactions to history. Test a crash before, during and after presentation. A manual reread never spends another line or reveals locked content. |
-| 2.10 | Play through Energy Farm and Water Extractor in a staging build. Cover construction, upgrade to L2 and demolition, HQ introduction and confirmed clearance classes. | Review 80 lines with one clearance class or 90 with two, assuming ten HQ introductions. Verify the end-to-end experience online and offline before scaling up. |
+| 2.10 | Play through Energy Farm and Water Extractor in a staging build. Cover construction, upgrade to L2 and demolition, HQ introduction and confirmed clearance classes. | Review 80 lines across six building events, one shared rubble event and the proposed HQ introduction, assuming ten variants per key. Verify the end-to-end experience online and offline before scaling up. |
 | 2.11 | Author, review, localize and integrate the remaining launch content in batches by building and event. | Every active key has exactly ten unique approved variants per supported language with consistent IDs. Reconcile the release build with the [content matrix](https://app.notion.com/p/4447ba915317814da801e14b46224889). |
 | 2.12 | Run launch checks and publish a coverage and regression report. | Edit Mode, Play Mode and mobile lifecycle checks pass. Compare identical city routes with presentation on and off. Verify save isolation, frame cost, memory and full approved coverage. Test the HQ introduction, dialogue cards and journal recovery without character models or scene anchors. |
 
@@ -34,7 +36,7 @@ Shared continuity with the comics, protected prebuilt HQ, complete dossiers and 
 - [ConstructionScheduler](../X-Idle/Assets/Scripts/Data/Processor/ConstructionScheduler.cs) applies clearance before publishing the job. [UserDataProcessor](../X-Idle/Assets/Scripts/Data/Processor/UserDataProcessor.cs) drains job changes while simulating offline time. Capture both paths before the city checkpoint. A live HUD subscription alone misses offline changes.
 - [ApplicationData](../X-Idle/Assets/Scripts/Data/ApplicationData.cs) publishes work changes after a save attempt, including when a retry is needed. Keep a recoverable pending record and withhold delivery until durable. Handle demolition separately.
 - [CityTutorial](../X-Idle/Assets/Scripts/UI/Tutorial/CityTutorial.cs) owns tutorial focus. Coordinate display with it and existing popups. Narrative delivery never consumes a crew or a waiting slot.
-- At the checked-in level caps, HQ and Radio Tower reach L5 and six types reach L20. This gives 122 potential upgrade keys plus seven build and seven demolition keys. Including one proposed introduction key and one or two clearance keys yields 138 or 139 sets, or 1,380 or 1,390 lines per language. Actual reachability and clearance semantics require step 2.1. A Locked plot alone does not establish a radiation event.
+- Step 2.1 verified 137 gameplay keys across the two accessible districts. Add the proposed one-time HQ introduction for 138 launch sets, or 1,380 lines per language at ten variants each. Both playable clearance sites share one rubble key.
 
 ## Follow-up scope
 
