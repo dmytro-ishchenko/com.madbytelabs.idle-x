@@ -83,7 +83,7 @@ Save schema 5 adds an inbox of line IDs. Before revealing a card, checkpoint it 
 
 ### Trying the card in Unity
 
-In Editor Play Mode, an empty authoring pack enables [temporary English dialogue](../X-Idle/Assets/Scripts/Data/Narrative/DialoguePreview.cs) with [nine temporary portraits](../X-Idle/Assets/Editor/Narrative/TemporaryPortraits.png). Enter City Core and let the tutorial focus clear or skip it. Complete an Energy Farm to see Tessa. The preview supplies one example per key, with shared wording across upgrade levels. Preview decisions live separately from production decisions and the preview assets are excluded from players. A populated authoring pack takes precedence. The release check still requires approved art, text and translations.
+In Editor Play Mode, an empty authoring pack enables [temporary English dialogue](../X-Idle/Assets/Scripts/Data/Narrative/DialoguePreview.cs) with [nine temporary portraits](../X-Idle/Assets/Editor/Narrative/TemporaryPortraits.png). Enter City Core and let the tutorial focus clear or skip it. Complete an Energy Farm to see Tessa. The eight pilot keys have ten variants each. Other keys retain one sample per key with shared wording across upgrade levels. Editor preview decisions live separately from production decisions. Ordinary players exclude these assets. A populated authoring pack takes precedence. The release check still requires approved art, text and translations.
 
 The [Play Mode tests](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.cs) cover the tutorial, UI input, short and long text, temporary interruptions, manual and automatic dismissal, and overflow after three cards.
 
@@ -97,6 +97,29 @@ Open **Menu → Journal** on the map or in a district. A gold diamond marks unre
 - Schema 6 saves read IDs and the selected speaker and text with the city checkpoint. Schemas 4 and 5 treat previously confirmed lines as read. Earlier schema 6 preferences are ignored. Archived messages stay in history. Older reservations acquire their text when the matching catalog is available. Saved copy remains readable after retirement, even without a portrait. A full profile reset clears the journal.
 
 [Edit Mode tests](../X-Idle/Assets/AfterAutomationTests/NarrativeCatalogTests.cs) cover recovery, save migration and stale events. [Play Mode tests](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.cs) exercise the menu, filters, pending cards, reading, paging and badge with the isolated preview.
+
+## Step 2.10 — Pilot for editorial review
+
+The [English pilot](NarrativePilot.tsv) contains 80 drafts. Review each row by its stable line ID. The first variant keeps the original preview ID and copy. Other variants use suffixes `.02` through `.10`. Reordering the rows does not change their IDs. The pilot has no personal reveals, prerequisite flags or gameplay grants.
+
+| Speaker | Event keys | Variants |
+| --- | --- | ---: |
+| [Marcus](https://app.notion.com/p/4447ba91531781a0903ce393fc9e57ab) | `intro.MainBuilding` | 10 |
+| [Tessa](https://app.notion.com/p/4447ba915317810eb1ccdfe5683e8054) | `build.EnergyFarm`, `upgrade.EnergyFarm.2`, `dismantle.EnergyFarm` | 30 |
+| [Elias](https://app.notion.com/p/4447ba915317815aa0e6cdaa437bae87) | `build.WaterExtractor`, `upgrade.WaterExtractor.2`, `dismantle.WaterExtractor` | 30 |
+| [Viktor](https://app.notion.com/p/4447ba91531781e49d09f12c79465972) | `clear.rubble` shared by City Core and Ironworks | 10 |
+
+### Run the pilot
+
+Use **Tools → A.F.T.E.R. → Narrative → Build Windows pilot** with Windows selected in Unity. The [builder](../X-Idle/Assets/Editor/Narrative/NarrativePilotBuild.cs) checks the eight pools against the cast manifest and writes a Windows x64 development player to a fresh folder under `X-Idle/Builds`. To choose another empty folder set `AFTER_PILOT_OUTPUT`. Keep the data folder beside `AfterPilot.exe`. Only this build uses the `AFTER_NARRATIVE_PILOT` define and copies the TSV and temporary atlas into the output. Its saves live in `NarrativePilot/UserData` under the player data directory. The in-memory approval status allows the preview to exercise the real selector. The authoring catalogs and release validation remain independent.
+
+Enter City Core and finish or skip the tutorial to see Marcus introduce himself once. Complete each site, upgrade to level 2 and dismantle. Water Extractor requires HQ level 2. Clear rubble when the site requirements are met. Reopen Journal to see the original event context. A fresh profile sees only one HQ variant and can clear at most two sites.
+
+### Verification
+
+- Edit Mode validates all eight pools and simulates eleven occurrences of each repeatable key, restoring the ledger after five. Ten selections are unique and the eleventh is silent.
+- Play Mode runs the eight events in City Core twice using an isolated, funded test profile. One route advances the foreground clock. The other pauses during timed work, advances the offline clock and checks that the report appears before the card. Both verify the speaker, portrait, text fit, journal and restored ledger. Demolition is always a player action.
+- Check the drafts and temporary portraits before approving further writing. This pilot leaves final art, shipping locales and the remaining event sets open.
 
 ## Integration points and estimates
 

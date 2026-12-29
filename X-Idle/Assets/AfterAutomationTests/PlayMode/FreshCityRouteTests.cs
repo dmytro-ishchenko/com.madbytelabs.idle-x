@@ -122,6 +122,123 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
 #if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator DialoguePilotInForeground() => PlayPilot(offline: false);
+
+        [UnityTest]
+        public IEnumerator DialoguePilotAfterOfflineWork() => PlayPilot(offline: true);
+
+        private IEnumerator PlayPilot(bool offline)
+        {
+            var pack = DialoguePreview.Pilot;
+            CreateSession(dialogue: pack);
+            yield return StartMap();
+            yield return Ready("Map");
+            yield return Hint(Find<TutorialController>(), "city.map");
+            TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
+            yield return EnterCityCore();
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            var journal = (IDialogueJournal)m_data;
+
+            IEnumerator ReadCard(string key, string name)
+            {
+                yield return Until(() => GameObject.Find("DialogueCard") &&
+                    GameObject.Find("DialogueCard").GetComponent<CanvasGroup>().alpha == 1, key);
+                yield return null;
+                var card = GameObject.Find("DialogueCard").transform;
+                var entry = journal.Entries.First();
+                var line = pack.Lines.Single(l => l.Id == entry.Id);
+                Assert.That(line.EventKey, Is.EqualTo(key));
+                Assert.That(entry.Speaker, Is.EqualTo(name));
+                Assert.That(card.Find("Speaker").GetComponent<TMP_Text>().text, Is.EqualTo(name));
+                Assert.That(card.Find("Portrait").GetComponent<Image>().sprite, Is.SameAs(entry.Portrait));
+                var body = card.Find("Message").GetComponent<TMP_Text>();
+                Assert.That(body.text, Is.EqualTo(line.Translations.Single().Text));
+                Assert.That(body.text, Is.EqualTo(entry.Text));
+                foreach (var variant in pack.Lines.Where(l => l.EventKey == key))
+                {
+                    body.text = variant.Translations.Single().Text;
+                    body.ForceMeshUpdate();
+                    Assert.That(body.isTextOverflowing, Is.False, variant.Id);
+                }
+                body.text = entry.Text;
+                TapTarget(card.Find("Close"));
+                yield return Until(() => !card.gameObject.activeSelf, "dismiss " + key);
+                Assert.That(journal.UnreadCount, Is.Zero);
+            }
+
+            IEnumerator FinishWork(string plot, ConstructionJobKind kind)
+            {
+                Assert.That(m_data.ActiveJobs.Single().Kind, Is.EqualTo(kind));
+                if (offline)
+                {
+                    m_data.SetPaused(true);
+                    m_ticks.ElapseOffline(63);
+                    m_data.SetPaused(false);
+                    yield return Until(() => m_popups.IsShowing(PopupType.OfflineReward), "offline " + kind);
+                    Assert.That(GameObject.Find("DialogueCard"), Is.Null);
+                    m_popups.CloseAllPopups();
+                    yield return Ready("CityCore");
+                }
+                else
+                    FinishJob(plot, kind);
+
+                var completed = m_data.NarrativeEvents.Last();
+                Assert.That(completed.PlotId, Is.EqualTo(plot));
+                Assert.That(completed.Source, Is.EqualTo(offline
+                    ? NarrativeEventSource.OfflineCompletion : NarrativeEventSource.Player));
+            }
+
+            yield return ReadCard(NarrativeEvent.HeadquartersKey, "Marcus");
+            // Fund only the test profile. The player build retains the normal economy and timers.
+            Building(BuildingType.MainBuilding).SetLevel(4);
+            foreach (var type in new[] { BuildingType.EnergyFarm, BuildingType.WaterExtractor })
+            {
+                string name = type == BuildingType.EnergyFarm ? "Tessa" : "Elias";
+                var plot = m_data.UserPlaceHolderData.Values.First(p =>
+                    p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked);
+                Assert.That(assets.TryGetBuildingTemplateByType(type, out var template), Is.True);
+                var costs = m_data.GetCreateBuildingContext(template).Resources;
+                if (costs != null)
+                    foreach (var cost in costs)
+                        m_data.UserResources.SetGameResource(cost.ResourceType, cost.RequireAmount);
+                m_data.BuildingProcess(new BuildingProcessEventArgs(plot.Id, template.Id,
+                    BuildingActionType.CreateBuildingRequest));
+                yield return FinishWork(plot.Id, ConstructionJobKind.Build);
+                yield return ReadCard("build." + type, name);
+
+                var building = Building(type);
+                foreach (var cost in m_data.GetUpgradeBuildingContext(building).RequirementsModel.Resources)
+                    m_data.UserResources.SetGameResource(cost.ResourceType, cost.RequireAmount);
+                m_data.BuildingProcess(m_data.GetUpgradeBuildingContext(building).Request);
+                yield return FinishWork(plot.Id, ConstructionJobKind.Upgrade);
+                yield return ReadCard("upgrade." + type + ".2", name);
+                m_data.BuildingProcess(new BuildingProcessEventArgs(plot.Id, template.Id,
+                    BuildingActionType.DismantleBuildingRequest));
+                yield return ReadCard("dismantle." + type, name);
+            }
+
+            var rubble = m_data.UserPlaceHolderData.Values.Single(p =>
+                p.DistrictOwner == DistrictName.CityCore && p.HasRubble);
+            m_data.UserResources.SetGameResource(GameResourceType.Scrap, 150);
+            m_data.UserResources.SetGameResource(GameResourceType.Parts, 10);
+            m_data.UserResources.SetGameResource(GameResourceType.Data, 10);
+            m_data.UnlockPlaceHolder(new UnlockPlaceholderEventArgs(rubble.Id));
+            yield return FinishWork(rubble.Id, ConstructionJobKind.ClearRubble);
+            yield return ReadCard("clear.rubble", "Viktor");
+
+            var save = m_loader.Load(assets);
+            Assert.That(save.Dialogue.Decisions, Is.Empty);
+            var restored = new DialogueProgress(save.PreviewDialogue);
+            restored.PrepareJournal(DialogueSelector.Create(pack), new NarrativeEventLog(save.NarrativeEvents),
+                save.NarrativeEvents);
+            restored.MarkSaved();
+            Assert.That(restored.Pending, Is.Empty);
+            Assert.That(restored.UnreadCount, Is.Zero);
+            Assert.That(restored.Entries.Count, Is.EqualTo(8));
+            CollectionAssert.AreEqual(journal.Entries.Select(e => e.Id), restored.Entries.Select(e => e.Id));
+        }
+
         private IEnumerator PrepareDialogueBurst()
         {
             CreateSession(dialogue: DialoguePreview.Catalog);
@@ -209,7 +326,7 @@ namespace MadByteLabs.After.Automation.Tests
             yield return new WaitForSecondsRealtime(.6f);
             Assert.That(GameObject.Find("DialogueCard"), Is.Null);
             var saved = m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary"));
-            Assert.That(saved.PreviewDialogue.Read.Single(), Is.EqualTo("preview.intro.MainBuilding"));
+            Assert.That(saved.PreviewDialogue.Read.Single(), Is.EqualTo(journal.Entries.Single(e => e.Speaker == "Marcus").Id));
             Assert.That(saved.PreviewDialogue.Decisions.Count, Is.EqualTo(4));
             Assert.That(saved.PreviewDialogue.Inbox, Is.Empty);
             Assert.That(saved.Dialogue.Decisions, Is.Empty);
@@ -293,7 +410,7 @@ namespace MadByteLabs.After.Automation.Tests
             var assets = Resources.Load<AssetLibrary>("AssetLibrary");
             var save = m_loader.Load(assets);
             Assert.That(save.Dialogue.Decisions, Is.Empty);
-            Assert.That(save.PreviewDialogue.Presented.Single(), Is.EqualTo("preview.intro.MainBuilding"));
+            Assert.That(save.PreviewDialogue.Presented.Single(), Does.StartWith("preview.intro.MainBuilding"));
             Assert.That(assets.TryGetBuildingTemplateByType(BuildingType.EnergyFarm, out var farm), Is.True);
             m_data.BuildingProcess(new BuildingProcessEventArgs(plot.Id, farm.Id, BuildingActionType.CreateBuildingRequest));
             Advance(3);

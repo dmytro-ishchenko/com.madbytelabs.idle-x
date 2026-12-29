@@ -13,6 +13,9 @@ namespace Data.Narrative
 
         internal static DialogueCatalog Load()
         {
+#if AFTER_NARRATIVE_PILOT && !UNITY_EDITOR
+            return DialoguePreview.Pilot;
+#else
             var pack = Resources.Load<DialogueCatalog>("Narrative/Dialogue");
 #if UNITY_EDITOR
             // Authoring assets stay outside player builds until the approved pack is staged.
@@ -20,6 +23,7 @@ namespace Data.Narrative
                 pack = UnityEditor.AssetDatabase.LoadAssetAtPath<DialogueCatalog>(AuthoringPath);
 #endif
             return pack;
+#endif
         }
 
         public CharacterCatalog Cast;

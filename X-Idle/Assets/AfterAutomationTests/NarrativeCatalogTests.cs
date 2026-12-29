@@ -96,6 +96,73 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
+        public void PilotMatchesTheEightReviewedEventsAndKeepsLegacyPreviewIds()
+        {
+            var report = NarrativePilotBuild.Validate();
+            Assert.That(report.Pools.Count, Is.EqualTo(8));
+            var pilot = DialoguePreview.Pilot;
+            Assert.That(pilot.Lines.Length, Is.EqualTo(80));
+            var preview = DialoguePreview.Catalog;
+            Assert.That(preview.Lines.Select(l => l.Id).Distinct().Count(), Is.EqualTo(preview.Lines.Length));
+            foreach (var pair in report.Pools)
+            {
+                var lines = pilot.Lines.Where(l => l.EventKey == pair.Key).ToArray();
+                Assert.That(lines.Length, Is.EqualTo(10));
+                Assert.That(lines.All(l => l.SpeakerId == pair.Value.SpeakerId), Is.True);
+                Assert.That(lines.Any(l => l.Id == "preview." + pair.Key), Is.True);
+                CollectionAssert.AreEquivalent(lines.Select(l => l.Id),
+                    preview.Lines.Where(l => l.EventKey == pair.Key).Select(l => l.Id));
+            }
+        }
+
+        [TestCase("build.EnergyFarm", BuildingType.EnergyFarm, ConstructionJobKind.Build)]
+        [TestCase("build.WaterExtractor", BuildingType.WaterExtractor, ConstructionJobKind.Build)]
+        [TestCase("upgrade.EnergyFarm.2", BuildingType.EnergyFarm, ConstructionJobKind.Upgrade)]
+        [TestCase("upgrade.WaterExtractor.2", BuildingType.WaterExtractor, ConstructionJobKind.Upgrade)]
+        [TestCase("dismantle.EnergyFarm", BuildingType.EnergyFarm, null)]
+        [TestCase("dismantle.WaterExtractor", BuildingType.WaterExtractor, null)]
+        [TestCase("clear.rubble", BuildingType.EnergyFarm, ConstructionJobKind.ClearRubble)]
+        public void PilotDrawsEachRepeatablePoolWithoutReplacement(string key, BuildingType type,
+            ConstructionJobKind? kind)
+        {
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            Assert.That(assets.TryGetBuildingTemplateByType(type, out var template), Is.True);
+            var events = new List<NarrativeEvent>();
+            for (int i = 1; i <= 11; i++)
+            {
+                var site = new BuildingModel("plot" + i, DistrictName.CityCore, template,
+                    kind == ConstructionJobKind.Upgrade ? 2 : 1);
+                var plot = new PlaceholderModel(site.Id, site.DistrictOwner, template.Id,
+                    kind == ConstructionJobKind.ClearRubble ? PlaceHolderStatus.Locked : PlaceHolderStatus.Occupied,
+                    PlaceHolderType.InnerRingA);
+                if (!kind.HasValue)
+                {
+                    events.Add(NarrativeEvent.Dismantled(plot, site, 1000 + i));
+                    continue;
+                }
+                var job = ConstructionJob.Restore(new ConstructionJobSaveModel
+                {
+                    JobId = i.ToString("x32"), Kind = kind.Value, State = ConstructionJobState.Completed,
+                    DistrictOwner = site.DistrictOwner, PlotId = site.Id, BuildingTemplateId = template.Id,
+                    CurrentLevel = site.Level - 1, TargetLevel = site.Level, CompletesAtUtcMs = 1000 + i
+                });
+                events.Add(NarrativeEvent.Completed(job, plot, site, offline: i % 2 == 0));
+            }
+
+            var pack = DialoguePreview.Pilot;
+            var selector = DialogueSelector.Create(pack);
+            var progress = new DialogueProgress();
+            progress.Resolve(selector, events.Take(5).ToArray());
+            progress = new DialogueProgress(progress.Snapshot());
+            progress.Resolve(selector, events);
+            var decisions = progress.Snapshot().Decisions;
+            Assert.That(decisions.Count, Is.EqualTo(11));
+            CollectionAssert.AreEquivalent(pack.Lines.Where(l => l.EventKey == key).Select(l => l.Id),
+                decisions.Take(10).Select(d => d.LineId));
+            Assert.That(decisions.Last().Result, Is.EqualTo(DialogueResult.Exhausted));
+        }
+
+        [Test]
         public void TenReservationsSurviveReplayAndNeverBorrowFromAnotherLevel()
         {
             Populate(new Dictionary<string, string> { [Key] = Speaker, ["upgrade.EnergyFarm.3"] = Speaker });
