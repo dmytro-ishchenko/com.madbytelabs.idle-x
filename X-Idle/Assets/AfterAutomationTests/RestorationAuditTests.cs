@@ -1,0 +1,330 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Data;
+using Data.ContentLibrary;
+using Data.Enum;
+using Data.Events;
+using Data.Loader;
+using Data.Model;
+using Data.Processor;
+using Data.Utility;
+using NUnit.Framework;
+using UnityEngine;
+using static Data.Enum.BuildingType;
+using R = Data.Enum.GameResourceType;
+
+namespace MadByteLabs.After.Automation.Tests
+{
+    public sealed class RestorationAuditTests
+    {
+        private sealed class OfflineClock : IProcessor
+        {
+            public bool IsStarted { get; private set; }
+            public event Action OnProcess { add { } remove { } }
+            public void StartProcess(float tickTime) => IsStarted = true;
+            public void StopProcess() => IsStarted = false;
+        }
+
+        private static readonly R[] ResourcesInReport = { R.Scrap, R.Energy, R.Food, R.Water, R.Parts, R.Data };
+        private readonly List<string> m_rows = new();
+        private readonly Dictionary<R, decimal> m_cost = new();
+        private ApplicationData m_app;
+        private AssetLibrary m_assets;
+        private string m_folder;
+        private long m_time;
+        private long m_work;
+        private double m_scrap;
+        private double m_parts;
+
+        [SetUp]
+        public void SetUp()
+        {
+            m_folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            m_assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            m_time = 1000;
+            m_work = 0;
+            m_scrap = m_parts = 0;
+            m_rows.Clear();
+            m_cost.Clear();
+        }
+
+        private void LoadCity()
+        {
+            m_app = new ApplicationData(new UserDataLoader(Path.Combine(m_folder, "SaveModel.json")),
+                new OfflineClock(), () => m_time, () => m_time, m_assets);
+            m_app.InitApplicationData(null);
+            m_app.SetCurrentDistrict(DistrictName.CityCore);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (Directory.Exists(m_folder))
+                Directory.Delete(m_folder, true);
+        }
+
+        [Test]
+        public void FreshCityCanReachAllTenObjectivesWithoutRewards()
+        {
+            LoadCity();
+            Assert.That(m_app.CrewCount, Is.EqualTo(1));
+            Assert.That(m_app.QueueCapacity, Is.Zero);
+            var hq = m_app.UserBuildings.Single(b => b.Template.BuildingContext.BuildingType == MainBuilding);
+            Assert.That(hq.Level, Is.EqualTo(1));
+            var farm = Build(EnergyFarm);
+            var yard = Build(ScrapYard);
+            Upgrade(farm, 2);
+            Upgrade(yard, 2);
+            Checkpoint(1);
+
+            var store = Build(Warehouse);
+            Upgrade(store, 2);
+            Upgrade(hq, 2);
+            Checkpoint(2, (R.Scrap, 60));
+
+            Upgrade(farm, 4);
+            Upgrade(yard, 4);
+            var pump = Build(WaterExtractor);
+            var garden = Build(Greenhouse);
+            Upgrade(pump, 3);
+            Upgrade(garden, 3);
+            Checkpoint(3, (R.Food, 50), (R.Water, 60));
+
+            Assert.That(m_app.CanEnterDistrict(DistrictName.Ironworks), Is.False);
+            Upgrade(hq, 3);
+            Assert.That(m_app.CanEnterDistrict(DistrictName.Ironworks), Is.True);
+            var shop = Build(Workshop);
+            Upgrade(shop, 5);
+            Checkpoint(4, (R.Parts, 150));
+
+            Upgrade(store, 5);
+            Upgrade(hq, 4);
+            var radio = Build(RadioTower);
+            var gate = Clear(DistrictName.Ironworks, PlaceHolderType.IronworksDataGate, PlaceHolderStatus.Blocked);
+            Checkpoint(5);
+
+            var second = Build(Warehouse, gate);
+            AssertOpen(gate);
+            Upgrade(store, 6);
+            Upgrade(farm, 8);
+            WaitFor(() => m_parts >= 1200, "1200 Parts produced");
+            Checkpoint(6, (R.Parts, 700), (R.Food, 800));
+
+            var ring = Clear(DistrictName.CityCore, PlaceHolderType.InnerRingB, PlaceHolderStatus.Locked);
+            Assert.That(m_app.CanEnterDistrict(DistrictName.Ironworks), Is.True);
+            AssertOpen(gate);
+            AssertOpen(ring);
+            Checkpoint(7, (R.Data, 300));
+
+            Upgrade(hq, 5);
+            Upgrade(store, 11);
+            Upgrade(second, 4);
+            Upgrade(shop, 10);
+            Upgrade(pump, 8);
+            Checkpoint(8, (R.Parts, 4500), (R.Water, 7000));
+
+            Build(ScrapYard, ring);
+            Upgrade(farm, 14);
+            Upgrade(pump, 10);
+            Upgrade(garden, 13);
+            Upgrade(second, 13);
+            Checkpoint(9, (R.Data, 3000), (R.Food, 16000));
+
+            Upgrade(store, 16);
+            Upgrade(shop, 15);
+            Upgrade(radio, 5);
+            Build(ScrapYard);
+            WaitFor(() => m_scrap >= 120000, "120000 Scrap produced");
+            Checkpoint(10, (R.Parts, 25000), (R.Data, 6000));
+
+            Assert.That(m_app.UserPlaceHolderData[gate].Status, Is.EqualTo(PlaceHolderStatus.Occupied));
+            Assert.That(m_app.UserPlaceHolderData[ring].Status, Is.EqualTo(PlaceHolderStatus.Occupied));
+            var final = ResourcesInReport.Select(Stock).ToArray();
+            m_app.SetPaused(true);
+            LoadCity();
+            AssertOpen(gate);
+            AssertOpen(ring);
+            CollectionAssert.AreEqual(final, ResourcesInReport.Select(Stock));
+            Assert.That(m_app.ActiveJobs, Is.Empty);
+
+            m_rows.Insert(0, "objective,elapsed_s,stage_work_s,occupied,free,stage_job_costs,delivery," +
+                "cap_scrap,cap_energy,cap_food,cap_water,cap_parts,cap_data,min_scrap_produced,min_parts_produced");
+            var report = Path.Combine("Library", "RestorationAudit.csv");
+            File.WriteAllLines(report, m_rows);
+            // Compare deterministic prices, durations, slots and capacities. Waiting and net output
+            // depend on tick precision. The route itself checks the actual stock and output thresholds.
+            var reference = File.ReadAllLines(Path.Combine("..", "Docs", "RestorationAudit.csv"));
+            CollectionAssert.AreEqual(reference.Select(StableColumns), m_rows.Select(StableColumns),
+                $"Review the changed economy in {report}.");
+        }
+
+        private static string StableColumns(string row) =>
+            string.Join(",", row.Split(',').Where((_, i) => i != 1 && i < 13));
+
+        [Test]
+        public void SecondWorkshopCanCloseTheFinalPartsGap()
+        {
+            Assert.That(m_assets.TryGetBuildingTemplateByType(Warehouse, out var warehouse), Is.True);
+            Assert.That(m_assets.TryGetBuildingTemplateByType(Workshop, out var shop), Is.True);
+            Assert.That(shop.BuildingContext.DuplicateModel.CanDuplicate, Is.True);
+            Assert.That(shop.BuildingContext.DuplicateModel.MaxDuplicateAmount, Is.EqualTo(2));
+            Assert.That(m_assets.TryGetGameResource(R.Parts, out var parts), Is.True);
+            var stores = new[]
+            {
+                new BuildingModel("first", DistrictName.CityCore, warehouse, 16),
+                new BuildingModel("second", DistrictName.Ironworks, warehouse, 1)
+            };
+            var one = DataUtility.GetResourceMaxCapacity(parts, 1, stores);
+            Assert.That(one, Is.EqualTo(16920));
+            Assert.That(one * 1.2f, Is.EqualTo(20304).Within(0.01));
+            Assert.That(DataUtility.GetResourceMaxCapacity(parts, 2, stores), Is.EqualTo(33840));
+        }
+
+        // Hold the first warehouse fixed and find the lowest second level for the limiting resource.
+        // The 20% increase exists only in this comparison. The actual route pays at base capacity.
+        [TestCase(R.Food, 800, 5, 1, 1)]
+        [TestCase(R.Water, 7000, 11, 4, 1)]
+        [TestCase(R.Food, 16000, 11, 13, 12)]
+        [TestCase(R.Parts, 25000, 16, 12, 9)]
+        public void SecondWarehouseThreshold(R type, int delivery, int first, int baseline, int boosted)
+        {
+            Assert.That(m_assets.TryGetGameResource(type, out var resource), Is.True);
+            Assert.That(m_assets.TryGetBuildingTemplateByType(Warehouse, out var warehouse), Is.True);
+            Assert.That(warehouse.BuildingContext.DuplicateModel.MaxDuplicateAmount, Is.EqualTo(2));
+            int Required(int percent) => Enumerable.Range(1, warehouse.BuildingContext.MaxLevel)
+                .First(level => (DataUtility.GetCapacity(resource, first) + DataUtility.GetCapacity(resource, level))
+                    * percent >= delivery * 100);
+            Assert.That(Required(100), Is.EqualTo(baseline));
+            Assert.That(Required(120), Is.EqualTo(boosted));
+        }
+
+        private float Stock(R type) => m_app.UserResources.GetGameResourceValue(type);
+
+        private void Elapse(long seconds)
+        {
+            Assert.That(seconds, Is.InRange(1L, 28800L));
+            var scrap = Stock(R.Scrap);
+            var parts = Stock(R.Parts);
+            m_app.SetPaused(true);
+            m_time += seconds;
+            m_app.SetPaused(false);
+            // No grants or queued jobs. Net gains omit any output consumed in the same interval.
+            m_scrap += Math.Max(0, (double)Stock(R.Scrap) - scrap);
+            m_parts += Math.Max(0, (double)Stock(R.Parts) - parts);
+        }
+
+        private void WaitFor(Func<bool> ready, string reason)
+        {
+            foreach (int seconds in new[] { 30, 120, 600, 1800, 7200, 28800, 28800, 28800, 28800 })
+            {
+                if (ready())
+                    return;
+                Elapse(seconds);
+            }
+
+            if (!ready())
+                Assert.Fail($"Objective {m_rows.Count + 1}, blocked on {reason}. " +
+                    string.Join(", ", m_app.GetResourceBalance().Select(b => $"{b.Type} {b.Stored}/{b.Capacity}")));
+        }
+
+        private void Checkpoint(int id, params (R Type, float Amount)[] delivery)
+        {
+            Assert.That(id, Is.EqualTo(m_rows.Count + 1));
+            WaitFor(() => delivery.All(item => Stock(item.Type) >= item.Amount), $"delivery {id}");
+            Assert.That(m_app.UserResources.TrySpend(delivery), Is.True);
+            var plots = m_app.UserPlaceHolderData.Values.Where(p => m_app.CanEnterDistrict(p.DistrictOwner)).ToList();
+            int occupied = plots.Count(p => p.Status == PlaceHolderStatus.Occupied);
+            int free = plots.Count(p => p.Status == PlaceHolderStatus.Unlocked);
+            var costs = string.Join(" ", ResourcesInReport.Where(r => m_cost.ContainsKey(r))
+                .Select(r => m_cost[r].ToString("0.##", CultureInfo.InvariantCulture) + r));
+            var paid = string.Join(" ", delivery.Select(d => $"{(int)d.Amount}{d.Type}"));
+            var balance = m_app.GetResourceBalance();
+            var caps = string.Join(",", ResourcesInReport.Select(r => balance.Single(b => b.Type == r).Capacity));
+            m_rows.Add($"{id:00},{m_time - 1000},{m_work},{occupied},{free},{costs},{paid},{caps}," +
+                $"{(long)m_scrap},{(long)m_parts}");
+            m_cost.Clear();
+            m_work = 0;
+        }
+
+        private void Complete(string id, ConstructionJobKind kind, int level, Action submit)
+        {
+            var plot = m_app.UserPlaceHolderData[id];
+            m_app.SetCurrentDistrict(plot.DistrictOwner);
+            WaitFor(() =>
+            {
+                var before = ResourcesInReport.ToDictionary(r => r, Stock);
+                submit();
+                if (m_app.ActiveJobs.Count == 0)
+                {
+                    CollectionAssert.AreEqual(ResourcesInReport.Select(r => before[r]), ResourcesInReport.Select(Stock));
+                    return false;
+                }
+
+                foreach (var type in ResourcesInReport)
+                {
+                    // Prices have up to two decimal places. Drop float noise from the stock delta.
+                    var paid = Math.Round((decimal)(before[type] - Stock(type)), 2);
+                    Assert.That(paid, Is.GreaterThanOrEqualTo(0m));
+                    if (paid != 0)
+                        m_cost[type] = m_cost.GetValueOrDefault(type) + paid;
+                }
+                return true;
+            }, $"{kind} {id} L{level}");
+
+            var job = m_app.ActiveJobs.Single();
+            Assert.That(job.Kind, Is.EqualTo(kind));
+            Assert.That(job.PlotId, Is.EqualTo(id));
+            Assert.That(job.TargetLevel, Is.EqualTo(level));
+            var seconds = (job.DurationMs + 999) / 1000;
+            m_work += seconds;
+            Elapse(seconds);
+            Assert.That(m_app.GetOfflineReward().CompletedJobs.Single().JobId, Is.EqualTo(job.JobId));
+            Assert.That(job.State, Is.EqualTo(ConstructionJobState.Completed));
+        }
+
+        private BuildingModel Build(BuildingType type, string preferredId = null)
+        {
+            Assert.That(m_assets.TryGetBuildingTemplateByType(type, out var template), Is.True);
+            var plot = m_app.UserPlaceHolderData.Values.Where(p => m_app.CanEnterDistrict(p.DistrictOwner) &&
+                p.Status == PlaceHolderStatus.Unlocked && (preferredId == null || p.Id == preferredId))
+                .OrderBy(p => p.DistrictOwner)
+                .ThenBy(p => p.Id, StringComparer.Ordinal).FirstOrDefault();
+            Assert.That(plot, Is.Not.Null, $"No open plot for {type} at objective {m_rows.Count + 1}");
+            var args = new BuildingProcessEventArgs(plot.Id, template.Id, BuildingActionType.CreateBuildingRequest);
+            Complete(plot.Id, ConstructionJobKind.Build, 1, () => m_app.BuildingProcess(args));
+            var model = m_app.UserBuildingsData.BuildingsMap[plot.Id];
+            Assert.That(model.Template.Id, Is.EqualTo(template.Id));
+            Assert.That(model.Level, Is.EqualTo(1));
+            return model;
+        }
+
+        private void Upgrade(BuildingModel model, int target)
+        {
+            for (int next = model.Level + 1; next <= target; next++)
+            {
+                var args = new BuildingProcessEventArgs(m_app.UserPlaceHolderData[model.Id], model.Level);
+                Complete(model.Id, ConstructionJobKind.Upgrade, next, () => m_app.BuildingProcess(args));
+                Assert.That(model.Level, Is.EqualTo(next));
+            }
+        }
+
+        private string Clear(DistrictName district, PlaceHolderType type, PlaceHolderStatus status)
+        {
+            var plot = m_app.UserPlaceHolderData.Values.Single(p => p.DistrictOwner == district && p.PlaceHolderType == type);
+            Assert.That(plot.Status, Is.EqualTo(status));
+            Assert.That(plot.Id, Is.EqualTo(type == PlaceHolderType.IronworksDataGate
+                ? "8df548e0311657061adbf97" : "8de88d4dccca2d89357a0c8"));
+            Complete(plot.Id, ConstructionJobKind.ClearRubble, 0,
+                () => m_app.UnlockPlaceHolder(new UnlockPlaceholderEventArgs(plot.Id)));
+            Assert.That(m_app.UserPlaceHolderData[plot.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
+            return plot.Id;
+        }
+
+        private void AssertOpen(string id) =>
+            Assert.That(m_app.UserPlaceHolderData[id].Status,
+                Is.EqualTo(PlaceHolderStatus.Unlocked).Or.EqualTo(PlaceHolderStatus.Occupied));
+    }
+}

@@ -2,7 +2,7 @@
 
 [Integration task TASK-QJMWRK](https://app.notion.com/p/4457ba91531780e097a0efcef9b83424) · `feat/restoration-protocol` · baseline `74ff5a3fa`
 
-**3.0 is a proposal.** This commit records the plan only. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
+**3.1 audited.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). Gameplay changes remain pending. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
 
 ## Experience to prove first
 
