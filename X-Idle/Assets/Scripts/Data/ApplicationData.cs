@@ -123,7 +123,8 @@ namespace Data
 
             var catalog = m_dialogue ? m_dialogue : DialogueCatalog.Load();
 #if UNITY_EDITOR
-            if (m_allowPreview && catalog && catalog.Lines is { Length: 0 })
+            if (m_allowPreview && catalog && catalog.Lines.Any(line => line.Status == Approval.InReview) &&
+                !catalog.Lines.Any(line => line.Status is Approval.Approved or Approval.Published))
                 catalog = DialoguePreview.Catalog;
             m_preview = DialoguePreview.IsPreview(catalog);
 #endif

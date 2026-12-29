@@ -96,6 +96,69 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
+        public void LaunchCopyHasTenStableEnglishSlotsForEveryActiveKey()
+        {
+            var source = AssetDatabase.LoadAssetAtPath<DialogueCatalog>(NarrativeCatalogAudit.CatalogPath);
+            var manifest = NarrativeManifest.Load();
+            var preview = DialoguePreview.Catalog;
+            Assert.That(preview, Is.Not.SameAs(source));
+            Assert.That(preview.Cast, Is.Not.SameAs(source.Cast));
+            Assert.That(AssetDatabase.Contains(preview), Is.False);
+            var report = NarrativeValidator.Check(preview, manifest);
+            Assert.That(report.Errors, Is.Empty);
+            Assert.That(report.Pools.Values.All(p => p.InitiallyEligible == 10), Is.True);
+            Assert.That(source.Lines.Length, Is.EqualTo(1380));
+            Assert.That(source.Lines.Select(l => l.Id).Distinct().Count(), Is.EqualTo(1380));
+            Assert.That(source.Locales, Does.Contain("en"));
+
+            foreach (var pool in source.Lines.GroupBy(l => l.EventKey))
+            {
+                string[] parts = pool.Key.Split('.');
+                string name = System.Text.RegularExpressions.Regex.Replace(parts[1], "(?<!^)[A-Z]", "_$0")
+                    .ToLowerInvariant();
+                string stem = parts[0] switch
+                {
+                    "intro" => "hq.introduce",
+                    "clear" => "plot.rubble.clear",
+                    "upgrade" => $"{name}.upgrade.l{int.Parse(parts[2]):00}",
+                    _ => name + "." + parts[0]
+                };
+                CollectionAssert.AreEquivalent(Enumerable.Range(1, 10).Select(i => $"dlg.{stem}.{i:000}"),
+                    pool.Select(l => l.Id), pool.Key);
+                Assert.That(pool.All(l => l.SpeakerId == manifest[pool.Key]), Is.True, pool.Key);
+                Assert.That(pool.All(l => l.Status is Approval.InReview or Approval.Approved or Approval.Published),
+                    Is.True, pool.Key);
+            }
+
+            // The in-memory review must not unlock unapproved lines in the normal selector.
+            var release = DialogueSelector.Create(source);
+            foreach (var line in source.Lines.Where(l => l.Status == Approval.InReview))
+                Assert.That(release == null || !release.TryGetLine(line.Id, out _), Is.True, line.Id);
+        }
+
+        [Test]
+        public void LaunchReviewKeepsEachUpgradeLevelSeparateAfterRestart()
+        {
+            var selector = DialogueSelector.Create(DialoguePreview.Catalog);
+            var events = Enumerable.Range(2, 19)
+                .SelectMany(level => Enumerable.Range(1, 11).Select(i => Upgrade(level * 100 + i, level))).ToList();
+            var progress = new DialogueProgress();
+            progress.Resolve(selector, events.Take(57).ToArray());
+            progress = new DialogueProgress(progress.Snapshot());
+            progress.Resolve(selector, events);
+            var decisions = progress.Snapshot().Decisions;
+            Assert.That(decisions.Count, Is.EqualTo(events.Count));
+            for (int i = 0; i < events.Count; i++)
+            {
+                var decision = decisions[i];
+                if (i % 11 == 10)
+                    Assert.That(decision.Result, Is.EqualTo(DialogueResult.Exhausted));
+                else
+                    Assert.That(selector.Card(decision, events[i]), Is.Not.Null, events[i].EventKey);
+            }
+        }
+
+        [Test]
         public void PilotMatchesTheEightReviewedEventsAndKeepsLegacyPreviewIds()
         {
             var report = NarrativePilotBuild.Validate();

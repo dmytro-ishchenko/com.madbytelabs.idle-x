@@ -1,6 +1,6 @@
 # Step 2.3 — Narrative catalogs
 
-The [dialogue asset](../X-Idle/Assets/AssetDataBase/Narrative/Dialogue.asset) links the [cast](../X-Idle/Assets/AssetDataBase/Narrative/Characters.asset) and [facts](../X-Idle/Assets/AssetDataBase/Narrative/Facts.asset). The three authoring assets live outside Resources. The Editor can load them for selection tests. They contain nine launch speakers, nine sourced role notes and no production dialogue. Portraits and final copy still need approval. No test content is exported.
+The [dialogue asset](../X-Idle/Assets/AssetDataBase/Narrative/Dialogue.asset) links the [cast](../X-Idle/Assets/AssetDataBase/Narrative/Characters.asset) and [facts](../X-Idle/Assets/AssetDataBase/Narrative/Facts.asset). The three authoring assets live outside Resources. The Editor can load them for selection tests. They contain nine launch speakers, nine sourced role notes and [1,380 English lines in review](LivingWorldNarrative.md#step-211--english-launch-dialogue). The preview uses temporary portraits. No review content is exported automatically.
 
 ## Working in Unity
 
@@ -14,11 +14,11 @@ The release check can also run from the repository root in CI.
 unity run X-Idle -- -nographics -executeMethod After.Narrative.Editor.NarrativeCatalogAudit.ValidateRelease
 ```
 
-The initial catalogs intentionally fail this check. Before filling them, expect 138 incomplete sets, nine missing portraits and 18 draft records. A passing Edit Mode suite verifies the validator, not content readiness.
+For the step 2.11 review snapshot the audit reports 1,380 lines in review, 138 pools awaiting approval, nine missing portraits and 18 draft cast and fact records. The Editor can preview the text while the release check keeps publication blocked.
 
 ## Content contract
 
-- **Versioning.** All assets use the supported schema and the same positive content revision. Advance the revision together when publishing an updated pack. This version is separate from the save schema. Preserve existing IDs across translations and reordering. Move retired IDs to the corresponding catalog’s `RetiredIds` list so validation rejects reuse. Historical journal text and migration are separate persistence work.
+- **Versioning.** All assets use the supported schema and the same positive content revision. Advance the revision together when publishing an updated pack. This version is separate from the save schema. Preserve existing IDs across translations and reordering. Move retired IDs to the corresponding catalog’s `RetiredIds` list so validation rejects reuse. The journal retains the original text of past messages.
 - **Cast.** The [step 2.2 assignments](NarrativeCast.csv) determine the speaker for each [step 2.1 event](NarrativeCoverage.csv) and `intro.MainBuilding`. Only the nine approved assignments are active. A role assignment alone does not approve a portrait, localized name or biographical text. Each character requires a sprite and names and roles for every configured locale. Existing comic IDs are optional unique cross-references.
 - **Facts.** Provide a summary, knowledge owners in `KnownBy`, a minimum reveal stage and any prerequisite fact IDs or flags. `RequiredFactIds` describe prior facts that must also be available. Use an explicit story flag when an actual prior reveal is required. A referenced fact must be known by the speaker. The line cannot precede the fact’s stage.
 - **Dialogue.** Set a stable ID that doubles as the localization key, exact event key, speaker, category, positive weight and translations. Add `SourceFactIds` for factual claims. A line may depend on a previous line or a story flag. Optional dialogue can grant its own flags. The main story owns `ExternalFlags` and optional lines cannot grant them.

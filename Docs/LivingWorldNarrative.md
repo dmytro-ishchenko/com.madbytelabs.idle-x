@@ -83,7 +83,7 @@ Save schema 5 adds an inbox of line IDs. Before revealing a card, checkpoint it 
 
 ### Trying the card in Unity
 
-In Editor Play Mode, an empty authoring pack enables [temporary English dialogue](../X-Idle/Assets/Scripts/Data/Narrative/DialoguePreview.cs) with [nine temporary portraits](../X-Idle/Assets/Editor/Narrative/TemporaryPortraits.png). Enter City Core and let the tutorial focus clear or skip it. Complete an Energy Farm to see Tessa. The eight pilot keys have ten variants each. Other keys retain one sample per key with shared wording across upgrade levels. Editor preview decisions live separately from production decisions. Ordinary players exclude these assets. A populated authoring pack takes precedence. The release check still requires approved art, text and translations.
+In Editor Play Mode the [review catalog](../X-Idle/Assets/Scripts/Data/Narrative/DialoguePreview.cs) uses [nine temporary portraits](../X-Idle/Assets/Editor/Narrative/TemporaryPortraits.png) and a separate preview ledger. Enter City Core and let tutorial focus clear or skip it. Complete an Energy Farm to see Tessa. See [step 2.11](#step-211--english-launch-dialogue) for the full set.
 
 The [Play Mode tests](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.cs) cover the tutorial, UI input, short and long text, temporary interruptions, manual and automatic dismissal, and overflow after three cards.
 
@@ -120,6 +120,31 @@ Enter City Core and finish or skip the tutorial to see Marcus introduce himself 
 - Edit Mode validates all eight pools and simulates eleven occurrences of each repeatable key, restoring the ledger after five. Ten selections are unique and the eleventh is silent.
 - Play Mode runs the eight events in City Core twice using an isolated, funded test profile. One route advances the foreground clock. The other pauses during timed work, advances the offline clock and checks that the report appears before the card. Both verify the speaker, portrait, text fit, journal and restored ledger. Demolition is always a player action.
 - Check the drafts and temporary portraits before approving further writing. This pilot leaves final art, shipping locales and the remaining event sets open.
+
+## Step 2.11 — English launch dialogue
+
+[Dialogue.asset](../X-Idle/Assets/AssetDataBase/Narrative/Dialogue.asset) holds the working English copy for the [launch matrix](https://app.notion.com/p/4447ba915317814da801e14b46224889). Each slot has a stable ID, event key, speaker, category, dossier URL and English translation. The [writing guide](https://app.notion.com/p/4447ba91531781eea4bccc4ba3f0ee6f) informs the voices, maintenance details, humor and attributed rumors. Personal observations avoid unconfirmed backstories. No entry unlocks a fact or changes the economy.
+
+| Speaker | Subject | Introduction | Build | Upgrade | Dismantle | Clearance | Total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Marcus | Main Building | 10 | 0 | 40 | 0 | 0 | 50 |
+| Nora | Warehouse | 0 | 10 | 190 | 10 | 0 | 210 |
+| Tessa | Energy Farm | 0 | 10 | 190 | 10 | 0 | 210 |
+| Ruth | Greenhouse | 0 | 10 | 190 | 10 | 0 | 210 |
+| Iris | Radio Tower | 0 | 10 | 40 | 10 | 0 | 60 |
+| Mara | Scrap Yard | 0 | 10 | 190 | 10 | 0 | 210 |
+| Elias | Water Extractor | 0 | 10 | 190 | 10 | 0 | 210 |
+| Arthur | Workshop | 0 | 10 | 190 | 10 | 0 | 210 |
+| Viktor | Rubble in both districts | 0 | 0 | 0 | 0 | 10 | 10 |
+| **Total** | **138 pools** | **10** | **70** | **1,220** | **70** | **10** | **1,380** |
+
+The 80 pilot slots have been edited for the launch catalog, including conditional wording about power and water. The original pilot stays reproducible. The other 1,300 lines cover 130 additional pools. Both playable clearance sites use `clear.rubble`. Radiation access has no verified completion event. The protected headquarters has a one-time introduction and four upgrade pools.
+
+**Review in Unity.** Open the authoring asset to inspect a line by its stable ID, such as `dlg.warehouse.upgrade.l12.003`. Run Play Mode with the review catalog to read cards or use Menu → Journal. The preview clones the source, attaches temporary portraits and maps slots to existing preview IDs so previously consumed IDs stay consumed. Older journal entries retain their saved text. The pilot fixture stays separate.
+
+**Publication.** The only configured locale is `en`. Keep the same line IDs when adding translations. All entries are `InReview` pending editorial sign-off. The [release validator](NarrativeCatalogs.md) checks the original assets. Final character art and approval of cast, facts and dialogue are still required. The preview cannot publish content or grant production story flags.
+
+**Unity coverage.** Edit Mode compares IDs, assignments and all ten slots per key against the verified manifest. It checks exhaustion and restart across every Energy Farm target level. Play Mode lays out the full set in the actual dialogue card and checks text, role and display name. Existing tests cover the pilot, interruption, burst limit and journal.
 
 ## Integration points and estimates
 

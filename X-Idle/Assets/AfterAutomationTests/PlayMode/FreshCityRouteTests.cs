@@ -123,6 +123,41 @@ namespace MadByteLabs.After.Automation.Tests
 
 #if UNITY_EDITOR
         [UnityTest]
+        public IEnumerator DialogueLaunchCopyFitsEveryCardIncludingTheLongestVariants()
+        {
+            yield return LoadMap();
+            var pack = DialoguePreview.Catalog;
+            var people = pack.Cast.Characters.ToDictionary(c => c.Id);
+            var safeArea = Field<RectTransform>(Find<GameUIController>(), "m_safeArea");
+            var view = new DialogueCardView(safeArea, Find<MenuController>().transform);
+            var message = Field<TMP_Text>(view, "m_message");
+            var role = Field<TMP_Text>(view, "m_role");
+            var speaker = Field<TMP_Text>(view, "m_name");
+            int count = 0;
+            foreach (var line in pack.Lines)
+            {
+                var person = people[line.SpeakerId];
+                var card = new DialogueCard(line.Id, null, person.Portrait,
+                    person.Names.Single(t => t.Locale == "en").Text, person.Roles.Single(t => t.Locale == "en").Text,
+                    line.Translations.Single(t => t.Locale == "en").Text);
+                view.Show(card);
+                view.Read(1);
+                foreach (var label in new[] { message, role, speaker })
+                {
+                    label.ForceMeshUpdate();
+                    Assert.That(label.isTextOverflowing, Is.False, line.Id);
+                    Assert.That(label.isTextTruncated, Is.False, line.Id);
+                    Assert.That(label.textBounds.size.y, Is.LessThanOrEqualTo(label.rectTransform.rect.height + 1),
+                        line.Id);
+                }
+                if (++count % 50 == 0)
+                    yield return null;
+            }
+            view.Hide();
+            Assert.That(count, Is.EqualTo(1380));
+        }
+
+        [UnityTest]
         public IEnumerator DialoguePilotInForeground() => PlayPilot(offline: false);
 
         [UnityTest]
