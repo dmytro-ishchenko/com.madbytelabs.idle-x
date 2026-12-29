@@ -9,6 +9,8 @@ using Data.Model;
 using Data.Model.Popup;
 using Data.Utility;
 using TMPro;
+using UI.Config;
+using UI.Controller;
 using UI.Event.Context;
 using UI.Popup.Info;
 using UnityEngine;
@@ -165,7 +167,10 @@ namespace UI.Popup.Create
                 }
 
             if (!hasCost && requirements.HasValidCost)
-                SetCost(row, null, "Cost", "Free", true, false);
+                SetCost(row++, null, "Cost", "Free", true, false);
+
+            SetCost(row, UIConfig.Instance.WorkClock, "Build time", WorkDisplay.Duration(requirements.DurationSeconds),
+                met: true, showStatus: false);
             m_createButton.gameObject.SetActive(reason == null);
             m_reason.transform.parent.gameObject.SetActive(reason != null);
             m_reason.text = reason ?? string.Empty;

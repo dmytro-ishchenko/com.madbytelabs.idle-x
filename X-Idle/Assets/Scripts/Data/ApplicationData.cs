@@ -299,9 +299,13 @@ namespace Data
             return true;
         }
 
-        public UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel) =>
-            DataUtility.GetUpgradeBuildingContext(buildingModel, m_assetLibrary, m_userData,
-                m_scheduler.HasSpace && !IsPlotReserved(buildingModel.Id));
+        public UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel)
+        {
+            bool hasDuration = m_balance.TryGetUpgradeSeconds(buildingModel.Template.BuildingContext.BuildingType,
+                buildingModel.Level + 1, out int seconds);
+            return DataUtility.GetUpgradeBuildingContext(buildingModel, m_assetLibrary, m_userData,
+                hasDuration && m_scheduler.HasSpace && !IsPlotReserved(buildingModel.Id), seconds);
+        }
 
         public bool CanBuildAny()
         {
@@ -376,9 +380,10 @@ namespace Data
 
         public CreateBuildingRequirementsContext GetCreateBuildingContext(IBuildingTemplate template)
         {
+            bool hasDuration = m_balance.TryGetBuildSeconds(template.BuildingContext.BuildingType, out int seconds);
             return DataUtility.GetCreateBuildingRequirementContext(m_userData.UserResources,
-                m_userData.UserBuildingsData, template, m_assetLibrary, m_scheduler.HasSpace,
-                m_scheduler.PendingCopies(template.Id));
+                m_userData.UserBuildingsData, template, m_assetLibrary, hasDuration && m_scheduler.HasSpace,
+                m_scheduler.PendingCopies(template.Id), seconds);
         }
 
         public OfflineReward GetOfflineReward()

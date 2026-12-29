@@ -646,6 +646,46 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [UnityTest]
+        public IEnumerator WorkDurationFollowsSelectionAndTargetLevelBeforePayment()
+        {
+            CreateSession(fastTimers: false);
+            yield return StartMap();
+            yield return Ready("Map");
+            yield return EnterCityCore();
+            var plot = m_data.UserPlaceHolderData.Values.First(p =>
+                p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked);
+            SelectPlot(plot.Id);
+            var picker = Find<CreateBuildingPopup>();
+            var rows = Field<Transform>(picker, "m_costRows");
+            foreach (var (type, duration) in new[]
+            {
+                (BuildingType.EnergyFarm, "00:15"), (BuildingType.Warehouse, "01:00"),
+                (BuildingType.RadioTower, "05:00"), (BuildingType.ScrapYard, "00:10")
+            })
+            {
+                var choice = picker.GetComponentsInChildren<BuildingElement>()
+                    .Single(item => item.Template.BuildingContext.BuildingType == type);
+                Click(choice, "m_elementButton");
+                Advance(1);
+                yield return null;
+                Assert.That(DurationLabel(rows, "Build time"), Is.EqualTo(duration), type.ToString());
+            }
+
+            m_popups.CloseAllPopups();
+            var hq = Building(BuildingType.MainBuilding);
+            hq.SetLevel(3);
+            SelectPlot(hq.Id);
+            Click(Find<SelectBuildingPopup>(), "m_upgrade");
+            var upgrade = Find<UpgradeBuildingPopup>();
+            yield return null;
+            Assert.IsFalse(upgrade.UpgradeTarget.gameObject.activeSelf);
+            Assert.That(DurationLabel(Field<Transform>(upgrade, "m_requirementRows"), "Upgrade time"),
+                Is.EqualTo("01:00:00"));
+            Assert.IsEmpty(m_data.ActiveJobs);
+            m_popups.CloseAllPopups();
+        }
+
+        [UnityTest]
         public IEnumerator DefaultTimersCarryTheTutorialToPaidClearanceWithoutGrants()
         {
             CreateSession(fastTimers: false);
@@ -1628,6 +1668,19 @@ namespace MadByteLabs.After.Automation.Tests
             }
         }
 
+        private static string DurationLabel(Transform rows, string label)
+        {
+            Canvas.ForceUpdateCanvases();
+            var items = rows.GetComponentsInChildren<InfoElement>();
+            var row = items.Single(item => Field<TMP_Text>(item, "m_name").text == label);
+            Assert.That(row, Is.SameAs(items.Last()), "Time must follow all requirements and costs.");
+            Assert.That(Field<Image>(row, "m_icon").sprite, Is.SameAs(UIConfig.Instance.WorkClock));
+            Assert.IsFalse(Field<Image>(row, "m_status").gameObject.activeSelf);
+            var value = Field<TMP_Text>(row, "m_value");
+            Assert.IsFalse(value.isTextTruncated, value.text);
+            return value.text;
+        }
+
         private IEnumerator Build(BuildingType type)
         {
             var plot = m_data.UserPlaceHolderData.Values.First(item =>
@@ -1638,7 +1691,9 @@ namespace MadByteLabs.After.Automation.Tests
                 .Single(item => item.Template?.BuildingContext.BuildingType == type);
             Assert.That(row.IsAvailable, Is.True, type.ToString());
             Click(row, "m_elementButton");
-            var labels = Field<Transform>(popup, "m_costRows").GetComponentsInChildren<TMP_Text>()
+            var rows = Field<Transform>(popup, "m_costRows");
+            string duration = DurationLabel(rows, "Build time");
+            var labels = rows.GetComponentsInChildren<TMP_Text>()
                 .Select(label => label.text).ToArray();
             var costs = m_data.GetCreateBuildingContext(row.Template).Resources;
             if (type is BuildingType.EnergyFarm or BuildingType.ScrapYard)
@@ -1655,6 +1710,8 @@ namespace MadByteLabs.After.Automation.Tests
 
             Click(popup, "m_createButton");
             Assert.That(Building(type).Id, Is.EqualTo(plot.Id));
+            var job = m_data.ActiveJobs.Single(j => j.PlotId == plot.Id);
+            Assert.That(duration, Is.EqualTo(WorkDisplay.Clock(job.DurationMs / 1000)));
             if (costs != null)
             {
                 foreach (var cost in costs)
@@ -1680,7 +1737,11 @@ namespace MadByteLabs.After.Automation.Tests
             }
             SelectPlot(building.Id);
             Click(Find<SelectBuildingPopup>(), "m_upgrade");
-            Click(Find<UpgradeBuildingPopup>(), "m_upgrade");
+            var popup = Find<UpgradeBuildingPopup>();
+            string duration = DurationLabel(Field<Transform>(popup, "m_requirementRows"), "Upgrade time");
+            Click(popup, "m_upgrade");
+            var job = m_data.ActiveJobs.Single(j => j.PlotId == building.Id);
+            Assert.That(duration, Is.EqualTo(WorkDisplay.Clock(job.DurationMs / 1000)));
             Assert.That(building.Level, Is.EqualTo(level));
             foreach (var cost in costs)
             {

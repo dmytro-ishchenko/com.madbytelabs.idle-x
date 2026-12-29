@@ -122,7 +122,7 @@ namespace Data.Utility
 
         internal static CreateBuildingRequirementsContext GetCreateBuildingRequirementContext(
             UserResources userResources, UserBuildingsData userBuildingsData, IBuildingTemplate buildingTemplate,
-            IAssetLibrary assetLibrary, bool canSchedule = true, int reservedCopies = 0)
+            IAssetLibrary assetLibrary, bool canSchedule = true, int reservedCopies = 0, int durationSeconds = 0)
         {
             List<BuildingContextModel> buildings = null;
             List<ResourceContextModel> resources = null;
@@ -159,7 +159,7 @@ namespace Data.Utility
 
             return new CreateBuildingRequirementsContext(buildingTemplate.Name, buildingTemplate.Description,
                 buildingTemplate.Icon, buildings, resources, createCosts != null,
-                canSchedule && CanCreateBuilding(userBuildingsData, buildingTemplate, reservedCopies));
+                canSchedule && CanCreateBuilding(userBuildingsData, buildingTemplate, reservedCopies), durationSeconds);
         }
 
         internal static bool CanUpgrade(BuildingModel building, UserData user,
@@ -173,7 +173,7 @@ namespace Data.Utility
         }
 
         internal static UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel,
-            IAssetLibrary assetLibrary, UserData user, bool canSchedule = true)
+            IAssetLibrary assetLibrary, UserData user, bool canSchedule = true, int durationSeconds = 0)
         {
             var data = user.UserBuildingsData;
             var plot = user.UserPlaceHolderData.PlaceHolderDataMap[buildingModel.Id];
@@ -208,7 +208,7 @@ namespace Data.Utility
                 buildingModel.Level, buildingModel.Template.IconWide, plot,
                 BuildingInfoBuilder.GetProductionInfoModel(buildingModel, data),
                 BuildingInfoBuilder.GetUseResourcesModels(buildingModel),
-                new RequirementsModel(buildings, resources), canUpgrade);
+                new RequirementsModel(buildings, resources), canUpgrade, durationSeconds);
         }
 
         internal static float UpgradeResourceCost(float cost, int buildingLevel, float costGrowth)

@@ -32,6 +32,8 @@ namespace UI.Controller
 
         internal static long Seconds(ConstructionJob job, long now) => (job.RemainingMs(now) + 999) / 1000;
 
+        internal static string Duration(int seconds) => seconds > 0 ? Clock(seconds) : "—";
+
         internal static string Clock(long seconds) => seconds >= 3600
             ? $"{seconds / 3600:00}:{seconds / 60 % 60:00}:{seconds % 60:00}"
             : $"{seconds / 60:00}:{seconds % 60:00}";

@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using Data.Utility;
 using TMPro;
+using UI.Config;
+using UI.Controller;
 using UI.Event.Context;
 using UI.Popup.Info;
 using UnityEngine;
@@ -76,6 +78,8 @@ namespace UI.Popup.Upgrade
                         reason ??= $"Need {DataUtility.ValueToString(resource.RequireAmount - resource.Count)} more {resource.Name}";
                 }
 
+            Add(m_requirementRows, UIConfig.Instance.WorkClock, "Upgrade time",
+                WorkDisplay.Duration(model.DurationSeconds));
             m_upgrade.gameObject.SetActive(model.CanUpgrade);
             m_reason.transform.parent.gameObject.SetActive(!model.CanUpgrade);
             m_reason.text = reason ?? "Requirements not met";
@@ -111,11 +115,11 @@ namespace UI.Popup.Upgrade
             m_upgrade.onClick.RemoveAllListeners();
         }
 
-        private void Add(Transform parent, Sprite icon, string label, string value, bool met = true)
+        private void Add(Transform parent, Sprite icon, string label, string value, bool? met = null)
         {
             var row = Instantiate(m_row, parent);
-            row.Init(PopupSprite(icon), label, value, met ? Cream : Unmet);
-            row.ShowStatus(parent == m_requirementRows ? (met ? m_requirementMet : m_requirementUnmet) : null);
+            row.Init(PopupSprite(icon), label, value, met == false ? Unmet : Cream);
+            row.ShowStatus(met switch { true => m_requirementMet, false => m_requirementUnmet, null => null });
             row.ShowSeparator(m_rows.Exists(item => item.transform.parent == parent));
             row.gameObject.SetActive(true);
             m_rows.Add(row);

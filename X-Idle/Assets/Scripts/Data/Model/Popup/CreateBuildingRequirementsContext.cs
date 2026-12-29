@@ -7,8 +7,9 @@ namespace Data.Model.Popup
     {
         public CreateBuildingRequirementsContext(string name, string description, Sprite icon,
             List<BuildingContextModel> buildings, List<ResourceContextModel> resources,
-            bool hasValidCost = true, bool meetsRequirements = true)
+            bool hasValidCost = true, bool meetsRequirements = true, int durationSeconds = 0)
         {
+            DurationSeconds = durationSeconds;
             HasValidCost = hasValidCost;
             MeetsRequirements = meetsRequirements;
             Name = name;
@@ -18,6 +19,7 @@ namespace Data.Model.Popup
             Description = description;
         }
 
+        public int DurationSeconds { get; }
         public bool HasValidCost { get; }
         public bool MeetsRequirements { get; }
         public string Name { get; }
