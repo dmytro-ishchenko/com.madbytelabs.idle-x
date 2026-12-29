@@ -29,6 +29,7 @@ namespace Data
         bool IsPlotReserved(string plotId);
         bool TryCancelQueuedJob(string jobId);
         event Action OnConstructionChanged;
+        event Action<ConstructionJob> OnQueueOrderChanged;
         event Action<ConstructionJob> OnConstructionStarted;
         event Action<ConstructionJob> OnConstructionCompleted;
         event Action<UserResources> OnUserResourcesChanged;

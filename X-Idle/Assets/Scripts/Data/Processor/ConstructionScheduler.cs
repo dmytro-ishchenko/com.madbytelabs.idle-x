@@ -99,6 +99,7 @@ namespace Data.Processor
                 return false;
 
             m_queue.Add(job);
+            m_changes.Enqueue(job);
             return true;
         }
 
@@ -176,7 +177,12 @@ namespace Data.Processor
         internal bool TryCancel(string jobId)
         {
             var job = m_queue.Find(item => item.JobId == jobId);
-            return job != null && job.TryCancel() && m_queue.Remove(job);
+            if (job == null || !job.TryCancel())
+                return false;
+
+            m_queue.Remove(job);
+            m_changes.Enqueue(job);
+            return true;
         }
 
         internal bool CompleteDue(long nowUtcMs)

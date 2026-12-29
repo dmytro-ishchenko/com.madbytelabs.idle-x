@@ -185,6 +185,7 @@ namespace MadByteLabs.After.Automation.Tests
             var queue = m_app.QueuedJobs.ToArray();
             Assert.That(queue.Length, Is.EqualTo(2));
             int events = 0;
+            m_app.OnQueueOrderChanged += _ => events++;
             m_app.OnConstructionStarted += _ => events++;
             m_app.OnConstructionCompleted += _ => events++;
             m_app.SetPaused(true);
@@ -377,6 +378,8 @@ namespace MadByteLabs.After.Automation.Tests
         public void ReservationsProtectPlotsAndCopyLimitsUntilCancellation()
         {
             EnableQueue();
+            var orders = new List<ConstructionJobState>();
+            m_app.OnQueueOrderChanged += job => orders.Add(job.State);
             Scrap = 100;
             Build(m_city[0], BuildingType.Warehouse);
             Build(m_city[1], BuildingType.Warehouse);
@@ -388,6 +391,7 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(m_app.TryCancelQueuedJob(m_app.ActiveJobs.Single().JobId), Is.False);
             Assert.That(m_app.TryCancelQueuedJob(pending.JobId), Is.True);
             Assert.That(m_app.TryCancelQueuedJob(pending.JobId), Is.False);
+            Assert.That(orders, Is.EqualTo(new[] { ConstructionJobState.Queued, ConstructionJobState.Cancelled }));
             Assert.That(m_app.IsPlotReserved(pending.PlotId), Is.False);
             Build(m_city[2], BuildingType.Warehouse);
             Assert.That(m_app.QueuedJobs.Single().PlotId, Is.EqualTo(m_city[2].Id));

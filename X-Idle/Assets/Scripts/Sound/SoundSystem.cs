@@ -11,6 +11,7 @@ namespace Sound
         private const string AmbientVolumeKey = "AmbientVolume";
         private const float AmbientFadeSeconds = 0.25f;
         private const int WorkFadeMilliseconds = 500;
+        private const double WorkPulseGapSeconds = 4;
         private SoundTemplate m_soundTemplate;
         private AudioSource m_ambientSource;
         private AudioClip m_sceneAmbient;
@@ -24,6 +25,11 @@ namespace Sound
         // The latch hits at 1.55 s in Big Valve Close B. Match the 1.5 s curtain travel.
         private const float GateClosePitch = 1.55f / 1.5f;
         private const float CurtainGain = 0.28f;
+        private AudioSource m_workStart;
+        private AudioSource m_workFinish;
+        private AudioSource m_workPulse;
+        private float m_pulseGain = 1f;
+        private double m_nextPulseTime;
         private AudioSource m_construction;
         private AudioSource m_upgrade;
         private readonly List<Func<long>> m_constructionTimers = new();
@@ -47,9 +53,13 @@ namespace Sound
             m_curtainSource = CreateSource(EffectVolumeKey);
             m_curtainSource.pitch = GateOpenPitch;
             m_effectSource = CreateSource(EffectVolumeKey);
+            m_workStart = CreateSource(EffectVolumeKey);
+            m_workFinish = CreateSource(EffectVolumeKey);
+            m_workPulse = CreateSource(EffectVolumeKey);
             m_construction = CreateSource(EffectVolumeKey);
             m_upgrade = CreateSource(EffectVolumeKey);
             m_construction.loop = m_upgrade.loop = true;
+            ApplyWorkCueVolumes();
         }
 
         private AudioSource CreateSource(string volumeKey)
@@ -103,6 +113,7 @@ namespace Sound
         public void SetCurtainOpenness(float fraction)
         {
             m_curtainOpenness = Mathf.Clamp01(fraction);
+            ApplyWorkCueVolumes();
             ApplyAmbientVolume();
             ApplyWorkVolumes();
         }
@@ -175,7 +186,45 @@ namespace Sound
         private void ApplyAmbientVolume() =>
             m_ambientSource.volume = AmbientVolume * m_curtainOpenness * m_ambientGain;
 
-        // One voice per kind of work, shared by all visible sites.
+        // A crew can finish one order and start the next on the same tick.
+        // Keep both cues, but never stack several bells or starts across plots.
+        public void PlayWorkCue(SoundType type)
+        {
+            bool done = type is SoundType.Complete or SoundType.UpgradeComplete or SoundType.ClearRubbleComplete;
+            var source = done ? m_workFinish : m_workStart;
+            if (source.isPlaying || source.volume <= 0 || !m_soundTemplate || !m_soundTemplate[type])
+                return;
+
+            m_workPulse.Stop();
+            source.clip = m_soundTemplate[type];
+            source.Play();
+        }
+
+        public void PlayWorkPulse(SoundType type, float remainingSeconds)
+        {
+            double now = Time.unscaledTimeAsDouble;
+            if (now < m_nextPulseTime || m_workPulse.volume <= 0 ||
+                m_workStart.isPlaying || m_workFinish.isPlaying || m_workPulse.isPlaying)
+                return;
+
+            var clip = m_soundTemplate ? m_soundTemplate[type] : null;
+            if (!clip || remainingSeconds < clip.length)
+                return;
+
+            // The debris recording is much quieter than either hammer.
+            m_pulseGain = type switch
+            {
+                SoundType.ClearRubble => .85f,
+                SoundType.UpgradeLoop => .18f,
+                _ => .25f
+            };
+            ApplyWorkCueVolumes();
+            m_workPulse.clip = clip;
+            m_workPulse.Play();
+            m_nextPulseTime = now + WorkPulseGapSeconds;
+        }
+
+        // One voice per kind of short work, shared by all visible sites.
         public void SetWorkActive(bool upgrading, bool active, Func<long> remainingMs = null)
         {
             var source = upgrading ? m_upgrade : m_construction;
@@ -226,9 +275,24 @@ namespace Sound
             source.volume = EffectVolume * m_curtainOpenness * gain;
         }
 
+        private void ApplyWorkCueVolumes()
+        {
+            float gain = EffectVolume * m_curtainOpenness;
+            m_workStart.volume = m_workFinish.volume = gain;
+            m_workPulse.volume = gain * m_pulseGain;
+            // A hidden district or a paused app must not resume an old one-shot.
+            if (gain <= 0)
+            {
+                m_workStart.Stop();
+                m_workFinish.Stop();
+                m_workPulse.Stop();
+            }
+        }
+
         public void SetEffectVolume(float volume)
         {
             m_effectSource.volume = Mathf.Clamp01(volume);
+            ApplyWorkCueVolumes();
             ApplyWorkVolumes();
             PlayerPrefs.SetFloat(EffectVolumeKey, EffectVolume);
         }

@@ -164,13 +164,13 @@ namespace GameEnvironment.View
                     if (mesh.bounds.max.y <= plot.transform.position.y + .1f)
                         mesh.enabled = false;
             }
-            Dismantle(plot, art, SoundType.ClearRubbleComplete);
+            Dismantle(plot, art, playBell: false);
         }
 
         internal void Dismantle(PlaceHolder plot) =>
-            Dismantle(plot, plot.View.GameObject.transform.Find("View"), SoundType.DismantleComplete);
+            Dismantle(plot, plot.View.GameObject.transform.Find("View"), playBell: true);
 
-        private void Dismantle(PlaceHolder plot, Transform art, SoundType completionSound)
+        private void Dismantle(PlaceHolder plot, Transform art, bool playBell)
         {
             if (!art || !plot.isActiveAndEnabled)
                 return;
@@ -200,7 +200,9 @@ namespace GameEnvironment.View
             Dust(sequence, site, .67f, new Vector3(2, .5f, 3));
             Dust(sequence, site, .82f, new Vector3(-1, .5f, 0), rubble: true);
             sequence.AppendInterval(.65f);
-            sequence.OnComplete(() => SoundSystem.Instance.PlaySoundEffect(completionSound));
+            // A paid clearance already rang at the deadline, even if this tween is interrupted.
+            if (playBell)
+                sequence.OnComplete(() => SoundSystem.Instance.PlaySoundEffect(SoundType.DismantleComplete));
         }
 
         private void Assemble(Sequence sequence, Transform art, Transform site, float duration)
@@ -237,7 +239,7 @@ namespace GameEnvironment.View
 
             if (sustained)
             {
-                Sustain(sequence, site, duration, boom);
+                Sustain(sequence, site, duration, SoundType.ConstructionLoop, boom);
                 sequence.Insert(duration - .5f, crane.DOScale(Vector3.zero, .5f).SetEase(Ease.InCubic));
                 return;
             }
@@ -252,7 +254,7 @@ namespace GameEnvironment.View
             sequence.Insert(1.33f, crane.DOScale(Vector3.zero, .25f).SetEase(Ease.InCubic));
         }
 
-        private void Sustain(Sequence sequence, Transform site, float duration, Transform boom)
+        private void Sustain(Sequence sequence, Transform site, float duration, SoundType sound, Transform boom = null)
         {
             // A single reusable pair of effects even for a multi-hour job. Seeking must not
             // replay bursts from elapsed intervals or fire one during teardown.
@@ -283,6 +285,9 @@ namespace GameEnvironment.View
                 if (weld)
                     effect.transform.localRotation = Quaternion.Euler(-60, side ? 30 : -90, 0);
                 effect.Play();
+                // Accent every third burst. The first hit follows the opening cue at 3.2 s.
+                if (pulse % 3 == 2)
+                    SoundSystem.Instance.PlayWorkPulse(sound, duration - elapsed);
             }).SetEase(Ease.Linear));
         }
 
@@ -302,7 +307,7 @@ namespace GameEnvironment.View
             }
 
             if (sustained)
-                Sustain(sequence, site, duration, null);
+                Sustain(sequence, site, duration, SoundType.UpgradeLoop);
             else
             {
                 Weld(sequence, site, .21f, new Vector3(-8, 4.5f, -2));

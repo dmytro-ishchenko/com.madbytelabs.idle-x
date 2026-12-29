@@ -104,6 +104,8 @@ namespace MadByteLabs.After.Automation.Tests
                 field.SetValue(sound, empty);
                 foreach (SoundType type in System.Enum.GetValues(typeof(SoundType)))
                     sound.PlaySoundEffect(type);
+                sound.PlayWorkCue(SoundType.Build);
+                sound.PlayWorkPulse(SoundType.ClearRubble, 30);
                 sound.PlayAmbientSound(SoundType.MapAmbient);
                 sound.SetBuildingAmbient(SoundType.WarehouseAmbient);
                 sound.SetWorkActive(false, true);
@@ -116,6 +118,60 @@ namespace MadByteLabs.After.Automation.Tests
             finally
             {
                 Object.Destroy(empty);
+                Object.Destroy(sound.gameObject);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WorkPulsesShareOneCooldownAndYieldToLiveCues()
+        {
+            var template = Resources.Load<SoundTemplate>("SoundTemplate");
+            var sound = SoundSystem.Instance;
+            var previous = sound.EffectVolume;
+            bool hadVolume = PlayerPrefs.HasKey("EffectVolume");
+            try
+            {
+                sound.SetCurtainOpenness(1);
+                sound.SetEffectVolume(.8f);
+                var sources = sound.GetComponents<AudioSource>();
+                AudioSource[] Playing() => sources.Where(s => !s.loop && s.isPlaying).ToArray();
+                sound.PlayWorkPulse(SoundType.ClearRubble, .01f);
+                Assert.IsEmpty(Playing(), "Do not play over the deadline.");
+                sound.PlayWorkPulse(SoundType.ConstructionLoop, 10);
+                sound.PlayWorkPulse(SoundType.UpgradeLoop, 10);
+                yield return null;
+                var pulse = Playing().Single();
+                Assert.AreSame(template[SoundType.ConstructionLoop], pulse.clip);
+                Assert.That(pulse.volume, Is.InRange(.01f, .4f));
+                float gain = pulse.volume;
+                sound.SetCurtainOpenness(.5f);
+                Assert.AreEqual(gain / 2, pulse.volume, .001f);
+                sound.SetEffectVolume(.4f);
+                Assert.AreEqual(gain / 4, pulse.volume, .001f);
+                pulse.Stop();
+                sound.PlayWorkPulse(SoundType.ClearRubble, 10);
+                Assert.IsEmpty(Playing(), "A second site must respect the shared gap.");
+
+                sound.PlayWorkCue(SoundType.UpgradeComplete);
+                sound.PlayWorkCue(SoundType.Build);
+                sound.PlayWorkCue(SoundType.ClearRubbleComplete);
+                sound.PlayWorkCue(SoundType.Upgrade);
+                yield return null;
+                CollectionAssert.AreEquivalent(new[] { template[SoundType.UpgradeComplete], template[SoundType.Build] },
+                    Playing().Select(s => s.clip));
+                Assert.That(Playing().All(s => Mathf.Approximately(.2f, s.volume)), Is.True);
+                sound.SetCurtainOpenness(0);
+                sound.PlayWorkCue(SoundType.ClearRubble);
+                sound.SetCurtainOpenness(1);
+                Assert.IsEmpty(Playing(), "Do not resume one-shots from the previous district.");
+                sound.SetEffectVolume(0);
+                sound.PlayWorkCue(SoundType.Build);
+                Assert.IsEmpty(Playing());
+            }
+            finally
+            {
+                sound.SetEffectVolume(previous);
+                if (!hadVolume) PlayerPrefs.DeleteKey("EffectVolume");
                 Object.Destroy(sound.gameObject);
             }
         }
@@ -214,9 +270,8 @@ namespace MadByteLabs.After.Automation.Tests
                 yield return null;
                 var sources = sound.GetComponents<AudioSource>();
                 var background = sources.Single(source => source.clip == template[SoundType.MapAmbient]);
-                var effects = sources.Single(source => !source.loop && source.pitch == 1f);
                 Assert.AreEqual(0, background.volume);
-                Assert.IsFalse(effects.isPlaying);
+                Assert.IsFalse(sources.Any(source => !source.loop && source.isPlaying));
                 sound.SetEffectVolume(0.25f);
                 ButtonAudio.PlayClick();
                 sound.PlaySoundEffect(SoundType.CurtainOpen);
@@ -226,7 +281,7 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.IsTrue(background.isPlaying);
                 sound.PlaySoundEffect(SoundType.Complete);
                 yield return null;
-                Assert.IsTrue(effects.isPlaying, "Completion cue");
+                var effects = sources.Single(source => !source.loop && source.isPlaying);
                 Assert.AreEqual(0.25f, effects.volume);
                 Assert.AreEqual(0, background.volume);
                 sound.SetAmbientVolume(0.5f);
@@ -276,7 +331,7 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.IsTrue(upgrade.isPlaying);
                 sound.SetWorkActive(true, false);
                 Assert.IsFalse(upgrade.isPlaying);
-                Assert.AreEqual(5, sound.GetComponents<AudioSource>().Length);
+                Assert.AreEqual(sources.Length, sound.GetComponents<AudioSource>().Length);
             }
             finally
             {

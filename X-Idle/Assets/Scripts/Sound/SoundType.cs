@@ -33,5 +33,7 @@ namespace Sound
         WorkshopAmbient = 26,
         RadioTowerAmbient = 27,
         WaterExtractorAmbient = 28,
+        WorkQueued = 29,
+        WorkCancelled = 30,
     }
 }

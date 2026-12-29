@@ -366,21 +366,28 @@ namespace UI
             m_applicationData.OnUserResourcesChanged += OnUserResourcesChangedHandler;
             m_applicationData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
             m_applicationData.OnProgressReset += InitControllers;
-            m_applicationData.OnConstructionStarted += job =>
-            {
-                if (job.DistrictOwner != m_currentDistrict)
-                    return;
-                SoundSystem.Instance.PlaySoundEffect(job.Kind switch
-                {
-                    ConstructionJobKind.Build => SoundType.Build,
-                    ConstructionJobKind.Upgrade => SoundType.Upgrade,
-                    _ => SoundType.ClearRubble
-                });
-            };
+            m_applicationData.OnQueueOrderChanged += job => SoundSystem.Instance.PlaySoundEffect(
+                job.State == ConstructionJobState.Queued ? SoundType.WorkQueued : SoundType.WorkCancelled);
+            m_applicationData.OnConstructionStarted += PlayWorkCue;
+            m_applicationData.OnConstructionCompleted += PlayWorkCue;
             m_applicationData.OnBuildingDeleted += _ => SoundSystem.Instance.PlaySoundEffect(SoundType.Dismantle);
             m_applicationData.OnAppStatusChanged += OnAppStatusChangedHandler;
             if (m_applicationData.AppStatus == AppStatus.Running)
                 RevealCity();
+        }
+
+        private void PlayWorkCue(ConstructionJob job)
+        {
+            if (m_navigating || job.DistrictOwner != m_currentDistrict)
+                return;
+
+            bool done = job.State == ConstructionJobState.Completed;
+            SoundSystem.Instance.PlayWorkCue(job.Kind switch
+            {
+                ConstructionJobKind.Build => done ? SoundType.Complete : SoundType.Build,
+                ConstructionJobKind.Upgrade => done ? SoundType.UpgradeComplete : SoundType.Upgrade,
+                _ => done ? SoundType.ClearRubbleComplete : SoundType.ClearRubble
+            });
         }
 
         private async Task NavigateFromUI(DistrictName? district)

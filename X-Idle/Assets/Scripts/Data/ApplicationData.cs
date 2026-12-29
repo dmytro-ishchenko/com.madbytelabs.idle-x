@@ -61,6 +61,7 @@ namespace Data
         public int QueueCapacity => m_balance.QueueCapacity;
         public bool IsPlotReserved(string plotId) => m_scheduler.IsReserved(plotId);
         public event Action OnConstructionChanged;
+        public event Action<ConstructionJob> OnQueueOrderChanged;
         public event Action<ConstructionJob> OnConstructionStarted;
         public event Action<ConstructionJob> OnConstructionCompleted;
 
@@ -166,6 +167,12 @@ namespace Data
         {
             while (m_scheduler.TryDequeueChange(out var job))
             {
+                if (job.State is ConstructionJobState.Queued or ConstructionJobState.Cancelled)
+                {
+                    OnQueueOrderChanged?.Invoke(job);
+                    continue;
+                }
+
                 if (job.State == ConstructionJobState.Completed)
                 {
                     OnConstructionCompleted?.Invoke(job);

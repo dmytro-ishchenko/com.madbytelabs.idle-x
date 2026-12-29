@@ -42,13 +42,17 @@ namespace GameEnvironment.View
 
             m_work = model;
             m_upgrading = model.Construction == ConstructionStatus.Upgrading;
-            m_workAudio = SoundSystem.Instance;
             m_remainingMs = remainingMs;
-            m_workAudio.SetWorkActive(m_upgrading, true, m_remainingMs);
+            m_duration = model.ConstructionSeconds > 0 ? model.ConstructionSeconds : model.Template.ConstructionSeconds;
+            if (m_duration <= BuildingEffects.ShortWorkSeconds)
+            {
+                m_workAudio = SoundSystem.Instance;
+                m_workAudio.SetWorkActive(m_upgrading, true, m_remainingMs);
+            }
+
             var effects = Resources.Load<BuildingEffects>(nameof(BuildingEffects));
             if (effects)
             {
-                m_duration = model.ConstructionSeconds > 0 ? model.ConstructionSeconds : model.Template.ConstructionSeconds;
                 m_construction = effects.Play(transform, m_upgrading, headquarters, m_duration, out m_completion);
                 if (m_construction == null)
                     return;
@@ -84,7 +88,6 @@ namespace GameEnvironment.View
             else if (m_work != null && !m_work.IsBusy)
             {
                 StopWorkAudio();
-                SoundSystem.Instance.PlaySoundEffect(m_upgrading ? SoundType.UpgradeComplete : SoundType.Complete);
                 // Completing the tween also happens on cancellation. Celebrate only a confirmed finish.
                 if (m_completion)
                 {

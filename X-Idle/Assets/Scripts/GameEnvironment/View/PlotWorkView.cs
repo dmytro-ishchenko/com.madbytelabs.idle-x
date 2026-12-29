@@ -3,6 +3,7 @@ using Data;
 using Data.Enum;
 using Data.Model;
 using GameEnvironment.Controller;
+using Sound;
 using UnityEngine;
 
 namespace GameEnvironment.View
@@ -59,13 +60,16 @@ namespace GameEnvironment.View
             // Remove small debris in passes and reserve the largest pieces for the paid collapse.
             int pass = Mathf.FloorToInt((float)Job.Progress(now) * 5);
             int target = m_debris.Count * Mathf.Min(pass, 4) / 5;
-            bool pulse = (now - Job.StartedAtUtcMs) / 2200 > (m_lastUpdateMs - Job.StartedAtUtcMs) / 2200;
+            long beat = (now - Job.StartedAtUtcMs) / 2200;
+            bool pulse = beat > (m_lastUpdateMs - Job.StartedAtUtcMs) / 2200;
             if (!restore && now - m_lastUpdateMs < 500 && m_dust && m_debris.Count > 0 &&
                 (target > m_removed || pulse))
             {
                 var piece = m_debris[m_removed].bounds;
                 m_dust.transform.position = new Vector3(piece.center.x, transform.position.y + .5f, piece.center.z);
                 m_dust.Play();
+                if (pulse && beat % 4 == 2)
+                    SoundSystem.Instance.PlayWorkPulse(SoundType.ClearRubble, Job.RemainingMs(now) / 1000f);
             }
             m_lastUpdateMs = now;
 
