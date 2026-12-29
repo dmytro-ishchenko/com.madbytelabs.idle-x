@@ -1,10 +1,10 @@
 # Step 2.2 — Cast and continuity review
 
-**For approval.** The [17 source dossiers](https://app.notion.com/p/4447ba91531781cbae5cdc60fac4a65c) give nine proposed launch speakers. Four already appear in approved comic stories. Five need new identities and art direction. All game assignments remain proposals, including the roles of existing characters.
+**Launch assignments approved in step 2.2.** The [17 source dossiers](https://app.notion.com/p/4447ba91531781cbae5cdc60fac4a65c) give nine launch speakers. Four already appear in approved comic stories. Five need new identities and art direction. Approval covers the nine launch roles. Game portraits, specific story beats and shipping locales still need review.
 
 ## Who responds
 
-| Speaker | Proposed role | Event scope | Gameplay keys | Planned sets | Lines per language |
+| Speaker | Approved role | Event scope | Gameplay keys | Planned sets | Lines per language |
 | --- | --- | --- | ---: | ---: | ---: |
 | Marcus | HQ coordinator | HQ L2–5 and first introduction | 4 | 5 | 50 |
 | Nora | Supply runner | Warehouse | 21 | 21 | 210 |
@@ -53,9 +53,9 @@ Marcus’s proposed visual cues are a worn brown jacket, gray temples and a list
 
 The other eight candidates have zero release keys. Keep Ilya on watch, Ada focused on shared shelter and Helena on care under scarcity. Boris values reliable workmanship, Leila documents processes, Samir checks incomplete records, Eva weighs evidence against human cost and Owen checks infrastructure reliability. Their buildings and source dossiers are in the CSV. None has an approved prior relationship, organization affiliation or privileged knowledge by virtue of profession.
 
-## Sign-off before implementation
+## Remaining editorial approvals
 
-- Approve or amend the nine speaker assignments, names, first contacts and new biographies. Existing comic facts retain their original status.
+- Review the first contacts and biographical additions for the nine launch speakers. Existing comic facts retain their original status.
 - Approve specific story facts, who knows them, the order of delivery and any prerequisites. Until then use everyday observations. A proposed level is only an earliest opportunity. Keep investigation, responsibility and later interpretation behind the separate [story progression](https://app.notion.com/p/4447ba91531781cfb163e46ad2807534) decisions. No draft fact IDs have been promoted to canon.
 - Confirm the five proposed designs and approve all nine portraits against their reference sheets. No alternate versions of existing comic characters.
 - Confirm launch languages. [Writing guidelines](https://app.notion.com/p/4447ba91531781eea4bccc4ba3f0ee6f) suggest English as the working source. Ukrainian editorial notes do not establish a shipping locale. Keep localized display names and roles independent of IDs.
