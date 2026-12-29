@@ -39,7 +39,7 @@ namespace Data.Narrative
                     person.Status = Approval.Approved;
             foreach (var line in pack.Lines)
             {
-                if (line.Status != Approval.InReview)
+                if (line.Status == Approval.Draft)
                     continue;
                 line.Status = Approval.Approved;
                 // The editor ledger already contains the pilot and the original single-line IDs.

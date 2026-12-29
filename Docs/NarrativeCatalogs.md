@@ -1,10 +1,10 @@
 # Step 2.3 — Narrative catalogs
 
-The [dialogue asset](../X-Idle/Assets/AssetDataBase/Narrative/Dialogue.asset) links the [cast](../X-Idle/Assets/AssetDataBase/Narrative/Characters.asset) and [facts](../X-Idle/Assets/AssetDataBase/Narrative/Facts.asset). The three authoring assets live outside Resources. The Editor can load them for selection tests. They contain nine launch speakers, nine sourced role notes and [1,380 English lines in review](LivingWorldNarrative.md#step-211--english-launch-dialogue). The card and journal use the [cast portraits](LivingWorldNarrative.md#cast-portraits) assigned in the character catalog. No review content is exported automatically.
+The [dialogue asset](../X-Idle/Assets/AssetDataBase/Narrative/Dialogue.asset) links the [cast](../X-Idle/Assets/AssetDataBase/Narrative/Characters.asset) and [facts](../X-Idle/Assets/AssetDataBase/Narrative/Facts.asset). The three authoring assets live outside Resources. The Editor can load them for selection tests. They contain nine launch speakers, nine sourced role notes and [1,380 approved English lines](LivingWorldNarrative.md#step-211--english-launch-dialogue). The card and journal use the [cast portraits](LivingWorldNarrative.md#cast-portraits) assigned in the character catalog. The [runtime snapshot](../X-Idle/Assets/Resources/Narrative/Dialogue.asset) contains the approved English lines, nine speakers and nine role facts. Changes to the working records require a separate staging step.
 
 ## Working in Unity
 
-1. Open the three assets under `Assets/AssetDataBase/Narrative` in the Inspector. The dialogue asset defines the supported locales. Only `en` is configured for authoring. Confirm shipping languages before content sign-off.
+1. Open the three assets under `Assets/AssetDataBase/Narrative` in the Inspector. The dialogue asset defines the supported locales. English (`en`) is the approved locale. Validate all variants again if another locale is added.
 2. Run **Tools → A.F.T.E.R. → Narrative → Audit catalogs**. Review `Library/NarrativeCatalogCoverage.csv` for counts by event and `Library/NarrativeCatalogIssues.txt` for individual issues. The audit tolerates work in progress and makes no asset edits.
 3. Run **Validate release** in the same menu to enforce the checks. The command throws a build failure on invalid data. This is an explicit validation step. Ordinary builds do not require unfinished narrative content.
 
@@ -14,7 +14,7 @@ The release check can also run from the repository root in CI.
 unity run X-Idle -- -nographics -executeMethod After.Narrative.Editor.NarrativeCatalogAudit.ValidateRelease
 ```
 
-For the step 2.11 review snapshot the audit reports 1,380 lines in review, 138 pools awaiting approval, nine missing portraits and 18 draft cast and fact records. The Editor can preview the text while the release check keeps publication blocked.
+Step 2.12 includes the [coverage report](NarrativeLaunchCoverage.csv) and [Unity regression results](NarrativeLaunchChecks.md). The approved English catalog has ten initially eligible variants per event.
 
 ## Content contract
 
@@ -26,7 +26,7 @@ For the step 2.11 review snapshot the audit reports 1,380 lines in review, 138 p
 
 ## Selection and mandatory clues
 
-For player builds, stage the approved dialogue pack at `Resources/Narrative/Dialogue.asset` with references to its matching cast and facts. The Editor falls back to the authoring path when the staged pack is absent. Run the release check on the authoring data before staging. Keep draft assets out of the player. An empty catalog leaves city events unprocessed.
+Use **Tools → A.F.T.E.R. → Narrative → Stage approved catalog** to validate the authoring data and refresh `Assets/Resources/Narrative/Dialogue.asset`. It embeds separate cast and fact records, preserving their source URLs. Sprite assets are shared, so review portrait edits before replacing the PNGs. No build is created. The Editor and the game use the same snapshot. If it is absent, only the Editor falls back to authoring data. An empty catalog leaves events unprocessed. Run the Edit Mode check `StagedCatalogMatchesEveryApprovedRecordWithoutReferencingTheWorkingCopies` after staging.
 
 Use the special event key `story.clue` for a mandatory line. Assign an approved speaker, a unique ID, translations and at least one flag declared in `ExternalFlags`. Set its minimum stage and gate every source fact appropriately. All required flags, including prerequisites inherited through facts, must come from the main story. A required dialogue ID or a dependency on a random grant fails validation. Each eligible clue is reserved once independently of gameplay draws. These additional records do not count toward any of the 138 sets.
 

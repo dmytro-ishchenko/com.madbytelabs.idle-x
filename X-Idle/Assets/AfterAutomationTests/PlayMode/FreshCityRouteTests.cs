@@ -126,7 +126,8 @@ namespace MadByteLabs.After.Automation.Tests
         public IEnumerator DialogueLaunchCopyFitsEveryCardIncludingTheLongestVariants()
         {
             yield return LoadMap();
-            var pack = DialoguePreview.Catalog;
+            var pack = Resources.Load<DialogueCatalog>("Narrative/Dialogue");
+            Assert.That(pack, Is.Not.Null);
             var people = pack.Cast.Characters.ToDictionary(c => c.Id);
             var safeArea = Field<RectTransform>(Find<GameUIController>(), "m_safeArea");
             var view = new DialogueCardView(safeArea, Find<MenuController>().transform);
@@ -158,6 +159,63 @@ namespace MadByteLabs.After.Automation.Tests
             }
             view.Hide();
             Assert.That(count, Is.EqualTo(1380));
+        }
+
+        [UnityTest]
+        public IEnumerator DialogueLaunchResumesTheSameCardAndMeasuresSteadyUpdates()
+        {
+            yield return LoadMap();
+            yield return Hint(Find<TutorialController>(), "city.map");
+            TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
+            yield return EnterCityCore();
+            yield return Until(() => GameObject.Find("DialogueCard") &&
+                GameObject.Find("DialogueCard").GetComponent<CanvasGroup>().alpha == 1, "launch introduction");
+            yield return null;
+            var journal = (IDialogueJournal)m_data;
+            var intro = journal.Entries.Single();
+            Assert.That(intro.Id, Does.StartWith("dlg.hq.introduce."));
+            var card = GameObject.Find("DialogueCard").transform;
+            Assert.That(card.Find("Portrait").GetComponent<Image>().sprite.name, Is.EqualTo("Marcus"));
+            m_data.SetFocus(false);
+            m_data.SetPaused(true);
+            m_data.SetFocus(true);
+            yield return null;
+            Assert.That(m_ticks.IsStarted, Is.False);
+            Assert.That(card.gameObject.activeInHierarchy, Is.False);
+            m_ticks.ElapseOffline(2);
+            m_data.SetPaused(false);
+            yield return Until(() => m_popups.IsShowing(PopupType.OfflineReward), "offline report before Marcus");
+            Assert.That(card.gameObject.activeInHierarchy, Is.False);
+            m_popups.CloseAllPopups();
+            yield return Ready("CityCore");
+            yield return Until(() => card.gameObject.activeInHierarchy, "resume Marcus after pause");
+            Assert.That(journal.Entries.Single().Id, Is.EqualTo(intro.Id));
+            Assert.That(card.Find("Message").GetComponent<TMP_Text>().text, Is.EqualTo(intro.Text));
+
+            // Measure the hot path separately from text layout, disk checkpoints and the rest of the frame.
+            var presenter = Field<DialoguePresenter>(Find<GameUIController>(), "m_dialogue");
+            const int samples = 240;
+            presenter.Tick(false, .001f);
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            long start = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < samples; i++)
+                presenter.Tick(false, .001f);
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - start;
+            timer.Stop();
+            var pack = Resources.Load<DialogueCatalog>("Narrative/Dialogue");
+            var textures = pack.Cast.Characters.Select(c => c.Portrait.texture).Distinct().ToArray();
+            long portraits = textures.Sum(t => UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t));
+            Debug.Log($"NARRATIVE_QA samples={samples} tick_us={timer.Elapsed.TotalMilliseconds * 1000 / samples:F3} " +
+                $"allocated_bytes={bytes} portrait_bytes={portraits} textures={textures.Length}");
+            Assert.That(textures.Length, Is.EqualTo(9));
+            Assert.That(card.gameObject.activeInHierarchy, Is.True);
+            Assert.That(journal.UnreadCount, Is.EqualTo(1));
+            TapTarget(card.Find("Close"));
+            yield return Until(() => !card.gameObject.activeSelf, "close resumed introduction");
+            Assert.That(journal.UnreadCount, Is.Zero);
+            var saved = m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary"));
+            Assert.That(saved.Dialogue.Read.Single(), Is.EqualTo(intro.Id));
+            Assert.That(saved.PreviewDialogue, Is.Null);
         }
 
         [UnityTest]

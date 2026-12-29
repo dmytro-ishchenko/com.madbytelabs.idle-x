@@ -14,7 +14,7 @@ Shared continuity with the comics, protected prebuilt HQ, complete dossiers and 
 
 ## Steps and acceptance criteria
 
-[Step 2.1 results](NarrativeCoverage.md) and [verified gameplay keys](NarrativeCoverage.csv) establish the baseline for cast mapping and catalog validation. [Step 2.2 review](NarrativeCast.md) and the [approved launch assignments](NarrativeCast.csv) cover all 137 gameplay keys plus the HQ introduction. [Step 2.3 catalogs and validation](NarrativeCatalogs.md) track release readiness separately from role approval. New biographies, portraits, chronology and release languages await review.
+[Step 2.1 results](NarrativeCoverage.md) and [verified gameplay keys](NarrativeCoverage.csv) establish the baseline for cast mapping and catalog validation. [Step 2.2 review](NarrativeCast.md) and the [approved launch assignments](NarrativeCast.csv) cover all 137 gameplay keys plus the HQ introduction. [Step 2.3 catalogs and validation](NarrativeCatalogs.md) track release readiness separately from role approval. Step 2.12 records approval of the English dialogue, nine role facts, cast and portraits. New story material and additional languages need separate review.
 
 | Step | Deliverable | Verification before approval |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ Save schema 5 adds an inbox of line IDs. Before revealing a card, checkpoint it 
 
 ### Trying the card in Unity
 
-In Editor Play Mode the [review catalog](../X-Idle/Assets/Scripts/Data/Narrative/DialoguePreview.cs) uses [nine Synty portraits](../X-Idle/Assets/AssetDataBase/Narrative/Portraits) and a separate preview ledger. Enter City Core and let tutorial focus clear or skip it. Complete an Energy Farm to see Tessa. See [step 2.11](#step-211--english-launch-dialogue) for the full set.
+In Editor Play Mode the [staged catalog](../X-Idle/Assets/Resources/Narrative/Dialogue.asset) uses the [nine Synty portraits](../X-Idle/Assets/AssetDataBase/Narrative/Portraits) and the normal city journal. Enter City Core and let tutorial focus clear or skip it. Complete an Energy Farm to see Tessa. See [step 2.11](#step-211--english-launch-dialogue) for the full set.
 
 The [Play Mode tests](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.cs) cover the tutorial, UI input, short and long text, temporary interruptions, manual and automatic dismissal, and overflow after three cards.
 
@@ -140,9 +140,9 @@ Enter City Core and finish or skip the tutorial to see Marcus introduce himself 
 
 The 80 pilot slots have been edited for the launch catalog, including conditional wording about power and water. The original pilot stays reproducible. The other 1,300 lines cover 130 additional pools. Both playable clearance sites use `clear.rubble`. Radiation access has no verified completion event. The protected headquarters has a one-time introduction and four upgrade pools.
 
-**Review in Unity.** Open the authoring asset to inspect a line by its stable ID, such as `dlg.warehouse.upgrade.l12.003`. Run Play Mode with the review catalog to read cards or use Menu → Journal. The preview clones the source, keeps the cast's sprite references and maps slots to existing preview IDs so previously consumed IDs stay consumed. Older journal entries retain their saved text. The pilot fixture stays separate.
+**Review in Unity.** Open the authoring asset to inspect a line by its stable ID, such as `dlg.warehouse.upgrade.l12.003`. Run Play Mode to read the approved cards or use Menu → Journal. Isolated preview tests use the original preview IDs and their separate ledger. Older journal entries retain their saved text. The pilot fixture stays separate.
 
-**Publication.** The only configured locale is `en`. Keep the same line IDs when adding translations. All entries are `InReview` pending editorial sign-off. The [release validator](NarrativeCatalogs.md) checks the original assets. The portraits, cast, facts and dialogue still require approval. The preview cannot publish content or grant production story flags.
+**Publication.** The only configured locale is `en`. Keep the same line IDs when adding translations. All 1,380 lines, nine characters and nine role facts are `Approved`. The [release validator](NarrativeCatalogs.md) checks the working catalog before staging. Preview history remains separate from the normal profile.
 
 **Unity coverage.** Edit Mode compares IDs, assignments and all ten slots per key against the verified manifest. It checks exhaustion and restart across every Energy Farm target level. Play Mode lays out the full set in the actual dialogue card and checks text, role and display name. Existing tests cover the pilot, interruption, burst limit and journal.
 
@@ -151,6 +151,10 @@ The 80 pilot slots have been edited for the launch catalog, including conditiona
 The [nine portrait models](../X-Idle/Assets/Editor/Narrative/PortraitModels) use Synty Polygon Apocalypse bodies with Apocalypse and Military accessories. Each prefab stores the pose, head proportions and attachments. These are editor assets for still renders. No character is spawned in the city. The isolated 80-line pilot retains its original test atlas.
 
 Edit the prefabs and the [portrait profiles](../X-Idle/Assets/Editor/Narrative/CastPortraits.cs) together. Profiles control camera framing, hair and clothing colours, face details and accessory tints by renderer name. Colours apply during capture. The prefab inspector displays the original Synty materials. Use **Tools → A.F.T.E.R. → Narrative → Render cast portraits** in a graphics-enabled Unity Editor to regenerate all nine transparent 384 × 384 sprites and refresh the character references. The card and journal share the same sprite. Rendering leaves approval flags unchanged.
+
+## Step 2.12 — Launch checks
+
+See the [Unity Editor regression report](NarrativeLaunchChecks.md) and [coverage by event and speaker](NarrativeLaunchCoverage.csv). The checks use the approved snapshot, including the one-time HQ introduction. Physical presence in districts stays deferred to step 2.7 after release.
 
 ## Integration points and estimates
 

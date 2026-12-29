@@ -96,6 +96,54 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
+        public void StagedCatalogMatchesEveryApprovedRecordWithoutReferencingTheWorkingCopies()
+        {
+            var working = AssetDatabase.LoadAssetAtPath<DialogueCatalog>(NarrativeCatalogAudit.CatalogPath);
+            var staged = Resources.Load<DialogueCatalog>("Narrative/Dialogue");
+            Assert.That(staged, Is.Not.Null);
+            Assert.That(staged, Is.Not.SameAs(working));
+            Assert.That(staged.Cast, Is.Not.SameAs(working.Cast));
+            Assert.That(staged.Lore, Is.Not.SameAs(working.Lore));
+            var manifest = NarrativeManifest.Load();
+            var report = NarrativeValidator.Check(staged, manifest);
+            Assert.That(report.Errors, Is.Empty);
+            Assert.That(report.Pools.Count, Is.EqualTo(138));
+            Assert.That(report.Pools.Values.All(p => p.Approved == 10 && p.InitiallyEligible == 10), Is.True);
+            Assert.That(staged.Cast.Characters.Length, Is.EqualTo(9));
+            Assert.That(staged.Lore.Facts.Length, Is.EqualTo(9));
+            Assert.That(staged.Lines.Length, Is.EqualTo(1380));
+            Assert.That(JsonUtility.ToJson(staged.Cast), Is.EqualTo(JsonUtility.ToJson(working.Cast)));
+            Assert.That(JsonUtility.ToJson(staged.Lore), Is.EqualTo(JsonUtility.ToJson(working.Lore)));
+            CollectionAssert.AreEqual(working.Locales, staged.Locales);
+            CollectionAssert.AreEqual(working.RetiredIds, staged.RetiredIds);
+            CollectionAssert.AreEqual(working.Lines.Select(line => JsonUtility.ToJson(line)),
+                staged.Lines.Select(line => JsonUtility.ToJson(line)));
+        }
+
+        [Test]
+        public void LaunchSelectorExhaustsEachGameplayKeyAcrossARestart()
+        {
+            var pack = Resources.Load<DialogueCatalog>("Narrative/Dialogue");
+            var selector = DialogueSelector.Create(pack);
+            foreach (var key in NarrativeManifest.Load().Keys.Where(k => k != NarrativeManifest.Introduction))
+            {
+                var parts = key.Split('.');
+                var kind = parts[0] switch
+                {
+                    "clear" => ConstructionJobKind.ClearRubble,
+                    "build" => ConstructionJobKind.Build,
+                    "upgrade" => ConstructionJobKind.Upgrade,
+                    "dismantle" => (ConstructionJobKind?)null,
+                    _ => throw new ArgumentException(key)
+                };
+                var type = kind == ConstructionJobKind.ClearRubble
+                    ? BuildingType.DestroyedBuilding : Enum.Parse<BuildingType>(parts[1]);
+                int level = parts.Length == 3 ? int.Parse(parts[2]) : 1;
+                AssertTenDrawsAndExhaustion(pack, selector, key, type, kind, level);
+            }
+        }
+
+        [Test]
         public void LaunchPortraitsAreDistinctAndMatchTheirSpeakersInReview()
         {
             var source = AssetDatabase.LoadAssetAtPath<DialogueCatalog>(NarrativeCatalogAudit.CatalogPath);
@@ -205,13 +253,20 @@ namespace MadByteLabs.After.Automation.Tests
         public void PilotDrawsEachRepeatablePoolWithoutReplacement(string key, BuildingType type,
             ConstructionJobKind? kind)
         {
+            var pack = DialoguePreview.Pilot;
+            AssertTenDrawsAndExhaustion(pack, DialogueSelector.Create(pack), key, type, kind,
+                kind == ConstructionJobKind.Upgrade ? 2 : 1);
+        }
+
+        private static void AssertTenDrawsAndExhaustion(DialogueCatalog pack, DialogueSelector selector,
+            string key, BuildingType type, ConstructionJobKind? kind, int level)
+        {
             var assets = Resources.Load<AssetLibrary>("AssetLibrary");
             Assert.That(assets.TryGetBuildingTemplateByType(type, out var template), Is.True);
             var events = new List<NarrativeEvent>();
             for (int i = 1; i <= 11; i++)
             {
-                var site = new BuildingModel("plot" + i, DistrictName.CityCore, template,
-                    kind == ConstructionJobKind.Upgrade ? 2 : 1);
+                var site = new BuildingModel("plot" + i, DistrictName.CityCore, template, level);
                 var plot = new PlaceholderModel(site.Id, site.DistrictOwner, template.Id,
                     kind == ConstructionJobKind.ClearRubble ? PlaceHolderStatus.Locked : PlaceHolderStatus.Occupied,
                     PlaceHolderType.InnerRingA);
@@ -224,22 +279,21 @@ namespace MadByteLabs.After.Automation.Tests
                 {
                     JobId = i.ToString("x32"), Kind = kind.Value, State = ConstructionJobState.Completed,
                     DistrictOwner = site.DistrictOwner, PlotId = site.Id, BuildingTemplateId = template.Id,
-                    CurrentLevel = site.Level - 1, TargetLevel = site.Level, CompletesAtUtcMs = 1000 + i
+                    CurrentLevel = site.Level - 1, TargetLevel = kind == ConstructionJobKind.ClearRubble ? 0 : level,
+                    CompletesAtUtcMs = 1000 + i
                 });
                 events.Add(NarrativeEvent.Completed(job, plot, site, offline: i % 2 == 0));
             }
 
-            var pack = DialoguePreview.Pilot;
-            var selector = DialogueSelector.Create(pack);
             var progress = new DialogueProgress();
             progress.Resolve(selector, events.Take(5).ToArray());
             progress = new DialogueProgress(progress.Snapshot());
             progress.Resolve(selector, events);
             var decisions = progress.Snapshot().Decisions;
-            Assert.That(decisions.Count, Is.EqualTo(11));
+            Assert.That(decisions.Count, Is.EqualTo(11), key);
             CollectionAssert.AreEquivalent(pack.Lines.Where(l => l.EventKey == key).Select(l => l.Id),
-                decisions.Take(10).Select(d => d.LineId));
-            Assert.That(decisions.Last().Result, Is.EqualTo(DialogueResult.Exhausted));
+                decisions.Take(10).Select(d => d.LineId), key);
+            Assert.That(decisions.Last().Result, Is.EqualTo(DialogueResult.Exhausted), key);
         }
 
         [Test]
