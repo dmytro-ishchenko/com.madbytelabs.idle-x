@@ -28,6 +28,7 @@ namespace UI.Tutorial
         private Canvas m_canvas;
         private TutorialFocus m_focus;
         private RectTransform m_panel;
+        private Vector2? m_panelDestination;
         private RectTransform m_pointer;
         private RectTransform m_card;
         private RectTransform m_emblem;
@@ -67,9 +68,10 @@ namespace UI.Tutorial
             }
         }
 
-        internal void SetContext(RectTransform panel, Sprite icon)
+        internal void SetContext(RectTransform panel, Sprite icon, Vector2? destination = null)
         {
             m_panel = panel;
+            m_panelDestination = destination;
             m_sprite = icon;
             if (m_step != null)
             {
@@ -246,7 +248,8 @@ namespace UI.Tutorial
             }
 
             Rect bounds = default;
-            bool visible = target && Project(scale, out bounds) && safe.Overlaps(bounds);
+            bool projected = target && Project(scale, out bounds);
+            bool visible = projected && safe.Overlaps(bounds);
             m_focus.gameObject.SetActive(visible);
             m_pointer.gameObject.SetActive(visible && !m_waiting);
             if (visible)
@@ -254,7 +257,7 @@ namespace UI.Tutorial
                 m_focus.SetTarget(bounds, m_plot ? m_plotCorners : null, m_panel, m_waiting);
             }
 
-            PositionCard(safe, bounds, scale, visible);
+            PositionCard(safe, bounds, scale, projected);
             if (visible && !m_waiting)
             {
                 PositionArrow(safe, bounds);
@@ -326,8 +329,19 @@ namespace UI.Tutorial
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
-        private void PositionCard(Rect safe, Rect target, float scale, bool visible)
+        private void PositionCard(Rect safe, Rect target, float scale, bool projected)
         {
+            // Keep the arrow and focus on the moving control. Lay out only the card
+            // at the popup's destination so it never flips sides during the slide.
+            Vector2 offset = Vector2.zero;
+            if (m_panel && m_panelDestination.HasValue)
+            {
+                var delta = m_panelDestination.Value - m_panel.anchoredPosition;
+                offset = (Vector2)m_panel.parent.TransformVector(delta) / scale;
+                target.position += offset;
+            }
+
+            bool visible = projected && safe.Overlaps(target);
             bool above = !visible || target.center.y < safe.center.y;
             float top = safe.yMax - Margin;
             float bottom = safe.yMin + Margin;
@@ -335,6 +349,7 @@ namespace UI.Tutorial
             if (m_panel)
             {
                 var panel = ScreenBounds(m_panel, scale);
+                panel.position += offset;
                 float space = above ? safe.yMax - panel.yMax : panel.yMin - safe.yMin;
                 // On wide screens the modal can occupy almost the full height. Keep its title and close button clear.
                 float gutter = safe.xMax - panel.xMax;

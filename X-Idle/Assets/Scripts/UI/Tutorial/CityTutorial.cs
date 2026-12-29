@@ -153,7 +153,7 @@ namespace UI.Tutorial
             var (hint, target) = Evaluate();
             if (target && target.gameObject.activeInHierarchy && ShouldShow(hint))
             {
-                m_overlay.SetContext(m_popup?.Panel, GetIcon(hint, target));
+                m_overlay.SetContext(m_popup?.Panel, GetIcon(hint, target), m_popup?.RestingPosition);
                 m_controller.Register(Focus, target);
                 m_facts.Add(hint);
             }

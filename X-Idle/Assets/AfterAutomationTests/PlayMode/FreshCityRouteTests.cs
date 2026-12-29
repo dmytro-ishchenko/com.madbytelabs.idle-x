@@ -1169,6 +1169,16 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(plot.Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
             SelectPlot(plot.Id);
             yield return Hint(guide, "power.choose");
+            var card = (RectTransform)GameObject.Find("Tutorial Overlay/Instruction").transform;
+            var initialPosition = card.anchoredPosition;
+            // Check the slide-in frame by frame, including the settled row position.
+            float until = Time.unscaledTime + .4f;
+            do
+            {
+                yield return null;
+                Assert.That(Vector2.Distance(card.anchoredPosition, initialPosition), Is.LessThan(1f),
+                    $"Tutorial card moved from {initialPosition} to {card.anchoredPosition} during popup entry.");
+            } while (Time.unscaledTime < until);
             var popup = Find<CreateBuildingPopup>();
             var farm = popup.GetAvailableRow(BuildingType.EnergyFarm);
             Assert.That(guide.FindTarget("focus"), Is.SameAs(farm.transform));

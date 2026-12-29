@@ -33,6 +33,7 @@ namespace UI.Popup
 
         public bool IsActive => m_canvasGroup.interactable;
         internal RectTransform Panel => m_openContext.RectTransform;
+        internal Vector2 RestingPosition => m_targetPosition;
 
         public virtual void Show(IShowPopupContext context, Action complete = null)
         {
