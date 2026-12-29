@@ -8,6 +8,5 @@ namespace UI.Enum
         ResourceBalance,
         Buildings,
         About,
-        Journal,
     }
 }

@@ -360,13 +360,32 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(m_data.ActiveJobs, Is.Empty);
         }
 
+        private static RectTransform MessageCenter()
+        {
+            Canvas.ForceUpdateCanvases();
+            var menu = Find<MenuController>();
+            var toggle = (RectTransform)menu.ToggleTarget;
+            var button = (RectTransform)menu.transform.Find("Button_MessageCenter");
+            Assert.That(menu.IsOpen, Is.False);
+            Assert.That(toggle.Find("JournalUnread"), Is.Null);
+            Assert.That(button.position.y, Is.EqualTo(toggle.position.y).Within(.01f));
+            Assert.That(button.TransformPoint(Vector3.right * button.rect.xMin).x,
+                Is.GreaterThan(toggle.TransformPoint(Vector3.right * toggle.rect.xMax).x));
+            AssertWorkTarget(toggle);
+            AssertWorkTarget(button);
+            return button;
+        }
+
         [UnityTest]
         public IEnumerator JournalIsAvailableOnMapBeforeMeetingAnyone()
         {
             yield return LoadMap();
             yield return Hint(Find<TutorialController>(), "city.map");
             TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
-            OpenMenu(MenuElement.Journal);
+            yield return null;
+            var button = MessageCenter();
+            Assert.That(button.Find("JournalUnread").gameObject.activeSelf, Is.False);
+            TapTarget(button);
             yield return new WaitForSecondsRealtime(.5f);
             var list = Find<JournalPopup>().Panel.Find("Entries");
             Assert.That(list.Find("Empty").gameObject.activeInHierarchy, Is.True);
@@ -383,13 +402,20 @@ namespace MadByteLabs.After.Automation.Tests
             yield return Until(() => GameObject.Find("DialogueCard") &&
                 GameObject.Find("DialogueCard").GetComponent<CanvasGroup>().alpha == 1, "HQ introduction");
             yield return null;
-            var menu = Find<MenuController>();
-            var badge = menu.ToggleTarget.Find("JournalUnread");
+            var button = MessageCenter();
+            var badge = button.Find("JournalUnread").GetComponent<Image>();
             Assert.That(badge.gameObject.activeSelf, Is.True);
-            menu.ToggleTarget.GetComponent<Toggle>().isOn = true;
-            yield return null;
-            AssertWorkTarget(menu.GetItem(MenuElement.Journal).Target);
-            OpenMenu(MenuElement.Journal);
+            var menu = Find<MenuController>();
+            Assert.That(badge.sprite, Is.SameAs(Field<Sprite>(menu, "m_unreadCircle")));
+            Assert.That(badge.sprite, Is.Not.Null);
+            Assert.That(badge.rectTransform.rect.width, Is.EqualTo(badge.rectTransform.rect.height));
+            Assert.That(badge.raycastTarget, Is.False);
+            var count = badge.GetComponentInChildren<TMP_Text>();
+            Assert.That(count.text, Is.EqualTo("4"));
+            menu.SetUnread(100);
+            Assert.That(count.text, Is.EqualTo("99+"));
+            menu.SetUnread(4);
+            TapTarget(button);
             yield return new WaitForSecondsRealtime(.5f);
             var popup = Find<JournalPopup>();
             Assert.That(popup.IsActive, Is.True);
@@ -412,6 +438,8 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(message.text, Is.EqualTo(journal.Entries.Single(e => e.Speaker == "Marcus").Text));
             Assert.That(message.isTextOverflowing, Is.False);
             Assert.That(journal.UnreadCount, Is.EqualTo(3));
+            yield return null;
+            Assert.That(count.text, Is.EqualTo("3"));
             TapTarget(panel.Find("Detail/Back"));
             Assert.That(list.Find("Empty").gameObject.activeSelf, Is.True);
             TapTarget(list.Find("Unread"));
@@ -431,7 +459,7 @@ namespace MadByteLabs.After.Automation.Tests
             yield return null;
             Assert.That(badge.gameObject.activeSelf, Is.False);
 
-            OpenMenu(MenuElement.Journal);
+            TapTarget(MessageCenter());
             yield return new WaitForSecondsRealtime(.5f);
             Assert.That(list.Find("Next").gameObject.activeSelf, Is.False);
             m_data.UserResources.SetGameResource(GameResourceType.Scrap, 100);
@@ -441,6 +469,7 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(journal.Entries.Count, Is.EqualTo(5));
             Assert.That(journal.UnreadCount, Is.EqualTo(1));
             Assert.That(badge.gameObject.activeSelf, Is.True);
+            Assert.That(count.text, Is.EqualTo("1"));
             // The newly enabled page button joins the raycast list on the next canvas rebuild.
             yield return null;
             AssertWorkTarget(list.Find("Next"));

@@ -2627,7 +2627,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 121.7, y: -209.6}
+  m_AnchoredPosition: {x: 64, y: -209.6}
   m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &878515481
@@ -7911,6 +7911,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: com.madbytelabs.ui::UI.Controller.MenuController
   m_menuToggle: {fileID: 878515481}
+  m_unreadCircle: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
   m_menu: {fileID: 1918537886}
   m_closeButton: {fileID: 614421414}
   m_menuGlyph: {fileID: 8100000000000100001}

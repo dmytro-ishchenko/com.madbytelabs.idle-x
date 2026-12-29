@@ -89,7 +89,7 @@ The [Play Mode tests](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRo
 
 ## Step 2.9 — Dialogue journal
 
-Open **Menu → Journal** on the map or in a district. A gold diamond marks unread messages. The menu row shows the count. Browse four entries per page, newest first, or combine **All speakers** and **Unread** to filter by a character you have already met. Open a message for its original text, portrait, role and event context. The detail stays open until dismissed.
+Tap the **envelope** beside the menu button on the map or in a district to open the journal. A round gold badge on the envelope shows the unread count up to **99+**. It disappears when all messages have been read. Browse four entries per page, newest first, or combine **All speakers** and **Unread** to filter by a character you have already met. Open a message for its original text, portrait, role and event context. The detail stays open until dismissed.
 
 - Eligible new cards appear automatically in the relevant district. Journal filters affect only the list.
 - A later completion or demolition on a plot sends its earlier reactions to history, including when the later event has no eligible line. The HQ introduction remains independent.
@@ -140,7 +140,7 @@ Enter City Core and finish or skip the tutorial to see Marcus introduce himself 
 
 The 80 pilot slots have been edited for the launch catalog, including conditional wording about power and water. The original pilot stays reproducible. The other 1,300 lines cover 130 additional pools. Both playable clearance sites use `clear.rubble`. Radiation access has no verified completion event. The protected headquarters has a one-time introduction and four upgrade pools.
 
-**Review in Unity.** Open the authoring asset to inspect a line by its stable ID, such as `dlg.warehouse.upgrade.l12.003`. Run Play Mode to read the approved cards or use Menu → Journal. Isolated preview tests use the original preview IDs and their separate ledger. Older journal entries retain their saved text. The pilot fixture stays separate.
+**Review in Unity.** Open the authoring asset to inspect a line by its stable ID, such as `dlg.warehouse.upgrade.l12.003`. Run Play Mode to read the approved cards or tap the envelope next to the menu. Isolated preview tests use the original preview IDs and their separate ledger. Older journal entries retain their saved text. The pilot fixture stays separate.
 
 **Publication.** The only configured locale is `en`. Keep the same line IDs when adding translations. All 1,380 lines, nine characters and nine role facts are `Approved`. The [release validator](NarrativeCatalogs.md) checks the working catalog before staging. Preview history remains separate from the normal profile.
 
