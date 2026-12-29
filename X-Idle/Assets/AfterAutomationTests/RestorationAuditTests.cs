@@ -155,11 +155,11 @@ namespace MadByteLabs.After.Automation.Tests
 
             m_rows.Insert(0, "objective,elapsed_s,stage_work_s,occupied,free,stage_job_costs,delivery," +
                 "cap_scrap,cap_energy,cap_food,cap_water,cap_parts,cap_data,min_scrap_produced,min_parts_produced");
-            var report = Path.Combine("Library", "RestorationAudit.csv");
+            var report = Path.Combine("Library", "RestorationEconomy.csv");
             File.WriteAllLines(report, m_rows);
             // Compare deterministic prices, durations, slots and capacities. Waiting and net output
             // depend on tick precision. The route itself checks the actual stock and output thresholds.
-            var reference = File.ReadAllLines(Path.Combine("..", "Docs", "RestorationAudit.csv"));
+            var reference = File.ReadAllLines(Path.Combine("..", "Docs", "RestorationEconomy.csv"));
             CollectionAssert.AreEqual(reference.Select(StableColumns), m_rows.Select(StableColumns),
                 $"Review the changed economy in {report}.");
         }
@@ -187,7 +187,7 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         // Hold the first warehouse fixed and find the lowest second level for the limiting resource.
-        // The 20% increase exists only in this comparison. The actual route pays at base capacity.
+        // Compare the original thresholds with the 02 storage reward.
         [TestCase(R.Food, 800, 5, 1, 1)]
         [TestCase(R.Water, 7000, 11, 4, 1)]
         [TestCase(R.Food, 16000, 11, 13, 12)]
@@ -214,7 +214,7 @@ namespace MadByteLabs.After.Automation.Tests
             m_app.SetPaused(true);
             m_time += seconds;
             m_app.SetPaused(false);
-            // No grants or queued jobs. Net gains omit any output consumed in the same interval.
+            // Net gains omit any output consumed in the same interval.
             m_scrap += Math.Max(0, (double)Stock(R.Scrap) - scrap);
             m_parts += Math.Max(0, (double)Stock(R.Parts) - parts);
         }
@@ -264,7 +264,8 @@ namespace MadByteLabs.After.Automation.Tests
                 .Select(r => m_cost[r].ToString("0.##", CultureInfo.InvariantCulture) + r));
             var paid = string.Join(" ", delivery.Select(d => $"{(int)d.Amount}{d.Type}"));
             var balance = m_app.GetResourceBalance();
-            var caps = string.Join(",", ResourcesInReport.Select(r => balance.Single(b => b.Type == r).Capacity));
+            var caps = string.Join(",", ResourcesInReport.Select(r => balance.Single(b => b.Type == r)
+                .Capacity.ToString(CultureInfo.InvariantCulture)));
             m_rows.Add($"{id:00},{m_time - 1000},{m_work},{occupied},{free},{costs},{paid},{caps}," +
                 $"{(long)m_scrap},{(long)m_parts}");
             m_cost.Clear();

@@ -468,13 +468,8 @@ namespace Data
         {
             m_assetLibrary.TryGetGameResource(resourceType, out var gameResource);
             m_assetLibrary.TryGetBuildingTemplateByResourceType(resourceType, out var buildingTemplate);
-            UserBuildingsData.TryGetBuildingsByType(BuildingType.Warehouse, out var warehouses);
-
             var (currentProduction, currentUse) = m_userDataProcessor.GetResourceRates(resourceType);
-            UserBuildingsData.TryGetBuildingsByResourceType(gameResource.GameResourceType, out var productionBuildings);
-
-            float capacity =
-                DataUtility.GetResourceMaxCapacity(gameResource, productionBuildings?.Count ?? 0, warehouses);
+            float capacity = DataUtility.GetResourceMaxCapacity(gameResource, UserBuildingsData);
 
             ResourceInfoContext context = new ResourceInfoContext(gameResource.Name, gameResource.Icon,
                 gameResource.Description, buildingTemplate.Name, buildingTemplate.IconSmall,
@@ -620,12 +615,11 @@ namespace Data
             if (result == DeliveryResult.Completed)
                 current = m_restorationCatalog.Complete(checkpoint.Restoration, current, now);
             m_userData.AttachHistory(checkpoint, m_selector);
-            int crews = CrewCount;
             if (!CommitCheckpoint(checkpoint, current, true))
                 return DeliveryResult.SaveFailed;
 
-            // Dispatch at the delivery instant using the remaining stock and today's prices.
-            if (CrewCount > crews && QueuedJobs.Count > 0 && m_scheduler.Advance(now, retryWaiting: true))
+            // A new crew or a lower price can make a waiting order eligible at this instant.
+            if (result == DeliveryResult.Completed && QueuedJobs.Count > 0 && m_scheduler.Advance(now, retryWaiting: true))
                 CommitWork();
             else
                 UserResources.InvokeUpdateResources();

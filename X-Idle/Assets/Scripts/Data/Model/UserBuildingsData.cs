@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using Data.ContentLibrary.Templates;
 using Data.Enum;
+using Data.Restoration;
 
 namespace Data.Model
 {
     public class UserBuildingsData
     {
+        internal RestorationEconomy Economy { get; set; }
         private long m_nextCompletionUtcMs = long.MaxValue;
         internal long NextCompletionUtcMs => m_nextCompletionUtcMs;
         private readonly Dictionary<string, BuildingModel> m_buildingsMap = new();

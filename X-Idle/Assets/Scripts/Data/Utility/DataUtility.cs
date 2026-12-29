@@ -10,6 +10,7 @@ using Data.Enum;
 using Data.Interface;
 using Data.Model;
 using Data.Model.Popup;
+using Data.Restoration;
 using UnityEngine;
 
 
@@ -117,7 +118,7 @@ namespace Data.Utility
                 totals[type] = total;
             }
 
-            return totals.Select(pair => (pair.Key, pair.Value)).ToArray();
+            return totals.Select(pair => (pair.Key, data.Economy.BuildCost(pair.Value))).ToArray();
         }
 
         internal static CreateBuildingRequirementsContext GetCreateBuildingRequirementContext(
@@ -207,7 +208,7 @@ namespace Data.Utility
             return new UpgradeBuildingContext(buildingModel.Template.Name, buildingModel.Template.Description,
                 buildingModel.Level, buildingModel.Template.IconWide, plot,
                 BuildingInfoBuilder.GetProductionInfoModel(buildingModel, data),
-                BuildingInfoBuilder.GetUseResourcesModels(buildingModel),
+                BuildingInfoBuilder.GetUseResourcesModels(buildingModel, data.Economy),
                 new RequirementsModel(buildings, resources), canUpgrade, durationSeconds);
         }
 
@@ -221,27 +222,32 @@ namespace Data.Utility
             return 1 + levelMultiplier * level;
         }
 
-        internal static float GetResourceUse(float baseUse, int buildingLevel, float levelMultiplier)
+        internal static float GetResourceUse(ResourcesUseModel input, BuildingModel building, int level,
+            RestorationEconomy economy)
         {
-            return baseUse * Mathf.Pow(levelMultiplier, buildingLevel - 1);
+            var multiplier = building.Template.BuildingContext.BuildingProduction.LevelMultiplier;
+            return economy.Input(input.GameResource.GameResourceType, input.Amount * Mathf.Pow(multiplier, level - 1));
         }
 
-        internal static float GetProductionAmount(BuildingModel mainBuildingModel, BuildingModel buildingModel)
-            => GetProductionAmount(mainBuildingModel, buildingModel, buildingModel.Level);
-
-        internal static float GetProductionAmount(BuildingModel mainBuildingModel, BuildingModel buildingModel, int level)
+        internal static float GetProductionAmount(BuildingModel mainBuildingModel, BuildingModel buildingModel,
+            RestorationEconomy economy = default, int? level = null)
         {
             var production = buildingModel.Template.BuildingContext.BuildingProduction;
-            return production.Amount * Mathf.Pow(production.LevelMultiplier, level - 1) *
-                   GetMainBuildingBonus(mainBuildingModel.Level,
-                       mainBuildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier);
+            var amount = production.Amount * Mathf.Pow(production.LevelMultiplier, (level ?? buildingModel.Level) - 1) *
+                         GetMainBuildingBonus(mainBuildingModel.Level,
+                             mainBuildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier);
+            return economy.Production(production.ResourcesTemplate.GameResourceType, amount);
         }
 
-        internal static float GetNextLevelProductionAmount(BuildingModel mainBuildingModel, BuildingModel buildingModel)
-            => GetProductionAmount(mainBuildingModel, buildingModel, buildingModel.Level + 1);
+        internal static float GetResourceMaxCapacity(IGameResourcesTemplate resource, UserBuildingsData buildings)
+        {
+            buildings.TryGetBuildingsByType(BuildingType.Warehouse, out var warehouses);
+            buildings.TryGetBuildingsByResourceType(resource.GameResourceType, out var producers);
+            return GetResourceMaxCapacity(resource, producers?.Count ?? 0, warehouses, buildings.Economy);
+        }
 
         internal static float GetResourceMaxCapacity(IGameResourcesTemplate resource, int productionBuildingsCount,
-            ICollection<BuildingModel> warehouseModels)
+            ICollection<BuildingModel> warehouseModels, RestorationEconomy economy = default)
         {
             productionBuildingsCount = Math.Max(1, productionBuildingsCount);
             if (warehouseModels != null && warehouseModels.Any(model => !model.IsConstructing))
@@ -253,10 +259,10 @@ namespace Data.Utility
                         maxCapacity += GetCapacity(resource, warehouseModel.Level);
                 }
 
-                return maxCapacity * productionBuildingsCount;
+                return economy.Capacity(maxCapacity * productionBuildingsCount);
             }
             else
-                return resource.BaseCapacity * productionBuildingsCount;
+                return economy.Capacity(resource.BaseCapacity * productionBuildingsCount);
         }
 
         internal static IEnumerable<(GameResourceType Type, float Amount, float Capacity)> GetDismantleResourceLoss(
@@ -273,8 +279,8 @@ namespace Data.Utility
 
                 buildings.TryGetBuildingsByResourceType(type, out var producers);
                 var remainingCount = producers?.Count(item => item.Id != building.Id) ?? 0;
-                var currentCapacity = GetResourceMaxCapacity(resource, producers?.Count ?? 0, warehouses);
-                var nextCapacity = GetResourceMaxCapacity(resource, remainingCount, remainingWarehouses);
+                var currentCapacity = GetResourceMaxCapacity(resource, producers?.Count ?? 0, warehouses, buildings.Economy);
+                var nextCapacity = GetResourceMaxCapacity(resource, remainingCount, remainingWarehouses, buildings.Economy);
                 var stock = resources.GetGameResourceValue(type);
                 if (nextCapacity < currentCapacity && stock > nextCapacity)
                     yield return (type, stock - nextCapacity, nextCapacity);

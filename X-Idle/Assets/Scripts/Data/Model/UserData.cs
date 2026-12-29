@@ -68,7 +68,10 @@ namespace Data.Model
                 m_savedPreview = new DialogueProgress(saveModel.PreviewDialogue).Snapshot();
 #endif
             if (saveModel.SchemaVersion >= SaveModel.RestorationSchemaVersion)
+            {
                 Restoration = saveModel.Restoration.Snapshot();
+                UserBuildingsData.Economy = new RestorationEconomy(Restoration);
+            }
             Tutorial = saveModel.Tutorial;
             foreach (var resource in saveModel.Resources)
             {
@@ -204,6 +207,8 @@ namespace Data.Model
 
         internal void AcceptRestoration(SaveModel snapshot, bool paid)
         {
+            if (snapshot.Restoration.Completed.Count != Restoration.Completed.Count)
+                UserBuildingsData.Economy = new RestorationEconomy(snapshot.Restoration);
             Restoration = snapshot.Restoration;
             if (paid)
                 foreach (var resource in snapshot.Resources)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Data;
 using Data.Enum;
@@ -125,6 +126,10 @@ namespace UI.Popup.Create
             }
         }
 
+        // A discounted quote can include fractional units, even for a whole-number base cost.
+        private static string FormatCost(float amount) =>
+            amount is > 0 and < 0.01f ? "<0.01" : amount.ToString("0.##", CultureInfo.InvariantCulture);
+
         private static string GetUnavailableReason(CreateBuildingRequirementsContext requirements)
         {
             if (requirements.Buildings != null)
@@ -135,7 +140,7 @@ namespace UI.Popup.Create
             if (requirements.Resources != null)
                 foreach (var resource in requirements.Resources)
                     if (resource.Count < resource.RequireAmount)
-                        return $"Need {DataUtility.ValueToString(resource.RequireAmount - resource.Count)} more {resource.Name}";
+                        return $"Need {FormatCost(resource.RequireAmount - resource.Count)} more {resource.Name}";
 
             if (!requirements.HasValidCost)
             {
@@ -162,7 +167,7 @@ namespace UI.Popup.Create
                     hasCost |= resource.RequireAmount > 0;
                     bool met = resource.Count >= resource.RequireAmount;
                     SetCost(row++, Artwork?.GetResource(resource.ResourceType), "Cost",
-                        $"{DataUtility.ValueToString(resource.RequireAmount)} {resource.Name}", met, !met);
+                        $"{FormatCost(resource.RequireAmount)} {resource.Name}", met, !met);
                 }
 
             if (!hasCost && requirements.HasValidCost)

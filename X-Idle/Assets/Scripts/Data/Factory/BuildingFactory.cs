@@ -124,13 +124,11 @@ namespace Data.Factory
             foreach (var (type, _, capacity) in losses)
                 userData.UserResources.SetGameResource(type, capacity);
             building.SetLevel(1);
-            buildings.TryGetBuildingsByType(BuildingType.Warehouse, out var warehouses);
             foreach (var (type, refund) in refunds)
             {
                 if (!float.IsFinite(refund) || refund <= 0 || !assetLibrary.TryGetGameResource(type, out var resource))
                     continue;
-                buildings.TryGetBuildingsByResourceType(type, out var producers);
-                var cap = DataUtility.GetResourceMaxCapacity(resource, producers?.Count ?? 0, warehouses);
+                var cap = DataUtility.GetResourceMaxCapacity(resource, buildings);
                 var stock = userData.UserResources.GetGameResourceValue(type);
                 userData.UserResources.SetGameResource(type, stock + Math.Min(refund, Math.Max(0, cap - stock)));
             }

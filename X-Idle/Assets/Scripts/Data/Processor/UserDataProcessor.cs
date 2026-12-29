@@ -12,7 +12,7 @@ namespace Data.Processor
 {
     internal class UserDataProcessor
     {
-        // Provisional until the slice balance and offline cap are approved.
+        // Base production window before saved Restoration rewards.
         internal const int OfflineLimitSeconds = 8 * 60 * 60;
         private static readonly GameResourceType[] s_resources =
         {
@@ -42,7 +42,8 @@ namespace Data.Processor
             startMs = Math.Max(startMs, m_userData.TimeWatermarkMs);
             endMs = Math.Max(startMs, endMs);
             long startSecond = startMs / 1000;
-            int elapsed = (int)Math.Min(OfflineLimitSeconds, endMs / 1000 - startSecond);
+            int limit = m_userData.UserBuildingsData.Economy.OfflineSeconds;
+            int elapsed = (int)Math.Min(limit, endMs / 1000 - startSecond);
             var before = s_resources.ToDictionary(type => type, m_userData.UserResources.GetGameResourceValue);
             var buildings = m_userData.UserBuildingsData;
             var completed = new List<ConstructionJob>();
@@ -189,7 +190,7 @@ namespace Data.Processor
 
                 buildings.TryGetBuildingsByResourceType(type, out var matching);
                 var capacity = DataUtility.GetResourceMaxCapacity(resource, matching?.Count ?? 0,
-                    warehouses);
+                    warehouses, buildings.Economy);
                 if (!float.IsFinite(capacity) || capacity < 0)
                     capacity = 0;
 
@@ -315,7 +316,7 @@ namespace Data.Processor
 
             foreach (var building in matching.OrderBy(model => model.Id, StringComparer.Ordinal))
             {
-                var amount = DataUtility.GetProductionAmount(hq, building);
+                var amount = DataUtility.GetProductionAmount(hq, building, m_userData.UserBuildingsData.Economy);
                 if (ResourceBalance.PerMinute(amount) <= 0)
                     continue;
 
@@ -344,8 +345,8 @@ namespace Data.Processor
                 if (requirement.Amount == 0)
                     continue;
 
-                var amount = DataUtility.GetResourceUse(requirement.Amount, building.Level,
-                    context.BuildingProduction.LevelMultiplier);
+                var amount = DataUtility.GetResourceUse(requirement, building, building.Level,
+                    m_userData.UserBuildingsData.Economy);
                 var total = inputs.GetValueOrDefault(type) + amount;
                 if (amount <= 0 || ResourceBalance.PerMinute(total) <= 0)
                     return null;

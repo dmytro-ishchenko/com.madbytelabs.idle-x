@@ -1782,6 +1782,51 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [UnityTest]
+        public IEnumerator RestorationDiscountRefreshesOpenBuildQuoteAndMatchesCharge()
+        {
+            var catalog = Object.Instantiate(RestorationCatalog.Load());
+            try
+            {
+                catalog.Objectives = new[]
+                {
+                    new RestorationObjective
+                    {
+                        Id = "7", Reward = catalog.Objectives.Single(o => o.Id == "7").Reward,
+                        Delivery = new[] { new ResourceAmount { Resource = GameResourceType.Scrap, Amount = 1 } }
+                    }
+                };
+                CreateSession(restoration: catalog);
+                yield return StartMap();
+                yield return Ready("Map");
+                yield return EnterCityCore();
+                var guide = Find<TutorialController>();
+                yield return Hint(guide, "power.plot");
+                var plot = guide.FindTarget("focus").GetComponent<PlaceHolder>();
+                m_data.UserResources.SetGameResource(GameResourceType.Scrap, 22.25f);
+                SelectPlot(plot.Id);
+                var popup = Find<CreateBuildingPopup>();
+                var row = popup.GetComponentsInChildren<BuildingElement>()
+                    .Single(item => item.Template?.BuildingContext.BuildingType == BuildingType.Warehouse);
+                Assert.IsFalse(row.IsAvailable);
+                Assert.That(m_data.ConfirmRestorationDelivery(m_data.GetRestorationQuote()),
+                    Is.EqualTo(DeliveryResult.Completed));
+                Assert.IsTrue(row.IsAvailable);
+                Click(row, "m_elementButton");
+                Canvas.ForceUpdateCanvases();
+                var cost = Field<Transform>(popup, "m_costRows").GetComponentsInChildren<TMP_Text>()
+                    .Single(label => label.text == "21.25 Scrap");
+                Assert.IsFalse(cost.isTextTruncated);
+                Click(popup, "m_createButton");
+                Assert.That(m_data.ActiveJobs.Single().PlotId, Is.EqualTo(plot.Id));
+                Assert.That(Stock(GameResourceType.Scrap), Is.Zero);
+            }
+            finally
+            {
+                Object.DestroyImmediate(catalog);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator RestorationUnlocksUpdateHudAndOpenQueueHints()
         {
             var catalog = Object.Instantiate(RestorationCatalog.Load());

@@ -66,6 +66,8 @@ Use [plot requirements](../X-Idle/Assets/AssetDataBase/Resources/PlaceholderMap.
 
 ## Reproduction and scope
 
-Run `RestorationAuditTests` in Unity Editor Test Runner, Edit Mode. The fixture uses an isolated temporary save, actual construction, offline processing and confirmed deliveries. Since 3.6 it checks shared capacity after each objective and after reload. The route still schedules one job at a time to preserve the original comparison. It verifies the remaining balances and cleared plots after reload. The test writes `Library/RestorationAudit.csv` and checks stable columns against the committed reference. Waiting time and production lower bounds can vary with tick precision.
+Run `RestorationAuditTests` in Unity Editor Test Runner, Edit Mode. The fixture uses an isolated temporary save, actual construction, offline processing and confirmed deliveries. Since 3.6 it checks shared capacity after each objective and after reload. The route still schedules one job at a time to preserve the original comparison. It verifies the remaining balances and cleared plots after reload. Since 3.7 the test writes `Library/RestorationEconomy.csv` and checks stable columns against the [rewarded route](RestorationEconomy.csv). The [original reference](RestorationAudit.csv) remains available for comparison. Waiting time and production lower bounds can vary with tick precision.
+
+On the same route, the storage reward raises final Parts capacity from 28,260 to 33,912. The two new Scrap Yards after 07 each cost 63.75 Scrap instead of 75. The measured time changed from 38 h 45 min 10 s to 38 h 7 min 40 s. The timing depends on the fixture's wait intervals.
 
 This report records the original 3.1 feasibility run on one path. See the [stage plan](RestorationProtocol.md) for current implementation status.

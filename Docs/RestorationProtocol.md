@@ -2,7 +2,7 @@
 
 [Integration task TASK-QJMWRK](https://app.notion.com/p/4457ba91531780e097a0efcef9b83424) · `feat/restoration-protocol` · baseline `74ff5a3fa`
 
-**3.6 connects shared work capacity to completed Restoration objectives.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). Economic effects are scheduled for 3.7. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
+**3.7 applies earned economic rewards to production and prices.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). The [rewarded route](RestorationEconomy.csv) uses the same purchase order. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
 
 ## 3.2 catalog and validation
 
@@ -13,7 +13,7 @@ Edit the asset in the Unity Inspector, then run **Tools → A.F.T.E.R. → Resto
 - **Order.** Only the first objective has an empty `PreviousId`. Every later entry references the one directly above it. `TargetSeconds` is cumulative pacing guidance.
 - **Conditions.** Require all listed checks. Each building row counts completed copies at or above its level. Territory distinguishes district access from an open paid plot. Use the district and plot ID together. The 05 gate reuses the scheduler's price and duration. It has no separate stock check or delivery.
 - **Resources.** `Stock` checks the balance before a full `Delivery`. Only the delivery is spent. `Produced` measures lifetime production and has no storage ceiling. All three lists use positive whole units.
-- **Rewards.** Modifiers use positive magnitudes. The kind specifies whether to add production, storage or hours, or reduce a cost. Following the audit, the draft uses +1 offline hour at 06 and +3 at 09. Crew and waiting slot values are absolute minima. The restored HQ and archive are one-time unlocks. The draft has no effect on current jobs or offline processing.
+- **Rewards.** Modifiers use positive magnitudes. The kind specifies whether to add production, storage or hours, or reduce a cost. Following the audit, the draft uses +1 offline hour at 06 and +3 at 09. Crew and waiting slot values are absolute minima. The restored HQ and archive are one-time unlocks. Only successfully saved completions change the economy.
 
 ## 3.3 city checkpoint
 
@@ -33,7 +33,7 @@ Edit the asset in the Unity Inspector, then run **Tools → A.F.T.E.R. → Resto
 - Compare the highest finished level and number of qualifying buildings. Upgrades keep their previous level until the job finishes. Check district access separately from paid plot identity and open state. The gate can already be occupied. No generic clearance event substitutes for a specific plot.
 - Stock and delivery are separate checks against the same inventory. The snapshot distinguishes requirements met, enough stock for delivery, and overall readiness. Reading progress alone has no side effects.
 - The real recipe tick records the increase actually credited to inventory after input and storage limits, before the next recipe can consume it. Totals use double precision and survive spending. Previews simulate copied stocks. Resource setters, purchases, refunds and grants cannot increment production.
-- Gameplay and offline simulation share the city's time boundary. Replaying an absence processes only uncovered time, including when a write fails. The whole absence is covered even when production reaches its eight-hour cap. Schema 6 catch-up still precedes tracking.
+- Gameplay and offline simulation share the city's time boundary. Replaying an absence processes only uncovered time, including when a write fails. The whole absence is covered even when production reaches its current production cap. Schema 6 catch-up still precedes tracking.
 
 ## 3.5 confirmation and completion
 
@@ -61,6 +61,29 @@ Edit the asset in the Unity Inspector, then run **Tools → A.F.T.E.R. → Resto
 - The scheduler reads the awarded values before offline catch-up and refreshes them after a successful checkpoint. A failed delivery leaves the existing limits in place. Paid jobs keep their original start times and deadlines.
 - On confirmation of 08 the third crew can start work immediately. Dispatch checks current requirements and costs against the stock remaining after delivery. A blocked job keeps its place while the next eligible job starts. A separate work checkpoint records the charge and deadline. If interrupted between saves, offline dispatch retries from the committed delivery time.
 - The district HUD and open queue reflect capacity changes. One-time hints explain the new crew or waiting slots. The map still hides the work HUD. The Play Mode test uses a short route with the authored rewards. The objective panel follows in 3.8.
+
+## 3.7 economic rewards
+
+[Economy rules](../X-Idle/Assets/Scripts/Data/Restoration/RestorationEconomy.cs) · [Edit Mode scenarios](../X-Idle/Assets/AfterAutomationTests/CheckpointTests.RestorationEconomy.cs) · [Updated route](RestorationEconomy.csv)
+
+| Objective | Effect after completion |
+| --- | --- |
+| 01 | Multiply Energy output by 1.10. |
+| 02 | Multiply storage by 1.20 after combining completed warehouses and producer copies. The same factor applies to base storage without a warehouse. |
+| 03 | Multiply Water used in recipes by 0.90. Construction, clearance and delivery still use their own prices. |
+| 06 | Extend the eight-hour offline production window to nine hours. |
+| 07 | Multiply each resource total for new buildings by 0.85. Free starters remain free. Upgrades, site clearance, refunds and deliveries keep their existing formulas. |
+| 09 | Add three more hours, bringing the offline production window to twelve hours. |
+| 10 | Multiply all output by 1.10. With 01, Energy reaches 1.21 times the original rate. |
+
+### Timing and precision
+
+- Each city reads saved reward values before offline catch-up. A successful completion replaces the derived factors using the full history. Partial contributions, failed writes and repeated loads grant nothing extra. Catalog edits leave existing awards intact. Reset restores base rates.
+- Calculate production from the building level and HQ bonus, then apply the resource-specific factor followed by the global factor. Scale recipe demand after level growth. Input availability and free storage determine actual output. Only the credited increase counts toward production objectives.
+- Apply the original rounding per warehouse before summing capacity. Use the same capacity for previews, production, offline storage, dismantling losses and refund limits. The upgrade panel includes all completed warehouses and producers in the city.
+- Percentage arithmetic uses a double intermediate and returns a float for simulation. Fractional inventory, usage, storage and prices carry through to transactions. Rate and storage labels retain the game's existing rounded format. Construction prices show up to two decimals, so a 25 Scrap warehouse displays and charges 21.25 Scrap after 07.
+- Recheck queued prices when dispatching and retry waiting jobs immediately after a completed delivery. Paid work keeps its charge and deadline. Offline time beyond the earned production limit still advances work and cannot be harvested again.
+- A non-hour modifier can appear once. Savings and discounts must stay below 100%. Added hours accumulate across awards within the signed 32-bit seconds limit. The validator and save reader enforce these constraints.
 
 ## Experience to prove first
 
