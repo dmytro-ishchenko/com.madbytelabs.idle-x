@@ -40,7 +40,6 @@ namespace Data.Narrative
         [JsonProperty(Required = Required.Default)] public string[] Inbox;
         public string[] Flags;
         [JsonProperty(Required = Required.Default)] public string[] Read;
-        [JsonProperty(Required = Required.Default)] public DialogueNotifications? Notifications;
 
         internal bool IsValid(List<NarrativeEvent> events, int schemaVersion)
         {
@@ -79,8 +78,7 @@ namespace Data.Narrative
                 return true;
             var delivered = new HashSet<string>(Presented);
             delivered.UnionWith(Inbox);
-            return Notifications.HasValue && System.Enum.IsDefined(typeof(DialogueNotifications), Notifications.Value) &&
-                   Unique(Read) && Read.All(delivered.Contains);
+            return Unique(Read) && Read.All(delivered.Contains);
         }
 
         private static bool Unique(string[] items) => items != null &&
@@ -105,7 +103,6 @@ namespace Data.Narrative
         private NarrativeEventLog m_log;
         private DialogueSelector m_selector;
 
-        internal DialogueNotifications Notifications { get; private set; }
         internal int UnreadCount { get; private set; }
         internal IReadOnlyList<JournalEntry> Entries { get; private set; } = Array.Empty<JournalEntry>();
         internal bool IsCurrent(string id) => id != null && id == m_showing;
@@ -126,7 +123,6 @@ namespace Data.Narrative
             m_inbox = new HashSet<string>(saved?.Inbox ?? Array.Empty<string>());
             m_presented = new HashSet<string>(saved?.Presented ?? Array.Empty<string>());
             m_read = new HashSet<string>(saved?.Read ?? saved?.Presented ?? Array.Empty<string>());
-            Notifications = saved?.Notifications ?? DialogueNotifications.All;
             m_decisions = saved == null ? new List<DialogueDecision>() : new List<DialogueDecision>(saved.Decisions);
             foreach (var decision in m_decisions)
             {
@@ -140,7 +136,7 @@ namespace Data.Narrative
         internal DialogueSave Snapshot() => new()
         {
             Seed = m_seed, Stage = Stage, Flags = m_flags.ToArray(), Presented = m_presented.ToArray(),
-            Read = m_read.ToArray(), Notifications = Notifications,
+            Read = m_read.ToArray(),
             Inbox = m_inbox.ToArray(), Decisions = new List<DialogueDecision>(m_decisions)
         };
 
@@ -193,19 +189,10 @@ namespace Data.Narrative
                         decision.LineId, decision.ContentVersion, copy);
                 m_dirty = true;
             }
-            ApplyPolicy();
+            ArchiveOutdatedReactions();
         }
 
-        internal bool SetNotifications(DialogueNotifications value)
-        {
-            if (value == Notifications || !System.Enum.IsDefined(typeof(DialogueNotifications), value))
-                return false;
-            Notifications = value;
-            ApplyPolicy();
-            return true;
-        }
-
-        private void ApplyPolicy()
+        private void ArchiveOutdatedReactions()
         {
             foreach (var decision in m_decisions)
             {
@@ -216,8 +203,7 @@ namespace Data.Narrative
                 var entry = m_log?.Find(decision.EventId);
                 bool stale = entry != null && entry.Kind != NarrativeEventKind.HeadquartersIntroduced &&
                              m_latestByPlot.TryGetValue(entry.PlotId, out var latest) && latest != entry.EventId;
-                if (!stale && (Notifications == DialogueNotifications.All ||
-                    Notifications == DialogueNotifications.StoryOnly && decision.Copy?.Story == true))
+                if (!stale)
                     continue;
                 if (!Presented(id))
                     Archive(id);

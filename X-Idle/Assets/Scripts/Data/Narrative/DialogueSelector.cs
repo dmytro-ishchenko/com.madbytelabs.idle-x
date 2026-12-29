@@ -80,9 +80,7 @@ namespace Data.Narrative
             if (card == null)
                 return null;
             var line = m_lines[decision.LineId];
-            bool story = entry == null || entry.Kind == NarrativeEventKind.HeadquartersIntroduced ||
-                         line.Category is DialogueCategory.WorldLore or DialogueCategory.PersonalStory;
-            return new JournalText(line.SpeakerId, card.Speaker, card.Role, card.Text, story);
+            return new JournalText(line.SpeakerId, card.Speaker, card.Role, card.Text);
         }
 
         internal UnityEngine.Sprite Portrait(string speakerId) =>

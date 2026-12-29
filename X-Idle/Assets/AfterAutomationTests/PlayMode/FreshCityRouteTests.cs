@@ -158,14 +158,13 @@ namespace MadByteLabs.After.Automation.Tests
             var list = Find<JournalPopup>().Panel.Find("Entries");
             Assert.That(list.Find("Empty").gameObject.activeInHierarchy, Is.True);
             Assert.That(list.Find("Message0").gameObject.activeSelf, Is.False);
-            AssertWorkTarget(list.Find("StoryOnly"));
-            TapTarget(list.Find("StoryOnly"));
-            Assert.That(m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Dialogue.Notifications,
-                Is.EqualTo(DialogueNotifications.StoryOnly));
+            AssertWorkTarget(list.Find("Unread"));
+            TapTarget(list.Find("Unread"));
+            Assert.That(list.Find("Empty").GetComponent<TMP_Text>().text, Is.EqualTo("No unread messages."));
         }
 
         [UnityTest]
-        public IEnumerator JournalFiltersReadsAndSilencesCardsWithoutReplaying()
+        public IEnumerator JournalFiltersAndReadsWithoutSuppressingNewCards()
         {
             yield return PrepareDialogueBurst();
             yield return Until(() => GameObject.Find("DialogueCard") &&
@@ -186,7 +185,7 @@ namespace MadByteLabs.After.Automation.Tests
             var journal = (IDialogueJournal)m_data;
             Assert.That(journal.UnreadCount, Is.EqualTo(4));
             AssertWorkTarget(list.Find("Message0"));
-            AssertWorkTarget(list.Find("Off"));
+            AssertWorkTarget(list.Find("Message3"));
             TapTarget(list.Find("Filter"));
             yield return null;
             var option = panel.Find("Speakers").GetComponentsInChildren<Button>()
@@ -206,15 +205,13 @@ namespace MadByteLabs.After.Automation.Tests
             TapTarget(list.Find("Message0"));
             TapTarget(panel.Find("Detail/Back"));
             Assert.That(journal.UnreadCount, Is.EqualTo(3));
-            TapTarget(list.Find("Off"));
             TapTarget(panel.Find("Close"));
             yield return new WaitForSecondsRealtime(.6f);
             Assert.That(GameObject.Find("DialogueCard"), Is.Null);
             var saved = m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary"));
-            Assert.That(saved.PreviewDialogue.Notifications, Is.EqualTo(DialogueNotifications.Off));
             Assert.That(saved.PreviewDialogue.Read.Single(), Is.EqualTo("preview.intro.MainBuilding"));
             Assert.That(saved.PreviewDialogue.Decisions.Count, Is.EqualTo(4));
-            Assert.That(saved.PreviewDialogue.Inbox.Length, Is.EqualTo(3));
+            Assert.That(saved.PreviewDialogue.Inbox, Is.Empty);
             Assert.That(saved.Dialogue.Decisions, Is.Empty);
             foreach (var entry in journal.Entries)
                 journal.Read(entry.Id);
@@ -231,13 +228,18 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(journal.Entries.Count, Is.EqualTo(5));
             Assert.That(journal.UnreadCount, Is.EqualTo(1));
             Assert.That(badge.gameObject.activeSelf, Is.True);
+            // The newly enabled page button joins the raycast list on the next canvas rebuild.
+            yield return null;
+            AssertWorkTarget(list.Find("Next"));
             TapTarget(list.Find("Next"));
             Assert.That(list.Find("Message0/Name").GetComponent<TMP_Text>().text, Is.EqualTo("Marcus"));
             TapTarget(list.Find("Previous"));
             Assert.That(list.Find("Message0/Name").GetComponent<TMP_Text>().text, Is.EqualTo("Tessa"));
             TapTarget(panel.Find("Close"));
-            yield return new WaitForSecondsRealtime(.6f);
-            Assert.That(GameObject.Find("DialogueCard"), Is.Null);
+            yield return Until(() => GameObject.Find("DialogueCard") &&
+                GameObject.Find("DialogueCard").GetComponent<CanvasGroup>().alpha == 1, "automatic upgrade reaction");
+            Assert.That(GameObject.Find("DialogueCard/Message").GetComponent<TMP_Text>().text,
+                Is.EqualTo(journal.Entries.First().Text));
         }
 
         [UnityTest]

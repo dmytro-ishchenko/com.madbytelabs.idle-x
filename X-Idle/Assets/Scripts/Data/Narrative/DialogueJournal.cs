@@ -5,14 +5,10 @@ using UnityEngine;
 
 namespace Data.Narrative
 {
-    public enum DialogueNotifications { All, StoryOnly, Off }
-
     public interface IDialogueJournal
     {
         IReadOnlyList<JournalEntry> Entries { get; }
         int UnreadCount { get; }
-        DialogueNotifications Notifications { get; }
-        void SetNotifications(DialogueNotifications value);
         void Read(string lineId);
     }
 
@@ -54,16 +50,14 @@ namespace Data.Narrative
         public string Speaker { get; }
         public string Role { get; }
         public string Text { get; }
-        public bool Story { get; }
 
         [JsonConstructor]
-        internal JournalText(string speakerId, string speaker, string role, string text, bool story)
+        internal JournalText(string speakerId, string speaker, string role, string text)
         {
             SpeakerId = speakerId;
             Speaker = speaker;
             Role = role;
             Text = text;
-            Story = story;
         }
 
         internal bool IsValid => !string.IsNullOrWhiteSpace(SpeakerId) && !string.IsNullOrWhiteSpace(Speaker) &&

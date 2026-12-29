@@ -21,7 +21,6 @@ namespace UI.Popup.Info
         private static readonly Color Muted = new Color32(202, 172, 123, 255);
         private readonly List<JournalEntry> m_filtered = new();
         private readonly Row[] m_rows = new Row[PageSize];
-        private readonly Button[] m_modes = new Button[3];
         private IReadOnlyList<JournalEntry> m_entries;
         private RectTransform m_list, m_detail, m_speakers;
         private Button m_speaker, m_unread, m_prev, m_next;
@@ -109,24 +108,11 @@ namespace UI.Popup.Info
                 int index = i;
                 m_rows[i] = new Row(m_list, Artwork, i, () => OpenEntry(m_filtered[m_page * PageSize + index]));
             }
-            m_empty = Center(m_list, "Empty", Artwork.Body, 60, 620, 780, 204, 47, Cream);
+            m_empty = Center(m_list, "Empty", Artwork.Body, 60, 525, 780, 204, 47, Cream);
             m_empty.textWrappingMode = TextWrappingModes.Normal;
-            m_prev = Choice(m_list, "Previous", "Prev", 48, 278, 228, () => { m_page--; ShowList(); });
-            m_next = Choice(m_list, "Next", "Next", 624, 278, 228, () => { m_page++; ShowList(); });
-            m_pageNumber = Center(m_list, "Page", Artwork.Number, 288, 278, 324, 102, 44, Cream);
-
-            Graphic(m_list, "Rule", null, 48, 249, 804, 3).color = Muted;
-            Label(m_list, "Notifications", Artwork.Heading, 48, 157, 800, 84, 55, Cream).text = "SHOW DIALOGUE CARDS";
-            string[] titles = { "All", "Story only", "Off" };
-            for (int i = 0; i < titles.Length; i++)
-            {
-                var mode = (DialogueNotifications)i;
-                m_modes[i] = Choice(m_list, mode.ToString(), titles[i], 48 + 273 * i, 48, 258, () =>
-                {
-                    Data?.SetNotifications(mode);
-                    ShowList();
-                });
-            }
+            m_prev = Choice(m_list, "Previous", "Prev", 48, 48, 228, () => { m_page--; ShowList(); });
+            m_next = Choice(m_list, "Next", "Next", 624, 48, 228, () => { m_page++; ShowList(); });
+            m_pageNumber = Center(m_list, "Page", Artwork.Number, 288, 48, 324, 102, 44, Cream);
 
             m_portrait = Graphic(m_detail, "Portrait", null, 225, 792, 450, 450);
             m_portrait.preserveAspect = true;
@@ -177,8 +163,6 @@ namespace UI.Popup.Info
             m_unread.GetComponentInChildren<TMP_Text>().text = $"Unread ({unread})";
             Highlight(m_unread, m_onlyUnread);
             Highlight(m_speaker, m_speakerId != null);
-            for (int i = 0; i < m_modes.Length; i++)
-                Highlight(m_modes[i], (DialogueNotifications)i == Data?.Notifications);
 
             int pages = Mathf.Max(1, (m_filtered.Count + PageSize - 1) / PageSize);
             m_page = Mathf.Clamp(m_page, 0, pages - 1);
@@ -297,20 +281,22 @@ namespace UI.Popup.Info
 
             internal Row(Transform parent, PopupArtwork art, int index, UnityAction open)
             {
-                m_plate = Graphic(parent, "Message" + index, art.Rows, 48, 921 - 178 * index, 804, 166);
+                m_plate = Graphic(parent, "Message" + index, art.Rows, 48, 865 - 234 * index, 804, 222);
                 m_plate.type = Image.Type.Sliced;
                 Clickable(m_plate).onClick.AddWithSound(open);
                 var root = m_plate.transform;
-                m_face = Graphic(root, "Portrait", null, 8, 8, 150, 150);
+                m_face = Graphic(root, "Portrait", null, 8, 36, 150, 150);
                 m_face.preserveAspect = true;
-                m_marker = Graphic(root, "Unread", null, 756, 131, 22, 22);
+                m_marker = Graphic(root, "Unread", null, 756, 187, 22, 22);
                 m_marker.rectTransform.pivot = Vector2.one * .5f;
                 m_marker.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
                 m_marker.color = Gold;
-                m_speaker = Label(root, "Name", art.Number, 172, 101, 548, 62, 48, Gold);
-                m_event = Label(root, "Context", art.Body, 172, 58, 610, 46, 34, Muted);
-                m_copy = Label(root, "Preview", art.Body, 172, 8, 610, 51, 39, Cream);
+                m_speaker = Label(root, "Name", art.Number, 172, 157, 548, 62, 48, Gold);
+                m_event = Label(root, "Context", art.Body, 172, 114, 610, 46, 34, Muted);
+                m_copy = Label(root, "Preview", art.Body, 172, 8, 610, 103, 39, Cream);
                 m_copy.enableAutoSizing = false;
+                m_copy.alignment = TextAlignmentOptions.TopLeft;
+                m_copy.textWrappingMode = TextWrappingModes.Normal;
                 m_copy.overflowMode = TextOverflowModes.Ellipsis;
             }
 

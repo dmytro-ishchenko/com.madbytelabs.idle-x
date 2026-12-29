@@ -488,13 +488,6 @@ namespace Data
 
         IReadOnlyList<JournalEntry> IDialogueJournal.Entries => m_userData.Dialogue.Entries;
         int IDialogueJournal.UnreadCount => m_userData.Dialogue.UnreadCount;
-        DialogueNotifications IDialogueJournal.Notifications => m_userData.Dialogue.Notifications;
-
-        void IDialogueJournal.SetNotifications(DialogueNotifications value)
-        {
-            if (m_userData.Dialogue.SetNotifications(value))
-                SaveUserData(ShouldSuspend ? m_timeWatermarkMs : UtcMilliseconds);
-        }
 
         void IDialogueJournal.Read(string lineId)
         {

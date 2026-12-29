@@ -271,41 +271,40 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(restored.Entries.Single().Portrait, Is.Null);
         }
 
-        [TestCase(DialogueNotifications.All, DialogueCategory.EverydayLife, true)]
-        [TestCase(DialogueNotifications.StoryOnly, DialogueCategory.EverydayLife, false)]
-        [TestCase(DialogueNotifications.StoryOnly, DialogueCategory.PersonalStory, true)]
-        [TestCase(DialogueNotifications.StoryOnly, DialogueCategory.WorldLore, true)]
-        [TestCase(DialogueNotifications.Off, DialogueCategory.WorldLore, false)]
-        public void NotificationPolicySurvivesReloadWithoutLosingOrReplayingLines(
-            DialogueNotifications mode, DialogueCategory category, bool live)
+        [TestCase(1)]
+        [TestCase(2)]
+        public void LegacyJournalPreferencesDoNotSuppressNewCardsOrReplayArchivedLines(int oldMode)
         {
-            foreach (var line in m_dialogue.Lines)
-                line.Category = category;
-            var events = new List<NarrativeEvent> { Upgrade(1) };
-            var log = new NarrativeEventLog(events);
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
             var selector = DialogueSelector.Create(m_dialogue);
+            var events = new List<NarrativeEvent> { Upgrade(1) };
             var progress = new DialogueProgress();
-            progress.SetNotifications(mode);
             progress.Resolve(selector, events);
-            progress.PrepareJournal(selector, log, events);
+            progress.PrepareJournal(selector, new NarrativeEventLog(events), events);
             progress.MarkSaved();
-            string id = progress.Entries.Single().Id;
-            Assert.That(progress.Pending.Count, Is.EqualTo(live ? 1 : 0));
-            if (live)
-            {
-                Assert.That(progress.BeginPresentation(id), Is.True);
-                progress.SetNotifications(DialogueNotifications.Off);
-                Assert.That(progress.IsCurrent(id), Is.False);
-                Assert.That(progress.ConfirmPresentation(selector, id), Is.False);
-            }
-            var restored = new DialogueProgress(progress.Snapshot());
-            Assert.That(restored.Notifications, Is.EqualTo(live ? DialogueNotifications.Off : mode));
-            restored.SetNotifications(DialogueNotifications.All);
-            restored.PrepareJournal(selector, log, events);
+            var archived = progress.Entries.Single();
+            progress.Archive(archived.Id);
+
+            var save = UserData.CreateFresh(assets).ToSave(1000);
+            save.NarrativeEvents = events;
+            save.Dialogue = progress.Snapshot();
+            var serializer = new Data.Loader.JsonSerializer();
+            var legacy = serializer.Serialize(save)
+                .Replace("\"Read\":", $"\"Notifications\":{oldMode},\"Read\":")
+                .Replace("\"SpeakerId\":", "\"Story\":false,\"SpeakerId\":");
+            Assert.That(legacy, Does.Contain("\"Notifications\"").And.Contain("\"Story\""));
+            var loaded = serializer.Deserialize(legacy);
+            Assert.That(loaded.Dialogue.IsValid(events, 6), Is.True);
+            var restored = new DialogueProgress(loaded.Dialogue);
+            events.Add(Upgrade(2));
+            restored.Resolve(selector, events);
+            restored.PrepareJournal(selector, new NarrativeEventLog(events), events);
             restored.MarkSaved();
-            Assert.That(restored.Pending, Is.Empty);
-            Assert.That(restored.UnreadCount, Is.EqualTo(1));
-            Assert.That(restored.Entries.Single().Id, Is.EqualTo(id));
+            Assert.That(restored.Pending.Single().EventId, Is.EqualTo(events.Last().EventId));
+            Assert.That(restored.Entries.Last().Text, Is.EqualTo(archived.Text));
+            Assert.That(restored.UnreadCount, Is.EqualTo(2));
+            loaded.Dialogue = restored.Snapshot();
+            Assert.That(serializer.Serialize(loaded), Does.Not.Contain("\"Notifications\"").And.Not.Contain("\"Story\""));
         }
 
         [Test]
@@ -317,7 +316,6 @@ namespace MadByteLabs.After.Automation.Tests
             progress.Resolve(selector, events);
             var save = progress.Snapshot();
             save.Read = null;
-            save.Notifications = null;
             save.Presented = new[] { save.Decisions[0].LineId };
             save.Inbox = new[] { save.Decisions[1].LineId };
             Assert.That(save.IsValid(events, 5), Is.True);
@@ -325,14 +323,10 @@ namespace MadByteLabs.After.Automation.Tests
             var restored = new DialogueProgress(save);
             restored.PrepareJournal(selector, new NarrativeEventLog(events), events);
             restored.MarkSaved();
-            Assert.That(restored.Notifications, Is.EqualTo(DialogueNotifications.All));
             Assert.That(restored.Entries.Single(e => e.Unread).Id, Is.EqualTo(save.Inbox[0]));
             var migrated = restored.Snapshot();
             Assert.That(migrated.IsValid(events, 6), Is.True);
             migrated.Read = new[] { "unknown" };
-            Assert.That(migrated.IsValid(events, 6), Is.False);
-            migrated.Read = Array.Empty<string>();
-            migrated.Notifications = (DialogueNotifications)99;
             Assert.That(migrated.IsValid(events, 6), Is.False);
         }
 
@@ -438,11 +432,9 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(journal.UnreadCount, Is.EqualTo(1));
                 journal.Read(selected.LineId);
                 journal.Read(selected.LineId);
-                journal.SetNotifications(DialogueNotifications.StoryOnly);
                 app = Start();
                 journal = app;
                 Assert.That(journal.UnreadCount, Is.Zero);
-                Assert.That(journal.Notifications, Is.EqualTo(DialogueNotifications.StoryOnly));
                 Assert.That(journal.Entries.Single().Id, Is.EqualTo(selected.LineId));
                 saved = loader.Load(assets);
                 saved.Dialogue.Decisions.Add(selected);
@@ -454,7 +446,6 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(fresh.Decisions, Is.Empty);
                 Assert.That(fresh.Flags, Is.Empty);
                 Assert.That(journal.Entries, Is.Empty);
-                Assert.That(journal.Notifications, Is.EqualTo(DialogueNotifications.All));
             }
             finally
             {
