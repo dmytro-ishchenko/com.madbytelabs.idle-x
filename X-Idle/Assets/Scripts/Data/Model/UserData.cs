@@ -38,11 +38,12 @@ namespace Data.Model
                     template.Id, status, plot.PlaceHolderType));
             }
 
-            return new UserData(plots, buildings) { m_introductionPending = true };
+            return new UserData(plots, buildings);
         }
 
         public UserData(UserPlaceHolderData placeHolderData, List<BuildingModel> buildings)
         {
+            Narrative = new NarrativeEventLog();
             UserPlaceHolderData = placeHolderData;
 
             if (buildings is { Count: > 0 })
@@ -56,6 +57,7 @@ namespace Data.Model
 
         public UserData(IAssetLibrary assetLibrary, SaveModel saveModel, ConstructionBalanceTemplate balance = null)
         {
+            Narrative = new NarrativeEventLog(saveModel.SchemaVersion >= 3 ? saveModel.NarrativeEvents : null);
             Tutorial = saveModel.Tutorial;
             foreach (var resource in saveModel.Resources)
             {
@@ -130,14 +132,13 @@ namespace Data.Model
             ActiveJobs.Add(job);
         }
 
-        internal NarrativeEventLog Narrative { get; } = new();
-        private bool m_introductionPending;
+        internal NarrativeEventLog Narrative { get; }
 
-        internal void IntroduceHeadquarters(long nowMs)
+        internal bool TryIntroduceHeadquarters(long nowMs)
         {
-            if (!m_introductionPending ||
+            if (Narrative.HasIntroduction ||
                 !UserBuildingsData.TryGetBuildingsByType(BuildingType.MainBuilding, out var headquarters))
-                return;
+                return false;
 
             foreach (var building in headquarters)
             {
@@ -146,10 +147,9 @@ namespace Data.Model
                     plot.Status != PlaceHolderStatus.Occupied || plot.TemplateId != building.Template.Id)
                     continue;
 
-                Narrative.TryRecord(NarrativeEvent.Introduced(plot, building, nowMs));
-                m_introductionPending = false;
-                return;
+                return Narrative.TryRecord(NarrativeEvent.Introduced(plot, building, nowMs));
             }
+            return false;
         }
 
         internal List<ConstructionJob> ActiveJobs { get; } = new();
@@ -193,7 +193,7 @@ namespace Data.Model
                 jobs.Add(job.ToSave());
 
             return new SaveModel(time, placeholders, buildings, resources, SaveModel.CurrentSchemaVersion,
-                Tutorial, jobs, millisecond);
+                Tutorial, jobs, millisecond) { NarrativeEvents = Narrative.Snapshot() };
         }
     }
 }

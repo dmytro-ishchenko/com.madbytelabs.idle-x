@@ -1,6 +1,7 @@
 using System;
 using Data.Enum;
 using Data.Model;
+using Newtonsoft.Json;
 
 namespace Data.Narrative
 {
@@ -8,42 +9,57 @@ namespace Data.Narrative
     internal enum NarrativeEventSource { Player, OfflineCompletion, CityEntry }
 
     // Store values only. Buildings are reused when their plot is cleared, dismantled or rebuilt.
+    [JsonObject(ItemRequired = Required.Always)]
     internal sealed class NarrativeEvent
     {
         public const string HeadquartersKey = "intro.MainBuilding";
 
         public string EventId { get; }
         public NarrativeEventKind Kind { get; }
-        public string EventKey { get; }
+        [JsonIgnore] public string EventKey { get; }
         public NarrativeEventSource Source { get; }
         public long OccurredAtUtcMs { get; }
         public DistrictName District { get; }
         public string PlotId { get; }
         public PlaceHolderType PlotType { get; }
         public PlaceHolderStatus PreviousPlotStatus { get; }
-        public BuildingType? Type { get; }
-        public string TemplateId { get; }
-        public string InstanceId { get; }
+        [JsonProperty(Required = Required.AllowNull)] public BuildingType? Type { get; }
+        [JsonProperty(Required = Required.AllowNull)] public string TemplateId { get; }
+        [JsonProperty(Required = Required.AllowNull)] public string InstanceId { get; }
         public int PreviousLevel { get; }
         public int TargetLevel { get; }
-        public int CycleId { get; } = 1;
-        public int ContentVersion { get; } = NarrativeCatalog.CurrentContentVersion;
+        public int CycleId { get; }
+        public int ContentVersion { get; }
 
         private NarrativeEvent(string eventId, NarrativeEventKind kind, NarrativeEventSource source,
             long timeMs, PlaceholderModel plot, BuildingModel building, int previousLevel, int targetLevel)
+            : this(eventId, kind, source, timeMs, plot.DistrictOwner, plot.Id, plot.PlaceHolderType,
+                // A build reserves its unlocked plot by changing it to Occupied at paid start.
+                kind == NarrativeEventKind.Built ? PlaceHolderStatus.Unlocked : plot.Status,
+                building?.Template.BuildingContext.BuildingType, building?.Template.Id, building?.Id,
+                previousLevel, targetLevel, 1, NarrativeCatalog.CurrentContentVersion)
+        {
+        }
+
+        [JsonConstructor]
+        private NarrativeEvent(string eventId, NarrativeEventKind kind, NarrativeEventSource source,
+            long occurredAtUtcMs, DistrictName district, string plotId, PlaceHolderType plotType,
+            PlaceHolderStatus previousPlotStatus, BuildingType? type, string templateId, string instanceId,
+            int previousLevel, int targetLevel, int cycleId, int contentVersion)
         {
             EventId = eventId;
             Kind = kind;
             Source = source;
-            OccurredAtUtcMs = timeMs;
-            District = plot.DistrictOwner;
-            PlotId = plot.Id;
-            PlotType = plot.PlaceHolderType;
-            // A build reserves its unlocked plot by changing it to Occupied at paid start.
-            PreviousPlotStatus = kind == NarrativeEventKind.Built ? PlaceHolderStatus.Unlocked : plot.Status;
-            Type = building?.Template.BuildingContext.BuildingType;
-            TemplateId = building?.Template.Id;
-            InstanceId = building?.Id;
+            OccurredAtUtcMs = occurredAtUtcMs;
+            District = district;
+            PlotId = plotId;
+            PlotType = plotType;
+            PreviousPlotStatus = previousPlotStatus;
+            Type = type;
+            TemplateId = templateId;
+            InstanceId = instanceId;
+            CycleId = cycleId;
+            ContentVersion = contentVersion;
             PreviousLevel = previousLevel;
             TargetLevel = targetLevel;
             EventKey = kind switch
@@ -53,7 +69,7 @@ namespace Data.Narrative
                 NarrativeEventKind.Dismantled => $"dismantle.{Type}",
                 NarrativeEventKind.RubbleCleared => "clear.rubble",
                 NarrativeEventKind.HeadquartersIntroduced => HeadquartersKey,
-                _ => throw new ArgumentOutOfRangeException(nameof(kind))
+                _ => null // Unknown kinds invalidate the checkpoint in UserDataLoader.
             };
         }
 

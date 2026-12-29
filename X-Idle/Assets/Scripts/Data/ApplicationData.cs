@@ -238,8 +238,13 @@ namespace Data
         public void SetCurrentDistrict(DistrictName currentDistrict)
         {
             m_currentDistrict = currentDistrict;
-            if (currentDistrict == DistrictName.CityCore)
-                m_userData?.IntroduceHeadquarters(UtcMilliseconds);
+            if (currentDistrict != DistrictName.CityCore || m_userData == null)
+                return;
+
+            // Scene binding can finish while paused. Preserve the full offline interval.
+            long nowMs = ShouldSuspend ? m_timeWatermarkMs : UtcMilliseconds;
+            if (m_userData.TryIntroduceHeadquarters(nowMs))
+                SaveUserData(nowMs);
         }
 
         public bool TryGetDistrict(DistrictName district, out SceneTemplate template) =>
@@ -457,6 +462,8 @@ namespace Data
         private void SaveUserData(long timeMs)
         {
             bool saved = m_userDataLoader.Save(m_userData.ToSave(timeMs / 1000, (int)(timeMs % 1000)));
+            if (saved)
+                m_userData.Narrative.MarkSaved();
             // In-memory progress covers this instant even when the disk write needs a retry.
             m_timeWatermarkMs = timeMs;
             m_nextCheckpoint = m_realtime() + (saved ? CheckpointIntervalSeconds : RetryIntervalSeconds);

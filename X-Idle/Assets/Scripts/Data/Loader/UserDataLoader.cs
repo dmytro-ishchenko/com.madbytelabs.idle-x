@@ -6,6 +6,7 @@ using System.Text;
 using Data.ContentLibrary;
 using Data.Enum;
 using Data.Model;
+using Data.Narrative;
 using Data.Persistent;
 using Newtonsoft.Json;
 using UnityEngine;
@@ -99,15 +100,15 @@ namespace Data.Loader
 
         private SaveModel Read(string path, IAssetLibrary assets)
         {
+            string json = null;
             try
             {
                 // File.Exists also returns false for access errors. Only missing files are safe to ignore.
-                var save = m_serializer.Deserialize(File.ReadAllText(path));
+                json = File.ReadAllText(path);
+                var save = m_serializer.Deserialize(json);
                 if (save?.SchemaVersion > SaveModel.CurrentSchemaVersion)
                 {
-                    m_writeBlocked = true;
-                    Debug.LogWarning($"{Path.GetFileName(path)} requires a newer game version. " +
-                                     "Saving is disabled for this session.");
+                    BlockNewerSave(path);
                     return null;
                 }
 
@@ -124,6 +125,12 @@ namespace Data.Loader
             }
             catch (JsonException exception)
             {
+                // Newer event payloads can fail typed deserialization before the version check.
+                if (RequiresNewerVersion(json))
+                {
+                    BlockNewerSave(path);
+                    return null;
+                }
                 Debug.LogWarning($"Invalid JSON in {Path.GetFileName(path)}: {exception.Message}");
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
@@ -135,6 +142,26 @@ namespace Data.Loader
             }
 
             return null;
+        }
+
+        private void BlockNewerSave(string path)
+        {
+            m_writeBlocked = true;
+            Debug.LogWarning($"{Path.GetFileName(path)} requires a newer game version. " +
+                             "Saving is disabled for this session.");
+        }
+
+        private static bool RequiresNewerVersion(string json)
+        {
+            try
+            {
+                var header = JsonConvert.DeserializeAnonymousType(json, new { SchemaVersion = 0 });
+                return header?.SchemaVersion > SaveModel.CurrentSchemaVersion;
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
         }
 
         private static bool IsValid(SaveModel save, IAssetLibrary assets)
@@ -173,9 +200,68 @@ namespace Data.Loader
 
             return headquarters == 1 && plots.Count == buildings.Count &&
                    (save.SchemaVersion < 2 || ValidJobs(save, assets, buildings, plots)) &&
+                   (save.SchemaVersion < 3 || ValidNarrative(save, plots)) &&
                    save.Resources.All(resource => resource != null && float.IsFinite(resource.Amount) &&
                        resource.Amount >= 0 && assets.TryGetGameResource(resource.ResourceType, out _)) &&
                    save.Resources.Select(resource => resource.ResourceType).Distinct().Count() == save.Resources.Count;
+        }
+
+        private static bool ValidNarrative(SaveModel save, Dictionary<string, PlaceHolderSaveModel> plots)
+        {
+            if (save.NarrativeEvents == null)
+                return false;
+
+            // ValidJobs has checked the IDs of all unfinished jobs. A completion cannot share one.
+            var ids = new HashSet<string>(save.Jobs.Select(job => job.JobId), StringComparer.OrdinalIgnoreCase);
+            long checkpoint = save.Time * 1000L + save.Millisecond;
+            foreach (var entry in save.NarrativeEvents)
+            {
+                if (entry == null || !ids.Add(entry.EventId) || entry.EventKey == null ||
+                    entry.OccurredAtUtcMs <= 0 || entry.OccurredAtUtcMs > checkpoint ||
+                    entry.ContentVersion < 1 || entry.CycleId < 1 ||
+                    string.IsNullOrEmpty(entry.PlotId) || !plots.TryGetValue(entry.PlotId, out var plot) ||
+                    plot.DistrictOwner != entry.District || !System.Enum.IsDefined(typeof(PlaceHolderType), entry.PlotType) ||
+                    !ValidSnapshot(entry))
+                    return false;
+            }
+            return true;
+        }
+
+        private static bool ValidSnapshot(NarrativeEvent entry)
+        {
+            bool intro = entry.Kind == NarrativeEventKind.HeadquartersIntroduced;
+            if (!intro && (!Guid.TryParseExact(entry.EventId, "N", out var id) || id == Guid.Empty ||
+                           entry.Source is not (NarrativeEventSource.Player or NarrativeEventSource.OfflineCompletion)))
+                return false;
+
+            if (entry.Kind == NarrativeEventKind.RubbleCleared)
+                return entry.PreviousPlotStatus is PlaceHolderStatus.Locked or PlaceHolderStatus.Blocked &&
+                       entry.Type == null && entry.InstanceId == null && entry.TemplateId == null &&
+                       entry.PreviousLevel == 0 && entry.TargetLevel == 0;
+
+            // A plot may since have been rebuilt with a different template.
+            if (entry.InstanceId != entry.PlotId || string.IsNullOrWhiteSpace(entry.TemplateId) ||
+                !entry.Type.HasValue || !System.Enum.IsDefined(typeof(BuildingType), entry.Type.Value) ||
+                entry.Type == BuildingType.DestroyedBuilding)
+                return false;
+
+            if (entry.Kind == NarrativeEventKind.Built)
+                return entry.PreviousPlotStatus == PlaceHolderStatus.Unlocked && entry.Type != BuildingType.MainBuilding &&
+                       entry.PreviousLevel == 0 && entry.TargetLevel == 1;
+
+            if (entry.PreviousPlotStatus != PlaceHolderStatus.Occupied || entry.PreviousLevel < 1)
+                return false;
+
+            return entry.Kind switch
+            {
+                NarrativeEventKind.HeadquartersIntroduced => entry.EventId == NarrativeEvent.HeadquartersKey &&
+                    entry.District == DistrictName.CityCore && entry.Type == BuildingType.MainBuilding &&
+                    entry.Source == NarrativeEventSource.CityEntry && entry.TargetLevel == entry.PreviousLevel,
+                NarrativeEventKind.Upgraded => entry.TargetLevel == entry.PreviousLevel + 1L,
+                NarrativeEventKind.Dismantled => entry.Source == NarrativeEventSource.Player &&
+                    entry.Type != BuildingType.MainBuilding && entry.TargetLevel == 0,
+                _ => false
+            };
         }
 
         private static bool ValidJobs(SaveModel save, IAssetLibrary assets,

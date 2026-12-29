@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Data.Narrative;
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace Data.Persistent
@@ -7,7 +9,7 @@ namespace Data.Persistent
     [Serializable]
     public class SaveModel
     {
-        internal const int CurrentSchemaVersion = 2;
+        internal const int CurrentSchemaVersion = 3;
         [SerializeField] private List<PlaceHolderSaveModel> m_placeholders;
         [SerializeField] private List<BuildingSaveModel> m_buildings;
         [SerializeField] private List<ResourceSaveModel> m_resources;
@@ -26,6 +28,7 @@ namespace Data.Persistent
             m_resources = resources;
         }
 
+        [JsonProperty] internal List<NarrativeEvent> NarrativeEvents { get; set; }
         public int SchemaVersion { get; }
         public TutorialSave Tutorial { get; }
         public long Time { get; }

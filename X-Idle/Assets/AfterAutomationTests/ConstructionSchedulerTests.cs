@@ -52,13 +52,14 @@ namespace MadByteLabs.After.Automation.Tests
             StartSession();
         }
 
-        private void StartSession()
+        private void StartSession(bool enterCity = true)
         {
             m_clock = new Clock();
             m_app = new ApplicationData(new UserDataLoader(SavePath), m_clock,
                 () => m_now, () => m_now, utcMilliseconds: () => m_now * 1000 + m_fraction, balance: m_balance);
             m_app.InitApplicationData(null);
-            m_app.SetCurrentDistrict(DistrictName.CityCore);
+            if (enterCity)
+                m_app.SetCurrentDistrict(DistrictName.CityCore);
             m_city = m_app.UserPlaceHolderData.Values.Where(p =>
                 p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked).ToArray();
             m_ironworks = m_app.UserPlaceHolderData.Values.First(p =>
@@ -122,6 +123,88 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
+        public void NarrativeMigratesExistingCityWithoutInventingHistoryOrRepeatingIntroduction()
+        {
+            Build(m_city[0], BuildingType.EnergyFarm);
+            Advance(15);
+            var farmId = m_city[0].Id;
+            Build(m_city[1], BuildingType.ScrapYard);
+            var job = m_app.ActiveJobs.Single();
+            var loader = new UserDataLoader(SavePath);
+            var city = loader.Load(m_assets);
+            Assert.That(loader.Save(new SaveModel(city.Time, city.PlaceHolders, city.Buildings, city.Resources,
+                2, city.Tutorial, city.Jobs, city.Millisecond)), Is.True);
+
+            StartSession(enterCity: false);
+            Assert.That(m_app.NarrativeEvents, Is.Empty);
+            Assert.That(m_app.ActiveJobs.Single().JobId, Is.EqualTo(job.JobId));
+            Assert.That(m_app.UserBuildingsData.BuildingsMap[farmId].Template.BuildingContext.BuildingType,
+                Is.EqualTo(BuildingType.EnergyFarm));
+            Assert.That(loader.Load(m_assets).SchemaVersion, Is.EqualTo(SaveModel.CurrentSchemaVersion));
+
+            m_now++;
+            StartSession();
+            var introduction = m_app.NarrativeEvents.Single();
+            Assert.That(introduction.EventId, Is.EqualTo(NarrativeEvent.HeadquartersKey));
+            Assert.That(introduction.OccurredAtUtcMs, Is.EqualTo(m_now * 1000));
+            m_now += 30;
+            StartSession();
+            CollectionAssert.AreEqual(new[] { introduction.EventId, job.JobId },
+                m_app.NarrativeEvents.Select(e => e.EventId));
+            Assert.That(m_app.NarrativeEvents[0].OccurredAtUtcMs, Is.EqualTo(introduction.OccurredAtUtcMs));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void NarrativeRetriesFailedCompletionOrRecoversPaidJobAfterRestart(bool restart)
+        {
+            Build(m_city[0], BuildingType.EnergyFarm);
+            var job = m_app.ActiveJobs.Single();
+            var paid = File.ReadAllText(SavePath);
+            Directory.CreateDirectory(SavePath + ".tmp");
+            Advance(15);
+            Assert.That(m_app.ActiveJobs, Is.Empty);
+            Assert.That(m_app.NarrativeEvents.Count, Is.EqualTo(1));
+            Assert.That(File.ReadAllText(SavePath), Is.EqualTo(paid));
+            Directory.Delete(SavePath + ".tmp");
+
+            if (restart)
+                StartSession();
+            else
+            {
+                Advance(4);
+                Assert.That(m_app.NarrativeEvents.Count, Is.EqualTo(1));
+                Advance(1);
+            }
+
+            var completed = m_app.NarrativeEvents.Single(e => e.EventId == job.JobId);
+            Assert.That(completed.Source, Is.EqualTo(restart
+                ? NarrativeEventSource.OfflineCompletion : NarrativeEventSource.Player));
+            Assert.That(completed.OccurredAtUtcMs, Is.EqualTo(job.CompletesAtUtcMs));
+            StartSession();
+            Assert.That(m_app.ActiveJobs, Is.Empty);
+            Assert.That(m_app.NarrativeEvents.Count, Is.EqualTo(2));
+            Assert.That(m_app.NarrativeEvents.Last().EventId, Is.EqualTo(job.JobId));
+        }
+
+        [Test]
+        public void NarrativeRejectsDuplicateCompletionAndRecoversConsistentBackup()
+        {
+            Build(m_city[0], BuildingType.EnergyFarm);
+            var job = m_app.ActiveJobs.Single();
+            Advance(15);
+            var loader = new UserDataLoader(SavePath);
+            var city = loader.Load(m_assets);
+            city.NarrativeEvents.Add(city.NarrativeEvents.Last());
+            File.WriteAllText(SavePath, new JsonSerializer().Serialize(city));
+            Assert.That(loader.Load(m_assets).Jobs.Single().JobId, Is.EqualTo(job.JobId));
+            StartSession();
+            Assert.That(m_app.ActiveJobs, Is.Empty);
+            Assert.That(m_app.NarrativeEvents.Single(e => e.EventId == job.JobId).Source,
+                Is.EqualTo(NarrativeEventSource.OfflineCompletion));
+        }
+
+        [Test]
         public void NarrativeIgnoresPreviewFailedRequestsAndCancelledOrders()
         {
             EnableQueue();
@@ -180,6 +263,9 @@ namespace MadByteLabs.After.Automation.Tests
             var log = new NarrativeEventLog();
             Assert.That(log.TryRecord(first), Is.True);
             Assert.That(log.TryRecord(replay), Is.False);
+            Assert.That(log.Entries, Is.Empty);
+            log.MarkSaved();
+            Assert.That(log.TryRecord(replay), Is.False);
             Assert.That(log.Entries.Single(), Is.SameAs(first));
         }
 
@@ -226,6 +312,14 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(removed.PreviousPlotStatus, Is.EqualTo(PlaceHolderStatus.Occupied));
             Assert.That(events.Last().PreviousLevel, Is.EqualTo(1));
             Assert.That(events.Select(entry => entry.EventId).Distinct().Count(), Is.EqualTo(events.Count));
+            StartSession();
+            CollectionAssert.AreEqual(events.Select(e => e.EventId), m_app.NarrativeEvents.Select(e => e.EventId));
+            CollectionAssert.AreEqual(events.Select(e => e.EventKey), m_app.NarrativeEvents.Select(e => e.EventKey));
+            var restored = m_app.NarrativeEvents.Single(e => e.EventId == removed.EventId);
+            Assert.That(restored.TemplateId, Is.EqualTo(templateId));
+            Assert.That(restored.PreviousLevel, Is.EqualTo(3));
+            Assert.That(restored.ContentVersion, Is.EqualTo(removed.ContentVersion));
+            Assert.That(restored.CycleId, Is.EqualTo(removed.CycleId));
             var replay = new NarrativeEventLog();
             Assert.That(replay.TryRecord(removed), Is.True);
             Assert.That(replay.TryRecord(removed), Is.False);
@@ -258,6 +352,15 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(completions.Last().PlotId, Is.EqualTo(rubble.Id));
             Assert.That(completions.Last().TemplateId, Is.Null);
             Assert.That(completions.Last().Type, Is.Null);
+
+            m_now -= 90;
+            StartSession();
+            Assert.That(m_app.ActiveJobs, Is.Empty);
+            Assert.That(m_app.QueuedJobs, Is.Empty);
+            CollectionAssert.AreEqual(completions.Select(e => e.EventId),
+                m_app.NarrativeEvents.Skip(1).Select(e => e.EventId));
+            CollectionAssert.AreEqual(completions.Select(e => e.OccurredAtUtcMs),
+                m_app.NarrativeEvents.Skip(1).Select(e => e.OccurredAtUtcMs));
             Assert.That(m_app.UserPlaceHolderData[rubble.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
         }
 
@@ -399,7 +502,7 @@ namespace MadByteLabs.After.Automation.Tests
             var restored = m_app.ActiveJobs.Single();
             Assert.That(restored.CompletesAtUtcMs, Is.EqualTo(deadline));
             Assert.That(restored.StartedAtUtcMs, Is.LessThanOrEqualTo(save.Time * 1000L));
-            Assert.That(loader.Load(m_assets).SchemaVersion, Is.EqualTo(2));
+            Assert.That(loader.Load(m_assets).SchemaVersion, Is.EqualTo(SaveModel.CurrentSchemaVersion));
             StartSession();
             Assert.That(m_app.ActiveJobs.Single().JobId, Is.EqualTo(restored.JobId));
             Assert.That(Scrap, Is.EqualTo(25));

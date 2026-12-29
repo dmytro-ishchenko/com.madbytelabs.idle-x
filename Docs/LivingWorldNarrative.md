@@ -33,23 +33,33 @@ Shared continuity with the comics, protected prebuilt HQ, complete dossiers and 
 
 ## Step 2.4 — Event capture
 
-Each city owns a session-local [event log](../X-Idle/Assets/Scripts/Data/Narrative/NarrativeEventLog.cs). The data layer can read ordered [snapshots](../X-Idle/Assets/Scripts/Data/Narrative/NarrativeEvent.cs) through `ApplicationData.NarrativeEvents`. Recording an event never selects a line, advances a reveal or invokes HUD callbacks. The log accepts the first snapshot for each event ID and ignores replays.
+Each city owns an ordered [event log](../X-Idle/Assets/Scripts/Data/Narrative/NarrativeEventLog.cs). The data layer can read committed [snapshots](../X-Idle/Assets/Scripts/Data/Narrative/NarrativeEvent.cs) through `ApplicationData.NarrativeEvents`. Recording an event never selects a line, advances a reveal or invokes HUD callbacks. The log accepts the first snapshot for each event ID and ignores replays.
 
 | Trigger | Identity and snapshot |
 | --- | --- |
 | Paid work finishes, including free starter builds | Use the construction job ID and scheduled UTC deadline. Record the immutable previous and target levels from the job. Build starts on an Unlocked plot even though it is already Occupied by completion. |
 | Rubble cleared | Capture the original Locked or Blocked state and plot type before the unlock. Both districts use `clear.rubble` without a building identity. |
 | Successful dismantle | Allocate one operation ID after validation. Copy the old template, building type and level before the factory reuses the model. Retry the recorded snapshot with the same ID. A later removal after a rebuild is a distinct operation, even if the request object is reused. |
-| First City Core entry for a new city | Record `intro.MainBuilding` once on binding an occupied HQ. Reset creates an empty log and the next City Core visit can introduce the new city. |
+| First City Core entry for a new or migrated city | Record `intro.MainBuilding` once on binding an occupied HQ. Reset creates an empty log and the next City Core visit can introduce the new city. |
 
 The current model uses the plot ID as the building instance ID. The event ID distinguishes repeated work at that site. Level zero denotes no building. The current game has one cycle. The content revision must match the dialogue asset. The live and offline paths share capture in the scheduler, with the source recorded separately.
 
-Step 2.5 owns durability. No event log or pending introduction is serialized in step 2.4. Reloading an existing save does not synthesize introductions or historical builds. A saved active job completing during offline simulation still uses its original ID. Before delivery, persist the pending records and introduction state with the same city checkpoint, including a restart before the first visit.
+## Step 2.5 — City checkpoints and recovery
+
+[Save schema 3](../X-Idle/Assets/Scripts/Data/Persistent/SaveModel.cs) stores immutable narrative snapshots with plots, buildings, jobs, resources and tutorial progress. Each snapshot carries its original ID, UTC time in milliseconds, source, district, plot, building details, levels, cycle and content version. The event key follows from the kind, building type and target level.
+
+- On loading schemas 0–2, start with an empty log. Keep existing city progress and paid work. Completed buildings never generate retrospective events. Jobs that finish during catch-up use the same scheduler as live jobs.
+- On binding an occupied HQ in City Core, save the introduction immediately. Its fixed ID prevents repeats, including while a write is pending. Leaving before this visit keeps the introduction available. Binding while paused preserves the offline interval.
+- A successful checkpoint exposes new snapshots through `ApplicationData.NarrativeEvents`. A failed write keeps them pending until the next successful save. The normal retry interval is five seconds. Gameplay callbacks retain their existing timing.
+- After a crash, recover the entire last valid checkpoint. A paid job still present there can finish again with its original ID and deadline. An unsaved direct action such as demolition rolls back together with its event. Offline chains retain completion order and deadlines even if the device clock moves back.
+- The [loader](../X-Idle/Assets/Scripts/Data/Loader/UserDataLoader.cs) checks IDs against unfinished work and other events, validates snapshot fields and rejects timestamps beyond the checkpoint. Existing backup and temporary file recovery also cover narrative records. A newer save blocks writes even if its event format has changed.
+
+[Scheduler tests](../X-Idle/Assets/AfterAutomationTests/ConstructionSchedulerTests.cs) and [checkpoint tests](../X-Idle/Assets/AfterAutomationTests/CheckpointTests.cs) cover migration, restart, failed writes, retries, replay, clock rollback and interrupted recovery. The log currently retains all snapshots. Measure save size and latency on long-running profiles before launch. Step 2.6 owns line selection and step 2.8 owns presentation.
 
 ## Integration points and estimates
 
 - [ConstructionScheduler](../X-Idle/Assets/Scripts/Data/Processor/ConstructionScheduler.cs) applies clearance before publishing the job. [UserDataProcessor](../X-Idle/Assets/Scripts/Data/Processor/UserDataProcessor.cs) drains job changes while simulating offline time. Both paths record events before the city checkpoint. A live HUD subscription alone misses offline changes.
-- [ApplicationData](../X-Idle/Assets/Scripts/Data/ApplicationData.cs) publishes work changes after a save attempt, including when a retry is needed. Keep a recoverable pending record and withhold delivery until durable. Handle demolition separately.
+- [ApplicationData](../X-Idle/Assets/Scripts/Data/ApplicationData.cs) publishes work changes after a save attempt, including when a retry is needed. The narrative log withholds pending events until the save succeeds, including direct demolition.
 - [CityTutorial](../X-Idle/Assets/Scripts/UI/Tutorial/CityTutorial.cs) owns tutorial focus. Coordinate display with it and existing popups. Narrative delivery never consumes a crew or a waiting slot.
 - Step 2.1 verified 137 gameplay keys across the two accessible districts. Add the proposed one-time HQ introduction for 138 launch sets, or 1,380 lines per language at ten variants each. Both playable clearance sites share one rubble key.
 

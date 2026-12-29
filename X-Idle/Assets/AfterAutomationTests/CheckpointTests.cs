@@ -281,6 +281,36 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
+        public void NarrativeBindingWhilePausedPreservesTheWholeOfflineInterval()
+        {
+            var app = CreateSession();
+            app.SetPaused(true);
+            app.InitApplicationData(null);
+            Advance(8);
+            app.SetCurrentDistrict(DistrictName.CityCore);
+            Assert.That(Read().Time, Is.EqualTo(1000));
+            Assert.That(Read().NarrativeEvents.Single().EventId, Is.EqualTo("intro.MainBuilding"));
+            Advance(12);
+            app.SetPaused(false);
+            Assert.That(app.GetOfflineReward().Time, Is.EqualTo(20));
+            Assert.That(StartSession().NarrativeEvents.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void FutureNarrativeFormatCannotBeOverwrittenFromFallback()
+        {
+            StartSession();
+            var future = "{\"SchemaVersion\":" + (SaveModel.CurrentSchemaVersion + 1) +
+                         ",\"NarrativeEvents\":{\"history\":[]}}";
+            File.WriteAllText(m_path, future);
+            var fallback = StartSession();
+            Advance(30);
+            fallback.OnApplicationQuit();
+            Assert.That(File.ReadAllText(m_path), Is.EqualTo(future));
+            Assert.That(fallback.NarrativeEvents, Is.Empty);
+        }
+
+        [Test]
         public void FocusRestoredDuringInitDoesNotCreatePhantomOfflineProgress()
         {
             var app = CreateSession();
@@ -380,13 +410,14 @@ namespace MadByteLabs.After.Automation.Tests
         {
             m_placeholders = new MissingUnlockRules();
             var app = PrepareUnlock(DistrictName.CityCore);
+            var backup = File.ReadAllText(m_path + ".bak");
             var plot = app.UserPlaceHolderData.Values.Single(p =>
                 p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Locked);
             Assert.That(app.GetPlaceHolderRequirements(plot.Id).CanUpgrade, Is.False);
             app.UnlockPlaceHolder(new UnlockPlaceholderEventArgs(plot.Id));
             Assert.That(app.UserPlaceHolderData[plot.Id], Is.SameAs(plot));
             Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Scrap), Is.EqualTo(300));
-            Assert.That(File.Exists(m_path + ".bak"), Is.False);
+            Assert.That(File.ReadAllText(m_path + ".bak"), Is.EqualTo(backup));
         }
 
         private ApplicationData PrepareUnlock(DistrictName district, bool buildTower = true)
@@ -626,6 +657,7 @@ namespace MadByteLabs.After.Automation.Tests
         {
             StartSession();
             var original = File.ReadAllText(m_path);
+            File.Delete(m_path + ".bak"); // Remove the checkpoint preceding the HQ introduction.
             File.Move(m_path, m_path + ".tmp");
             if (corruptFiles)
             {
@@ -647,6 +679,7 @@ namespace MadByteLabs.After.Automation.Tests
         public void FailedBackupPromotionLeavesTemporaryCheckpointAvailableForRetry()
         {
             StartSession();
+            File.Delete(m_path + ".bak");
             File.Move(m_path, m_path + ".tmp");
             var loader = new UserDataLoader(m_path);
             var recovered = loader.Load(m_assets);
@@ -666,6 +699,7 @@ namespace MadByteLabs.After.Automation.Tests
         {
             StartSession();
             var original = File.ReadAllText(m_path);
+            var backup = File.ReadAllText(m_path + ".bak");
             ApplicationData fallback;
             using (File.Open(m_path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             {
@@ -675,7 +709,7 @@ namespace MadByteLabs.After.Automation.Tests
             Advance(30);
             fallback.OnApplicationQuit();
             Assert.That(File.ReadAllText(m_path), Is.EqualTo(original));
-            Assert.That(File.Exists(m_path + ".bak"), Is.False);
+            Assert.That(File.ReadAllText(m_path + ".bak"), Is.EqualTo(backup));
         }
 
         [Test]
