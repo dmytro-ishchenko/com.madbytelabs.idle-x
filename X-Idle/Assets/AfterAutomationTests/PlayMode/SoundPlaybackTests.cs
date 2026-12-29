@@ -152,20 +152,31 @@ namespace MadByteLabs.After.Automation.Tests
                 sound.PlayWorkPulse(SoundType.ClearRubble, 10);
                 Assert.IsEmpty(Playing(), "A second site must respect the shared gap.");
 
+                // Starts must bypass the gap, even if a previous start or finish is still playing.
                 sound.PlayWorkCue(SoundType.UpgradeComplete);
+                sound.PlayWorkCue(SoundType.Build, sustained: true);
+                Assert.IsTrue(pulse.isPlaying && !pulse.loop);
+                Assert.AreSame(template[SoundType.ConstructionLoop], pulse.clip);
+                sound.PlayWorkCue(SoundType.Upgrade, sustained: true);
+                Assert.IsTrue(pulse.isPlaying);
+                Assert.AreSame(template[SoundType.UpgradeLoop], pulse.clip);
+                sound.PlayWorkCue(SoundType.ClearRubble, sustained: true);
+                Assert.AreEqual(1, Playing().Count(s => s.clip == template[SoundType.ClearRubble]));
+                Assert.IsFalse(pulse.isPlaying, "Clearance already uses the debris clip as its start.");
                 sound.PlayWorkCue(SoundType.Build);
                 sound.PlayWorkCue(SoundType.ClearRubbleComplete);
                 sound.PlayWorkCue(SoundType.Upgrade);
                 yield return null;
-                CollectionAssert.AreEquivalent(new[] { template[SoundType.UpgradeComplete], template[SoundType.Build] },
+                CollectionAssert.AreEquivalent(new[] { template[SoundType.UpgradeComplete], template[SoundType.Upgrade] },
                     Playing().Select(s => s.clip));
                 Assert.That(Playing().All(s => Mathf.Approximately(.2f, s.volume)), Is.True);
                 sound.SetCurtainOpenness(0);
                 sound.PlayWorkCue(SoundType.ClearRubble);
+                sound.PlayWorkCue(SoundType.Upgrade, sustained: true);
                 sound.SetCurtainOpenness(1);
                 Assert.IsEmpty(Playing(), "Do not resume one-shots from the previous district.");
                 sound.SetEffectVolume(0);
-                sound.PlayWorkCue(SoundType.Build);
+                sound.PlayWorkCue(SoundType.Build, sustained: true);
                 Assert.IsEmpty(Playing());
             }
             finally

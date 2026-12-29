@@ -29,7 +29,7 @@ namespace GameEnvironment.View
 
         // The popup takes 0.3 s to slide off the plot. Keep the action visible after it closes.
         private const float StartTime = .3f;
-        internal const float ShortWorkSeconds = 3f;
+        public const float ShortWorkSeconds = 3f;
 
         internal Sequence Play(Transform building, bool upgrade, bool headquarters, float duration,
             out ParticleSystem completion)
@@ -285,9 +285,7 @@ namespace GameEnvironment.View
                 if (weld)
                     effect.transform.localRotation = Quaternion.Euler(-60, side ? 30 : -90, 0);
                 effect.Play();
-                // Accent every third burst. The first hit follows the opening cue at 3.2 s.
-                if (pulse % 3 == 2)
-                    SoundSystem.Instance.PlayWorkPulse(sound, duration - elapsed);
+                SoundSystem.Instance.PlayWorkPulse(sound, duration - elapsed);
             }).SetEase(Ease.Linear));
         }
 

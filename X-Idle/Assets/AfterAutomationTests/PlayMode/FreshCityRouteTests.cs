@@ -433,11 +433,18 @@ namespace MadByteLabs.After.Automation.Tests
                 .Any(s => s.isPlaying && s.clip == sounds[type]);
             Submit(0, BuildingType.EnergyFarm);
             Assert.IsTrue(Playing(SoundType.Build));
+            var hit = sound.GetComponents<AudioSource>().Single(s => s.isPlaying &&
+                s.clip == sounds[SoundType.ConstructionLoop]);
+            Assert.That(hit.loop, Is.False, "Only the first hammer hit plays at the start of long work.");
+            var nextPulse = Field<double>(sound, "m_nextPulseTime");
+            Assert.That(nextPulse - Time.unscaledTimeAsDouble, Is.InRange(4d, 9d));
+            hit.Stop();
             Submit(1, BuildingType.ScrapYard);
             Assert.That(Field<SoundType>(sound, "m_lastEffect"), Is.EqualTo(SoundType.WorkQueued));
             Submit(2, BuildingType.Warehouse);
             yield return null;
-            Assert.IsFalse(Playing(SoundType.ConstructionLoop), "Long work must not continuously hammer.");
+            Assert.IsFalse(Playing(SoundType.ConstructionLoop), "Reservations must not start the hammer.");
+            Assert.That(Field<double>(sound, "m_nextPulseTime"), Is.EqualTo(nextPulse));
             Assert.That(TextAt(hud, "Busy"), Is.EqualTo("1/1"));
             Assert.That(TextAt(hud, "Waiting"), Is.EqualTo("2/2"));
             Assert.That(TextAt(Marker(0), "Remaining"), Is.EqualTo("00:15"));
@@ -473,6 +480,7 @@ namespace MadByteLabs.After.Automation.Tests
             Advance(12);
             yield return null;
             Assert.IsTrue(Playing(SoundType.Complete));
+            Assert.IsTrue(Playing(SoundType.ConstructionLoop), "A promoted order starts on the same tick as the bell.");
             Assert.That(TextAt(Rows()[0].transform, "Value"), Does.Contain("01:00"));
             Assert.That(TextAt(Marker(2), "Remaining"), Is.EqualTo("01:00"));
             Assert.That(TextAt(hud, "Waiting"), Is.EqualTo("1/2"));
@@ -501,7 +509,8 @@ namespace MadByteLabs.After.Automation.Tests
             yield return Until(() => EventSystem.current && EventSystem.current.enabled, "finish the site visit");
             Assert.That(m_popups.IsPopupOpen, Is.False);
             Assert.That(Marker(1).gameObject.activeInHierarchy, Is.True);
-            Assert.IsFalse(Playing(SoundType.Build), "Returning to a site must not replay the start.");
+            Assert.IsFalse(Playing(SoundType.Build) || Playing(SoundType.ConstructionLoop),
+                "Returning to a site must not replay the start.");
             Advance(7);
             yield return null;
             Assert.That(TextAt(hud, "Busy"), Is.EqualTo("0/1"));
@@ -719,6 +728,13 @@ namespace MadByteLabs.After.Automation.Tests
         [UnityTest]
         public IEnumerator LongWorkRestoresAssemblyAndKeepsQueuedSitesStatic()
         {
+            // This environment-only test has no UI start cue. Its first live burst needs a
+            // fresh audio clock, independent of the last job in a previous test's city.
+            if (Object.FindAnyObjectByType<SoundSystem>() is { } previous)
+            {
+                Object.Destroy(previous.gameObject);
+                yield return null;
+            }
             CreateSession();
             JsonUtility.FromJsonOverwrite("{\"m_fastTimers\":false,\"m_crewCount\":1,\"m_queueCapacity\":2}", m_balance);
             var environment = new GameEnvironment.Environment(m_data);
@@ -1663,6 +1679,9 @@ namespace MadByteLabs.After.Automation.Tests
             var parts = Stock(GameResourceType.Parts);
             SelectPlot(locked.Id);
             Click(Find<LockedPlaceholderPopup>(), "m_unlock");
+            var debris = Resources.Load<SoundTemplate>("SoundTemplate")[SoundType.ClearRubble];
+            Assert.That(SoundSystem.Instance.GetComponents<AudioSource>().Count(s => s.isPlaying && s.clip == debris),
+                Is.EqualTo(1), "Clearance must start with one debris sound.");
             Assert.That(Stock(GameResourceType.Scrap), Is.EqualTo(scrap - 150).Within(0.001));
             Assert.That(Stock(GameResourceType.Parts), Is.EqualTo(parts - 10).Within(0.001));
             Assert.That(m_data.IsPlotReserved(locked.Id), Is.True);
@@ -1800,6 +1819,9 @@ namespace MadByteLabs.After.Automation.Tests
             string duration = DurationLabel(Field<Transform>(popup, "m_requirementRows"), "Upgrade time");
             Click(popup, "m_upgrade");
             var job = m_data.ActiveJobs.Single(j => j.PlotId == building.Id);
+            var hammer = Resources.Load<SoundTemplate>("SoundTemplate")[SoundType.UpgradeLoop];
+            var hit = SoundSystem.Instance.GetComponents<AudioSource>().Single(s => s.isPlaying && s.clip == hammer);
+            Assert.That(hit.loop, Is.EqualTo(job.DurationMs <= BuildingEffects.ShortWorkSeconds * 1000));
             Assert.That(duration, Is.EqualTo(WorkDisplay.Clock(job.DurationMs / 1000)));
             Assert.That(building.Level, Is.EqualTo(level));
             foreach (var cost in costs)

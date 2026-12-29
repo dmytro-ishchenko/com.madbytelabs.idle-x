@@ -11,6 +11,7 @@ using Data.Model;
 using Data.Model.Popup;
 using GameEnvironment;
 using GameEnvironment.Controller;
+using GameEnvironment.View;
 using SceneLoader;
 using UI.Controller;
 using UI.Enum;
@@ -387,7 +388,7 @@ namespace UI
                 ConstructionJobKind.Build => done ? SoundType.Complete : SoundType.Build,
                 ConstructionJobKind.Upgrade => done ? SoundType.UpgradeComplete : SoundType.Upgrade,
                 _ => done ? SoundType.ClearRubbleComplete : SoundType.ClearRubble
-            });
+            }, sustained: job.DurationMs > BuildingEffects.ShortWorkSeconds * 1000);
         }
 
         private async Task NavigateFromUI(DistrictName? district)

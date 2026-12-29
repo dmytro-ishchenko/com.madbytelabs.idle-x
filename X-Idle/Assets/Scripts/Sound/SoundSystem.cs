@@ -11,7 +11,8 @@ namespace Sound
         private const string AmbientVolumeKey = "AmbientVolume";
         private const float AmbientFadeSeconds = 0.25f;
         private const int WorkFadeMilliseconds = 500;
-        private const double WorkPulseGapSeconds = 4;
+        private const float MinWorkPulseGap = 4f;
+        private const float MaxWorkPulseGap = 9f;
         private SoundTemplate m_soundTemplate;
         private AudioSource m_ambientSource;
         private AudioClip m_sceneAmbient;
@@ -187,17 +188,25 @@ namespace Sound
             m_ambientSource.volume = AmbientVolume * m_curtainOpenness * m_ambientGain;
 
         // A crew can finish one order and start the next on the same tick.
-        // Keep both cues, but never stack several bells or starts across plots.
-        public void PlayWorkCue(SoundType type)
+        // Keep the bell independent. A new start always takes priority over the previous start.
+        public void PlayWorkCue(SoundType type, bool sustained = false)
         {
             bool done = type is SoundType.Complete or SoundType.UpgradeComplete or SoundType.ClearRubbleComplete;
             var source = done ? m_workFinish : m_workStart;
-            if (source.isPlaying || source.volume <= 0 || !m_soundTemplate || !m_soundTemplate[type])
+            if ((done && source.isPlaying) || source.volume <= 0 || !m_soundTemplate || !m_soundTemplate[type])
                 return;
 
             m_workPulse.Stop();
+            source.Stop();
             source.clip = m_soundTemplate[type];
             source.Play();
+            if (done)
+                return;
+
+            // Short jobs already start a hammer loop. Clearance uses the debris cue itself.
+            if (sustained && type is SoundType.Build or SoundType.Upgrade)
+                PlayPulseClip(type == SoundType.Build ? SoundType.ConstructionLoop : SoundType.UpgradeLoop);
+            ScheduleNextPulse();
         }
 
         public void PlayWorkPulse(SoundType type, float remainingSeconds)
@@ -207,9 +216,19 @@ namespace Sound
                 m_workStart.isPlaying || m_workFinish.isPlaying || m_workPulse.isPlaying)
                 return;
 
+            if (PlayPulseClip(type, remainingSeconds))
+                ScheduleNextPulse();
+        }
+
+        // The next live animation beat after this deadline may play, shared across visible crews.
+        private void ScheduleNextPulse() =>
+            m_nextPulseTime = Time.unscaledTimeAsDouble + UnityEngine.Random.Range(MinWorkPulseGap, MaxWorkPulseGap);
+
+        private bool PlayPulseClip(SoundType type, float remainingSeconds = float.PositiveInfinity)
+        {
             var clip = m_soundTemplate ? m_soundTemplate[type] : null;
             if (!clip || remainingSeconds < clip.length)
-                return;
+                return false;
 
             // The debris recording is much quieter than either hammer.
             m_pulseGain = type switch
@@ -221,7 +240,7 @@ namespace Sound
             ApplyWorkCueVolumes();
             m_workPulse.clip = clip;
             m_workPulse.Play();
-            m_nextPulseTime = now + WorkPulseGapSeconds;
+            return true;
         }
 
         // One voice per kind of short work, shared by all visible sites.

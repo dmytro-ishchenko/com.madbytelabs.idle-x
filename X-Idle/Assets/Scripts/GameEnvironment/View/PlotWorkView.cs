@@ -68,7 +68,7 @@ namespace GameEnvironment.View
                 var piece = m_debris[m_removed].bounds;
                 m_dust.transform.position = new Vector3(piece.center.x, transform.position.y + .5f, piece.center.z);
                 m_dust.Play();
-                if (pulse && beat % 4 == 2)
+                if (pulse)
                     SoundSystem.Instance.PlayWorkPulse(SoundType.ClearRubble, Job.RemainingMs(now) / 1000f);
             }
             m_lastUpdateMs = now;
