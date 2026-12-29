@@ -2,7 +2,7 @@
 
 [Integration task TASK-QJMWRK](https://app.notion.com/p/4457ba91531780e097a0efcef9b83424) · `feat/restoration-protocol` · baseline `74ff5a3fa`
 
-**3.2 catalog validated in Unity Edit Mode.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). Gameplay changes remain pending. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
+**3.3 city checkpoints use schema 7.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). Gameplay changes remain pending. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
 
 ## 3.2 catalog and validation
 
@@ -13,7 +13,16 @@ Edit the asset in the Unity Inspector, then run **Tools → A.F.T.E.R. → Resto
 - **Order.** Only the first objective has an empty `PreviousId`. Every later entry references the one directly above it. `TargetSeconds` is cumulative pacing guidance.
 - **Conditions.** Require all listed checks. Each building row counts completed copies at or above its level. Territory distinguishes district access from an open paid plot. Use the district and plot ID together. The 05 gate reuses the scheduler's price and duration. It has no separate stock check or delivery.
 - **Resources.** `Stock` checks the balance before a full `Delivery`. Only the delivery is spent. `Produced` measures lifetime production and has no storage ceiling. All three lists use positive whole units.
-- **Rewards.** Modifiers use positive magnitudes. The kind specifies whether to add production, storage or hours, or reduce a cost. Following the audit, the draft uses +1 offline hour at 06 and +3 at 09. Crew and waiting slot values are absolute minima. The restored HQ and archive are one-time unlocks. The draft has no effect on current jobs, offline processing or saves.
+- **Rewards.** Modifiers use positive magnitudes. The kind specifies whether to add production, storage or hours, or reduce a cost. Following the audit, the draft uses +1 offline hour at 06 and +3 at 09. Crew and waiting slot values are absolute minima. The restored HQ and archive are one-time unlocks. The draft has no effect on current jobs or offline processing.
+
+## 3.3 city checkpoint
+
+[Save format](../X-Idle/Assets/Scripts/Data/Restoration/RestorationSave.cs) · [Checkpoint tests](../X-Idle/Assets/AfterAutomationTests/CheckpointTests.Restoration.cs)
+
+- A new or reset profile starts with empty production totals and completion history. A null current objective means the campaign has no active assignment yet. Evaluation and production tracking start in 3.4.
+- For schemas through 6, the existing load path restores the city and settles the elapsed offline interval first. The first schema 7 snapshot records that checkpoint time as the tracking boundary. If writing fails, the running session keeps that boundary for retry. Old stock, events and pre-migration income grant no historical production or rewards.
+- Production totals store fractional units per resource. Each completion stores its objective ID, reward ID, content revision, completion time and a separate copy of the awarded modifiers and unlocks. Loading does not consult the draft catalog or reapply benefits.
+- The same replacement operation commits the city, work, tutorial, dialogue and Restoration progress. Schema 7 requires a valid Restoration block. An incomplete or invalid block rejects the entire checkpoint. Recovery tries the backup and then the temporary file without combining profiles. Existing protections for a newer schema still apply.
 
 ## Experience to prove first
 

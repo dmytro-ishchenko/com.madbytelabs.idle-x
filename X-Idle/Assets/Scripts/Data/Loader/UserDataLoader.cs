@@ -55,6 +55,12 @@ namespace Data.Loader
                 return false;
             }
 
+            if (data.SchemaVersion == SaveModel.CurrentSchemaVersion && !data.HasValidRestoration())
+            {
+                Debug.LogWarning("Invalid Restoration progress. Keeping the previous city checkpoint.");
+                return false;
+            }
+
             var temporary = m_path + ".tmp";
             var backup = m_path + ".bak";
             try
@@ -198,7 +204,7 @@ namespace Data.Loader
                     return false;
             }
 
-            return headquarters == 1 && plots.Count == buildings.Count &&
+            return headquarters == 1 && plots.Count == buildings.Count && save.HasValidRestoration() &&
                    (save.SchemaVersion < 2 || ValidJobs(save, assets, buildings, plots)) &&
                    (save.SchemaVersion < 3 || ValidNarrative(save, plots)) &&
                    (save.SchemaVersion < 4 || save.Dialogue != null && save.Dialogue.IsValid(save.NarrativeEvents, save.SchemaVersion)) &&

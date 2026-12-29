@@ -5,6 +5,7 @@ using Data.ContentLibrary.Templates;
 using Data.Enum;
 using Data.Narrative;
 using Data.Persistent;
+using Data.Restoration;
 
 namespace Data.Model
 {
@@ -65,6 +66,8 @@ namespace Data.Model
                 saveModel.PreviewDialogue?.IsValid(saveModel.NarrativeEvents, saveModel.SchemaVersion) == true)
                 m_savedPreview = new DialogueProgress(saveModel.PreviewDialogue).Snapshot();
 #endif
+            if (saveModel.SchemaVersion >= SaveModel.RestorationSchemaVersion)
+                Restoration = saveModel.Restoration.Snapshot();
             Tutorial = saveModel.Tutorial;
             foreach (var resource in saveModel.Resources)
             {
@@ -149,6 +152,7 @@ namespace Data.Model
         internal DialogueProgress Dialogue => m_dialogue;
 #endif
         internal NarrativeEventLog Narrative { get; }
+        internal RestorationSave Restoration { get; private set; }
 
         internal bool TryIntroduceHeadquarters(long nowMs)
         {
@@ -208,12 +212,15 @@ namespace Data.Model
             foreach (var job in QueuedJobs)
                 jobs.Add(job.ToSave());
 
+            // The first checkpoint follows legacy offline catch-up. Keep this boundary on a failed write.
+            Restoration ??= new RestorationSave { TrackingStartedAtUtcMs = time * 1000L + millisecond };
             var events = Narrative.Snapshot();
             Dialogue.Resolve(selector, events);
             Dialogue.PrepareJournal(selector, Narrative, events);
             return new SaveModel(time, placeholders, buildings, resources, SaveModel.CurrentSchemaVersion,
                 Tutorial, jobs, millisecond)
             {
+                Restoration = Restoration.Snapshot(),
                 NarrativeEvents = events, Dialogue = m_dialogue.Snapshot(),
 #if UNITY_EDITOR
                 PreviewDialogue = m_preview?.Snapshot() ?? m_savedPreview,

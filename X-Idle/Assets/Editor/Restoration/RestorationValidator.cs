@@ -7,7 +7,6 @@ using Data.ContentLibrary.Templates.Placeholder;
 using Data.Enum;
 using Data.Model;
 using Data.Restoration;
-using Data.Processor;
 using Data.Utility;
 using UnityEditor;
 using UnityEngine;
@@ -23,10 +22,7 @@ namespace After.Restoration.Editor
         private readonly PlaceholderMapTemplate m_sites = Resources.Load<PlaceholderMapTemplate>("PlaceholderMap");
         private readonly List<string> m_errors = new();
         private readonly HashSet<string> m_ids = new(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<UnlockKind, int> m_unlocked = new();
-        private readonly HashSet<ModifierKind> m_modifiers = new();
-        private int m_storagePercent;
-        private long m_offlineSeconds = UserDataProcessor.OfflineLimitSeconds;
+        private RestorationBenefitRules m_benefits;
         private string m_path;
 
         private RestorationValidator() { }
@@ -68,8 +64,7 @@ namespace After.Restoration.Editor
                 return;
             }
 
-            m_unlocked[UnlockKind.MinimumCrews] = m_work.CrewCount;
-            m_unlocked[UnlockKind.MinimumQueueSlots] = m_work.QueueCapacity;
+            m_benefits = new RestorationBenefitRules(m_work.CrewCount, m_work.QueueCapacity);
             // A single ordered chain rules out cycles, missing prerequisites and forks.
             for (int i = 0; i < catalog.Objectives.Length; i++)
             {
@@ -179,7 +174,7 @@ namespace After.Restoration.Editor
                     continue;
                 }
                 long capacity = DataUtility.GetCapacity(resource, warehouse.BuildingContext.MaxLevel);
-                capacity = capacity * Copies(warehouse) * Copies(producer) * (100 + m_storagePercent) / 100;
+                capacity = capacity * Copies(warehouse) * Copies(producer) * (100 + m_benefits.StoragePercent) / 100;
                 if (entry.Amount > capacity)
                     Error($"{field} exceeds maximum capacity for {entry.Resource} ({capacity}).");
             }
@@ -197,54 +192,9 @@ namespace After.Restoration.Editor
             Reserve(reward.Id);
             if (string.IsNullOrWhiteSpace(reward.Description))
                 Error("Missing reward description.");
-            var modifiers = reward.Modifiers ?? Array.Empty<RestorationModifier>();
-            var unlocks = reward.Unlocks ?? Array.Empty<RestorationUnlock>();
-            if (modifiers.Length + unlocks.Length == 0)
-                Error("Empty reward.");
-
-            var kinds = new HashSet<ModifierKind>();
-            foreach (var modifier in modifiers)
-            {
-                if (modifier == null || !Enum.IsDefined(typeof(ModifierKind), modifier.Kind) ||
-                    modifier.Value <= 0 || !kinds.Add(modifier.Kind) ||
-                    (modifier.Kind != ModifierKind.OfflineHoursAdded && !m_modifiers.Add(modifier.Kind)))
-                {
-                    Error("Invalid or duplicate modifier.");
-                    continue;
-                }
-
-                if (modifier.Kind == ModifierKind.OfflineHoursAdded)
-                {
-                    m_offlineSeconds += modifier.Value * 3600L;
-                    if (m_offlineSeconds > int.MaxValue)
-                        Error("Offline hours overflow seconds.");
-                    continue;
-                }
-                if ((modifier.Kind is ModifierKind.RecipeWaterSavingPercent or ModifierKind.NewBuildingDiscountPercent)
-                    && modifier.Value >= 100)
-                    Error("Discount must leave a positive cost.");
-                if (modifier.Value > int.MaxValue - 100)
-                    Error("Percentage overflows the base rate.");
-                else if (modifier.Kind == ModifierKind.StoragePercent)
-                    m_storagePercent = modifier.Value;
-            }
-
-            var grants = new HashSet<UnlockKind>();
-            foreach (var unlock in unlocks)
-            {
-                if (unlock == null || !grants.Add(unlock.Kind) ||
-                    unlock.Value <= m_unlocked.GetValueOrDefault(unlock.Kind) ||
-                    unlock.Value > (unlock.Kind switch
-                    {
-                        UnlockKind.MinimumCrews => 3,
-                        UnlockKind.MinimumQueueSlots => 2,
-                        UnlockKind.RestoredHeadquarters or UnlockKind.Archive => 1,
-                        _ => 0
-                    }))
-                    Error($"Invalid, duplicate or ineffective unlock '{unlock?.Kind}'.");
-                else
-                    m_unlocked[unlock.Kind] = unlock.Value;
-            }
+            var error = m_benefits.CheckNext(reward.Modifiers, reward.Unlocks);
+            if (error != null)
+                Error(error);
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using Data.Enum;
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace Data.Restoration
@@ -76,7 +77,7 @@ namespace Data.Restoration
         AllProductionPercent = 6
     }
 
-    [Serializable]
+    [Serializable, JsonObject(ItemRequired = Required.Always)]
     public sealed class RestorationModifier
     {
         public ModifierKind Kind;
@@ -86,7 +87,7 @@ namespace Data.Restoration
 
     public enum UnlockKind { MinimumCrews = 1, MinimumQueueSlots = 2, RestoredHeadquarters = 3, Archive = 4 }
 
-    [Serializable]
+    [Serializable, JsonObject(ItemRequired = Required.Always)]
     public sealed class RestorationUnlock
     {
         public UnlockKind Kind;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Data.Narrative;
+using Data.Restoration;
 using Newtonsoft.Json;
 using UnityEngine;
 
@@ -9,7 +10,8 @@ namespace Data.Persistent
     [Serializable]
     public class SaveModel
     {
-        internal const int CurrentSchemaVersion = 6;
+        internal const int RestorationSchemaVersion = 7;
+        internal const int CurrentSchemaVersion = RestorationSchemaVersion;
         [SerializeField] private List<PlaceHolderSaveModel> m_placeholders;
         [SerializeField] private List<BuildingSaveModel> m_buildings;
         [SerializeField] private List<ResourceSaveModel> m_resources;
@@ -27,6 +29,10 @@ namespace Data.Persistent
             m_buildings = buildings;
             m_resources = resources;
         }
+
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] internal RestorationSave Restoration { get; set; }
+        internal bool HasValidRestoration() => SchemaVersion < RestorationSchemaVersion ||
+            Restoration != null && Restoration.IsValid(Time * 1000L + Millisecond);
 
         [JsonProperty] internal List<NarrativeEvent> NarrativeEvents { get; set; }
         [JsonProperty] internal DialogueSave Dialogue { get; set; }

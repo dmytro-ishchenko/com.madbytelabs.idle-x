@@ -18,7 +18,7 @@ using UnityEngine;
 
 namespace MadByteLabs.After.Automation.Tests
 {
-    public sealed class CheckpointTests
+    public sealed partial class CheckpointTests
     {
         private sealed class ManualTicks : IProcessor
         {
