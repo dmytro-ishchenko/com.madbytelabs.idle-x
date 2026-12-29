@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Data.Enum;
 using Data.Interface;
+using Data.Persistent;
 
 namespace Data.Model
 {
@@ -23,7 +24,7 @@ namespace Data.Model
     public sealed class ConstructionJob
     {
         private ConstructionJob(ConstructionJobKind kind, DistrictName district, string plotId,
-            string buildingTemplateId, int currentLevel, int targetLevel, long queuedAtUtcMs)
+            string buildingTemplateId, int currentLevel, int targetLevel, long queuedAtUtcMs, string jobId = null)
         {
             if (string.IsNullOrWhiteSpace(plotId))
                 throw new ArgumentException("A plot ID is required.", nameof(plotId));
@@ -32,7 +33,7 @@ namespace Data.Model
             if (queuedAtUtcMs < 0)
                 throw new ArgumentOutOfRangeException(nameof(queuedAtUtcMs));
 
-            JobId = Guid.NewGuid().ToString("N");
+            JobId = jobId ?? Guid.NewGuid().ToString("N");
             Kind = kind;
             DistrictOwner = district;
             PlotId = plotId;
@@ -56,8 +57,26 @@ namespace Data.Model
         public long DurationMs => CompletesAtUtcMs - StartedAtUtcMs;
         public bool PaymentSettled => State is ConstructionJobState.Active or ConstructionJobState.Completed;
 
+        internal ConstructionJobSaveModel ToSave() => new()
+        {
+            JobId = JobId, Kind = Kind, State = State, DistrictOwner = DistrictOwner,
+            PlotId = PlotId, BuildingTemplateId = BuildingTemplateId,
+            CurrentLevel = CurrentLevel, TargetLevel = TargetLevel,
+            QueuedAtUtcMs = QueuedAtUtcMs, StartedAtUtcMs = StartedAtUtcMs, CompletesAtUtcMs = CompletesAtUtcMs
+        };
+
+        // Active orders were paid before the checkpoint. Restoring one never calls TryStart.
+        internal static ConstructionJob Restore(ConstructionJobSaveModel data) =>
+            new(data.Kind, data.DistrictOwner, data.PlotId, data.BuildingTemplateId, data.CurrentLevel,
+                data.TargetLevel, data.QueuedAtUtcMs, data.JobId)
+            {
+                State = data.State,
+                StartedAtUtcMs = data.StartedAtUtcMs,
+                CompletesAtUtcMs = data.CompletesAtUtcMs
+            };
+
         // Older checkpoints store only the paid operation and its deadline.
-        internal static ConstructionJob FromRunning(BuildingModel site, int durationSeconds)
+        internal static ConstructionJob FromRunning(BuildingModel site, int durationSeconds, long checkpointMs)
         {
             var kind = site.Construction switch
             {
@@ -66,7 +85,8 @@ namespace Data.Model
                 ConstructionStatus.ClearingRubble => ConstructionJobKind.ClearRubble,
                 _ => throw new ArgumentException("No work on this site.", nameof(site))
             };
-            long start = Math.Max(0, site.CompletesAtUtcMs - durationSeconds * 1000L);
+            // A shorter balance after an update must not put a paid start in the future.
+            long start = Math.Clamp(site.CompletesAtUtcMs - durationSeconds * 1000L, 0, checkpointMs);
             int level = kind == ConstructionJobKind.Upgrade ? site.Level : 0;
             bool clear = kind == ConstructionJobKind.ClearRubble;
             return new ConstructionJob(kind, site.DistrictOwner, site.Id, clear ? null : site.Template.Id,

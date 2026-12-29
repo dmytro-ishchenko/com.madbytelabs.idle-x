@@ -29,32 +29,74 @@ namespace Data.Processor
             m_userData = userData;
         }
 
-        internal OfflineReward UpdateAccordingCurrentTime(long previousTime, long currentTime, long? nowUtcMs = null)
+        internal OfflineReward UpdateAccordingCurrentTime(long previousTime, long currentTime)
         {
-            var elapsed = previousTime <= 0 || currentTime <= previousTime
-                ? 0
-                : (int)Math.Min(OfflineLimitSeconds, currentTime - previousTime);
+            long end = Math.Clamp(currentTime, 0, long.MaxValue / 1000) * 1000;
+            long start = previousTime <= 0 ? end : Math.Min(previousTime, end / 1000) * 1000;
+            return SimulateOffline(start, end, null);
+        }
+
+        internal OfflineReward SimulateOffline(long startMs, long endMs, ConstructionScheduler scheduler)
+        {
+            long startSecond = startMs / 1000;
+            int elapsed = (int)Math.Min(OfflineLimitSeconds, endMs / 1000 - startSecond);
             var before = s_resources.ToDictionary(type => type, m_userData.UserResources.GetGameResourceValue);
-            // A production tick pays for the preceding second. Split only at work boundaries.
             var buildings = m_userData.UserBuildingsData;
-            var startMs = previousTime * 1000L;
-            int simulated = 0;
-            foreach (var deadline in buildings.BuildingsMap.Values.Where(b => b.IsBusy)
-                         .Select(b => b.CompletesAtUtcMs).Distinct().OrderBy(time => time).ToArray())
+            var completed = new List<ConstructionJob>();
+            var changedPlots = new HashSet<string>();
+
+            void Dispatch(long timeMs)
             {
-                var boundary = (int)Math.Min(elapsed, Math.Max(0, deadline - startMs) / 1000);
-                if (boundary > simulated)
-                    Advance(boundary - simulated);
-                simulated = boundary;
-                if (deadline > startMs + elapsed * 1000L)
-                    break;
-                buildings.CompleteDue(deadline);
+                if (scheduler == null)
+                {
+                    buildings.CompleteDue(timeMs);
+                    return;
+                }
+
+                scheduler.Advance(timeMs, retryWaiting: true);
+                // Consume the transitions now, before a started job can complete in the next batch.
+                // The scene restores the final state instead of replaying live effects.
+                while (scheduler.TryDequeueChange(out var job))
+                {
+                    changedPlots.Add(job.PlotId);
+                    if (job.State == ConstructionJobState.Completed)
+                        completed.Add(job);
+                }
             }
 
-            var capacities = Advance(elapsed - simulated);
-            // Timers continue even beyond the offline production limit.
-            if (buildings.CompleteDue(nowUtcMs ?? Math.Min(currentTime, long.MaxValue / 1000) * 1000))
-                capacities = Advance(0);
+            long cursor = startMs;
+            Dispatch(cursor);
+            int simulated = 0;
+            while (cursor < endMs)
+            {
+                // Pay the preceding production second before work finishing on that tick.
+                // Only production is capped. New orders may add deadlines beyond the cap.
+                long next = Math.Min(buildings.NextCompletionUtcMs, endMs);
+                int boundary = (int)Math.Min(elapsed, next / 1000 - startSecond);
+                if (boundary > simulated)
+                {
+                    int ticks = boundary - simulated;
+                    var affordable = scheduler?.WatchWaitingCosts();
+                    if (affordable == null)
+                        Advance(ticks);
+                    else
+                    {
+                        int processed = 0;
+                        SimulateTicks(ticks, m_userData.UserResources, null, out _, stopAfterTick: () =>
+                        {
+                            processed++;
+                            return affordable();
+                        });
+                        boundary = simulated + processed;
+                        next = (startSecond + boundary) * 1000;
+                    }
+                    simulated = boundary;
+                }
+                cursor = next;
+                Dispatch(cursor);
+            }
+
+            var capacities = Advance(0);
             var rewards = new List<ResourceRewardModel>();
             var storage = new List<OfflineStorageModel>();
 
@@ -68,7 +110,7 @@ namespace Data.Processor
                     storage.Add(new OfflineStorageModel(resource.Icon, resource.Name, amount, capacity));
             }
 
-            return new OfflineReward(elapsed, rewards, storage);
+            return new OfflineReward(elapsed, rewards, storage, completed, changedPlots);
         }
 
         internal IReadOnlyList<(GameResourcesTemplate Resource, float Capacity)> Advance(int ticks)
@@ -122,7 +164,7 @@ namespace Data.Processor
         private IReadOnlyList<(GameResourcesTemplate Resource, float Capacity)> SimulateTicks(
             int ticks, UserResources stocks, string previewBuildingId, out ConditionModel previewCondition,
             Dictionary<GameResourceType, ResourceBalance> balances = null,
-            Dictionary<string, BuildingStatus> statuses = null)
+            Dictionary<string, BuildingStatus> statuses = null, Func<bool> stopAfterTick = null)
         {
             previewCondition = null;
             var buildings = m_userData.UserBuildingsData;
@@ -158,46 +200,51 @@ namespace Data.Processor
                 OrderProducers(type, producers, visited, ordered);
 
             for (var tick = 0; tick < ticks; tick++)
-            foreach (var recipe in ordered)
             {
-                var current = stocks.GetGameResourceValue(recipe.Output);
-                var free = Math.Max(0, capacityByType[recipe.Output] - current);
-                var storageCoverage = Coverage(free, recipe.Amount);
-                var coverage = storageCoverage;
-                foreach (var (type, amount) in recipe.Inputs)
-                    coverage = Math.Min(coverage, Coverage(stocks.GetGameResourceValue(type), amount));
-
-                var output = Math.Min(free, recipe.Amount * coverage);
-                var stopped = output <= 0 || current + output == current;
-                if (statuses != null)
+                foreach (var recipe in ordered)
                 {
-                    statuses[recipe.BuildingId] = free <= 0 ? BuildingStatus.StorageFull
-                        : stopped ? BuildingStatus.MissingInput
-                        : coverage < 1 ? BuildingStatus.Limited
-                        : BuildingStatus.Working;
-                }
-
-                var limit = coverage >= 1 && !stopped ? RateLimit.None
-                    : storageCoverage < 1 && coverage == storageCoverage ? RateLimit.Storage
-                    : RateLimit.Input;
-                if (recipe.BuildingId == previewBuildingId)
-                    previewCondition = new ConditionModel(stopped ? 0 : coverage, limit);
-
-                if (balances != null)
-                {
-                    // Include idle recipes in installed capacity and demand, without charging their inputs.
-                    var building = buildings.BuildingsMap[recipe.BuildingId];
-                    balances[recipe.Output].Output.Add(building, stopped ? 0 : output, recipe.Amount, limit);
+                    var current = stocks.GetGameResourceValue(recipe.Output);
+                    var free = Math.Max(0, capacityByType[recipe.Output] - current);
+                    var storageCoverage = Coverage(free, recipe.Amount);
+                    var coverage = storageCoverage;
                     foreach (var (type, amount) in recipe.Inputs)
-                        balances[type].Input.Add(building, stopped ? 0 : amount * coverage, amount, limit);
+                        coverage = Math.Min(coverage, Coverage(stocks.GetGameResourceValue(type), amount));
+
+                    var output = Math.Min(free, recipe.Amount * coverage);
+                    var stopped = output <= 0 || current + output == current;
+                    if (statuses != null)
+                    {
+                        statuses[recipe.BuildingId] = free <= 0 ? BuildingStatus.StorageFull
+                            : stopped ? BuildingStatus.MissingInput
+                            : coverage < 1 ? BuildingStatus.Limited
+                            : BuildingStatus.Working;
+                    }
+
+                    var limit = coverage >= 1 && !stopped ? RateLimit.None
+                        : storageCoverage < 1 && coverage == storageCoverage ? RateLimit.Storage
+                        : RateLimit.Input;
+                    if (recipe.BuildingId == previewBuildingId)
+                        previewCondition = new ConditionModel(stopped ? 0 : coverage, limit);
+
+                    if (balances != null)
+                    {
+                        // Include idle recipes in installed capacity and demand, without charging their inputs.
+                        var building = buildings.BuildingsMap[recipe.BuildingId];
+                        balances[recipe.Output].Output.Add(building, stopped ? 0 : output, recipe.Amount, limit);
+                        foreach (var (type, amount) in recipe.Inputs)
+                            balances[type].Input.Add(building, stopped ? 0 : amount * coverage, amount, limit);
+                    }
+
+                    if (stopped)
+                        continue;
+
+                    foreach (var (type, amount) in recipe.Inputs)
+                        stocks.SetGameResource(type, stocks.GetGameResourceValue(type) - amount * coverage);
+                    stocks.SetGameResource(recipe.Output, Math.Min(capacityByType[recipe.Output], current + output));
                 }
 
-                if (stopped)
-                    continue;
-
-                foreach (var (type, amount) in recipe.Inputs)
-                    stocks.SetGameResource(type, stocks.GetGameResourceValue(type) - amount * coverage);
-                stocks.SetGameResource(recipe.Output, Math.Min(capacityByType[recipe.Output], current + output));
+                if (stopAfterTick?.Invoke() == true)
+                    break;
             }
 
             return capacities;

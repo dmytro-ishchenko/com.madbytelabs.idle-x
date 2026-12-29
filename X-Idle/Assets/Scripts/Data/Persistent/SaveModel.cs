@@ -7,15 +7,18 @@ namespace Data.Persistent
     [Serializable]
     public class SaveModel
     {
-        internal const int CurrentSchemaVersion = 1;
+        internal const int CurrentSchemaVersion = 2;
         [SerializeField] private List<PlaceHolderSaveModel> m_placeholders;
         [SerializeField] private List<BuildingSaveModel> m_buildings;
         [SerializeField] private List<ResourceSaveModel> m_resources;
 
         public SaveModel(long time, List<PlaceHolderSaveModel> placeholders, List<BuildingSaveModel> buildings,
-            List<ResourceSaveModel> resources, int schemaVersion = 0, TutorialSave tutorial = null)
+            List<ResourceSaveModel> resources, int schemaVersion = 0, TutorialSave tutorial = null,
+            List<ConstructionJobSaveModel> jobs = null, int millisecond = 0)
         {
             Time = time;
+            Millisecond = millisecond;
+            Jobs = jobs;
             SchemaVersion = schemaVersion;
             Tutorial = tutorial;
             m_placeholders = placeholders;
@@ -26,6 +29,8 @@ namespace Data.Persistent
         public int SchemaVersion { get; }
         public TutorialSave Tutorial { get; }
         public long Time { get; }
+        public int Millisecond { get; }
+        public List<ConstructionJobSaveModel> Jobs { get; }
         public List<PlaceHolderSaveModel> PlaceHolders => m_placeholders;
         public List<BuildingSaveModel> Buildings => m_buildings;
         public List<ResourceSaveModel> Resources => m_resources;

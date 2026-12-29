@@ -9,6 +9,7 @@ namespace Data.Model
     public class UserBuildingsData
     {
         private long m_nextCompletionUtcMs = long.MaxValue;
+        internal long NextCompletionUtcMs => m_nextCompletionUtcMs;
         private readonly Dictionary<string, BuildingModel> m_buildingsMap = new();
         private readonly Dictionary<BuildingType, List<BuildingModel>> m_buildingsMapByType = new();
         private readonly Dictionary<GameResourceType, List<BuildingModel>> m_buildingsMapByResourcesType = new();

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Data.ContentLibrary;
@@ -17,8 +18,8 @@ namespace Data.Processor
         private readonly IAssetLibrary m_assets;
         private readonly IPlaceholderMapTemplate m_plots;
         private readonly ConstructionBalanceTemplate m_balance;
-        private readonly List<ConstructionJob> m_active = new();
-        private readonly List<ConstructionJob> m_queue = new();
+        private readonly List<ConstructionJob> m_active;
+        private readonly List<ConstructionJob> m_queue;
 
         internal ConstructionScheduler(UserData user, IAssetLibrary assets, IPlaceholderMapTemplate plots,
             ConstructionBalanceTemplate balance)
@@ -27,33 +28,10 @@ namespace Data.Processor
             m_assets = assets;
             m_plots = plots;
             m_balance = balance;
+            m_active = user.ActiveJobs;
+            m_queue = user.QueuedJobs;
             ActiveJobs = m_active.AsReadOnly();
             QueuedJobs = m_queue.AsReadOnly();
-
-            // A pre-existing paid job keeps its deadline even if crew capacity has since decreased.
-            foreach (var site in user.UserBuildingsData.BuildingsMap.Values)
-            {
-                if (!site.IsBusy)
-                    continue;
-
-                var type = site.Template.BuildingContext.BuildingType;
-                int seconds = 0;
-                switch (site.Construction)
-                {
-                    case ConstructionStatus.Building:
-                        balance.TryGetBuildSeconds(type, out seconds);
-                        break;
-                    case ConstructionStatus.Upgrading:
-                        balance.TryGetUpgradeSeconds(type, site.Level + 1, out seconds);
-                        break;
-                    case ConstructionStatus.ClearingRubble:
-                        balance.TryGetClearSeconds(Plots[site.Id], out seconds);
-                        break;
-                }
-
-                site.ConstructionSeconds = seconds > 0 ? seconds : site.Template.ConstructionSeconds;
-                m_active.Add(ConstructionJob.FromRunning(site, site.ConstructionSeconds));
-            }
         }
 
         private IReadOnlyDictionary<string, PlaceholderModel> Plots => m_user.UserPlaceHolderData.PlaceHolderDataMap;
@@ -220,6 +198,38 @@ namespace Data.Processor
                 changed = true;
             }
             return changed;
+        }
+
+        // Between work changes only stocks can unblock an order. Quote once per batch,
+        // then let the regular dispatcher revalidate and charge at the first affordable tick.
+        internal Func<bool> WatchWaitingCosts()
+        {
+            if (!HasCrew || m_queue.Count == 0)
+                return null;
+
+            var prices = new List<(GameResourceType Type, float Amount)[]>();
+            foreach (var job in m_queue)
+                if (TryQuote(job, out _, out var costs))
+                    prices.Add(costs.ToArray());
+
+            bool CanAffordAny()
+            {
+                foreach (var price in prices)
+                {
+                    bool affordable = true;
+                    foreach (var (type, amount) in price)
+                        if (amount > m_user.UserResources.GetGameResourceValue(type))
+                        {
+                            affordable = false;
+                            break;
+                        }
+                    if (affordable)
+                        return true;
+                }
+                return false;
+            }
+
+            return prices.Count > 0 ? CanAffordAny : null;
         }
 
         internal bool Advance(long nowUtcMs, bool retryWaiting)

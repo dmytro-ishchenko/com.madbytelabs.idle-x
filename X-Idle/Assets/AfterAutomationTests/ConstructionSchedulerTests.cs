@@ -9,6 +9,7 @@ using Data.Enum;
 using Data.Events;
 using Data.Loader;
 using Data.Model;
+using Data.Persistent;
 using Data.Processor;
 using NUnit.Framework;
 using UnityEngine;
@@ -32,7 +33,9 @@ namespace MadByteLabs.After.Automation.Tests
         private ApplicationData m_app;
         private Clock m_clock;
         private long m_now;
+        private int m_fraction;
         private string m_folder;
+        private string SavePath => Path.Combine(m_folder, "SaveModel.json");
         private PlaceholderModel[] m_city;
         private PlaceholderModel m_ironworks;
         private BuildingModel m_hq;
@@ -44,9 +47,15 @@ namespace MadByteLabs.After.Automation.Tests
             m_balance = Object.Instantiate(Resources.Load<ConstructionBalanceTemplate>("ConstructionBalance"));
             m_folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
             m_now = 1000;
+            m_fraction = 0;
+            StartSession();
+        }
+
+        private void StartSession()
+        {
             m_clock = new Clock();
-            m_app = new ApplicationData(new UserDataLoader(Path.Combine(m_folder, "SaveModel.json")), m_clock,
-                () => m_now, () => m_now, balance: m_balance);
+            m_app = new ApplicationData(new UserDataLoader(SavePath), m_clock,
+                () => m_now, () => m_now, utcMilliseconds: () => m_now * 1000 + m_fraction, balance: m_balance);
             m_app.InitApplicationData(null);
             m_app.SetCurrentDistrict(DistrictName.CityCore);
             m_city = m_app.UserPlaceHolderData.Values.Where(p =>
@@ -86,6 +95,190 @@ namespace MadByteLabs.After.Automation.Tests
         {
             get => m_app.UserResources.GetGameResourceValue(GameResourceType.Scrap);
             set => m_app.UserResources.SetGameResource(GameResourceType.Scrap, value);
+        }
+
+        [Test]
+        public void RestartKeepsPaidWorkAndQueueOrderAcrossBalanceChangesAndClockRollback()
+        {
+            EnableQueue();
+            m_fraction = 750;
+            Scrap = 100;
+            Build(m_city[0], BuildingType.Warehouse);
+            Build(m_city[1], BuildingType.EnergyFarm);
+            Build(m_city[2], BuildingType.ScrapYard);
+            var active = m_app.ActiveJobs.Single();
+            var queue = m_app.QueuedJobs.Select(j => j.JobId).ToArray();
+            Assert.That(queue.Length, Is.EqualTo(2));
+
+            JsonUtility.FromJsonOverwrite("{\"m_queueCapacity\":0,\"m_fastTimers\":true}", m_balance);
+            m_fraction = 100;
+            StartSession();
+            Assert.That(m_app.UtcMilliseconds, Is.EqualTo(1000750));
+            var restored = m_app.ActiveJobs.Single();
+            Assert.That(restored.JobId, Is.EqualTo(active.JobId));
+            Assert.That(restored.StartedAtUtcMs, Is.EqualTo(1000750));
+            Assert.That(restored.DurationMs, Is.EqualTo(60000));
+            Assert.That(m_app.UserBuildingsData.BuildingsMap[restored.PlotId].ConstructionSeconds, Is.EqualTo(60));
+            Assert.That(m_app.QueuedJobs.Select(j => j.JobId), Is.EqualTo(queue));
+            Assert.That(m_app.TryCancelQueuedJob(queue[0]), Is.True);
+
+            m_now += 60;
+            m_fraction = 749;
+            StartSession();
+            Assert.That(m_app.ActiveJobs.Single().RemainingMs(m_app.UtcMilliseconds), Is.EqualTo(1));
+            Assert.That(m_app.QueuedJobs.Single().JobId, Is.EqualTo(queue[1]));
+            m_fraction++;
+            StartSession();
+            Assert.That(m_app.ActiveJobs.Single().JobId, Is.EqualTo(queue[1]));
+            Assert.That(m_app.ActiveJobs.Single().StartedAtUtcMs, Is.EqualTo(active.CompletesAtUtcMs));
+            Assert.That(m_app.ActiveJobs.Single().DurationMs, Is.EqualTo(3000));
+            Assert.That(Scrap, Is.EqualTo(75));
+        }
+
+        [Test]
+        public void OfflineChainMatchesLiveProductionIncludingTheFirstAffordableTick()
+        {
+            EnableQueue();
+            Scrap = 25;
+            Build(m_city[0], BuildingType.EnergyFarm);
+            Build(m_city[1], BuildingType.Warehouse);
+            Build(m_city[2], BuildingType.ScrapYard);
+            Scrap = 0;
+            m_app.SaveTutorial(m_app.Tutorial);
+            var checkpoint = File.ReadAllText(SavePath);
+            var live = new List<ConstructionJob>();
+            m_app.OnConstructionCompleted += live.Add;
+            Advance(600);
+            Assert.That(live.Count, Is.EqualTo(3));
+            Assert.That(live.Last().Kind, Is.EqualTo(ConstructionJobKind.Build));
+            Assert.That(live.Last().PlotId, Is.EqualTo(m_city[1].Id));
+            Assert.That(live.Last().StartedAtUtcMs, Is.GreaterThan(live[1].CompletesAtUtcMs));
+            var stocks = m_app.UserResources.Resources.ToArray();
+
+            File.WriteAllText(SavePath, checkpoint);
+            StartSession();
+            var offline = m_app.GetOfflineReward().CompletedJobs;
+            Assert.That(offline.Select(j => (j.JobId, j.StartedAtUtcMs, j.CompletesAtUtcMs)),
+                Is.EqualTo(live.Select(j => (j.JobId, j.StartedAtUtcMs, j.CompletesAtUtcMs))));
+            Assert.That(m_app.UserResources.Resources, Is.EquivalentTo(stocks));
+            Assert.That(m_app.QueuedJobs, Is.Empty);
+            StartSession();
+            Assert.That(m_app.GetOfflineReward().CompletedJobs, Is.Empty);
+            Assert.That(m_app.UserResources.Resources, Is.EquivalentTo(stocks));
+        }
+
+        [Test]
+        public void ResumeAndRestartFinishUpgradeAndClearanceWithoutLiveEffectsOrDoublePayment()
+        {
+            EnableQueue();
+            m_hq.SetLevel(2);
+            Build(m_city[0], BuildingType.EnergyFarm);
+            Advance(15);
+            var farm = m_app.UserBuildingsData.BuildingsMap[m_city[0].Id];
+            var rubble = m_app.UserPlaceHolderData.Values.Single(p =>
+                p.DistrictOwner == DistrictName.CityCore && p.HasRubble);
+            Scrap = 300;
+            m_app.UserResources.SetGameResource(GameResourceType.Parts, 10);
+            Build(m_city[1], BuildingType.Warehouse);
+            m_app.BuildingProcess(m_app.GetUpgradeBuildingContext(farm).Request);
+            m_app.UnlockPlaceHolder(new UnlockPlaceholderEventArgs(rubble.Id));
+            var queue = m_app.QueuedJobs.ToArray();
+            Assert.That(queue.Length, Is.EqualTo(2));
+            int events = 0;
+            m_app.OnConstructionStarted += _ => events++;
+            m_app.OnConstructionCompleted += _ => events++;
+            m_app.SetPaused(true);
+            m_now += 62;
+            m_app.SetPaused(false);
+            Assert.That(events, Is.Zero);
+            Assert.That(m_app.GetOfflineReward().CompletedJobs.Count, Is.EqualTo(1));
+            Assert.That(m_app.ActiveJobs.Single().JobId, Is.EqualTo(queue[0].JobId));
+            Assert.That(farm.Level, Is.EqualTo(1));
+            float paid = Scrap;
+
+            m_now += 3;
+            StartSession();
+            Assert.That(m_app.UserBuildingsData.BuildingsMap[farm.Id].Level, Is.EqualTo(2));
+            Assert.That(m_app.GetOfflineReward().CompletedJobs.Single().JobId, Is.EqualTo(queue[0].JobId));
+            Assert.That(m_app.ActiveJobs.Single().JobId, Is.EqualTo(queue[1].JobId));
+            Assert.That(m_app.UserPlaceHolderData[rubble.Id].HasRubble, Is.True);
+            Assert.That(Scrap, Is.EqualTo(paid - 150));
+            m_now += 15;
+            StartSession();
+            Assert.That(m_app.UserPlaceHolderData[rubble.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
+            Assert.That(m_app.GetOfflineReward().CompletedJobs.Single().JobId, Is.EqualTo(queue[1].JobId));
+            Assert.That(m_app.ActiveJobs, Is.Empty);
+            Assert.That(Scrap, Is.EqualTo(paid - 150));
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        public void LegacyPaidWorkGetsOneStableIdAndKeepsItsDeadline(int version)
+        {
+            Scrap = 50;
+            Build(m_city[0], BuildingType.Warehouse);
+            var loader = new UserDataLoader(SavePath);
+            var save = loader.Load(m_assets);
+            var deadline = m_app.ActiveJobs.Single().CompletesAtUtcMs;
+            Assert.That(loader.Save(new SaveModel(save.Time, save.PlaceHolders, save.Buildings,
+                save.Resources, version)), Is.True);
+            JsonUtility.FromJsonOverwrite("{\"m_fastTimers\":true}", m_balance);
+            m_now += 20;
+            StartSession();
+            var restored = m_app.ActiveJobs.Single();
+            Assert.That(restored.CompletesAtUtcMs, Is.EqualTo(deadline));
+            Assert.That(restored.StartedAtUtcMs, Is.LessThanOrEqualTo(save.Time * 1000L));
+            Assert.That(loader.Load(m_assets).SchemaVersion, Is.EqualTo(2));
+            StartSession();
+            Assert.That(m_app.ActiveJobs.Single().JobId, Is.EqualTo(restored.JobId));
+            Assert.That(Scrap, Is.EqualTo(25));
+        }
+
+        [Test]
+        public void CrewDispatchContinuesAfterOfflineProductionCap()
+        {
+            EnableQueue();
+            Build(m_city[0], BuildingType.EnergyFarm);
+            Build(m_city[1], BuildingType.ScrapYard);
+            var loader = new UserDataLoader(SavePath);
+            var save = loader.Load(m_assets);
+            const int delay = UserDataProcessor.OfflineLimitSeconds + 30;
+            var active = save.Jobs.Single(j => j.State == ConstructionJobState.Active);
+            active.CompletesAtUtcMs = active.StartedAtUtcMs + delay * 1000L;
+            var site = save.Buildings.Single(b => b.Id == active.PlotId);
+            save.Buildings[save.Buildings.IndexOf(site)] = new BuildingSaveModel(site.DistrictOwner,
+                site.Id, site.BuildingTemplateId, site.Level, site.Construction, active.CompletesAtUtcMs);
+            Assert.That(loader.Save(save), Is.True);
+
+            m_now += delay + 50;
+            StartSession();
+            var report = m_app.GetOfflineReward();
+            Assert.That(report.Time, Is.EqualTo(UserDataProcessor.OfflineLimitSeconds));
+            Assert.That(report.CompletedJobs.Count, Is.EqualTo(2));
+            Assert.That(report.CompletedJobs[1].StartedAtUtcMs, Is.EqualTo(active.CompletesAtUtcMs));
+            Assert.That(m_app.UserResources.GetGameResourceValue(GameResourceType.Energy), Is.Zero);
+        }
+
+        [TestCase("duplicate")]
+        [TestCase("deadline")]
+        [TestCase("orphan")]
+        public void InconsistentJobsFallBackToLastValidCheckpoint(string corruption)
+        {
+            EnableQueue();
+            Build(m_city[0], BuildingType.EnergyFarm);
+            Build(m_city[1], BuildingType.ScrapYard);
+            var loader = new UserDataLoader(SavePath);
+            var save = loader.Load(m_assets);
+            var expected = save.Jobs.Select(j => j.JobId).ToArray();
+            if (corruption == "duplicate")
+                save.Jobs[1].JobId = save.Jobs[0].JobId;
+            else if (corruption == "deadline")
+                save.Jobs[0].CompletesAtUtcMs++;
+            else
+                save.Jobs.RemoveAt(0);
+            Assert.That(loader.Save(save), Is.True);
+            StartSession();
+            Assert.That(m_app.ActiveJobs.Concat(m_app.QueuedJobs).Select(j => j.JobId), Is.EqualTo(expected));
         }
 
         [Test]

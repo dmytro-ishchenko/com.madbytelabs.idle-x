@@ -39,7 +39,6 @@ namespace Data
             m_userDataLoader = loader;
             m_ticks = ticks;
             m_ticks.OnProcess += OnProductionTick;
-            m_utcSeconds = utcSeconds;
             m_utcMilliseconds = utcMilliseconds ?? (() => utcSeconds() * 1000L);
             m_realtime = realtime;
             m_assetLibrary = assets;
@@ -48,9 +47,8 @@ namespace Data
         }
 
         private readonly IProcessor m_ticks;
-        private readonly Func<long> m_utcSeconds;
         private readonly Func<long> m_utcMilliseconds;
-        public long UtcMilliseconds => Math.Max(m_timeWatermark * 1000L, m_utcMilliseconds());
+        public long UtcMilliseconds => Math.Max(m_timeWatermarkMs, m_utcMilliseconds());
         private readonly Func<double> m_realtime;
         private IAssetLibrary m_assetLibrary;
         private IPlaceholderMapTemplate m_placeholderMapTemplate;
@@ -68,8 +66,7 @@ namespace Data
         private IBuildingFactory m_buildingFactory;
         private readonly UserDataProcessor m_userDataProcessor = new();
         private readonly UserDataLoader m_userDataLoader;
-        private long m_timeWatermark;
-        private long m_suspendedAt;
+        private long m_timeWatermarkMs;
         private double m_nextCheckpoint;
         private bool m_applicationPaused;
         private bool m_applicationUnfocused;
@@ -124,7 +121,6 @@ namespace Data
             // Let UI loading proceed while suspended, without starting a production tick.
             if (ShouldSuspend)
             {
-                m_suspendedAt = m_timeWatermark;
                 m_currentStatus = AppStatus.Pause;
                 OnAppStatusChanged?.Invoke(m_currentStatus);
             }
@@ -141,18 +137,18 @@ namespace Data
 
             if (save != null)
             {
-                m_userData = new UserData(m_assetLibrary, save);
+                m_userData = new UserData(m_assetLibrary, save, m_balance);
 
                 BindCity();
-                m_timeWatermark = save.Time;
-                ApplyOfflineProgress(save.Time);
+                m_timeWatermarkMs = save.Time * 1000L + save.Millisecond;
+                ApplyOfflineProgress();
             }
         }
 
         private void InitializeProgress(UserData userData)
         {
             m_userData = userData;
-            m_timeWatermark = 0;
+            m_timeWatermarkMs = 0;
             m_offlineReward = null;
             BindCity();
 
@@ -425,23 +421,21 @@ namespace Data
             return context;
         }
 
-        private void ApplyOfflineProgress(long since)
+        private void ApplyOfflineProgress()
         {
             // Persist exactly the interval that was simulated, even across a clock rollback.
-            long now = Math.Max(since, m_utcSeconds());
             long nowMs = UtcMilliseconds;
-            m_offlineReward = m_userDataProcessor.UpdateAccordingCurrentTime(since, now, nowMs);
-            m_scheduler.CompleteDue(nowMs);
-            SaveUserData(now);
+            m_offlineReward = m_userDataProcessor.SimulateOffline(m_timeWatermarkMs, nowMs, m_scheduler);
+            SaveUserData(nowMs);
         }
 
-        private void SaveUserData() => SaveUserData(Math.Max(m_timeWatermark, m_utcSeconds()));
+        private void SaveUserData() => SaveUserData(UtcMilliseconds);
 
-        private void SaveUserData(long time)
+        private void SaveUserData(long timeMs)
         {
-            bool saved = m_userDataLoader.Save(m_userData.ToSave(time));
+            bool saved = m_userDataLoader.Save(m_userData.ToSave(timeMs / 1000, (int)(timeMs % 1000)));
             // In-memory progress covers this instant even when the disk write needs a retry.
-            m_timeWatermark = time;
+            m_timeWatermarkMs = timeMs;
             m_nextCheckpoint = m_realtime() + (saved ? CheckpointIntervalSeconds : RetryIntervalSeconds);
             PublishWorkChanges();
         }
@@ -498,15 +492,14 @@ namespace Data
             m_userData.UserResources.OnUserResourcesChanged -= OnResourcesChangedHandler;
             m_userData.UserPlaceHolderData.OnPlaceHolderStatusChanged -= OnPlaceHolderStatusChangedHandler;
             m_ticks.StopProcess();
-            m_suspendedAt = Math.Max(m_timeWatermark, m_utcSeconds());
-            SaveUserData(m_suspendedAt);
+            SaveUserData();
             m_currentStatus = AppStatus.Pause;
             OnAppStatusChanged?.Invoke(m_currentStatus);
         }
 
         private void ResumeGame()
         {
-            ApplyOfflineProgress(m_suspendedAt);
+            ApplyOfflineProgress();
             m_currentStatus = AppStatus.Resuming;
             OnAppStatusChanged?.Invoke(m_currentStatus);
             StartRunning();

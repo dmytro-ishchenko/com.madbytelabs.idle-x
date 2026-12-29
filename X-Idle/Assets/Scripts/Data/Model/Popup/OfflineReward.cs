@@ -4,13 +4,18 @@ namespace Data.Model.Popup
 {
     public class OfflineReward : IPopupContext
     {
-        public OfflineReward(long time, List<ResourceRewardModel> resourceRewardModels, List<OfflineStorageModel> storage)
+        public OfflineReward(long time, List<ResourceRewardModel> resourceRewardModels, List<OfflineStorageModel> storage,
+            IReadOnlyList<ConstructionJob> completedJobs, IReadOnlyCollection<string> changedPlots)
         {
             Time = time;
             ResourceRewardModels = resourceRewardModels;
             Storage = storage;
+            CompletedJobs = completedJobs;
+            ChangedPlots = changedPlots;
         }
 
+        public IReadOnlyList<ConstructionJob> CompletedJobs { get; }
+        public IReadOnlyCollection<string> ChangedPlots { get; }
         public long Time { get; }
         public List<ResourceRewardModel> ResourceRewardModels { get; }
         public List<OfflineStorageModel> Storage { get; }

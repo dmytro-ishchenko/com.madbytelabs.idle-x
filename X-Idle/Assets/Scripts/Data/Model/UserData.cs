@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Data.ContentLibrary;
+using Data.ContentLibrary.Templates;
 using Data.Enum;
 using Data.Persistent;
 
@@ -52,7 +53,7 @@ namespace Data.Model
             }
         }
 
-        public UserData(IAssetLibrary assetLibrary, SaveModel saveModel)
+        public UserData(IAssetLibrary assetLibrary, SaveModel saveModel, ConstructionBalanceTemplate balance = null)
         {
             Tutorial = saveModel.Tutorial;
             foreach (var resource in saveModel.Resources)
@@ -82,14 +83,60 @@ namespace Data.Model
                         UserBuildingsData.BuildingsMap[placeholder.Id].Template.Id,
                         placeholder.PlaceHolderStatus, placeholderType));
             }
+
+            if (saveModel.SchemaVersion < 2)
+            {
+                foreach (var site in UserBuildingsData.BuildingsMap.Values)
+                    if (site.IsBusy)
+                        RestoreLegacyWork(site, balance, saveModel.Time * 1000L);
+                return;
+            }
+
+            foreach (var entry in saveModel.Jobs)
+            {
+                var job = ConstructionJob.Restore(entry);
+                if (job.State == ConstructionJobState.Queued)
+                    QueuedJobs.Add(job);
+                else
+                {
+                    ActiveJobs.Add(job);
+                    UserBuildingsData.BuildingsMap[job.PlotId].ConstructionSeconds =
+                        (int)Math.Ceiling(job.DurationMs / 1000d);
+                }
+            }
         }
 
+        private void RestoreLegacyWork(BuildingModel site, ConstructionBalanceTemplate balance, long checkpointMs)
+        {
+            int seconds = 0;
+            var type = site.Template.BuildingContext.BuildingType;
+            switch (site.Construction)
+            {
+                case ConstructionStatus.Building:
+                    balance?.TryGetBuildSeconds(type, out seconds);
+                    break;
+                case ConstructionStatus.Upgrading:
+                    balance?.TryGetUpgradeSeconds(type, site.Level + 1, out seconds);
+                    break;
+                case ConstructionStatus.ClearingRubble:
+                    balance?.TryGetClearSeconds(UserPlaceHolderData.PlaceHolderDataMap[site.Id], out seconds);
+                    break;
+            }
+
+            var job = ConstructionJob.FromRunning(site, seconds > 0 ? seconds : site.Template.ConstructionSeconds,
+                checkpointMs);
+            site.ConstructionSeconds = (int)Math.Ceiling(job.DurationMs / 1000d);
+            ActiveJobs.Add(job);
+        }
+
+        internal List<ConstructionJob> ActiveJobs { get; } = new();
+        internal List<ConstructionJob> QueuedJobs { get; } = new();
         public TutorialSave Tutorial { get; set; }
         public UserBuildingsData UserBuildingsData { get; } = new();
         public UserResources UserResources { get; } = new();
         public UserPlaceHolderData UserPlaceHolderData { get; } = new();
 
-        public SaveModel ToSave(long time)
+        public SaveModel ToSave(long time, int millisecond = 0)
         {
             List<PlaceHolderSaveModel> placeholders = new();
 
@@ -116,7 +163,14 @@ namespace Data.Model
                 resources.Add(new ResourceSaveModel(resource.Key, resource.Value));
             }
 
-            return new SaveModel(time, placeholders, buildings, resources, SaveModel.CurrentSchemaVersion, Tutorial);
+            var jobs = new List<ConstructionJobSaveModel>(ActiveJobs.Count + QueuedJobs.Count);
+            foreach (var job in ActiveJobs)
+                jobs.Add(job.ToSave());
+            foreach (var job in QueuedJobs)
+                jobs.Add(job.ToSave());
+
+            return new SaveModel(time, placeholders, buildings, resources, SaveModel.CurrentSchemaVersion,
+                Tutorial, jobs, millisecond);
         }
     }
 }

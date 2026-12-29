@@ -28,6 +28,7 @@ namespace GameEnvironment
             data.OnBuildingDeleted += OnBuildingDeleted;
             data.OnPlaceHolderStatusChanged += OnPlotChanged;
             data.OnProgressReset += RefreshDistrict;
+            data.OnAppStatusChanged += RestoreOfflineChanges;
             Subscribe<BuildingRequestEventArgs>(args => OnBuildingActionRequest?.Invoke(args));
         }
 
@@ -60,6 +61,22 @@ namespace GameEnvironment
                 if (animate && plot.Status == PlaceHolderStatus.Unlocked && anchor && anchor.Rubble is { Length: > 0 })
                     Resources.Load<BuildingEffects>(nameof(BuildingEffects))?.ClearRubble(anchor);
                 world.ShowPlot(plot);
+            }
+        }
+
+        private void RestoreOfflineChanges(AppStatus status)
+        {
+            if (status != AppStatus.Resuming || m_sceneController == null)
+                return;
+
+            foreach (var id in m_applicationData.GetOfflineReward().ChangedPlots)
+            {
+                var plot = m_applicationData.UserPlaceHolderData[id];
+                if (plot.DistrictOwner != m_district)
+                    continue;
+
+                ShowPlot(plot, animate: false);
+                OnBuildingChanged(m_applicationData.UserBuildingsData.BuildingsMap[id]);
             }
         }
 

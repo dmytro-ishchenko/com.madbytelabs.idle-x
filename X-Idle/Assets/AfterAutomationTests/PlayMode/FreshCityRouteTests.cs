@@ -533,6 +533,48 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [UnityTest]
+        public IEnumerator ResumeRestoresOnlyTheCurrentWorkOnQueuedPlots()
+        {
+            CreateSession();
+            JsonUtility.FromJsonOverwrite("{\"m_crewCount\":1,\"m_queueCapacity\":1}", m_balance);
+            var environment = new GameEnvironment.Environment(m_data);
+            m_data.InitApplicationData(null);
+            yield return SceneManager.LoadSceneAsync("CityCore", LoadSceneMode.Additive);
+            var scene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
+            environment.BindDistrict(scene, DistrictName.CityCore);
+            var assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            var slots = m_data.UserPlaceHolderData.Values.Where(p =>
+                p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked).Take(2).ToArray();
+            var first = environment.GetPlaceholderTransform(slots[0].Id).GetComponent<PlaceHolder>();
+            var second = environment.GetPlaceholderTransform(slots[1].Id).GetComponent<PlaceHolder>();
+            Assert.That(assets.TryGetBuildingTemplateByType(BuildingType.EnergyFarm, out var farm), Is.True);
+            Assert.That(assets.TryGetBuildingTemplateByType(BuildingType.ScrapYard, out var yard), Is.True);
+            m_data.BuildingProcess(new BuildingProcessEventArgs(slots[0].Id, farm.Id,
+                BuildingActionType.CreateBuildingRequest));
+            m_data.BuildingProcess(new BuildingProcessEventArgs(slots[1].Id, yard.Id,
+                BuildingActionType.CreateBuildingRequest));
+            Assert.That(first.View.IsUnderConstruction, Is.True);
+            Assert.That(second.View, Is.Null);
+
+            m_data.SetPaused(true);
+            m_ticks.ElapseOffline(4);
+            m_data.SetPaused(false);
+            yield return null;
+            Assert.That(first.View.IsUnderConstruction, Is.False);
+            Assert.That(second.View.IsUnderConstruction, Is.True);
+            Assert.That(m_data.ActiveJobs.Single().RemainingMs(m_data.UtcMilliseconds), Is.EqualTo(2000));
+
+            m_data.SetPaused(true);
+            m_ticks.ElapseOffline(2);
+            m_data.SetPaused(false);
+            yield return null;
+            Assert.That(second.View.IsUnderConstruction, Is.False);
+            Assert.That(second.View.GameObject.transform.Find("Construction"), Is.Null);
+            environment.ClearDistrict();
+            yield return SceneManager.UnloadSceneAsync(scene);
+        }
+
+        [UnityTest]
         public IEnumerator DistrictReloadRestoresActiveConstructionAndUpgradeOnly()
         {
             static void AssertShadow(GameObject building, float expected)
