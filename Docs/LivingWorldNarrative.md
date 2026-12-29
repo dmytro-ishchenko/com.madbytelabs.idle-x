@@ -14,7 +14,7 @@ Shared continuity with the comics, protected prebuilt HQ, complete dossiers and 
 
 ## Steps and acceptance criteria
 
-[Step 2.1 results](NarrativeCoverage.md) and [verified gameplay keys](NarrativeCoverage.csv) establish the baseline for cast mapping and catalog validation.
+[Step 2.1 results](NarrativeCoverage.md) and [verified gameplay keys](NarrativeCoverage.csv) establish the baseline for cast mapping and catalog validation. [Step 2.2 review](NarrativeCast.md) and the [proposed speaker assignments](NarrativeCast.csv) cover all 137 gameplay keys plus the HQ introduction. Game roles, new biographies, portraits, chronology and release languages await approval.
 
 | Step | Deliverable | Verification before approval |
 | --- | --- | --- |
