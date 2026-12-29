@@ -1,0 +1,60 @@
+# Restoration Protocol — stage 3
+
+[Integration task TASK-QJMWRK](https://app.notion.com/p/4457ba91531780e097a0efcef9b83424) · `feat/restoration-protocol` · baseline `74ff5a3fa`
+
+**3.0 is a proposal.** This commit records the plan only. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
+
+## Experience to prove first
+
+One current objective helps the player decide what to do in a city they can still manage freely. Completed work stays credited. Check conditions on entry to each objective so early progress counts. Elapsed time is a pacing measurement. No countdown gates the campaign.
+
+Start with the transition from **05 Communication Network** to **06 Resource Independence** on an isolated profile. This crosses the existing jobs, payment, offline, journal and UI systems. It must work before we expand to all ten objectives.
+
+1. With 6 of 10 Data, show the player's actual stock and a shortcut to Radio Tower. If the tower is missing, lead to construction. If production is stalled, show the limiting input or storage. Estimate time only from positive net production.
+2. When the tower and HQ requirements are met and all resources are available, lead to the existing Ironworks gate confirmation. Show 150 Scrap, 10 Parts, 10 Data and the work duration from Unity data. Recheck before starting. Do not add a Workshop L5 gate condition.
+3. Use the [city work scheduler](../X-Idle/Assets/Scripts/Data/Processor/ConstructionScheduler.cs). Its paid clearance takes 600 seconds under the [current configuration](../X-Idle/Assets/AssetDataBase/Resources/ConstructionBalance.asset). Show the existing work state and remaining time while active. Starting the job cannot complete the objective.
+4. Credit the specific Ironworks gate once it is open, including an occupied former gate plot. Spending Data on clearance must leave the player eligible. A City Core clearance uses the same generic narrative key and cannot stand in for the gate. A migrated city with an open gate never pays again.
+5. Persist the completion, queue entitlement, new objective and one pending story record together. Show the offline summary first on return. Deliver Iris's proposed *First Signal* once through the existing journal and cards. Keep the ordinary clearance reaction separate, and avoid two simultaneous cards. The record and rewards survive dismissal, interruption and restart. The draft text needs separate approval.
+6. Objective 06 shows actual production and the outstanding delivery. Compare the design's 15 Parts example with the simulator's larger delivery before setting values. Never commit stock while the player is offline.
+
+## Proposed sequence and acceptance
+
+| Step | Work | Evidence for review |
+| --- | --- | --- |
+| 3.1 | Audit all ten objectives against the current Unity assets and gameplay code. Record IDs, prerequisites, limits, prices, timing and differences from RB-04. | Unity Edit Mode report with a row per objective, attainable storage, required plots, any circular dependencies, and a resource-only route or a named blocker. Use test fixtures for hypothetical effects. No live economy changes. |
+| 3.2 | Define the versioned objective, condition, delivery, reward, modifier and unlock data. Add an Editor validator. | Reject duplicate IDs, loops, unknown buildings or plots, invalid resource amounts, unusable rewards and missing text. Keep reference prices configurable. |
+| 3.3 | Add progress and benefit state to city checkpoints. Migrate [schema 6](../X-Idle/Assets/Scripts/Data/Persistent/SaveModel.cs). | Fresh city, established city, reset, interrupted write, retry, backup and reload. Preserve timers, queued jobs, the tutorial and both dialogue histories. No invented historical production. |
+| 3.4 | Evaluate the current objective from committed city state. Count actual lifetime production online and offline. | Distinguish stock, production, level, count and permanent facts. Ignore purchases, grants, forecasts and repeated offline processing. Spending or dismantling cannot undo a completed objective. |
+| 3.5 | Add explicit delivery confirmation and exactly-once completion. Reuse existing territory payments. | Handle insufficient stock, protected reserves, repeated taps, stale quotes, failure and retry. Test full and optional partial delivery. Keep payment, credit and reward in one recoverable checkpoint. |
+| 3.6 | Connect shared crews and queue capacity to saved unlocks. | Verify 1 → 2 → 3 crews and 0 → 2 waiting slots across both districts. Preserve already paid jobs and deadlines. Validate prices and prerequisites on dispatch. Update HUD and tutorial when capacity changes. |
+| 3.7 | Apply approved economic effects to the existing simulation and quotes. | Compare live rates, UI previews, storage, costs and offline boundaries. Document modifier order, limits, rounding and exactly-once activation. Test the baseline with all modifiers disabled. |
+| 3.8 | Add a collapsible objective widget, details, cost preview and action shortcuts. | Check portrait safe areas, tutorials, selection panels, cards, map and district transitions. Distinguish campaign position from a resource counter. Explain the next action at zero output. |
+| 3.9 | Connect milestones to [Living World](LivingWorldNarrative.md), the journal and offline summary. | Guaranteed story IDs independent of random draws. Check spoilers, ordering, interruption, unread status, replay and no duplicate rewards. Physical characters remain deferred. |
+| 3.10 | Run the 05 → 06 pilot in Unity Play Mode. | Show the missing Data case, an unavailable tower, a rejected payment, normal and offline completion, a previously opened gate and reload at each boundary. Review the UI and Iris's line before continuing. |
+| 3.11 | Complete objectives 01–10 with approved prices, effects, copy, HQ appearance and ending. | Verify a fresh profile and a migrated city, meaningful goals after HQ5, the final archive entry and continued play. No automatic Prestige, reset, purchase or external grant. |
+| 3.12 | Run final Unity Editor coverage, regression and performance checks. | Publish a per-objective report, compare identical city routes with and without benefits, check pause, focus, recovery and memory, and record remaining device-only risks. No claims about retention without player data. |
+
+## Candidate balance for the audit
+
+The [design](https://app.notion.com/p/4457ba9153178125b3cdc4dbfd3dc823) defines the experience. The [soft launch study](https://app.notion.com/p/4457ba91531781e9b981e513df0becb1) proposes RB-04 as control. The following numbers are **experimental**. Sources in the separate Balancing Lab repo at `db925a8` include `docs/CITY_RESTORATION.md`, `progression/objectives.py`, `progression/rewards.py` and `progression/campaign.py`. The RB override removes the old 20 Data investment from 05. Read the table as the comparison baseline for 3.1.
+
+| Objective | RB-04 checks | Separate delivery | Candidate result |
+| --- | --- | --- | --- |
+| 01 Emergency Power | Energy Farm L2, Scrap Yard L2 | None | +10% Energy production |
+| 02 Basic Infrastructure | HQ2, Warehouse L2 | 60 Scrap | +20% capacity |
+| 03 Sustainable Settlement | Greenhouse L3, Water Extractor L3, 50 Food in stock | 50 Food, 60 Water | −10% Water for recipes |
+| 04 Industrial Recovery | HQ3, Workshop L5 | 150 Parts | Minimum two shared crews |
+| 05 Communication Network | HQ4, Radio Tower L1 and open Ironworks Data Gate | None | Two waiting slots and auto dispatch |
+| 06 Resource Independence | 1,200 Parts produced, two Warehouses | 700 Parts, 800 Food | +20 percentage points offline efficiency, capped at 100% |
+| 07 District Restoration | Ironworks accessible and both paid sites open | 300 Data | −15% new building cost |
+| 08 Autonomous City | HQ5, Warehouse L11, Workshop L10 | 4,500 Parts, 7,000 Water | Minimum three shared crews |
+| 09 Regional Stabilization | Energy Farm L14, Greenhouse L13 | 3,000 Data, 16,000 Food | +4 hours of offline production |
+| 10 Restoration Protocol | Warehouse L16, Workshop L15, Radio Tower L5, 120,000 Scrap produced | 25,000 Parts, 6,000 Data | +10% production, restored HQ, archive and closing milestone |
+
+## Decisions to bring back after the audit
+
+- **Crews and queue.** Unity currently starts with one shared crew and no waiting slots. Prefer RB-04 unlocks on 04, 05 and 08. Compare the third crew at 09 separately. RB-04 mentions builds and upgrades. The Unity queue also supports clearance. Recommend retaining all three types after unlock and avoiding an independent HQ crew bonus.
+- **Deposits.** RB-04 defaults to full delivery. Check reachability before choosing that option. For example, [Unity's capacity rule](../X-Idle/Assets/Scripts/Data/Utility/DataUtility.cs) with a Warehouse L16, a Warehouse L1 and one Workshop gives 16,920 Parts before modifiers, or 20,304 with the proposed 20% bonus. The 25,000 Parts delivery needs more capacity or partial payments even when the minimum facility requirements are met. Check room for another Workshop and the feasibility of upgrading the second Warehouse. Protect resources needed to restart production.
+- **Offline and discounts.** [Offline processing](../X-Idle/Assets/Scripts/Data/Processor/UserDataProcessor.cs) currently uses the same production ticks for up to eight hours. At full efficiency the 06 bonus adds nothing. Validate a replacement before promising it. Check if 07 arrives after all plots are used. Separate a proposed 12-hour production cap from job deadlines.
+- **Returning players.** Reuse confirmed plot states, existing buildings and available durable events. Decide how to credit pre-migration lifetime goals where totals were never saved. Propose starting from measured output at migration and showing this rule before any contribution.
+- **Presentation and telemetry.** Approve visible copy, art, reward changes and any analytics scope separately. No live experiment, external reporting, automatic Prestige or changes to the Balancing Lab repository in 3.0.
