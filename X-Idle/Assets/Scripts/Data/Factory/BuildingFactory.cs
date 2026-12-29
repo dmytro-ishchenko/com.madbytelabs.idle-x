@@ -6,6 +6,7 @@ using Data.ContentLibrary.Templates;
 using Data.Enum;
 using Data.Events;
 using Data.Model;
+using Data.Narrative;
 using Data.Utility;
 
 namespace Data.Factory
@@ -117,6 +118,8 @@ namespace Data.Factory
 
             var losses = DataUtility.GetDismantleResourceLoss(assetLibrary, buildings,
                 userData.UserResources, building).ToArray();
+            // A reusable request can remove a later rebuild. Allocate the ID for this operation only.
+            var removal = NarrativeEvent.Dismantled(plot, building, m_utcMilliseconds());
             buildings.DeleteBuilding(building.Id, template);
             foreach (var (type, _, capacity) in losses)
                 userData.UserResources.SetGameResource(type, capacity);
@@ -134,6 +137,7 @@ namespace Data.Factory
 
             plots.UpdatePlaceHolderStatus(plot.Id, new PlaceholderModel(plot.Id, plot.DistrictOwner, template.Id,
                 PlaceHolderStatus.Unlocked, plot.PlaceHolderType));
+            userData.Narrative.TryRecord(removal);
             buildingModel = building;
             userData.UserResources.InvokeUpdateResources();
             return true;

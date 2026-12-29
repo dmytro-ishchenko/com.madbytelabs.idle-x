@@ -12,6 +12,7 @@ using Data.Interface;
 using Data.Loader;
 using Data.Model;
 using Data.Model.Popup;
+using Data.Narrative;
 using Data.Persistent;
 using Data.Processor;
 using Data.Utility;
@@ -57,6 +58,7 @@ namespace Data
         private ConstructionScheduler m_scheduler;
         public IReadOnlyList<ConstructionJob> ActiveJobs => m_scheduler.ActiveJobs;
         public IReadOnlyList<ConstructionJob> QueuedJobs => m_scheduler.QueuedJobs;
+        internal IReadOnlyList<NarrativeEvent> NarrativeEvents => m_userData.Narrative.Entries;
         public int CrewCount => m_balance.CrewCount;
         public int QueueCapacity => m_balance.QueueCapacity;
         public bool IsPlotReserved(string plotId) => m_scheduler.IsReserved(plotId);
@@ -236,6 +238,8 @@ namespace Data
         public void SetCurrentDistrict(DistrictName currentDistrict)
         {
             m_currentDistrict = currentDistrict;
+            if (currentDistrict == DistrictName.CityCore)
+                m_userData?.IntroduceHeadquarters(UtcMilliseconds);
         }
 
         public bool TryGetDistrict(DistrictName district, out SceneTemplate template) =>

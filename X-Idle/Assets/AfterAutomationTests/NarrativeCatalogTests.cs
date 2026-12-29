@@ -88,6 +88,8 @@ namespace MadByteLabs.After.Automation.Tests
         {
             var catalog = AssetDatabase.LoadAssetAtPath<DialogueCatalog>(NarrativeCatalogAudit.CatalogPath);
             var manifest = NarrativeManifest.Load();
+            Assert.That(catalog.ContentVersion, Is.EqualTo(NarrativeCatalog.CurrentContentVersion),
+                "Capture the same revision as the current dialogue pack.");
             Assert.That(manifest.Count, Is.EqualTo(138));
             Assert.That(manifest[NarrativeManifest.Introduction], Is.EqualTo("speaker.marcus"));
             Assert.That(manifest["clear.rubble"], Is.EqualTo("speaker.viktor"));

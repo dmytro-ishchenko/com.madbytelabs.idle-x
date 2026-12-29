@@ -53,7 +53,7 @@ namespace Data.Processor
                     return;
                 }
 
-                scheduler.Advance(timeMs, retryWaiting: true);
+                scheduler.Advance(timeMs, retryWaiting: true, offline: true);
                 // Consume the transitions now, before a started job can complete in the next batch.
                 // The scene restores the final state instead of replaying live effects.
                 while (scheduler.TryDequeueChange(out var job))

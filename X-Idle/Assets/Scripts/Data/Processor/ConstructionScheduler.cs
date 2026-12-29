@@ -8,6 +8,7 @@ using Data.Enum;
 using Data.Events;
 using Data.Factory;
 using Data.Model;
+using Data.Narrative;
 using Data.Utility;
 
 namespace Data.Processor
@@ -185,7 +186,7 @@ namespace Data.Processor
             return true;
         }
 
-        internal bool CompleteDue(long nowUtcMs)
+        private bool CompleteDue(long nowUtcMs, bool offline)
         {
             bool changed = m_user.UserBuildingsData.CompleteDue(nowUtcMs);
             for (int i = 0; i < m_active.Count;)
@@ -198,8 +199,13 @@ namespace Data.Processor
                 }
 
                 m_active.RemoveAt(i);
+                var plot = Plots[job.PlotId];
+                var completed = NarrativeEvent.Completed(job, plot,
+                    m_user.UserBuildingsData.BuildingsMap[job.PlotId], offline);
                 if (job.Kind == ConstructionJobKind.ClearRubble)
-                    DataUtility.ApplyUnlock(m_user, Plots[job.PlotId]);
+                    DataUtility.ApplyUnlock(m_user, plot);
+
+                m_user.Narrative.TryRecord(completed);
                 m_changes.Enqueue(job);
                 changed = true;
             }
@@ -238,9 +244,9 @@ namespace Data.Processor
             return prices.Count > 0 ? CanAffordAny : null;
         }
 
-        internal bool Advance(long nowUtcMs, bool retryWaiting)
+        internal bool Advance(long nowUtcMs, bool retryWaiting, bool offline = false)
         {
-            bool changed = CompleteDue(nowUtcMs);
+            bool changed = CompleteDue(nowUtcMs, offline);
             // Frame updates need only check deadlines. Retry blocked jobs on production ticks and commands.
             if (!changed && !retryWaiting)
                 return false;

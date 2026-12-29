@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Data.ContentLibrary;
 using Data.ContentLibrary.Templates;
 using Data.Enum;
+using Data.Narrative;
 using Data.Persistent;
 
 namespace Data.Model
@@ -37,7 +38,7 @@ namespace Data.Model
                     template.Id, status, plot.PlaceHolderType));
             }
 
-            return new UserData(plots, buildings);
+            return new UserData(plots, buildings) { m_introductionPending = true };
         }
 
         public UserData(UserPlaceHolderData placeHolderData, List<BuildingModel> buildings)
@@ -127,6 +128,28 @@ namespace Data.Model
                 checkpointMs);
             site.ConstructionSeconds = (int)Math.Ceiling(job.DurationMs / 1000d);
             ActiveJobs.Add(job);
+        }
+
+        internal NarrativeEventLog Narrative { get; } = new();
+        private bool m_introductionPending;
+
+        internal void IntroduceHeadquarters(long nowMs)
+        {
+            if (!m_introductionPending ||
+                !UserBuildingsData.TryGetBuildingsByType(BuildingType.MainBuilding, out var headquarters))
+                return;
+
+            foreach (var building in headquarters)
+            {
+                if (building.DistrictOwner != DistrictName.CityCore ||
+                    !UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id, out var plot) ||
+                    plot.Status != PlaceHolderStatus.Occupied || plot.TemplateId != building.Template.Id)
+                    continue;
+
+                Narrative.TryRecord(NarrativeEvent.Introduced(plot, building, nowMs));
+                m_introductionPending = false;
+                return;
+            }
         }
 
         internal List<ConstructionJob> ActiveJobs { get; } = new();

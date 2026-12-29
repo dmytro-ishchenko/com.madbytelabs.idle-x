@@ -9,6 +9,7 @@ using Data.Enum;
 using Data.Events;
 using Data.Loader;
 using Data.Model;
+using Data.Narrative;
 using Data.Persistent;
 using Data.Processor;
 using NUnit.Framework;
@@ -95,6 +96,169 @@ namespace MadByteLabs.After.Automation.Tests
         {
             get => m_app.UserResources.GetGameResourceValue(GameResourceType.Scrap);
             set => m_app.UserResources.SetGameResource(GameResourceType.Scrap, value);
+        }
+
+        [Test]
+        public void NarrativeIntroductionRequiresCityEntryAndNeverTreatsResetAsConstruction()
+        {
+            var intro = m_app.NarrativeEvents.Single();
+            Assert.That(intro.Kind, Is.EqualTo(NarrativeEventKind.HeadquartersIntroduced));
+            Assert.That(intro.EventKey, Is.EqualTo("intro.MainBuilding"));
+            Assert.That(intro.InstanceId, Is.EqualTo(m_hq.Id));
+            Assert.That(intro.Source, Is.EqualTo(NarrativeEventSource.CityEntry));
+            m_app.SetCurrentDistrict(DistrictName.CityCore);
+            m_app.SetCurrentDistrict(DistrictName.Ironworks);
+            m_app.SetCurrentDistrict(DistrictName.CityCore);
+            Assert.That(m_app.NarrativeEvents.Single(), Is.SameAs(intro));
+
+            Build(m_city[0], BuildingType.EnergyFarm);
+            m_app.ResetProgress();
+            Advance(30);
+            Assert.That(m_app.NarrativeEvents, Is.Empty);
+            m_app.SetCurrentDistrict(DistrictName.Ironworks);
+            Assert.That(m_app.NarrativeEvents, Is.Empty);
+            m_app.SetCurrentDistrict(DistrictName.CityCore);
+            Assert.That(m_app.NarrativeEvents.Single().EventId, Is.EqualTo(intro.EventId));
+        }
+
+        [Test]
+        public void NarrativeIgnoresPreviewFailedRequestsAndCancelledOrders()
+        {
+            EnableQueue();
+            Assert.That(m_assets.TryGetBuildingTemplateByType(BuildingType.Warehouse, out var warehouse), Is.True);
+            m_app.GetCreateBuildingContext(warehouse);
+            m_app.GetUpgradeBuildingContext(m_hq);
+            Build(m_city[0], BuildingType.Warehouse);
+            m_app.BuildingProcess(new BuildingProcessEventArgs(m_hq.Id, m_hq.Template.Id,
+                BuildingActionType.DismantleBuildingRequest));
+            Assert.That(m_app.ActiveJobs, Is.Empty);
+            Build(m_city[0], BuildingType.EnergyFarm);
+            Build(m_city[1], BuildingType.ScrapYard);
+            Assert.That(m_app.TryCancelQueuedJob(m_app.QueuedJobs.Single().JobId), Is.True);
+            Advance(14);
+            Assert.That(m_app.NarrativeEvents.Count, Is.EqualTo(1));
+            Advance(15);
+            CollectionAssert.AreEqual(new[] { "intro.MainBuilding", "build.EnergyFarm" },
+                m_app.NarrativeEvents.Select(entry => entry.EventKey));
+        }
+
+        [Test]
+        public void NarrativeRecordsFreeBuildAndPromotedJobOnceAtTheirOwnDeadlines()
+        {
+            EnableQueue();
+            Build(m_city[0], BuildingType.EnergyFarm);
+            Build(m_city[1], BuildingType.ScrapYard);
+            var farm = m_app.ActiveJobs.Single();
+            var yard = m_app.QueuedJobs.Single();
+            var events = m_app.NarrativeEvents;
+            Assert.That(events.Count, Is.EqualTo(1));
+            m_app.OnConstructionCompleted += job =>
+                Assert.That(events.Count(entry => entry.EventId == job.JobId), Is.EqualTo(1));
+            Advance(15);
+            Assert.That(yard.State, Is.EqualTo(ConstructionJobState.Active));
+            Assert.That(events.Count, Is.EqualTo(2));
+            var first = events.Last();
+            Assert.That(first.EventId, Is.EqualTo(farm.JobId));
+            Assert.That(first.CycleId, Is.EqualTo(1));
+            Assert.That(first.ContentVersion, Is.EqualTo(NarrativeCatalog.CurrentContentVersion));
+            Assert.That(first.PreviousPlotStatus, Is.EqualTo(PlaceHolderStatus.Unlocked));
+            Assert.That(first.PreviousLevel, Is.Zero);
+            Assert.That(first.TargetLevel, Is.EqualTo(1));
+            Assert.That(first.Source, Is.EqualTo(NarrativeEventSource.Player));
+            Assert.That(first.OccurredAtUtcMs, Is.EqualTo(farm.CompletesAtUtcMs));
+
+            Advance(10);
+            m_app.SetPaused(true);
+            m_now += 100;
+            m_app.SetPaused(false);
+            Assert.That(events.Count, Is.EqualTo(3));
+            Assert.That(events.Last().EventId, Is.EqualTo(yard.JobId));
+            Assert.That(events.Last().OccurredAtUtcMs, Is.EqualTo(yard.CompletesAtUtcMs));
+
+            var replay = NarrativeEvent.Completed(farm, m_app.UserPlaceHolderData[farm.PlotId],
+                m_app.UserBuildingsData.BuildingsMap[farm.PlotId], offline: true);
+            var log = new NarrativeEventLog();
+            Assert.That(log.TryRecord(first), Is.True);
+            Assert.That(log.TryRecord(replay), Is.False);
+            Assert.That(log.Entries.Single(), Is.SameAs(first));
+        }
+
+        [Test]
+        public void NarrativeSnapshotsSurviveUpgradesDemolitionAndRebuildingOnTheSamePlot()
+        {
+            var plot = m_city[0];
+            Build(plot, BuildingType.EnergyFarm);
+            Advance(15);
+            var farm = m_app.UserBuildingsData.BuildingsMap[plot.Id];
+            var templateId = farm.Template.Id;
+            var remove = new BuildingProcessEventArgs(plot.Id, templateId, BuildingActionType.DismantleBuildingRequest);
+            Scrap = 100;
+            var upgrade = m_app.GetUpgradeBuildingContext(farm).Request;
+            m_app.BuildingProcess(upgrade);
+            m_app.BuildingProcess(remove);
+            Advance(5);
+            m_app.BuildingProcess(upgrade);
+            m_app.BuildingProcess(m_app.GetUpgradeBuildingContext(farm).Request);
+            Advance(10);
+            m_app.BuildingProcess(remove);
+            m_app.BuildingProcess(remove);
+            var removed = m_app.NarrativeEvents.Last();
+            Assert.That(farm.Template.BuildingContext.BuildingType, Is.EqualTo(BuildingType.DestroyedBuilding));
+            Assert.That(farm.Level, Is.EqualTo(1));
+
+            Build(plot, BuildingType.EnergyFarm);
+            Advance(15);
+            m_app.BuildingProcess(remove);
+            var events = m_app.NarrativeEvents;
+            CollectionAssert.AreEqual(new[]
+            {
+                "intro.MainBuilding", "build.EnergyFarm", "upgrade.EnergyFarm.2", "upgrade.EnergyFarm.3",
+                "dismantle.EnergyFarm", "build.EnergyFarm", "dismantle.EnergyFarm"
+            }, events.Select(entry => entry.EventKey));
+            Assert.That(events[2].PreviousLevel, Is.EqualTo(1));
+            Assert.That(events[2].TargetLevel, Is.EqualTo(2));
+            Assert.That(events[3].PreviousLevel, Is.EqualTo(2));
+            Assert.That(events[3].TargetLevel, Is.EqualTo(3));
+            Assert.That(removed.Type, Is.EqualTo(BuildingType.EnergyFarm));
+            Assert.That(removed.TemplateId, Is.EqualTo(templateId));
+            Assert.That(removed.PreviousLevel, Is.EqualTo(3));
+            Assert.That(removed.TargetLevel, Is.Zero);
+            Assert.That(removed.PreviousPlotStatus, Is.EqualTo(PlaceHolderStatus.Occupied));
+            Assert.That(events.Last().PreviousLevel, Is.EqualTo(1));
+            Assert.That(events.Select(entry => entry.EventId).Distinct().Count(), Is.EqualTo(events.Count));
+            var replay = new NarrativeEventLog();
+            Assert.That(replay.TryRecord(removed), Is.True);
+            Assert.That(replay.TryRecord(removed), Is.False);
+            Assert.That(replay.TryRecord(events.Last()), Is.True);
+        }
+
+        [Test]
+        public void NarrativeKeepsOfflineDeadlinesWhenAnEntireQueueFinishesDuringAbsence()
+        {
+            EnableQueue();
+            m_hq.SetLevel(2);
+            Scrap = 300;
+            m_app.UserResources.SetGameResource(GameResourceType.Parts, 10);
+            var rubble = m_app.UserPlaceHolderData.Values.Single(p =>
+                p.DistrictOwner == DistrictName.CityCore && p.HasRubble);
+            Build(m_city[0], BuildingType.EnergyFarm);
+            Build(m_city[1], BuildingType.ScrapYard);
+            m_app.UnlockPlaceHolder(new UnlockPlaceholderEventArgs(rubble.Id));
+            var jobs = m_app.ActiveJobs.Concat(m_app.QueuedJobs).ToArray();
+            Assert.That(jobs.Length, Is.EqualTo(3));
+            m_app.SetPaused(true);
+            m_now += 120;
+            m_app.SetPaused(false);
+            var completions = m_app.NarrativeEvents.Skip(1).ToArray();
+            CollectionAssert.AreEqual(jobs.Select(job => job.JobId), completions.Select(entry => entry.EventId));
+            CollectionAssert.AreEqual(jobs.Select(job => job.CompletesAtUtcMs),
+                completions.Select(entry => entry.OccurredAtUtcMs));
+            Assert.That(completions.All(entry => entry.Source == NarrativeEventSource.OfflineCompletion), Is.True);
+            Assert.That(completions.Last().PreviousPlotStatus, Is.EqualTo(PlaceHolderStatus.Locked));
+            Assert.That(completions.Last().PlotId, Is.EqualTo(rubble.Id));
+            Assert.That(completions.Last().TemplateId, Is.Null);
+            Assert.That(completions.Last().Type, Is.Null);
+            Assert.That(m_app.UserPlaceHolderData[rubble.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
         }
 
         [Test]
@@ -201,6 +365,9 @@ namespace MadByteLabs.After.Automation.Tests
             StartSession();
             Assert.That(m_app.UserBuildingsData.BuildingsMap[farm.Id].Level, Is.EqualTo(2));
             Assert.That(m_app.GetOfflineReward().CompletedJobs.Single().JobId, Is.EqualTo(queue[0].JobId));
+            var upgrade = m_app.NarrativeEvents.Single(e => e.EventId == queue[0].JobId);
+            Assert.That(upgrade.Source, Is.EqualTo(NarrativeEventSource.OfflineCompletion));
+            Assert.That(upgrade.EventKey, Is.EqualTo("upgrade.EnergyFarm.2"));
             Assert.That(m_app.ActiveJobs.Single().JobId, Is.EqualTo(queue[1].JobId));
             Assert.That(m_app.UserPlaceHolderData[rubble.Id].HasRubble, Is.True);
             Assert.That(Scrap, Is.EqualTo(paid - 150));
@@ -208,6 +375,9 @@ namespace MadByteLabs.After.Automation.Tests
             StartSession();
             Assert.That(m_app.UserPlaceHolderData[rubble.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
             Assert.That(m_app.GetOfflineReward().CompletedJobs.Single().JobId, Is.EqualTo(queue[1].JobId));
+            var clearance = m_app.NarrativeEvents.Single(e => e.EventId == queue[1].JobId);
+            Assert.That(clearance.Source, Is.EqualTo(NarrativeEventSource.OfflineCompletion));
+            Assert.That(clearance.EventKey, Is.EqualTo("clear.rubble"));
             Assert.That(m_app.ActiveJobs, Is.Empty);
             Assert.That(Scrap, Is.EqualTo(paid - 150));
         }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using After.Narrative.Editor;
 using Data;
 using Data.ContentLibrary;
 using Data.Enum;
@@ -96,6 +97,13 @@ namespace MadByteLabs.After.Automation.Tests
             foreach (var context in catalog)
                 Dismantle(context.BuildingType);
 
+            // All catalog keys occur once on this route, except the two sites sharing one rubble key.
+            var events = m_app.NarrativeEvents;
+            var manifest = NarrativeManifest.Load();
+            CollectionAssert.AreEquivalent(manifest.Keys.Append("clear.rubble"),
+                events.Select(entry => entry.EventKey));
+            Assert.That(events.Select(entry => entry.EventId).Distinct().Count(), Is.EqualTo(events.Count));
+
             var report = Path.Combine("Library", "NarrativeCoverage.csv");
             m_rows.Sort(StringComparer.Ordinal);
             m_rows.Insert(0, "event_key,template_id,target_level,building_requirements");
@@ -133,6 +141,15 @@ namespace MadByteLabs.After.Automation.Tests
             Elapse((job.DurationMs + 999) / 1000);
             Assert.That(m_app.GetOfflineReward().CompletedJobs.Single().JobId, Is.EqualTo(job.JobId));
             Assert.That(job.State, Is.EqualTo(ConstructionJobState.Completed));
+            var entry = m_app.NarrativeEvents.Last();
+            Assert.That(entry.EventId, Is.EqualTo(job.JobId));
+            Assert.That(entry.District, Is.EqualTo(plot.DistrictOwner));
+            Assert.That(entry.PlotId, Is.EqualTo(plot.Id));
+            Assert.That(entry.PlotType, Is.EqualTo(plot.PlaceHolderType));
+            Assert.That(entry.PreviousPlotStatus, Is.EqualTo(plot.Status));
+            Assert.That(entry.TemplateId, Is.EqualTo(job.BuildingTemplateId));
+            Assert.That(entry.PreviousLevel, Is.EqualTo(job.CurrentLevel));
+            Assert.That(entry.TargetLevel, Is.EqualTo(target));
         }
 
         private void Build(BuildingType type)

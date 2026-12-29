@@ -6,9 +6,10 @@ namespace Data.Narrative
     public abstract class NarrativeCatalog : ScriptableObject
     {
         public const int CurrentSchema = 1;
+        public const int CurrentContentVersion = 1;
 
         public int SchemaVersion = CurrentSchema;
-        public int ContentVersion = 1;
+        public int ContentVersion = CurrentContentVersion;
         // Reserve previously published IDs even after their records leave the active catalog.
         public string[] RetiredIds = Array.Empty<string>();
     }
