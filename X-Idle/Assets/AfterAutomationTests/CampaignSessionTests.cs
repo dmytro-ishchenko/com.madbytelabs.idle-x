@@ -111,7 +111,7 @@ namespace MadByteLabs.After.Automation.Tests
                         {
                             m_trial.ObserveOpening(this);
                             int lastGoal = m_region != null ? 9 : m_industry != null ? 7 : 4;
-                            if (m_stage == lastGoal)
+                            if (m_finale == null && m_stage == lastGoal)
                             {
                                 EndVisit();
                                 if (m_region == null)
@@ -139,7 +139,8 @@ namespace MadByteLabs.After.Automation.Tests
                     EndVisit();
                     if (m_stage == m_goals.Length)
                     {
-                        FinishReport();
+                        if (m_finale == null) FinishReport();
+                        else m_finale.CheckFinish(this);
                         // Independent post-finale check outside the measured session.
                         VerifyContinuedPlay();
                         return;
@@ -185,13 +186,15 @@ namespace MadByteLabs.After.Automation.Tests
                     var status = m_app.GetRestorationPreview().Status;
                     RecordEligibility(status);
                     m_supply?.ObserveSupply(this, status);
+                    m_finale?.Observe(this, status);
                     if (!canPay || !status.IsReady) return;
                     var quote = m_app.GetRestorationQuote();
-                    if (m_region?.Deplete(this, quote) == true) return;
+                    if (m_region?.Deplete(this, quote) == true || m_finale?.Deplete(this, quote) == true) return;
                     Assert.That(quote.CompletesObjective, Is.True);
                     Assert.That(m_app.ConfirmRestorationDelivery(quote), Is.EqualTo(DeliveryResult.Completed));
                     m_supply?.CheckDebit(this, quote);
                     m_region?.AfterPayment(this, quote);
+                    m_finale?.AfterPayment(this, quote);
                     RecordAction("deliver " + string.Join("+", quote.Payment.Select(p => $"{p.Amount}{p.Resource}")));
                 }
                 var saved = m_loader.Load(m_assets).Restoration;

@@ -19,7 +19,7 @@ namespace MadByteLabs.After.Automation.Tests
 {
     public sealed partial class FreshCityRouteTests
     {
-        private IEnumerator PrepareFinalDelivery()
+        private IEnumerator PrepareFinalDelivery(bool produceSupplies = false)
         {
             CreateSession(fastTimers: false);
             var city = UserData.CreateFresh(CityAssets);
@@ -45,6 +45,11 @@ namespace MadByteLabs.After.Automation.Tests
             Place(save, BuildingType.Warehouse, 13);
             Place(save, BuildingType.Workshop, 15);
             Place(save, BuildingType.RadioTower, 5);
+            if (produceSupplies)
+            {
+                Place(save, BuildingType.EnergyFarm, 14);
+                Place(save, BuildingType.ScrapYard, 4);
+            }
             Assert.That(m_loader.Save(save), Is.True);
 
             yield return StartMap();
@@ -60,10 +65,50 @@ namespace MadByteLabs.After.Automation.Tests
             foreach (var old in journal.Entries.ToArray()) journal.Read(old.Id);
             yield return EnterCityCore();
             Assert.That(m_data.RestorationArchiveUnlocked, Is.False);
+            if (produceSupplies) yield break;
             m_data.UserResources.SetGameResource(R.Parts, 25000);
             m_data.UserResources.SetGameResource(R.Data, 6000);
             m_data.UserResources.InvokeUpdateResources();
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator FinaleFromEmptyStoresAllowsAnotherUpgrade()
+        {
+            yield return PrepareFinalDelivery(produceSupplies: true);
+            Assert.That((Stock(R.Parts), Stock(R.Data)), Is.EqualTo((0f, 0f)));
+            Assert.That(m_data.GetRestorationQuote().Result, Is.EqualTo(DeliveryResult.InsufficientStock));
+            foreach (int hours in new[] { 6, 12 })
+            {
+                yield return IndustryReturn(hours * 3600);
+                var report = m_data.GetOfflineReward();
+                Assert.That(report.Time, Is.EqualTo(hours * 3600));
+                Assert.That(report.CompletedObjectives, Is.Empty);
+                Assert.That(m_loader.Load(CityAssets).Restoration.Receipts.Any(r => r.ObjectiveId == "10"), Is.False);
+                Assert.That(m_data.GetRestorationPreview().Status.IsReady, Is.EqualTo(hours == 12));
+                Debug.Log($"PLAY_FINALE hours={hours} parts={Stock(R.Parts)} data={Stock(R.Data)}");
+                m_popups.CloseAllPopups();
+                yield return Ready("CityCore");
+            }
+
+            float parts = Stock(R.Parts), data = Stock(R.Data);
+            yield return DeliverOpeningGoal("10", 0);
+            Assert.That(Stock(R.Parts), Is.EqualTo(parts - 25000).Within(.002));
+            Assert.That(Stock(R.Data), Is.EqualTo(data - 6000).Within(.002));
+            yield return Until(() => GameObject.Find("DialogueCard") &&
+                GameObject.Find("DialogueCard").GetComponent<CanvasGroup>().alpha == 1, "closing card");
+            var card = GameObject.Find("DialogueCard").transform;
+            TapTarget(card.Find("Close"));
+            yield return Until(() => !card.gameObject.activeSelf, "return to the city");
+            yield return Upgrade(BuildingType.ScrapYard);
+
+            var loaded = Reopen("after-upgrade");
+            Assert.That(loaded.UserBuildings.Single(b => b.Template.BuildingContext.BuildingType == BuildingType.ScrapYard).Level,
+                Is.EqualTo(5));
+            Assert.That(loaded.Restoration, Is.Null);
+            Assert.That(loaded.HeadquartersRestored && loaded.RestorationArchiveUnlocked, Is.True);
+            Assert.That(loaded.UserBuildingsData.Economy.Production(R.Data, 100), Is.EqualTo(110));
+            Assert.That(m_loader.Load(CityAssets).Restoration.Receipts.Count(r => r.ObjectiveId == "10"), Is.EqualTo(1));
         }
 
         [UnityTest]

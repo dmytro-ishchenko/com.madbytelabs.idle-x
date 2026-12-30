@@ -503,6 +503,96 @@ Keep the current 08 and 09 deliveries, building levels, timers and reward timing
 
 **Unity Editor 6000.7.0f1 · 519c4a52e plus the regional tests.** The final run passed all 89 selected Edit Mode tests and all five selected Play Mode tests. The first continuous group exceeded the 180 s per-test timeout. Splitting its ten routes into two groups of five took 105 s and 121 s, and the rerun reproduced all 28 measurement rows. No game assets changed and no player build was produced.
 
+## 4.8 Restoration Protocol and continued play
+
+**4.7 approved for comparison.** The recommended route uses the approved opening and priorities through HQ4, the 600 s Ironworks gate, the original 06 and 07 deliveries, storage first after ordering HQ5, three crews after 08 and the 12 h offline limit after 09. V1 and V1Early use the unchanged opening and original order of work. All Edit Mode routes begin with a new city, use the tutorial and stop the campaign clock at the saved payment. No stock is granted.
+
+[Measurements](CampaignFinale.csv) · [Edit Mode routes](../X-Idle/Assets/AfterAutomationTests/CampaignSessionTests.Finale.cs) · [Play Mode checks](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.RestorationFinale.cs)
+
+### Reaching the full delivery
+
+10 checks for Warehouse L16, Workshop L15, Radio Tower L5 and 120,000 Scrap produced since tracking began. Scrap production is cumulative and spending Scrap on upgrades preserves this progress. The player reviews and confirms 25,000 Parts and 6,000 Data in a single transaction.
+
+On the V1 Regular route, 09 is paid at 120 h. The city has Warehouse L11 and L13, Workshop L10 and Radio Tower L1. It starts upgrading the L11 Warehouse and the Workshop together, upgrades the tower four times and adds one more Scrap Yard. With the first pair of upgrades complete, the next observed stock covers the payment at 126 h. Continue both chains at 126, 133, 144 and 150 h. Workshop L15 completes at 152 h and Warehouse L16 at 153 h. The first visit after both deadlines is at 157 h. The city can store 33,912 Parts and 11,328 Data and retains 8,912 Parts and 5,328 Data after confirmation.
+
+### Preparation during 09
+
+All times are elapsed hours, minutes and seconds from city creation except the interval from 09 to 10. Orders on 10 are new submissions from the confirmation of 09. The two manual deliveries are excluded.
+
+| Regular route | 09 | 10 | Interval | Orders on 10 | Visits | Parts left | Data left |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| V1 | 120:00:00 | 157:00:00 | 37:00:00 | 15 | 21 | 8912 | 5328 |
+| V1Early | 126:00:00 | 126:01:20 | 00:01:20 | 5 | 17 | 8855.156 | 2339.191 |
+| Late | 109:00:00 | 150:00:00 | 41:00:00 | 15 | 20 | 8912 | 5328 |
+| WarehouseFirst | 120:00:00 | 157:00:00 | 37:00:00 | 10 | 21 | 8912 | 5328 |
+| WorkshopFirst | 120:00:00 | 157:00:00 | 37:00:00 | 10 | 21 | 8912 | 5328 |
+| Early | 120:00:00 | 120:01:20 | 00:01:20 | 5 | 16 | 8855.156 | 2339.191 |
+| EarlyTower | 120:00:00 | 120:01:05 | 00:01:05 | 3 | 16 | 8878.363 | 2337.258 |
+| LateParts | 109:00:00 | 150:00:00 | 41:00:00 | 15 | 20 | 3912 | 5328 |
+| EarlyParts | 120:00:00 | 120:01:20 | 00:01:20 | 5 | 16 | 3855.156 | 2339.191 |
+| LateData | 109:00:00 | 150:00:00 | 41:00:00 | 15 | 20 | 8912 | 2328 |
+| EarlyData | 120:00:00 | 126:00:00 | 06:00:00 | 5 | 17 | 8912 | 2328 |
+| Empty | 109:00:00 | 168:00:00 | 59:00:00 | 15 | 22 | 8911.953 | 3846.855 |
+
+Late follows the approved route and starts both final chains after 09. The schedule advances by one visit from V1. The player can cover the price at 120 h, yet needs another 30 h to complete the upgrades and return. At 150 h the city finishes in 6 days 6 h, within the 144–192 h reference range for Regular.
+
+WarehouseFirst and WorkshopFirst move one chain into 09. Each still needs five upgrade orders on the other chain, and each finishes at 157 h. Early moves both chains into 09. This leaves 33,912 Parts and 8,328 Data immediately after paying 09. The player can complete 10 at 120:01:20 after four Radio Tower upgrades. EarlyTower also allows tower upgrades during 09 and saves another 15 s. The city can finish almost a day before the lower bound of the target window. The 6–8 day range is a design reference, with no mandatory delay.
+
+### Price sensitivity by schedule
+
+Each comparison changes a single price on an isolated catalog. LateParts and EarlyParts charge 30,000 Parts (+5,000, 20%) with Data held at 6,000. LateData and EarlyData charge 9,000 Data (+3,000, 50%) with Parts held at 25,000. Both price increases fit the tested city's storage. The Data trial deliberately exceeds the 8,328 Data left immediately after 09 in the prepared scheduled cities.
+
+| Schedule | Late | Early | LateData | EarlyData |
+| --- | ---: | ---: | ---: | ---: |
+| Regular | 150:00:00 | 120:01:20 | 150:00:00 | 126:00:00 |
+| Sparse | 229:00:00 | 181:01:20 | 229:00:00 | 192:00:00 |
+| MissedEvening | 240:00:00 | 192:01:20 | 240:00:00 | 205:00:00 |
+| Active | 22:34:16 | 23:06:41 | 26:36:23 | 27:05:18 |
+
+The Regular baseline already has 30,000 Parts by the last visit. The higher price leaves 3,912 Parts on Late and 3,855.156 on Early, saving no visits and adding none. Raising Data to 9,000 leaves the Late finish unchanged. Early must return for another visit at 126 h. That is still 18 h short of six days. The prepared Sparse player finishes at 192 h and MissedEvening at 205 h. Both need an extra visit.
+
+### What determines the finish
+
+| Route | First Scrap check met | Stock covers price | Warehouse L16 | Workshop L15 | Radio Tower L5 | 10 saved |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Regular V1 | 120:07:28 | 126:00:00 | 153:00:00 | 152:00:00 | 120:01:30 | 157:00:00 |
+| Regular Late | 109:08:06 | 120:00:00 | 147:00:00 | 146:00:00 | 109:01:30 | 150:00:00 |
+| Regular Early | 120:00:00 | 120:00:00 | 99:25:00 | 111:00:00 | 120:01:20 | 120:01:20 |
+| Regular LateData | 109:08:06 | 126:00:00 | 147:00:00 | 146:00:00 | 109:01:30 | 150:00:00 |
+| Regular EarlyData | 120:00:00 | 126:00:00 | 99:25:00 | 111:00:00 | 120:01:20 | 126:00:00 |
+| Regular Empty | 109:08:06 | 120:00:00 | 147:00:00 | 146:00:00 | 109:01:30 | 168:00:00 |
+| Active Late | 22:34:16 | 21:07:24 | 20:56:21 | 18:21:21 | 12:47:51 | 22:34:16 |
+| Active Early | 23:06:41 | 21:36:20 | 18:27:36 | 15:49:51 | 15:31:06 | 23:06:41 |
+| Active LateParts | 22:34:16 | 22:53:48 | 20:56:21 | 18:21:21 | 12:47:51 | 22:53:48 |
+| Active LateData | 22:34:16 | 26:36:23 | 20:56:21 | 18:21:21 | 12:47:51 | 26:36:23 |
+| Active EarlyData | 23:06:41 | 27:05:18 | 18:27:36 | 15:49:51 | 15:31:06 | 27:05:18 |
+
+In continuous play, the original price is affordable at 21:07:24 on Late. The final building is ready by 20:56:21. Production reaches 120,000 Scrap at 22:34:16, setting the finish time. Early reaches that requirement 32 min 25 s later. The higher prices move the last constraint to the delivery itself. LateParts adds 19 min 32 s and leaves 0.330 Parts. LateData adds 4 h 2 min 7 s and leaves 0.089 Data. EarlyData leaves 0.032 Data.
+
+### Recovery and continued play
+
+In Empty the city loses both Parts and Data after reviewing a valid quote at 150 h. The old quote is rejected, with no receipt or final reward. By the 157 h return production is still insufficient. The next visit at 168 h covers the full price and leaves 8,911.953 Parts and 3,846.855 Data. The 18 h interval measures the time until the player can confirm the recovered payment. It includes the wait for a scheduled visit.
+
+Play Mode also starts with empty Parts and Data on a separate checkpoint. It has nine completed objectives, 120,000 credited Scrap, Warehouse levels 16 and 13, Workshop L15, Radio Tower L5, Energy Farm L14 and Scrap Yard L4. After 6 h offline the city has about 14,783 Parts and 3,281 Data. After another 12 h it has about 33,912 Parts and 9,847 Data. Neither absence triggers payment. The player reviews and confirms once, closes the dialogue, upgrades the Scrap Yard through its popup and reloads at L5 with the archive and production bonus intact.
+
+Every fresh-city trial also checks the final receipt, stale quote rejection, the 10% production bonus, ten journal milestones and a further Scrap Yard upgrade. Separate Play Mode checks cover a failed save and retry, a quote invalidated by focus loss, the final checklist, the approved Marcus line, unchanged HQ renderers and archive navigation.
+
+### Repeating the comparison
+
+Run `CompareFinale` and `CompareFinaleActive` in Unity Edit Mode. Combine the `Library/Finale-<report>.csv` files in order, retaining one header. The reports are Regular, Sparse, MissedEvening, Active-Late, Active-Early, Active-LateParts, Active-LateData and Active-EarlyData.
+
+- All times use seconds from city creation except the interval from 09 to 10, capacity pressure and the duration of the post-campaign upgrade. The latter is outside the measured finish time.
+- Building columns record the actual deadlines. `scrap_seen_s`, `stock_seen_s` and `first_ready_s` record the first observed cumulative production requirement, sufficient combined supplies and full readiness while 10 is active. Stocks may have been sufficient before that observation. Empty retains the first ready time before the loss.
+- `capacity_block_s` counts foreground seconds when a delivery line exceeds storage. The simulations omit reading, menu and travel time. The 6–8 day target applies to the regular schedule. The faster strategies and continuous profile remain diagnostic comparisons.
+
+### Recommendation for 4.10
+
+Keep the single delivery of 25,000 Parts and 6,000 Data, the current prerequisites, the text-only HQ event, the archive and the 10% production bonus. Both storage capacity and recovery are sufficient in the tested cities. Partial payments are unnecessary for these routes.
+
+Treat the five-day prepared finish as a benefit of planning. The main risk is that 09 and 10 can occur within the same visit. Raising the tested prices either fails to change that timing or adds one visit while still missing the six-day reference. Keep both preparation timings in the combined comparison.
+
+**Unity Editor 6000.7.0f1 · ff3f9a4ff plus the finale tests.** All 91 selected Edit Mode tests passed across two runs (86 and 5), including 25 fresh-city routes. All five selected Play Mode tests passed. Each fresh-city run completed the next upgrade in 45 s. No player build or runtime asset changes.
+
 ## Steps and approval points
 
 Each step has one local commit on this branch. Report the change, Unity results, relevant differences from v1 and the decision for the next step. Wait for approval before moving on. Run experiments in Unity Editor on isolated profiles. Keep the game assets at v1 until the selected values and compatibility policy are approved.

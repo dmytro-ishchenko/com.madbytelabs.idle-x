@@ -104,7 +104,7 @@ namespace MadByteLabs.After.Automation.Tests
             if (earlyShop) Need(9, shop, Workshop, 15);
             if (!earlyStore) Need(10, store, Warehouse, 16);
             if (!earlyShop) Need(10, shop, Workshop, 15);
-            Need(10, tower, RadioTower, 5);
+            Need(m_finale?.EarlyTower == true ? 9 : 10, tower, RadioTower, 5);
             Need(10, prepare ? gate : free.Dequeue(), ScrapYard, 1);
         }
 
