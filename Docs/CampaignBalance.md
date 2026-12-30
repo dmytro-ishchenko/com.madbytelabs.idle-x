@@ -201,6 +201,55 @@ These are deterministic scenarios, with decisions on the first eligible tick. Th
 
 **Unity Editor 6000.7.0f1 · v1 on ffd3d7d83 with the comparison tests.** All 75 selected Edit Mode tests passed, including the original serial checks, both replay passes for the five baseline cases, ten comparison cases, offline limits and the catalog. Only tests and evidence changed.
 
+## 4.4 Opening balance and the next action
+
+[Unity results for all 18 routes](CampaignOpening.csv) · [Edit Mode comparison](../X-Idle/Assets/AfterAutomationTests/CampaignSessionTests.Opening.cs) · [Play Mode checks](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.Opening.cs)
+
+### Isolated changes through objective 04
+
+Both profiles begin with the real tutorial order, a free Energy Farm, a free Scrap Yard, one crew and no waiting slots. Regular follows the approved 15-minute and 10-minute visits. Active continues without closing the first session. Each comparison changes a single input in a temporary city. The current catalog, templates and saved player data remain untouched. The table uses minutes and seconds from city creation except for the HQ wait, which runs from completion of Yard L2 to starting HQ2.
+
+| Change from v1 | HQ wait | 01 saved | 02 paid | First order for 03 | Active 03 paid |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Current terms | 03:57 | 07:42 | 11:18 | 12:16 | 29:12 |
+| HQ2 at 92 Scrap | 03:07 | 06:51 | 10:28 | 11:26 | 28:22 |
+| HQ2 at 69 Scrap | 02:17 | 06:01 | 09:38 | 10:35 | 27:31 |
+| Warehouse at 15 instead of 25 Scrap | 03:57 | 07:10 | 10:46 | 11:44 | 28:40 |
+| HQ2 in 15 instead of 30 s | 03:57 | 07:41 | 11:18 | 12:15 | 29:11 |
+| Scrap storage factor 1.5 instead of 1 | 03:57 | 07:42 | 11:18 | 12:16 | 30:23 |
+| 02 at 40 instead of 60 Scrap | 03:57 | 07:42 | 10:36 | 11:34 | 28:30 |
+| 03 at 35 instead of 50 Food | 03:57 | 07:42 | 11:18 | 12:16 | 29:12 |
+| 03 at 40 instead of 60 Water | 03:57 | 07:42 | 11:18 | 12:16 | 29:12 |
+
+The first order under 03 is the Scrap Yard L3 upgrade. The separate UI check follows the protocol shortcut to the building site. All 18 routes reached the first reward by 10 minutes, confirmed 02 and ordered more work before the first 15 minutes elapsed. All paid 04 without grants, with exactly one receipt per paid goal. Idle measurements have no pass threshold.
+
+### What changes the opening
+
+- **HQ2 price.** With 115 Scrap the longest stretch without an available planned action was 4:02, including 5 s of Yard work. At 92 it fell to 3:12 and at 69 to 2:22. Both lower prices let Regular build the Greenhouse early enough to accumulate Food while away. After paying 03 each retained 160 Food. Regular reached 04 at 13:00:45 in both cases, compared with 13:03:13 on v1.
+- **Other purchases and timers.** A less expensive Warehouse moved the opening forward by 32 s while leaving the HQ wait unchanged. Cutting the HQ timer in half saved one second on 01 because the Farm upgrade still needed Scrap. The larger Scrap storage factor raised L1 capacity from 200 to 250. It had no effect on the opening milestones and delayed Active 03 by 71 s under the chosen priorities.
+- **Deliveries and recovery.** Paying 40 Scrap at 02 brought the next order forward by 42 s. Each route paid as soon as possible, leaving less than one Scrap. With the original 03 payment, Regular regrew 15 Food in 60 s. Reducing the Food payment to 35 while keeping the stock requirement at 50 left 15 immediately and advanced Active 04 by 31 s. Regular 04 stayed unchanged. Reducing Water added 20 units to the reserve without advancing either schedule.
+
+The CSV records all timestamps in seconds. `food15_seen_s` is the first observation at or after 03 with enough Food for the Workshop. `longest_before01_s` and `longest_after01_s` cover only the first 900 seconds. The regular return times include any delay until the next visit. No reaction time is added for reading or tapping.
+
+### Play Mode and recommendation
+
+In the current checklist the HUD says **Build Greenhouse** after 02. Following the shortcut with enough Scrap for a pump selects an unavailable Greenhouse. Its recipe needs 10 Water and the city has no producer. It also costs 45 Scrap versus 35 for the Water Extractor. Selecting the Water Extractor manually allowed the current route to continue. A cloned checklist with the two building conditions reversed showed **Build Water Extractor** and selected the available row. Both buildings still had to reach L3.
+
+The continuous Play Mode route completed the tutorial, followed the HUD and both delivery confirmations, then upgraded HQ to L3 and built the Workshop using only production. The tests checked the saved milestone, one receipt for each delivery, text fit and the stock after paying 03. Times below are minutes and seconds since the start of the city.
+
+| HUD order at 03 | HQ2 Scrap | 01 | 02 | Pump ordered | Greenhouse ordered | Greenhouse built | 03 | Workshop built |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Greenhouse first, manual correction | 115 | 07:42 | 11:18 | 13:10 | 15:42 | 16:27 | 29:12 | 36:12 |
+| Water first | 115 | 07:42 | 11:18 | 13:10 | 15:42 | 16:27 | 29:12 | 36:12 |
+| Water first | 92 | 06:51 | 10:28 | 12:19 | 14:51 | 15:36 | 28:22 | 35:22 |
+| Water first | 69 | 06:01 | 09:38 | 11:29 | 14:01 | 14:46 | 27:31 | 34:31 |
+
+**Candidate for 4.10.** Lead with the Water Extractor on 03 and quote 69 Scrap for HQ2 only. Keep both free starters, the tutorial sequence, other prices, timers, storage and payments unchanged. The 69 price leaves 59 s to place the Greenhouse order before closing compared with 9 s at 92. Ordering in time allows work and production to continue offline. Finishing it in the first session is optional. The tests advance a controlled clock and cannot predict how quickly people read or tap. Compare this candidate with v1 across the full campaign before adoption.
+
+HQ currently uses one curve for every upgrade. The tests change a copy for L2 and restore the standard base before L3, verified at 230 Scrap. Applying the change to the shared base would also reduce later prices. A level-specific price would need explicit support and review in 4.11. The HUD order is also limited to the trial catalog. The live shortcut still selects the Greenhouse.
+
+**Unity Editor 6000.7.0f1 · f88faad5f plus the opening tests.** All 53 selected Edit Mode tests and 7 Play Mode tests passed. The two Edit Mode opening tests each run nine trials. Recreate the CSV by running `CompareOpening` and joining `Library/Opening-Regular.csv` and `Library/Opening-Active.csv` under a single header. Run `OpeningWith` in Play Mode for the four UI routes.
+
 ## Steps and approval points
 
 Each step has one local commit on this branch. Report the change, Unity results, relevant differences from v1 and the decision for the next step. Wait for approval before moving on. Run experiments in Unity Editor on isolated profiles. Keep the game assets at v1 until the selected values and compatibility policy are approved.

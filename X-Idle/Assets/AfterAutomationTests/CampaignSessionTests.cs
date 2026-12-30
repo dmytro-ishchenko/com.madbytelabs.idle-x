@@ -88,8 +88,11 @@ namespace MadByteLabs.After.Automation.Tests
             {
                 m_assets = Resources.Load<AssetLibrary>("AssetLibrary");
                 m_loader = new UserDataLoader(Path.Combine(folder, "SaveModel.json"));
-                m_goals = RestorationCatalog.Load().Objectives;
-                m_app = new ApplicationData(m_loader, m_clock, () => Epoch + m_now, () => m_now, m_assets);
+                var catalog = m_trial?.Catalog ?? RestorationCatalog.Load();
+                m_goals = catalog.Objectives;
+                if (m_trial != null) m_assets = m_trial.Assets;
+                m_app = new ApplicationData(m_loader, m_clock, () => Epoch + m_now, () => m_now, m_assets,
+                    balance: m_trial?.Timers, restoration: catalog);
                 m_app.InitApplicationData(null);
                 m_app.SetCurrentDistrict(DistrictName.CityCore);
                 Assert.That((m_app.CrewCount, m_app.QueueCapacity), Is.EqualTo((1, 0)));
@@ -104,6 +107,15 @@ namespace MadByteLabs.After.Automation.Tests
                     while (m_now < m_close)
                     {
                         Observe(canPay: true);
+                        if (m_trial != null)
+                        {
+                            m_trial.ObserveOpening(this);
+                            if (m_stage == 4)
+                            {
+                                EndVisit();
+                                return;
+                            }
+                        }
                         if (m_stage == m_goals.Length) break;
 
                         string reason;
@@ -176,6 +188,7 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(saved.Receipts.Count(r => r.ObjectiveId == goal.Id),
                     Is.EqualTo(goal.Delivery.Length == 0 ? 0 : 1));
                 if (goal.Delivery.Length > 0) Assert.That(done.CompletedAtUtcMs, Is.EqualTo(m_app.UtcMilliseconds));
+                m_trial?.OnCompletion(this, saved);
                 ApplyEconomyControl(saved);
                 RecordCompletion(done);
                 m_stage++;

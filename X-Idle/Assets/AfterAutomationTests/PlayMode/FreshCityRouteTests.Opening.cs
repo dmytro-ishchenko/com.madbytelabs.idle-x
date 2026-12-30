@@ -1,0 +1,201 @@
+using System.Collections;
+using System.Linq;
+using Data.ContentLibrary.Templates;
+using Data.Enum;
+using Data.Model;
+using Data.Restoration;
+using MadByteLabs.Tutorial;
+using NUnit.Framework;
+using TMPro;
+using UI.Controller;
+using UI.Enum;
+using UI.Popup.Create;
+using UnityEngine;
+using UnityEngine.TestTools;
+using R = Data.Enum.GameResourceType;
+using static Data.Enum.BuildingType;
+
+namespace MadByteLabs.After.Automation.Tests
+{
+    public sealed partial class FreshCityRouteTests
+    {
+        [UnityTest]
+        public IEnumerator OpeningWithCurrentTerms() => PlayOpening(115, false);
+
+        [UnityTest]
+        public IEnumerator OpeningWithWaterFirst() => PlayOpening(115, true);
+
+        [UnityTest]
+        public IEnumerator OpeningWithWaterFirstAndHq92() => PlayOpening(92, true);
+
+        [UnityTest]
+        public IEnumerator OpeningWithWaterFirstAndHq69() => PlayOpening(69, true);
+
+        private IEnumerator PlayOpening(int hqPrice, bool waterFirst)
+        {
+            var catalog = Object.Instantiate(RestorationCatalog.Load());
+            BuildingTemplate discount = null;
+            try
+            {
+                var checks = catalog.Objectives[2].Buildings;
+                if (waterFirst)
+                    catalog.Objectives[2].Buildings = checks.OrderByDescending(b => b.Building == WaterExtractor).ToArray();
+                CreateSession(fastTimers: false, restoration: catalog);
+                yield return StartMap();
+                yield return Ready("Map");
+                AssertStart();
+                var hq = Building(MainBuilding);
+                var original = (BuildingTemplate)hq.Template;
+                if (hqPrice != 115)
+                {
+                    discount = Object.Instantiate(original);
+                    var cost = discount.BuildingContext.UpgradeCost.CostModels.Single();
+                    JsonUtility.FromJsonOverwrite(hqPrice == 92 ? "{\"m_cost\":80}" : "{\"m_cost\":60}", cost);
+                    hq.SetTemplate(discount);
+                }
+
+                yield return EnterCityCore();
+                var guide = Find<TutorialController>();
+                yield return Hint(guide, "power.plot");
+                yield return Build(EnergyFarm);
+                yield return Hint(guide, "yard.plot");
+                yield return Build(ScrapYard);
+                yield return Hint(guide, "storage.wait");
+                Advance(80);
+                yield return Hint(guide, "storage.plot");
+                yield return Build(Warehouse);
+                yield return Hint(guide, "production.open");
+                yield return Upgrade(ScrapYard);
+                yield return Hint(guide, "hq.wait");
+                var costs = m_data.GetUpgradeBuildingContext(hq).RequirementsModel.Resources;
+                Assert.That(costs.Single().RequireAmount, Is.EqualTo(hqPrice).Within(.001));
+                Advance(300, costs);
+                yield return Hint(guide, "hq.open");
+                SelectPlot(hq.Id);
+                yield return Hint(guide, "hq.review");
+                TapTarget(guide.FindTarget("focus"));
+                yield return Hint(guide, "hq.confirm");
+                float before = Stock(R.Scrap);
+                TapTarget(guide.FindTarget("focus"));
+                Assert.That(Stock(R.Scrap), Is.EqualTo(before - hqPrice).Within(.001));
+                FinishJob(hq.Id, ConstructionJobKind.Upgrade);
+                hq.SetTemplate(original);
+                yield return Ready("CityCore");
+                Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Completed));
+                yield return OpeningHint("Upgrade Energy Farm");
+                yield return AffordableUpgrade(EnergyFarm);
+                int first = m_ticks.Seconds;
+                Assert.That(first, Is.LessThanOrEqualTo(600));
+                yield return OpeningHint("Upgrade Warehouse");
+                Assert.That(m_loader.Load(CityAssets).Restoration.Completed.Single().ObjectiveId, Is.EqualTo("1"));
+                yield return AffordableUpgrade(Warehouse);
+                yield return DeliverOpeningGoal("2");
+                int second = m_ticks.Seconds;
+                yield return OpeningHint(waterFirst ? "Build Water Extractor" : "Build Greenhouse");
+
+                // Follow the shortcut once the pump can be built. The original checklist
+                // puts the Greenhouse first even though it requires 10 Water from the pump.
+                yield return AffordableUpgrade(ScrapYard);
+                Advance(300, m_data.GetCreateBuildingContext(m_data.GetAvailableBuilding()
+                    .Single(t => t.BuildingContext.BuildingType == WaterExtractor)).Resources);
+                yield return OpenGoalPanel();
+                TapTarget(m_popups.Restoration.Panel.Find("Action"));
+                yield return Until(() => m_popups.IsShowing(PopupType.CreateBuilding), "open the site for 03");
+                var picker = Find<CreateBuildingPopup>();
+                var selected = picker.Selection.Template;
+                Assert.That(selected.BuildingContext.BuildingType, Is.EqualTo(waterFirst ? WaterExtractor : Greenhouse));
+                Assert.That(Stock(R.Water), Is.Zero);
+                Assert.That(picker.Selection.IsAvailable, Is.EqualTo(waterFirst));
+                if (!waterFirst)
+                {
+                    Assert.That(m_data.GetCreateBuildingContext(selected).Resources.Single(c => c.ResourceType == R.Water)
+                        .RequireAmount, Is.EqualTo(10));
+                    Click(picker.GetAvailableRow(WaterExtractor), "m_elementButton");
+                }
+                Click(picker, "m_createButton");
+                int pump = m_ticks.Seconds;
+                Assert.That(pump, Is.LessThan(900));
+                FinishJob(Building(WaterExtractor).Id, ConstructionJobKind.Build);
+                yield return Ready("CityCore");
+                yield return AffordableUpgrade(WaterExtractor);
+                yield return AffordableUpgrade(ScrapYard);
+                yield return AffordableBuild(Greenhouse);
+                yield return AffordableUpgrade(Greenhouse);
+                yield return AffordableUpgrade(EnergyFarm);
+                yield return AffordableUpgrade(WaterExtractor);
+                yield return AffordableUpgrade(EnergyFarm);
+                yield return AffordableUpgrade(Greenhouse);
+                yield return DeliverOpeningGoal("3");
+                int third = m_ticks.Seconds;
+                Assert.That(Stock(R.Food), Is.LessThan(1));
+                Assert.That(Stock(R.Water), Is.Positive);
+                yield return OpeningHint("Upgrade Main Building");
+                yield return AffordableUpgrade(MainBuilding);
+                Assert.That(Stock(R.Food), Is.GreaterThanOrEqualTo(15));
+                yield return AffordableBuild(Workshop);
+                Assert.That(Building(Workshop).Level, Is.EqualTo(1));
+                Assert.That(m_loader.Load(CityAssets).Restoration.Receipts.Count, Is.EqualTo(2));
+                Debug.Log($"PLAY_OPENING hq={hqPrice} waterFirst={waterFirst} first={first} second={second} " +
+                    $"pump={pump} third={third} workshop={m_ticks.Seconds}");
+            }
+            finally
+            {
+                if (discount) Object.DestroyImmediate(discount);
+                Object.DestroyImmediate(catalog);
+            }
+        }
+
+        private IEnumerator AffordableUpgrade(BuildingType type)
+        {
+            Advance(600, m_data.GetUpgradeBuildingContext(Building(type)).RequirementsModel.Resources);
+            yield return Upgrade(type);
+        }
+
+        private IEnumerator AffordableBuild(BuildingType type)
+        {
+            var template = m_data.GetAvailableBuilding().Single(t => t.BuildingContext.BuildingType == type);
+            Advance(600, m_data.GetCreateBuildingContext(template).Resources);
+            yield return Build(type);
+        }
+
+        private static IEnumerator OpeningHint(string expected)
+        {
+            yield return null;
+            var hud = GameObject.Find("RestorationHud").transform;
+            var action = hud.Find("Details/Action").GetComponent<TMP_Text>();
+            Assert.That(action.isActiveAndEnabled, Is.True);
+            Assert.That(action.text, Is.EqualTo(expected));
+            AssertProtocolFits(hud);
+        }
+
+        private IEnumerator OpenGoalPanel()
+        {
+            // The HUD is hidden until the first layout pass after a construction popup closes.
+            yield return Until(() => GameObject.Find("RestorationHud") != null, "show the protocol HUD");
+            TapTarget(GameObject.Find("RestorationHud").transform);
+            var popup = m_popups.Restoration;
+            yield return Until(() => popup.IsActive && popup.Panel.anchoredPosition == popup.RestingPosition,
+                "open the current objective");
+            AssertProtocolFits(popup.Panel);
+        }
+
+        private IEnumerator DeliverOpeningGoal(string id)
+        {
+            for (int i = 0; i < 900 && !m_data.GetRestorationPreview().Status.IsReady; i++) m_ticks.Step();
+            Assert.That(m_data.Restoration.ObjectiveId, Is.EqualTo(id));
+            yield return OpeningHint("Deliver supplies");
+            yield return OpenGoalPanel();
+            var action = m_popups.Restoration.Panel.Find("Action");
+            var label = action.Find("Label").GetComponent<TMP_Text>();
+            Assert.That(label.text, Is.EqualTo("Review delivery"));
+            TapTarget(action);
+            Assert.That(label.text, Is.EqualTo("Deliver"));
+            Assert.That(m_loader.Load(CityAssets).Restoration.Receipts.Any(r => r.ObjectiveId == id), Is.False);
+            TapTarget(action);
+            Assert.That(label.text, Is.EqualTo("Continue"));
+            Assert.That(m_loader.Load(CityAssets).Restoration.Receipts.Count(r => r.ObjectiveId == id), Is.EqualTo(1));
+            TapTarget(action);
+            yield return Ready("CityCore");
+        }
+    }
+}
