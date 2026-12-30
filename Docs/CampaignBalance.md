@@ -15,33 +15,67 @@ The branch starts with the approved catalog v1. The planning check reran `Restor
 
 The 37 min 30 s difference measures one serial policy. Both cities dispatch one job at a time and return promptly at deadlines. That leaves parallel crews, waiting slots and longer offline windows unmeasured. At 06 the rewarded route retained 477.787 Data against a payment of 300 at 07. Only 15 seconds of work remained. After HQ5 there were still 61 jobs and 28 h 41 min 10 s of city time. Objective 10 alone took 14 h 29 min.
 
-## Proposed pacing decision for 4.1
+## 4.1 Approved pacing goals and measurement rules
 
-Keep the existing cumulative references while investigating the time between sessions. Treat seven days as a hypothesis for a regular returning player. An earlier finish for highly active play is acceptable. Do not multiply all timers by the ratio of 168 hours to 38 hours. Preserve earlier progress when a player clears a site or saves resources ahead of schedule.
+The primary measure is elapsed calendar time from creating the city to saving the last delivery. Track time spent in sessions separately. The criteria guide balance experiments. They introduce no time gates, price changes, progress resets or automatic payments.
 
-| Objective | Reference from city creation | Decision to evaluate |
-| --- | ---: | --- |
-| 01 Emergency Power | 10 min | Can a newcomer see the first reward during the opening session? |
-| 02 Basic Infrastructure | 30 min | Can the first 60 Scrap delivery coexist with storage and HQ upgrades? |
-| 03 Sustainable Settlement | 2 h | Can production restart after spending Food and Water? |
-| 04 Industrial Recovery | 6 h | Does the second crew have a useful job the player can afford? |
-| 05 Communication Network | 12 h | Can the player earn Data, pay for one gate clearance and use the queue? |
-| 06 Resource Independence | 24 h | Can the player distinguish lifetime output from inventory and choose how much to retain? |
-| 07 District Restoration | 48 h | Is there a meaningful land or supply choice when the gate is already clear? |
-| 08 Autonomous City | 72 h | Does the third crew provide value after HQ5 without exhausting inputs? |
-| 09 Regional Stabilization | 120 h | Do reserves and longer offline production support the next delivery? |
-| 10 Restoration Protocol | 168 h | Can at least two viable development paths reach the final payment and continue play? |
+### Player profiles
 
-Suggested schedules for approval in 4.1 use the same 15-minute opening session. Subsequent visits last up to 10 minutes. Times below describe a repeatable simulation clock starting at 08:00. The labels are test assumptions, with no claim about actual player behaviour.
-
-| Scenario | Visits | Purpose |
+| Scenario | Schedule | Interpretation |
 | --- | --- | --- |
-| 3.12 control | Original serial route and polling intervals | Detect unintended changes to prices, durations and thresholds |
-| Active | Dispatch at the first eligible tick, using available crews and queue | Estimate a fast route under the chosen action order |
-| Regular | 08:00, 14:00 and 21:00 daily | Evaluate a proposed 6–8 day finish and first-session progress |
-| Sparse | 08:00 and 21:00 daily, plus a missed visit variant | Stress storage caps, offline windows, stalled production and recovery |
+| Serial control | Use the original 3.12 polling intervals, one job at a time and no queued work | Reproduce 38 h 07 min 40 s on v1 with rewards. Keep this as a regression reference only. |
+| Active | Stay online and dispatch useful work at the first eligible tick with every unlocked crew and waiting slot | Estimate a fast route under the chosen order. No minimum duration is enforced. |
+| Regular | 08:00, 14:00 and 21:00 every day | Primary profile. Aim for completion 144–192 hours after creation, centred on 168 hours. |
+| Sparse | 08:00 and 21:00 every day | Check affordability, offline limits and recovery after longer absences. Repeat with the Day 2 evening visit skipped. |
 
-During absences only the existing scheduler and offline production may advance. The fixture can plan orders and explicitly confirm payments only during a visit. Record the first eligible instant separately from the actual visit and payment. Report calendar time, time in sessions, active jobs, parallel work, time with no affordable action, queue usage, capped output, costs and stock after payment. Count overlapping jobs once for elapsed time. Keep the sum of crew work as a separate metric.
+For the regular player, six to eight elapsed days means Day 7 at 08:00 through Day 9 at 08:00 inclusive. Seven elapsed days is Day 8 at 08:00. The sparse run is a stress case. The Day 2 evening omission is a reproducible test choice. Record its finish and explain any delay relative to the regular player. For the missed visit, report the additional delay and the first useful action available on return.
+
+### Opening session and waiting
+
+- By minute 10, complete 01 and make the reward visible. By the end of the 15-minute opening session, confirm 02 and show the next useful action for 03. Apply this to the scheduled profiles. Keep the original 30-minute catalog reference for comparison.
+- Measure waiting intervals before and after the first reward separately. Record duration and cause, including the longest interval in each part of the session.
+- Count later visits with no useful action available and report their share of attended visits before completion. Keep skipped visits out of this count.
+- Report the active player's finish time and its difference from the regular route. Describe how much of the difference comes from parallel work, early preparation or more frequent decisions.
+
+These three observations have no thresholds, pass criteria or penalties in 4.1. They guide the next review. The 6–8 day goal applies to the regular profile only.
+
+### Objective calendar
+
+The catalog measures elapsed time from city creation. Day 1 starts at 08:00 with zero elapsed time. Each entry below maps the v1 reference to the first scheduled visit at or after that instant, assuming the visit occurs. When a reference falls in an open visit, that visit is shown. These are comparison points. An earlier opportunity is valid and the player can act immediately.
+
+| Objective | v1 reference | Three visits per day | Two visits per day | What to check |
+| --- | ---: | --- | --- | --- |
+| 01 Emergency Power | 10 min | Day 1 opening | Day 1 opening | Both starting producers at L2, saved reward and visible feedback |
+| 02 Basic Infrastructure | 30 min | Day 1 14:00 | Day 1 21:00 | First manual payment of 60 Scrap after HQ2 and Warehouse L2 |
+| 03 Sustainable Settlement | 2 h | Day 1 14:00 | Day 1 21:00 | Water and Food production can recover after payment |
+| 04 Industrial Recovery | 6 h | Day 1 14:00 | Day 1 21:00 | A useful job for the second crew |
+| 05 Communication Network | 12 h | Day 1 21:00 | Day 1 21:00 | One paid clearance, First Signal and two waiting slots |
+| 06 Resource Independence | 24 h | Day 2 08:00 | Day 2 08:00 | Separate Parts produced from inventory available to deliver |
+| 07 District Restoration | 48 h | Day 3 08:00 | Day 3 08:00 | Credit work already done and measure the combined 06–07 interval |
+| 08 Autonomous City | 72 h | Day 4 08:00 | Day 4 08:00 | HQ5, support buildings and payment before the third crew |
+| 09 Regional Stabilization | 120 h | Day 6 08:00 | Day 6 08:00 | Reserves after payment and the 12-hour offline benefit |
+| 10 Restoration Protocol | 168 h | Day 8 08:00 | Day 8 08:00 | Final payment, closing entry and continued play |
+
+The 30-minute, 2-hour and 12-hour references fall between visits for both schedules. The 6-hour reference also falls between visits for the two-visit player. The 30-minute reference for 02 cannot be met exactly by a manual payment in either schedule. Record any clustering of payments at the same visit. A genuine affordability problem and a payment awaiting the next visit require different adjustments. At 12 hours a gate job can already be running while the player is away. Preserve its real deadline and distinguish it from the return report.
+
+### Measurement rules for the next steps
+
+- Start the simulated city at 08:00. Use fixed 24-hour days without timezone changes. The first visit lasts up to 15 minutes and later visits up to 10 minutes. New player commands and delivery confirmations require an open session. Settle work due at the opening time before issuing any commands. A job may finish at the closing time, but the next manual action waits for the next visit.
+- Follow the tutorial on a fresh profile. After the tutorial, prioritise missing campaign prerequisites and affordable confirmed deliveries. Record a second route that skips the tutorial for comparison. Report the actual order, including the first Warehouse, Energy Farm L2, HQ2 and the 60 Scrap payment.
+- Separate eligibility, saved completion and the first time the player sees the reward. Derive the earliest eligibility time from production and work events when observable. If the city only exposes an offline result on return, report the last known interval instead of inventing a timestamp. A balance can fall below the price again before the player returns.
+- On 01 and 05 the game can save completion when it reconciles the city. All other objectives need explicit delivery confirmation. During an absence, only existing work, eligible queued jobs and offline production may advance. Carry prior site clearances and production forward.
+- A useful action starts or queues a needed job, resolves a production or storage constraint, or confirms an outstanding delivery. Viewing a panel, reading a card, cancelling and immediately reordering the same job, or spending on an unrelated duplicate does not qualify. Use actions the current tutorial step actually permits. Distinguish an available action the chosen route skipped from a real lack of options.
+- Measure continuous time without an available useful action only while the session is open. Stop counting when availability returns, the session ends or the campaign finishes. Record the longest interval, its cause and the next affordable action. Separate work already running from a city with no running jobs. Track blocked visits and missed visits separately.
+- Count a period with two crews working as one interval of elapsed work and two intervals of crew effort. Record queue occupancy, time at capacity, discarded production where observable, resource shortages and balances after delivery. Record the HQ5 timestamp and subsequent useful work separately from objective 08.
+- Rate each schedule on completion time, recovery and meaningful actions. A city that can only progress with an external grant, repeats a charge, loses a receipt or cannot restart an essential producer fails regardless of speed. Verify the final receipt, a single closing record, an accessible archive and a subsequent upgrade on each completed route. Measure the finish at the saved completion of 10, before that upgrade.
+
+### Evidence and limits
+
+The [3.12 serial route](RestorationComparison.csv) completed 01 after 3 min 05 s and 02 after 12 min 40 s. It upgrades both starting producers before building storage. The [Play Mode tutorial](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.cs) instead builds a Warehouse, upgrades the Scrap Yard and then HQ. In the standard timer check the Warehouse finished at 165 s, the Scrap Yard reached L2 at 170 s and HQ reached L2 at 437 s. The tutorial route does not upgrade the Energy Farm to L2 during those steps. Completing the tutorial alone does not establish completion of 01 or payment for 02.
+
+The 30 s HQ2 upgrade ends at 437 s, leaving 237 s between the Scrap Yard upgrade and the HQ2 start on that route. Check which actions are available during that interval before classifying it as forced waiting. The first paid clearance ends at 1,661 s in the uninterrupted tutorial test. It is outside a 15-minute opening session and is not the Ironworks Data Gate.
+
+**Unity Editor 6000.7.0f1 · baseline 75731efd0.** The 59 selected Edit Mode tests passed. These cover the catalog, the serial routes, offline dispatch and the production limits at 8, 9 and 12 hours, including one second either side. Four Play Mode tests passed for standard-timer progression, tutorial sequencing, queue hints and explicit delivery review. The delivery test uses an isolated objective. Neither run measures the new session schedules. Step 4.2 implements those scenarios and 4.3 measures them.
 
 ## Steps and approval points
 
@@ -49,7 +83,7 @@ Each step has one local commit on this branch. Report the change, Unity results,
 
 | Step | Work | Evidence for approval |
 | --- | --- | --- |
-| 4.1 | Agree on the reference player, session calendar, completion range, first-session milestones and acceptable idle time. Define how much faster an active player may progress. | A signed-off target table and constraints. Flag references that fall between visits. |
+| 4.1 | Agree on the reference player, session calendar, completion range and opening milestones. Measure idle time, visits without useful actions and active completion without thresholds. | Approved goals and calendar above. Record references that fall between visits. |
 | 4.2 | Extend the [Edit Mode route](../X-Idle/Assets/AfterAutomationTests/RestorationAuditTests.cs) with session boundaries, concurrent jobs and queued work. Separate affordability, readiness and actual delivery. | Reproduce the serial baseline. Repeat each new schedule with stable actions and results. Confirm no new player commands while away. |
 | 4.3 | Measure v1 for each schedule with the same priorities. Isolate changes in economic modifiers, work capacity and offline limits. Include alternative build orders and early site clearance. | Per-objective comparison showing delays caused by timers, shortages, capacity and absence. Decide which values need experiments. Keep v1 if it meets the targets. |
 | 4.4 | Evaluate 01–03 using first-build costs, early upgrade durations, storage and the first two payments. Preserve free starters and tutorial order. | Play Mode reaches the first reward, shows a clear next action and leaves a viable recovery route after each payment. |
