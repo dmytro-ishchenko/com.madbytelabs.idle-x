@@ -2,7 +2,7 @@
 
 [Integration task TASK-QJMWRK](https://app.notion.com/p/4457ba91531780e097a0efcef9b83424) · `feat/restoration-protocol` · baseline `74ff5a3fa`
 
-**3.9 connects Restoration completions to Living World, the journal and the offline report.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). The [rewarded route](RestorationEconomy.csv) uses the same purchase order. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
+**3.10 verifies the transition from Communication Network to Resource Independence in Play Mode.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). The [rewarded route](RestorationEconomy.csv) uses the same purchase order. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
 
 ## 3.2 catalog and validation
 
@@ -107,7 +107,23 @@ Edit the asset in the Unity Inspector, then run **Tools → A.F.T.E.R. → Resto
 - At 05 the journal labels Iris's entry **Restoration 05 / First Signal**. On site, the card waits for the clearance effect. The Ironworks clearance reaction keeps its own message and unread state. The three-card limit, nine-second reading time, interruption handling and read receipts are shared with Living World. Opening an unread entry acknowledges that message. Rereading it cannot issue rewards.
 - The [Play Mode fixture](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.cs) isolates 05, finishes a paid clearance offline and verifies the report, Iris, the separate reaction and the journal. Step 3.10 covers the continuous 05 → 06 pilot.
 
-## Experience to prove first
+## 3.10 Play Mode pilot from 05 to 06
+
+Run the three [ProtocolPilot scenarios](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.RestorationPilot.cs) in Unity Editor. Each uses a private save, all ten catalog objectives, the normal English journal, standard timers and a controlled game clock. The starting point represents a city after 04 with HQ level 4, one level 5 Warehouse, 187 Parts produced historically and no active Workshop. Prior grants and output are seeded to isolate this transition. See the route audit for the economy from a fresh city.
+
+| Checkpoint | Observed result |
+| --- | --- |
+| Missing tower and interrupted supply | The shortcut selects Radio Tower. At zero Energy the panel identifies the missing input. With power restored and 6 Data, the panel estimates 34 seconds and points to the tower. |
+| Shared Parts stock | Under these conditions 34 ticks raise Data to 10.08 and reduce Parts from 10 to 8.64. The player still needs Parts. The panel updates the requirement and offers a Workshop site. This estimate covers Data production only. |
+| Gate confirmation | With Parts replenished the shortcut travels to Ironworks. Reducing Data to 9 before confirmation rejects the order without charging any resource. At exact cost, one job spends 150 Scrap, 10 Parts and 10 Data. Repeated requests cannot start a second job. |
+| Active order | The paid ID survives reload. At 599 seconds 05 is still active with one second left and zero waiting slots. The player does not need to earn another 10 Data. |
+| At 600 seconds | Foreground completion, resume and a fresh application loading the paid save all open the gate, activate two waiting slots and advance to 06. A previously opened gate grants the same progress without a new order. |
+| Return and story | The offline report comes first. First Signal and the regular clearance reaction have separate records. Reload during Iris's card keeps an unread message without replaying her card. Reload after dismissal preserves the read state. |
+| Resource Independence | The panel distinguishes 187 / 1,200 Parts produced from 0 / 700 Parts and 0 / 800 Food for delivery. The second Warehouse is still missing. No automatic delivery occurs. |
+
+The title now leaves the close button clear. To review the layout, set `AFTER_RESTORATION_REVIEW` to a local output folder before running the pilot. An optional temporary camera renders the district and live canvas at 540 × 1080. The test restores the original canvas settings after each capture. These are Editor previews. Physical-device layout and performance remain unverified.
+
+## Original pilot criteria
 
 One current objective helps the player decide what to do in a city they can still manage freely. Completed work stays credited. Check conditions on entry to each objective so early progress counts. Elapsed time is a pacing measurement. No countdown gates the campaign.
 

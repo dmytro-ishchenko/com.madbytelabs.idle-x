@@ -45,7 +45,7 @@ using Object = UnityEngine.Object;
 
 namespace MadByteLabs.After.Automation.Tests
 {
-    public sealed class FreshCityRouteTests
+    public sealed partial class FreshCityRouteTests
     {
         private sealed class Ticks : IProcessor
         {

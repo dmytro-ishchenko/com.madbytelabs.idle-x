@@ -78,7 +78,7 @@ namespace UI.Popup.Info
 
         private void Build()
         {
-            m_heading = Label(Panel, "Title", Artwork.Heading, 100, 1368, 700, 110, 82, Cream);
+            m_heading = Label(Panel, "Title", Artwork.Heading, 150, 1368, 600, 110, 72, Cream);
             m_heading.alignment = TextAlignmentOptions.Midline;
             Graphic(Panel, "Rule", null, 48, 1358, 804, 4).color = Gold;
             m_icon = Graphic(Panel, "Emblem", null, 50, 1168, 162, 162);
