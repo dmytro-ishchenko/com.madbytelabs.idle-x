@@ -105,6 +105,102 @@ Regular-Skip started Energy Farm L2 at 2:01, the Warehouse at 2:56 and HQ2 at 8:
 
 **Unity Editor 6000.7.0f1 · v1 on cf910a989 with the new tests.** All 65 selected Edit Mode tests passed. The serial control reproduced 38:07:40 with rewards and 38:45:10 with economic modifiers disabled. All five selected Play Mode tests passed for tutorial timers, queue handling across travel and resume, manual delivery review, offline progression and continued play after the finale. No game assets or balance values changed.
 
+## 4.3 Campaign measurements on v1
+
+**Decision for the next review.** Keep the v1 prices, timers and rewards for now. The regular route reaches both opening targets and finishes within the approved range. The strongest reasons to investigate specific alternatives are the early wait for HQ2, the clustering of 05–07 and the amount of preparation possible before 10. The results do not justify increasing every timer or delivery price.
+
+[Objective data](CampaignComparison.csv) · [Unity comparison cases](../X-Idle/Assets/AfterAutomationTests/CampaignSessionTests.Comparison.cs) · [Order of work](../X-Idle/Assets/AfterAutomationTests/CampaignSessionTests.Route.cs)
+
+### Elapsed time at saved completion
+
+All times below use hours, minutes and seconds since creating the city. Hours continue past 24. The table uses the same guided priorities for each schedule. MissedEvening omits the second evening of Sparse.
+
+| Goal | Regular | Active | Sparse | MissedEvening | Regular-Skip |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 01 | 00:07:42 | 00:07:42 | 00:07:42 | 00:07:42 | 00:02:06 |
+| 02 | 00:11:18 | 00:11:18 | 00:11:18 | 00:11:18 | 00:10:55 |
+| 03 | 06:04:45 | 00:29:12 | 13:04:45 | 13:04:45 | 06:04:45 |
+| 04 | 13:03:13 | 00:54:03 | 24:03:13 | 24:03:13 | 13:03:13 |
+| 05 | 37:00:00 | 02:16:06 | 61:00:00 | 72:00:00 | 37:00:00 |
+| 06 | 37:01:00 | 02:47:11 | 61:01:00 | 72:01:00 | 37:01:00 |
+| 07 | 37:01:45 | 02:47:46 | 61:01:45 | 72:01:45 | 37:01:45 |
+| 08 | 72:00:00 | 08:47:46 | 109:00:00 | 120:00:00 | 72:00:00 |
+| 09 | 120:00:00 | 12:48:46 | 181:00:00 | 192:00:00 | 120:00:00 |
+| 10 | 157:00:00 | 22:38:35 | 240:00:00 | 253:00:00 | 157:00:00 |
+
+Regular spent 153 h 35 min away, including 135:48:17 with no job running. Active used the same crew effort and had 10:15:10 of parallel work against 09:24:25 for Regular. The time with a crew working fell by 00:55:45. The remaining 133:25:40 of the 134:21:25 difference was time with no work running, including time when resource production could continue. Sparse took 83 h longer than Regular. Missing the second evening added another 13 h. HQ4 was immediately available on return.
+
+### What held up the regular route
+
+Two-part timestamps in the opening session are minutes and seconds. Three-part timestamps are elapsed hours, minutes and seconds.
+
+| Goal | Evidence from the order and payment log | Interpretation |
+| --- | --- | --- |
+| 01 | The starter Yard reached L2 at 02:50. HQ2 cost 115 Scrap and could start at 06:47. The Farm reached L2 at 07:42. | The 237 s of saving for HQ2 dominate the 242 s stretch between orders. Skipping the tutorial order moves 01 to 02:06. |
+| 02 | Warehouse L2 finished at 09:18. Another 120 s passed before the 60 Scrap payment. Scrap Yard L3 was already affordable at 10:10. | Saving for delivery was a choice for part of the wait. On Regular-Skip, the first affordable moment at 06:48 preceded HQ2 spending. The payment went through at 10:55. |
+| 03 | After the payment, the first order was at 12:16. The Greenhouse reached L3 at elapsed 06:01:40. Growing the remaining Food took 185 s. | The opening visit ended before the last upgrades. The 50 Food payment left zero Food. The same city recovered and ordered the Workshop without a grant. |
+| 04 | HQ3 took 300 s. The Workshop started 15 s before the visit ended. Stock covered the 150 Parts on return but the Workshop still needed L2–5. | The extra crew arrived after the Workshop upgrades. It had no parallel work during 05 under the default priorities. |
+| 05 | HQ4 took 1 h. The next visit built the tower in 300 s, waited 84 s for the gate order and started its 600 s clearance. The gate was clear at 30:16:24. | The city reconciled at 37:00:00. The final 06:43:36 was time until return. Shortening clearance alone would have to move completion into the open visit to advance that observation. |
+| 06 | At the same return the city already had 1,116 Parts and 960 Food. The second Warehouse took 60 s. Paying left 416 Parts and 160 Food. | Active first had the delivery stock at 02:28:36 and met the full checklist at 02:47:11. The checklist requires 1,200 Parts produced over time and a delivery of 700 Parts. |
+| 07 | The city had 384 Data against the 300 payment. The ring waited 30 s in the queue and took 15 s to clear. | Regular spent 105 s on 06 and 07 combined. Active needed 35 s after 06 to reach 300 Data, including 15 s clearing the ring. |
+| 08 | HQ5 finished at 43:01:45. Warehouse L11 and Workshop L10 finished by 61:25:00. The next visit started at 72 h. | During all 2,295 observed foreground seconds on 08, capacity was below at least one delivery requirement. There were still 57 orders to place after HQ5. |
+| 09 | At 109 h the city could afford the shipment. The last Farm upgrade took until 110:30:00. The next payment was at 120 h. | Upgrades and the return schedule determined the last stretch. The payment left 3,320 Food. |
+| 10 | Stock first covered the price at 126 h. Both final Warehouse and Workshop upgrades started at 150 h. Warehouse L16 finished at 153 h. | The final visit at 157 h paid 25,000 Parts and 6,000 Data. The city retained 8,912 Parts and 5,328 Data. The closing entry, archive and subsequent upgrade all succeeded. |
+
+### Holding the calendar and priorities fixed
+
+All comparisons here use the regular calendar unless a different schedule is named. Each control changes one group of modifiers or one rule for assigning work. The same priorities can result in different orders when resources or crews differ.
+
+| Control | Finish | Visits | Measured effect |
+| --- | ---: | ---: | --- |
+| Standard | 157:00:00 | 21 | 98 orders, 28 waited and four started during an absence. |
+| BaseRates | 157:00:00 | 21 | Retain offline grants and work unlocks. Removing the other economic modifiers delayed 03 by 125 s and 04 by 10:56:47. Both routes reached 05 together. |
+| EightHours | 157:00:00 | 21 | Keep other bonuses and cap production at 8 h. Time beyond the cap rose from 10:10 to 17:00 (hours and minutes). |
+| Sparse-EightHours | 240:00:00 | 21 | The same control on Sparse raised time beyond the cap from 50:05 to 76:35. Both Sparse cases finished in 10 days. |
+| NoQueue | 174:00:00 | 23 | Use every available crew but issue only orders that can start immediately. 08 stayed at 72 h. 09 moved from 120 h to 133 h. The queue saved two visits and 17 h overall. |
+| Serial | 349:01:20 | 45 | Use one crew and no queue. Relative to NoQueue, using the additional crews saved 24 visits and 175:01:20. This scheduled run differs from the 3.12 serial control, which returns promptly at deadlines. |
+
+Serial completed before ordering the last optional Scrap Yard and used 97 jobs. Its crew effort was only 10 s lower than NoQueue. The elapsed differences above include the effect of missing the next decision window. They are specific to this order of work.
+
+The economic grants left more margin even where the completion visit was unchanged. Regular retained 1,460 Water at 08 and 3,320 Food at 09. BaseRates retained 50 Water and 100 Food respectively. The offline extensions provided an additional 6 h 50 min of eligible production on Regular and 26 h 30 min on Sparse. Actual output depends on inputs and free storage.
+
+### Changing the order of work
+
+| Regular variant | Change | 09 saved | 10 saved | Visits |
+| --- | --- | ---: | ---: | ---: |
+| Standard | Start the final Warehouse and Workshop upgrades at 10 | 120:00:00 | 157:00:00 | 21 |
+| EarlyClear | Make the City Core ring available for clearance during 05 | 120:00:00 | 157:00:00 | 21 |
+| ProductionFirst | On 08 prioritise the Workshop and pump ahead of the Warehouses | 126:00:00 | 168:00:00 | 22 |
+| PrepareWarehouse | Allow Warehouse L12–16 during 09 | 126:00:00 | 168:00:00 | 22 |
+| PrepareWorkshop | Allow Workshop L11–15 during 09 | 126:00:00 | 168:00:00 | 22 |
+| PrepareFinale | Allow both upgrade chains during 09 | 126:00:00 | 126:01:20 | 17 |
+
+EarlyClear cleared the ring once during 05. The player could confirm 06 and 07 separately at the same simulated second, saving 45 s locally and no visits. ProductionFirst delayed 08 by a visit. Advancing just one of the final two chains also used an extra visit because the remaining chain still required five upgrade decisions after 09.
+
+Advancing both chains let the player complete **09 and 10 on the same visit**. The city had 33,912 Parts and 8,328 Data immediately after 09. Four Radio Tower upgrades took 80 s. The city also built the last optional Scrap Yard in parallel. This strategy saved 30:58:40 against Standard, finishing 17:58:40 before the six-day goal. The two paths used the same 98 jobs, eight deliveries and 32:58:40 of crew effort. A price increase would also affect the standard and sparse paths. Test that trade-off before selecting a change.
+
+### Implications for the approved reviews
+
+- **4.4** Keep the opening prices as the control. Compare ways to shorten the HQ2 saving interval while retaining the tutorial sequence. Check the visibility of the next action and recovery from zero Food in Play Mode.
+- **4.5** Investigate timing around the end of a visit, including work for the second crew. The default tower and clearance sequence takes 984 s in a 600 s visit. The gate order uses 10 Data. A small price reduction alone cannot fit the two timers into that window.
+- **4.6** Review 06 and 07 together. A pre-cleared city already meets both checklists in one visit. Compare supply requirements before considering any additional condition. Preserve credit for earlier work.
+- **4.7–4.8** Compare late preparation and early preparation before choosing any change to 09 or 10. The first observed stock above the final price is often hours ahead of the last upgrades. Review how the two paths differ in meaningful work after 09.
+- **4.9** Measure each reward separately. Delivery reserves and recovery are useful even when the next visit fixes the finish time.
+
+### Reproduction and limits
+
+Run `CampaignSessionTests` in Unity Edit Mode. Every case writes its order log and `Library/Objectives-<case>.csv`. The [combined CSV](CampaignComparison.csv) contains the resulting rows with one header. Standard schedules replay twice and compare both files. Controls use isolated cities. The two economic controls filter a detached copy of the earned modifiers for the runtime calculation after each award. The saved rewards and unlocks remain intact. Serial and NoQueue restrict submitted work, leaving the actual scheduler in charge of deadlines and debits.
+
+Each row spans the previous saved completion up to the current one. `visit` is the attended visit number. `finish_s` and `first_affordable_s` are elapsed times from creation. The latter is the first observed sufficient stock during this objective, blank for free goals. Offline changes can occur earlier within the observation interval. A zero-length objective can still contain a manual delivery.
+
+- `online_s` plus `away_s` equals `elapsed_s`. `capped_s` counts absence beyond the production allowance. `away_idle_s` counts seconds away with no active job. Production may still be running and the player may still need resources.
+- `busy_s` counts elapsed time with any crew working. `parallel_s` is the subset with multiple crews. `crew_s` counts each working crew. A job crossing a goal boundary contributes time to both windows. `orders` and `queued` count requests by submission time.
+- `slots_full_s` counts open seconds when the chosen policy has no work slot left. `deferred_s` counts open seconds when a later target was available. `short_s` counts open seconds with insufficient delivery stock after decisions. `capacity_s` is the subset where storage cannot yet hold the required payment and reserve. These observations can overlap with work. They do not measure the amount of production discarded offline.
+
+These are deterministic scenarios, with decisions on the first eligible tick. They do not measure player reading time, retention or the distribution of real build orders.
+
+**Unity Editor 6000.7.0f1 · v1 on ffd3d7d83 with the comparison tests.** All 75 selected Edit Mode tests passed, including the original serial checks, both replay passes for the five baseline cases, ten comparison cases, offline limits and the catalog. Only tests and evidence changed.
+
 ## Steps and approval points
 
 Each step has one local commit on this branch. Report the change, Unity results, relevant differences from v1 and the decision for the next step. Wait for approval before moving on. Run experiments in Unity Editor on isolated profiles. Keep the game assets at v1 until the selected values and compatibility policy are approved.

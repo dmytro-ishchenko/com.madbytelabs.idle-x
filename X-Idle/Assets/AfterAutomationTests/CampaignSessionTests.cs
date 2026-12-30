@@ -63,12 +63,13 @@ namespace MadByteLabs.After.Automation.Tests
         [TestCase(Schedule.Regular, false)]
         public void ReplayCampaign(Schedule schedule, bool guided)
         {
-            string name = schedule + (guided ? "" : "-Skip");
-            var first = new CampaignSessionTests().Run(schedule, guided);
-            var repeat = new CampaignSessionTests().Run(schedule, guided);
-            CollectionAssert.AreEqual(first, repeat, name);
-            File.WriteAllLines(Path.Combine("Library", $"Campaign-{name}.csv"), first);
-            Debug.Log($"CAMPAIGN_REPLAY {name} {first.Last()}");
+            var first = new CampaignSessionTests();
+            var repeat = new CampaignSessionTests();
+            first.Run(schedule, guided);
+            repeat.Run(schedule, guided);
+            CollectionAssert.AreEqual(first.m_report, repeat.m_report);
+            CollectionAssert.AreEqual(first.m_comparison, repeat.m_comparison);
+            first.WriteReports();
         }
 
         private readonly Clock m_clock = new();
@@ -78,8 +79,10 @@ namespace MadByteLabs.After.Automation.Tests
         private RestorationObjective[] m_goals;
         private int m_now, m_stage, m_open, m_close;
 
-        private List<string> Run(Schedule schedule, bool guided)
+        private void Run(Schedule schedule, bool guided, Variant variant = Variant.Standard)
         {
+            m_variant = variant;
+            m_case = schedule + (guided ? "" : "-Skip") + (variant == Variant.Standard ? "" : "-" + variant);
             string folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
             try
             {
@@ -117,14 +120,13 @@ namespace MadByteLabs.After.Automation.Tests
                     EndVisit();
                     if (m_stage == m_goals.Length)
                     {
-                        var report = FinishReport();
+                        FinishReport();
                         // Independent post-finale check outside the measured session.
                         VerifyContinuedPlay();
-                        return report;
+                        return;
                     }
                 }
                 Assert.Fail($"Route stopped at {m_now}s, objective {m_stage + 1}, last command {m_actions.LastOrDefault()}, {Stocks()}");
-                return null;
             }
             finally
             {
@@ -174,6 +176,7 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(saved.Receipts.Count(r => r.ObjectiveId == goal.Id),
                     Is.EqualTo(goal.Delivery.Length == 0 ? 0 : 1));
                 if (goal.Delivery.Length > 0) Assert.That(done.CompletedAtUtcMs, Is.EqualTo(m_app.UtcMilliseconds));
+                ApplyEconomyControl(saved);
                 RecordCompletion(done);
                 m_stage++;
             }

@@ -71,22 +71,32 @@ namespace MadByteLabs.After.Automation.Tests
             Need(5, hq, MainBuilding, 4);
             Need(5, tower, RadioTower, 1);
             Need(5, gate, DestroyedBuilding, 0);
+            if (m_variant == Variant.EarlyClear) Need(5, ring, DestroyedBuilding, 0);
             Need(6, gate, Warehouse, 1);
             Need(6, store, Warehouse, 6);
             Need(6, farm, EnergyFarm, 8);
-            Need(7, ring, DestroyedBuilding, 0);
+            if (m_variant != Variant.EarlyClear) Need(7, ring, DestroyedBuilding, 0);
             Need(8, hq, MainBuilding, 5);
-            Need(8, store, Warehouse, 11);
-            Need(8, gate, Warehouse, 4);
+            void Storage()
+            {
+                Need(8, store, Warehouse, 11);
+                Need(8, gate, Warehouse, 4);
+            }
+            if (m_variant != Variant.ProductionFirst) Storage();
             Need(8, shop, Workshop, 10);
             Need(8, pump, WaterExtractor, 8);
+            if (m_variant == Variant.ProductionFirst) Storage();
             Need(9, ring, ScrapYard, 1);
             Need(9, farm, EnergyFarm, 14);
             Need(9, pump, WaterExtractor, 10);
             Need(9, garden, Greenhouse, 13);
             Need(9, gate, Warehouse, 13);
-            Need(10, store, Warehouse, 16);
-            Need(10, shop, Workshop, 15);
+            bool earlyStore = m_variant is Variant.PrepareWarehouse or Variant.PrepareFinale;
+            bool earlyShop = m_variant is Variant.PrepareWorkshop or Variant.PrepareFinale;
+            if (earlyStore) Need(9, store, Warehouse, 16);
+            if (earlyShop) Need(9, shop, Workshop, 15);
+            if (!earlyStore) Need(10, store, Warehouse, 16);
+            if (!earlyShop) Need(10, shop, Workshop, 15);
             Need(10, tower, RadioTower, 5);
             Need(10, free.Dequeue(), ScrapYard, 1);
         }
@@ -104,7 +114,9 @@ namespace MadByteLabs.After.Automation.Tests
         private bool Dispatch(int stage, bool guided, out string waiting)
         {
             waiting = "production";
-            if (m_app.ActiveJobs.Count == m_app.CrewCount && m_app.QueuedJobs.Count == m_app.QueueCapacity)
+            int crews = m_variant == Variant.Serial ? 1 : m_app.CrewCount;
+            int slots = UsesQueue ? m_app.QueueCapacity : 0;
+            if (m_app.ActiveJobs.Count >= crews && m_app.QueuedJobs.Count >= slots)
             {
                 waiting = "slots";
                 return false;

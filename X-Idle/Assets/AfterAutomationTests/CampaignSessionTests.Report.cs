@@ -34,6 +34,8 @@ namespace MadByteLabs.After.Automation.Tests
         {
             m_absences.Add((m_now - elapsed, m_now));
             m_capped += elapsed - production;
+            m_window.Away += elapsed;
+            m_window.Capped += elapsed - (int)production;
             if (m_pendingReward > 0)
             {
                 m_report.Add($"visible,{m_now},{m_pendingReward:00},reward");
@@ -66,6 +68,7 @@ namespace MadByteLabs.After.Automation.Tests
 
         private void RecordWait(string reason)
         {
+            TrackSecond(reason);
             if (reason.StartsWith("deferred", StringComparison.Ordinal))
             {
                 m_deferred = true;
@@ -98,10 +101,12 @@ namespace MadByteLabs.After.Automation.Tests
         // observation interval instead of assigning the full absence to resource production.
         private void RecordEligibility(RestorationStatus status)
         {
+            m_status = status;
             int lower = Math.Min(m_now, m_lastObservation + 1);
             if (m_affordable != status.DeliveryAvailable)
             {
                 m_affordable = status.DeliveryAvailable;
+                if (m_affordable) m_window.Affordable ??= m_now;
                 Log(m_affordable ? "affordable" : "shortfall", $"earliest_s={lower} {Stocks()}");
             }
             if (m_ready != status.IsReady)
@@ -128,11 +133,12 @@ namespace MadByteLabs.After.Automation.Tests
             Log("completed", $"saved_s={saved} {Stocks()}");
             if (m_now < m_close) Log("visible", "reward");
             else m_pendingReward = m_stage + 1;
+            CloseWindow();
             m_lastObservation = m_now;
             m_affordable = m_ready = false;
         }
 
-        private List<string> FinishReport()
+        private void FinishReport()
         {
             int queued = 0, offlineStarts = 0;
             long hq5 = m_jobs.Single(j => j.PlotId == m_hqId && j.TargetLevel == 5).CompletesAtUtcMs;
@@ -155,23 +161,35 @@ namespace MadByteLabs.After.Automation.Tests
             foreach (var (instant, delta) in edges)
             {
                 int length = Math.Min(instant, m_now) - prior;
-                if (active > 0) busy += length;
+                if (active > 0)
+                {
+                    busy += length;
+                    TrackWork(prior, prior + length, active);
+                }
                 if (active > 1) parallel += length;
                 effort += active * length;
                 active += delta;
                 prior = instant;
                 if (instant >= m_now) break;
             }
-            if (m_absences.Count > 0) Assert.That(offlineStarts, Is.Positive);
-            Assert.That(queued, Is.Positive);
-            Assert.That(parallel, Is.Positive);
-            Assert.That(effort, Is.GreaterThan(busy));
+            if (UsesQueue && m_absences.Count > 0) Assert.That(offlineStarts, Is.Positive);
+            Assert.That(queued > 0, Is.EqualTo(UsesQueue));
+            if (m_variant == Variant.Serial)
+            {
+                Assert.That(parallel, Is.Zero);
+                Assert.That(effort, Is.EqualTo(busy));
+            }
+            else
+            {
+                Assert.That(parallel, Is.Positive);
+                Assert.That(effort, Is.GreaterThan(busy));
+            }
+            CompareObjectives(busy, parallel, effort);
             Assert.That(busy, Is.LessThanOrEqualTo(m_now));
             Log("summary", $"visits={m_visits} empty={m_empty} online_s={m_online} capped_s={m_capped} " +
                 $"jobs={m_jobs.Count} queued={queued} peak_queue={m_peakQueue} offline_starts={offlineStarts} " +
                 $"busy_s={busy} parallel_s={parallel} crew_s={effort} hq5_s={hq5 / 1000 - Epoch} jobs_after_hq5={later} " +
                 $"longest_before_01_s={m_beforeFirst} longest_after_01_s={m_afterFirst}");
-            return m_report;
         }
 
         private readonly List<(int from, int to)> m_absences = new();
