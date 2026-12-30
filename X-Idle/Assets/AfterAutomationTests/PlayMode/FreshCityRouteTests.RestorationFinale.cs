@@ -19,8 +19,7 @@ namespace MadByteLabs.After.Automation.Tests
 {
     public sealed partial class FreshCityRouteTests
     {
-        [UnityTest]
-        public IEnumerator RestorationFinaleRequiresSavedDeliveryAndKeepsTheCity()
+        private IEnumerator PrepareFinalDelivery()
         {
             CreateSession(fastTimers: false);
             var city = UserData.CreateFresh(CityAssets);
@@ -60,13 +59,20 @@ namespace MadByteLabs.After.Automation.Tests
             yield return Ready("Map");
             foreach (var old in journal.Entries.ToArray()) journal.Read(old.Id);
             yield return EnterCityCore();
-            var headquarters = GameObject.Find("HQ_Relay_Art");
-            var original = headquarters.GetComponentsInChildren<Renderer>(true);
             Assert.That(m_data.RestorationArchiveUnlocked, Is.False);
             m_data.UserResources.SetGameResource(R.Parts, 25000);
             m_data.UserResources.SetGameResource(R.Data, 6000);
             m_data.UserResources.InvokeUpdateResources();
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator RestorationFinaleRequiresSavedDeliveryAndKeepsTheCity()
+        {
+            yield return PrepareFinalDelivery();
+            var headquarters = GameObject.Find("HQ_Relay_Art");
+            var original = headquarters.GetComponentsInChildren<Renderer>(true);
+            var journal = (IDialogueJournal)m_data;
             TapTarget(GameObject.Find("RestorationHud").transform);
             var panel = m_popups.Restoration.Panel;
             yield return Until(() => panel.anchoredPosition == m_popups.Restoration.RestingPosition, "final objective");

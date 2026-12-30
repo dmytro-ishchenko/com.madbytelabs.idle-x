@@ -34,6 +34,11 @@ namespace MadByteLabs.After.Automation.Tests
         private static readonly R[] ResourcesInReport = { R.Scrap, R.Energy, R.Food, R.Water, R.Parts, R.Data };
         private readonly List<string> m_rows = new();
         private readonly Dictionary<R, decimal> m_cost = new();
+        private readonly List<string> m_comparison = new();
+        private readonly List<(int stage, string plot, ConstructionJobKind kind, string template, int level, long ms)> m_jobs = new();
+        private bool m_control;
+        private long m_available;
+        private string SavePath => Path.Combine(m_folder, m_control ? "control" : "campaign", "SaveModel.json");
         private ApplicationData m_app;
         private AssetLibrary m_assets;
         private string m_folder;
@@ -47,6 +52,14 @@ namespace MadByteLabs.After.Automation.Tests
         {
             m_folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
             m_assets = Resources.Load<AssetLibrary>("AssetLibrary");
+            m_comparison.Clear();
+        }
+
+        private void StartRoute(bool control)
+        {
+            m_control = control;
+            m_jobs.Clear();
+            m_available = 0;
             m_time = 1000;
             m_work = 0;
             m_scrap = m_parts = 0;
@@ -56,10 +69,18 @@ namespace MadByteLabs.After.Automation.Tests
 
         private void LoadCity()
         {
-            m_app = new ApplicationData(new UserDataLoader(Path.Combine(m_folder, "SaveModel.json")),
+            m_app = new ApplicationData(new UserDataLoader(SavePath),
                 new OfflineClock(), () => m_time, () => m_time, m_assets);
             m_app.InitApplicationData(null);
             m_app.SetCurrentDistrict(DistrictName.CityCore);
+            ApplyControl();
+        }
+
+        // Both copies keep valid rewards and receipts. Suppress just the economic effects
+        // on the control's runtime model after each grant or reload, before any further tick.
+        private void ApplyControl()
+        {
+            if (m_control) m_app.UserBuildingsData.Economy = default;
         }
 
         [TearDown]
@@ -73,6 +94,21 @@ namespace MadByteLabs.After.Automation.Tests
         [TestCase(true, TestName = "MigratedCityCompletesAllTenObjectivesWithSharedCrews")]
         public void CompleteCampaign(bool migrate)
         {
+            StartRoute(control: false);
+            RunRoute(migrate);
+            if (migrate) return;
+
+            var rewardedJobs = m_jobs.ToArray();
+            StartRoute(control: true);
+            RunRoute(migrate: false);
+            CollectionAssert.AreEqual(rewardedJobs, m_jobs, "Different route, plot, level or duration");
+            m_comparison.Insert(0, "economy,objective,available_s,completed_s,target_s,jobs,work_s,wait_s,job_costs,delivery," +
+                "scrap_left,energy_left,food_left,water_left,parts_left,data_left,scrap_produced,parts_produced,save_bytes");
+            File.WriteAllLines(Path.Combine("Library", "RestorationComparison.csv"), m_comparison);
+        }
+
+        private void RunRoute(bool migrate)
+        {
             LoadCity();
             Assert.That(m_app.CrewCount, Is.EqualTo(1));
             Assert.That(m_app.QueueCapacity, Is.Zero);
@@ -84,7 +120,7 @@ namespace MadByteLabs.After.Automation.Tests
             {
                 // Reopen an actual pre-Protocol city with its starter production already online.
                 m_app.SetPaused(true);
-                var loader = new UserDataLoader(Path.Combine(m_folder, "SaveModel.json"));
+                var loader = new UserDataLoader(SavePath);
                 var city = loader.Load(m_assets);
                 var legacy = new SaveModel(city.Time, city.PlaceHolders, city.Buildings, city.Resources, 6,
                     city.Tutorial, city.Jobs) { Dialogue = city.Dialogue, NarrativeEvents = city.NarrativeEvents };
@@ -141,6 +177,8 @@ namespace MadByteLabs.After.Automation.Tests
             Checkpoint(7, (R.Data, 300));
 
             Upgrade(hq, 5);
+            long hq5 = m_time;
+            int atHq5 = m_jobs.Count;
             Upgrade(store, 11);
             Upgrade(second, 4);
             Upgrade(shop, 10);
@@ -161,10 +199,19 @@ namespace MadByteLabs.After.Automation.Tests
             WaitFor(() => m_scrap >= 120000, "120000 Scrap produced");
             Checkpoint(10, (R.Parts, 25000), (R.Data, 6000));
 
+            Debug.Log($"RESTORATION_ROUTE control={m_control} migrated={migrate} hq5_s={hq5 - 1000} " +
+                $"remaining_s={m_time - hq5} jobs_after_hq5={m_jobs.Count - atHq5} jobs={m_jobs.Count}");
             Assert.That(m_app.UserPlaceHolderData[gate].Status, Is.EqualTo(PlaceHolderStatus.Occupied));
             Assert.That(m_app.UserPlaceHolderData[ring].Status, Is.EqualTo(PlaceHolderStatus.Occupied));
             var final = ResourcesInReport.Select(Stock).ToArray();
             m_app.SetPaused(true);
+            if (migrate)
+            {
+                // The pause rotated the committed finale into the backup. Lose the primary
+                // in this isolated profile and recover the whole city without another payment.
+                Assert.That(File.Exists(SavePath + ".bak"), Is.True);
+                File.WriteAllText(SavePath, "{");
+            }
             LoadCity();
             AssertOpen(gate);
             AssertOpen(ring);
@@ -186,11 +233,12 @@ namespace MadByteLabs.After.Automation.Tests
 
             m_rows.Insert(0, "objective,elapsed_s,stage_work_s,occupied,free,stage_job_costs,delivery," +
                 "cap_scrap,cap_energy,cap_food,cap_water,cap_parts,cap_data,min_scrap_produced,min_parts_produced");
-            var report = Path.Combine("Library", "RestorationEconomy.csv");
+            string file = m_control ? "RestorationAudit.csv" : "RestorationEconomy.csv";
+            var report = Path.Combine("Library", file);
             File.WriteAllLines(report, m_rows);
             // Compare deterministic prices, durations, slots and capacities. Waiting and net output
             // depend on tick precision. The route itself checks the actual stock and output thresholds.
-            var reference = File.ReadAllLines(Path.Combine("..", "Docs", "RestorationEconomy.csv"));
+            var reference = File.ReadAllLines(Path.Combine("..", "Docs", file));
             CollectionAssert.AreEqual(reference.Select(StableColumns), m_rows.Select(StableColumns),
                 $"Review the changed economy in {report}.");
         }
@@ -268,7 +316,7 @@ namespace MadByteLabs.After.Automation.Tests
         {
             Assert.That(id, Is.EqualTo(m_rows.Count + 1));
             WaitFor(() => delivery.All(item => Stock(item.Type) >= item.Amount), $"delivery {id}");
-            var city = new UserDataLoader(Path.Combine(m_folder, "SaveModel.json")).Load(m_assets);
+            var city = new UserDataLoader(SavePath).Load(m_assets);
             var objective = RestorationCatalog.Load().Objectives.Single(o => o.Id == id.ToString());
             var status = RestorationStatus.Evaluate(objective, city, m_assets, m_app.CanEnterDistrict);
             Assert.That(status.IsReady, Is.True, $"Objective {id} incomplete on the audited route");
@@ -280,7 +328,8 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(m_app.ConfirmRestorationDelivery(quote), Is.EqualTo(DeliveryResult.Completed));
                 Assert.That(m_app.ConfirmRestorationDelivery(quote), Is.EqualTo(DeliveryResult.StaleQuote));
             }
-            var saved = new UserDataLoader(Path.Combine(m_folder, "SaveModel.json")).Load(m_assets).Restoration;
+            var saved = new UserDataLoader(SavePath).Load(m_assets).Restoration;
+            ApplyControl();
             Assert.That(saved.Completed.Count, Is.EqualTo(id));
             Assert.That(m_app.HeadquartersRestored, Is.EqualTo(id == 10));
             Assert.That(m_app.RestorationArchiveUnlocked, Is.EqualTo(id == 10));
@@ -303,6 +352,18 @@ namespace MadByteLabs.After.Automation.Tests
                 .Capacity.ToString(CultureInfo.InvariantCulture)));
             m_rows.Add($"{id:00},{m_time - 1000},{m_work},{occupied},{free},{costs},{paid},{caps}," +
                 $"{(long)m_scrap},{(long)m_parts}");
+            long completed = saved.Completed.Last().CompletedAtUtcMs / 1000 - 1000;
+            Assert.That(completed, Is.EqualTo(m_time - 1000), $"Unexpected completion timestamp at {id}");
+            long wait = completed - m_available - m_work;
+            Assert.That(wait, Is.GreaterThanOrEqualTo(0));
+            string Format(double amount) => amount.ToString("0.###", CultureInfo.InvariantCulture);
+            string Output(R type) => Format(saved.Produced.Where(p => p.Resource == type).Sum(p => p.Amount));
+            string stock = string.Join(",", ResourcesInReport.Select(type => Format(Stock(type))));
+            string economy = m_control ? "base" : "rewarded";
+            int jobs = m_jobs.Count(job => job.stage == id);
+            m_comparison.Add($"{economy},{id:00},{m_available},{completed},{objective.TargetSeconds},{jobs}," +
+                $"{m_work},{wait},{costs},{paid},{stock},{Output(R.Scrap)},{Output(R.Parts)},{new FileInfo(SavePath).Length}");
+            m_available = completed;
             m_cost.Clear();
             m_work = 0;
         }
@@ -338,11 +399,12 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(job.TargetLevel, Is.EqualTo(level));
             if (job.Kind == ConstructionJobKind.ClearRubble)
             {
-                var city = new UserDataLoader(Path.Combine(m_folder, "SaveModel.json")).Load(m_assets);
+                var city = new UserDataLoader(SavePath).Load(m_assets);
                 var goal = RestorationCatalog.Load().Objectives.Single(o => o.Id == (m_rows.Count + 1).ToString());
                 var status = RestorationStatus.Evaluate(goal, city, m_assets, m_app.CanEnterDistrict);
                 Assert.That(status.Territory.Single(t => t.PlotId == id).Met, Is.False);
             }
+            m_jobs.Add((m_rows.Count + 1, job.PlotId, job.Kind, job.BuildingTemplateId, level, job.DurationMs));
             var seconds = (job.DurationMs + 999) / 1000;
             m_work += seconds;
             Elapse(seconds);

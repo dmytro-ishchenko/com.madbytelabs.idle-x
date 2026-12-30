@@ -1,0 +1,115 @@
+using System;
+using System.Collections;
+using Data.Restoration;
+using NUnit.Framework;
+using UI.Controller;
+using UI.Enum;
+using Unity.Profiling;
+using UnityEngine;
+using UnityEngine.TestTools;
+using R = Data.Enum.GameResourceType;
+
+namespace MadByteLabs.After.Automation.Tests
+{
+    public sealed partial class FreshCityRouteTests
+    {
+        [UnityTest]
+        public IEnumerator RestorationFinalQuoteExpiresAcrossOverlappingFocusAndPause()
+        {
+            yield return PrepareFinalDelivery();
+            var quote = m_data.GetRestorationQuote();
+            Assert.That(quote.CompletesObjective, Is.True);
+            m_data.SetFocus(false);
+            m_data.SetPaused(true);
+            m_data.SetPaused(false);
+            yield return null;
+            Assert.That(m_ticks.IsStarted, Is.False, "Focus is still lost");
+            Assert.That(m_data.GetRestorationQuote(), Is.Null);
+            Assert.That(m_data.ConfirmRestorationDelivery(quote), Is.EqualTo(DeliveryResult.NotRunning));
+            m_ticks.ElapseOffline(60);
+            m_data.SetFocus(true);
+            yield return Until(() => m_popups.IsShowing(PopupType.OfflineReward), "one return report");
+            m_popups.CloseAllPopups();
+            yield return Ready("CityCore");
+            Assert.That(m_ticks.IsStarted, Is.True);
+            Assert.That(m_data.ConfirmRestorationDelivery(quote), Is.EqualTo(DeliveryResult.StaleQuote));
+            Assert.That((Stock(R.Parts), Stock(R.Data)), Is.EqualTo((25000f, 6000f)));
+            Assert.That(Reopen("after-focus").Restoration.ObjectiveId, Is.EqualTo("10"));
+            var fresh = m_data.GetRestorationQuote();
+            Assert.That(m_data.ConfirmRestorationDelivery(fresh), Is.EqualTo(DeliveryResult.Completed));
+            Assert.That(m_data.ConfirmRestorationDelivery(fresh), Is.EqualTo(DeliveryResult.StaleQuote));
+            Assert.That(Reopen("after-retry").RestorationArchiveUnlocked, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator RestorationHudReusesViewsAndMeasuresFinalChecklist()
+        {
+            yield return PrepareFinalDelivery();
+            var hud = Field<RestorationHud>(Find<GameUIController>(), "m_restoration");
+            TapTarget(hud.Root);
+            var popup = m_popups.Restoration;
+            yield return Until(() => popup.IsActive && popup.Panel.anchoredPosition == popup.RestingPosition,
+                "final checklist");
+            var action = popup.Panel.Find("Action");
+            var back = popup.Panel.Find("Back");
+            // Render both states before taking the baseline. TMP creates fallback
+            // submeshes only when it lays out the confirmation's balance arrows.
+            TapTarget(action);
+            Canvas.ForceUpdateCanvases();
+            yield return null;
+            TapTarget(back);
+            Canvas.ForceUpdateCanvases();
+            yield return null;
+            var rows = popup.Panel.GetComponentsInChildren<Transform>(true);
+            var widgets = hud.Root.GetComponentsInChildren<Transform>(true);
+            hud.Refresh();
+            var view = hud.View;
+            Assert.That(view.Preview.Step, Is.EqualTo(10));
+
+            // Time just the presenter on the Unity main thread. Keep assertions, TMP layout,
+            // input events, frame scheduling and scene loads outside the sample.
+            var probe = MeasureRestoration(() => GC.KeepAlive(new byte[1024]), 1);
+            Assert.That(probe.allocations, Is.Positive, "GC.Alloc missed a known allocation");
+            var idle = MeasureRestoration(hud.Tick, 10000);
+            Assert.That(hud.View, Is.SameAs(view));
+            Assert.That(idle.allocations, Is.Zero, "Idle HUD allocated managed memory");
+            var dirty = MeasureRestoration(() => { hud.Invalidate(); hud.Tick(); }, 100);
+            var render = MeasureRestoration(() => popup.Render(hud.View), 100);
+            for (int i = 0; i < 10; i++)
+            {
+                TapTarget(action);
+                yield return null;
+                TapTarget(back);
+                yield return null;
+            }
+            CollectionAssert.AreEqual(rows, popup.Panel.GetComponentsInChildren<Transform>(true));
+            CollectionAssert.AreEqual(widgets, hud.Root.GetComponentsInChildren<Transform>(true));
+            Assert.That(m_data.Restoration.ObjectiveId, Is.EqualTo("10"));
+            Assert.That((Stock(R.Parts), Stock(R.Data)), Is.EqualTo((25000f, 6000f)));
+            Debug.Log("PROTOCOL_QA " +
+                FormattableString.Invariant($"idle_us={idle.us:F3} idle_allocs={idle.allocations} ") +
+                FormattableString.Invariant($"refresh_us={dirty.us:F3} refresh_allocs={dirty.allocations} ") +
+                FormattableString.Invariant($"render_us={render.us:F3} render_allocs={render.allocations} ") +
+                $"probe_allocs={probe.allocations} hud_nodes={widgets.Length} panel_nodes={rows.Length}");
+        }
+
+        private static (double us, long allocations) MeasureRestoration(Action sample, int count)
+        {
+            sample();
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < count; i++) sample();
+            timer.Stop();
+
+            // The Editor's managed thread byte counter can stay zero even for a new array.
+            // Use the same current-thread counter as the Unity Test Framework, outside timing.
+            using var recorder = new ProfilerRecorder("GC.Alloc", 1,
+                ProfilerRecorderOptions.SumAllSamplesInFrame | ProfilerRecorderOptions.CollectOnlyOnCurrentThread);
+            Assert.That(recorder.Valid, Is.True);
+            recorder.Start();
+            for (int i = 0; i < count; i++) sample();
+            recorder.Stop();
+            long allocations = recorder.Count > 0 ? recorder.GetSample(0).Count : 0;
+            return (timer.Elapsed.TotalMilliseconds * 1000 / count, allocations);
+        }
+    }
+}

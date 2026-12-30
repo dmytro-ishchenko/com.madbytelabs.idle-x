@@ -2,7 +2,7 @@
 
 [Integration task TASK-QJMWRK](https://app.notion.com/p/4457ba91531780e097a0efcef9b83424) · `feat/restoration-protocol` · baseline `74ff5a3fa`
 
-**3.11 covers objectives 01–10, the restored headquarters and the campaign archive.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). The [rewarded route](RestorationEconomy.csv) uses the same purchase order. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
+**3.12 verifies the ten objectives, recovery and the cost of updating the interface.** See the [verification report](RestorationVerification.md) and [paired city routes](RestorationComparison.csv). See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). The [rewarded route](RestorationEconomy.csv) uses the same purchase order. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
 
 ## 3.2 catalog and validation
 
@@ -137,6 +137,10 @@ The ten objectives keep the prices from the [audited route](RestorationEconomy.c
 
 - Edit Mode runs the whole route on a fresh profile and on a schema 6 city with its first Energy Farm and Scrap Yard. Both routes check each reward, restart after the final delivery and upgrade the original Scrap Yard to level 5.
 - Play Mode starts from a fixture with nine previous completions and receipts. It blocks the last save, retries through the popup, checks the final card and archive, reopens the saved city, revisits City Core and explicitly resets the test profile. Set `AFTER_RESTORATION_REVIEW` to capture the summary, closing card, journal and archive.
+
+## 3.12 Final verification
+
+The [Unity Editor report](RestorationVerification.md) compares two fresh cities and checks recovery of a migrated city. It records simulated time and work by objective, distinguishes resource waits from construction and lists the remaining device checks. The [CSV](RestorationComparison.csv) includes balances after delivery and measured production. The test fixture is the only place where the economic effects are disabled.
 
 ## Original pilot criteria
 
