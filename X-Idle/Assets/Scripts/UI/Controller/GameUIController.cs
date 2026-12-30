@@ -84,7 +84,7 @@ namespace UI.Controller
             m_restoration?.Position(anchor, map, m_tutorial && m_tutorial.KeepProtocolCompact);
         }
 
-        internal Rect TutorialCardArea()
+        internal Rect TutorialCardArea(bool popup)
         {
             var canvas = GetComponent<Canvas>();
             var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
@@ -95,7 +95,11 @@ namespace UI.Controller
             var divider = m_mapDivider ? m_mapDivider : m_topDivider;
             var min = LowerLeft(m_safeArea);
             var max = RectTransformUtility.WorldToScreenPoint(camera, m_safeArea.TransformPoint(m_safeArea.rect.max));
-            min.y = Mathf.Max(min.y, canvas.pixelRect.yMax - LowerLeft(divider).y);
+            float frameTop = LowerLeft(divider).y;
+            min.y = Mathf.Max(min.y, canvas.pixelRect.yMax - frameTop);
+            // A modal dims the HUD. Its hint can use the entire strip below the divider.
+            if (popup)
+                return Rect.MinMaxRect(min.x, min.y, max.x, Mathf.Min(max.y, frameTop));
 
             void ReserveHeader(RectTransform widget)
             {

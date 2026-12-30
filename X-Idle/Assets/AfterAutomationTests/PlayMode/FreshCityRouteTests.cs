@@ -1812,6 +1812,8 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(guide.FindTarget("focus"), Is.SameAs(farm.transform));
             Click(farm, "m_elementButton");
             yield return Hint(guide, "power.build");
+            Assert.That(Vector2.Distance(card.anchoredPosition, initialPosition), Is.LessThan(1f),
+                "Choosing a building must not move the popup hint");
             Assert.That(guide.FindTarget("focus"), Is.SameAs(popup.BuildTarget));
             m_popups.CloseAllPopups();
             yield return Hint(guide, "power.plot");
@@ -2298,6 +2300,8 @@ namespace MadByteLabs.After.Automation.Tests
             var heading = card.Find("Title").GetComponent<TMP_Text>();
             var body = card.Find("Message").GetComponent<TMP_Text>();
             Assert.That(heading.text, Does.Contain(title));
+            if (target.GetComponentInParent<BasePopup>())
+                AssertTutorialCardPlacement((RectTransform)card, target, title);
             Assert.That(body.text, Does.Contain(message));
             Assert.That(heading.isTextTruncated || body.isTextTruncated, Is.False, heading.text + " / " + body.text);
             Assert.That(card.Find("Icon").GetComponent<Image>().sprite, Is.Not.Null);
@@ -2695,25 +2699,27 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(bottom, Is.GreaterThanOrEqualTo(Screen.safeArea.yMin), step);
             Assert.That(top, Is.LessThanOrEqualTo(Screen.safeArea.yMax), step);
             Assert.That(bottom, Is.GreaterThan(Screen.height - divider.TransformPoint(divider.rect.min).y), step);
+            if (target.GetComponentInParent<BasePopup>() is { } popup)
+            {
+                float frameTop = Mathf.Min(Screen.safeArea.yMax, divider.TransformPoint(divider.rect.min).y);
+                float gap = (frameTop - top) / card.GetComponentInParent<Canvas>().scaleFactor;
+                Assert.That(gap, Is.EqualTo(8f).Within(1f), step);
+                // Check the complete panel at its destination, even while the button is sliding in.
+                var panel = popup.Panel;
+                var offset = panel.parent.TransformVector(popup.RestingPosition - panel.anchoredPosition);
+                var panelTop = panel.TransformPoint(panel.rect.max).y + offset.y;
+                Assert.That(bottom, Is.GreaterThan(panelTop), $"{step} covers the popup header");
+                Assert.That(panel.TransformPoint(panel.rect.min).y + offset.y,
+                    Is.GreaterThan(Screen.height - frameTop), $"{step} pushes the popup below the frame");
+                return;
+            }
+
             foreach (var name in new[] { "RestorationHud", "WorkQueueHud" })
             {
                 var widget = GameObject.Find(name);
                 if (!widget) continue;
                 var rect = (RectTransform)widget.transform;
                 Assert.That(top, Is.LessThan(rect.TransformPoint(rect.rect.min).y), $"{step} overlaps {name}");
-            }
-
-            if (target is RectTransform control && control.GetComponentInParent<BasePopup>() is { } popup)
-            {
-                // The button can still be sliding in. Check where it will stop.
-                var panel = popup.Panel;
-                var offset = panel.parent.TransformVector(popup.RestingPosition - panel.anchoredPosition);
-                var buttonMin = control.TransformPoint(control.rect.min) + offset;
-                var buttonMax = control.TransformPoint(control.rect.max) + offset;
-                var bounds = Rect.MinMaxRect(buttonMin.x, buttonMin.y, buttonMax.x, buttonMax.y);
-                var hint = Rect.MinMaxRect(card.TransformPoint(card.rect.min).x, bottom,
-                    card.TransformPoint(card.rect.max).x, top);
-                Assert.That(hint.Overlaps(bounds), Is.False, $"{step} covers {control.name}");
             }
         }
 

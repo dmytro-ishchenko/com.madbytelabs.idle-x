@@ -22,6 +22,7 @@ namespace UI.Popup
         [SerializeField] private Button[] m_closeButtons;
         private CanvasGroup m_canvasGroup;
         private Vector2 m_targetPosition = Vector2.zero;
+        private Vector2? m_tutorialRange;
         protected virtual bool UseResponsiveSizing => true;
         public Node Node { get; } = new();
         public event Action OnCloseRequest;
@@ -103,6 +104,23 @@ namespace UI.Popup
                 ApplyResponsiveSize();
         }
 
+        // Normalized to the safe area. Keep the space until close, even if a timed hint expires.
+        internal void FitBelowTutorial(float bottom, float top)
+        {
+            var range = new Vector2(bottom, top);
+            if (!IsActive || top <= bottom || m_tutorialRange == range) return;
+            m_tutorialRange = range;
+            ApplyResponsiveSize();
+        }
+
+        private void SetPanelAnchor(float y)
+        {
+            // The entry tween owns anchoredPosition. Move its origin instead of changing its destination.
+            if (Panel.anchorMin.y == y && Panel.anchorMax.y == y) return;
+            Panel.anchorMin = new Vector2(Panel.anchorMin.x, y);
+            Panel.anchorMax = new Vector2(Panel.anchorMax.x, y);
+        }
+
         private void ApplyResponsiveSize()
         {
             if (!UseResponsiveSizing || m_openContext.RectTransform == null)
@@ -114,6 +132,13 @@ namespace UI.Popup
                 return;
 
             float scale = CalculateResponsiveScale(viewport.rect.size, panel.rect.size);
+            if (m_tutorialRange is Vector2 range && panel.rect.height > 0 && viewport.rect.height > 0)
+            {
+                float height = panel.rect.height / viewport.rect.height;
+                scale = Mathf.Min(scale, (range.y - range.x) / height);
+                float half = height * scale * .5f;
+                SetPanelAnchor(Mathf.Clamp(.5f, range.x + half, range.y - half));
+            }
             Vector3 targetScale = new Vector3(scale, scale, 1f);
             if (panel.localScale != targetScale)
                 panel.localScale = targetScale;
@@ -238,6 +263,11 @@ namespace UI.Popup
 
         protected void EnablePopup(bool enable, bool interactable = true)
         {
+            if (!enable && m_tutorialRange.HasValue)
+            {
+                m_tutorialRange = null;
+                SetPanelAnchor(.5f);
+            }
             m_canvasGroup.alpha = enable ? 1 : 0;
             m_canvasGroup.blocksRaycasts = enable;
             m_canvasGroup.interactable = enable && interactable;

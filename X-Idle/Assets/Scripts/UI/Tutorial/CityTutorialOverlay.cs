@@ -4,6 +4,7 @@ using MadByteLabs.Tutorial;
 using TMPro;
 using UI.Config;
 using UI.Controller;
+using UI.Popup;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -20,6 +21,7 @@ namespace UI.Tutorial
         private const float CompactHeight = 58f;
         private const float CompactGap = 5f;
         private const float SideGap = 8f;
+        private const float PopupGap = 8f;
         private static readonly Color32 Ink = new(255, 242, 218, 255);
         private static readonly Color32 Body = new(245, 227, 198, 255);
 
@@ -32,7 +34,7 @@ namespace UI.Tutorial
         internal bool IsVisible => m_canvas && m_canvas.gameObject.activeInHierarchy;
         private TutorialFocus m_focus;
         private RectTransform m_panel;
-        private Vector2? m_panelDestination;
+        private BasePopup m_popup;
         private RectTransform m_pointer;
         private RectTransform m_card;
         private RectTransform m_emblem;
@@ -85,10 +87,10 @@ namespace UI.Tutorial
             }
         }
 
-        internal void SetContext(RectTransform panel, Sprite icon, Vector2? destination = null)
+        internal void SetContext(Sprite icon, BasePopup popup = null, RectTransform menu = null)
         {
-            m_panel = panel;
-            m_panelDestination = destination;
+            m_popup = popup;
+            m_panel = popup ? popup.Panel : menu;
             m_sprite = icon;
             if (m_step != null)
             {
@@ -274,6 +276,10 @@ namespace UI.Tutorial
             if (m_plot && m_camera)
                 UpdateGround();
 
+            // Fit the panel before projecting its moving target, so the highlight follows the same layout.
+            if (m_popup)
+                PositionPopupCard(safe, scale);
+
             Rect bounds = default;
             bool projected = target && Project(scale, out bounds);
             bool visible = projected && safe.Overlaps(bounds);
@@ -293,7 +299,8 @@ namespace UI.Tutorial
                 m_focus.SetTarget(bounds, m_plot ? m_plotCorners : null, m_panel, m_waiting);
             }
 
-            PositionCard(safe, bounds, scale, projected);
+            if (!m_popup)
+                PositionCard(safe, bounds, scale, projected);
             if (visible && !m_waiting)
             {
                 PositionArrow(safe, bounds);
@@ -442,30 +449,39 @@ namespace UI.Tutorial
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
-        private void PositionCard(Rect safe, Rect target, float scale, bool projected)
+        private Rect CardArea(Rect safe, float scale)
         {
-            // Keep the arrow and focus on the moving control. Lay out only the card
-            // at the popup's destination so it never flips sides during the slide.
-            Vector2 offset = Vector2.zero;
-            if (m_panel && m_panelDestination.HasValue)
-            {
-                var delta = m_panelDestination.Value - m_panel.anchoredPosition;
-                offset = (Vector2)m_panel.parent.TransformVector(delta) / scale;
-                target.position += offset;
-            }
-
-            var pixels = m_ui.TutorialCardArea();
+            var pixels = m_ui.TutorialCardArea(m_popup);
             var area = new Rect(pixels.position / scale, pixels.size / scale);
             area.yMin = Mathf.Max(area.yMin, safe.yMin);
             area.yMax = Mathf.Min(area.yMax, safe.yMax);
 
+            return area;
+        }
+
+        private void PositionPopupCard(Rect safe, float scale)
+        {
+            var area = CardArea(safe, scale);
+            // Queue instructions can span two lines. Reserve that height for the entire sequence.
+            bool compact = !m_step.Id.StartsWith("work.", StringComparison.Ordinal);
+            var size = FitHorizontalCard(area, compact, PopupGap);
+            float y = area.yMax - PopupGap - size.y;
+            m_card.anchoredPosition = new Vector2(area.center.x - size.x * .5f, y);
+
+            m_popup.FitBelowTutorial(Mathf.InverseLerp(safe.yMin, safe.yMax, area.yMin + PopupGap),
+                Mathf.InverseLerp(safe.yMin, safe.yMax, y - PopupGap));
+        }
+
+        private void PositionCard(Rect safe, Rect target, float scale, bool projected)
+        {
+            var area = CardArea(safe, scale);
+
             // Prefer a full card below the HUD, then one above the bottom frame.
-            // Reserve the whole popup when possible, including its final position during entry.
+            // Menu hints also need to leave the open drawer accessible.
             var occupied = target;
             if (m_panel)
             {
                 occupied = ScreenBounds(m_panel, scale);
-                occupied.position += offset;
             }
             else if (projected && !m_waiting && !m_step.Id.StartsWith("work.", StringComparison.Ordinal))
             {
@@ -492,17 +508,21 @@ namespace UI.Tutorial
                     return;
                 }
 
-                // A tall popup can fill both slots. Keep its highlighted control accessible.
+                // A tall menu can fill both slots. Keep its highlighted control accessible.
                 atTop = m_panel ? target.center.y < area.center.y : upper >= lower;
             }
 
+            var size = FitHorizontalCard(area, compact, gap);
+            float y = atTop ? area.yMax - gap - size.y : area.yMin + gap;
+            m_card.anchoredPosition = new Vector2(area.center.x - size.x * .5f, y);
+        }
+
+        private Vector2 FitHorizontalCard(Rect area, bool compact, float gap)
+        {
             float width = Mathf.Min(compact ? 350f : CardWidth, area.width - 2f * Margin);
             if (m_cardWidth != width || m_compact != compact || m_sideCard)
                 LayoutCard(width, compact);
-
-            var size = FitCard(area, gap);
-            float y = atTop ? area.yMax - gap - size.y : area.yMin + gap;
-            m_card.anchoredPosition = new Vector2(area.center.x - size.x * .5f, y);
+            return FitCard(area, gap);
         }
 
         private void PositionSideCard(Rect safe, float gutter)

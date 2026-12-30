@@ -201,7 +201,7 @@ namespace UI.Tutorial
             var (hint, target) = Evaluate();
             if (target && target.gameObject.activeInHierarchy && ShouldShow(hint))
             {
-                m_overlay.SetContext(m_popup?.Panel, GetIcon(hint, target), m_popup?.RestingPosition);
+                m_overlay.SetContext(GetIcon(hint, target), m_popup);
                 m_controller.Register(Focus, target);
                 m_facts.Add(hint);
             }
@@ -240,7 +240,7 @@ namespace UI.Tutorial
                 m_controller.Pause(true);
 
             m_controller.Register(Focus, m_menuOpen ? item.Target : m_menu.ToggleTarget);
-            m_overlay.SetContext(m_menuOpen ? m_menu.Panel : null, item.Icon);
+            m_overlay.SetContext(item.Icon, menu: m_menuOpen ? m_menu.Panel : null);
             if (m_menuHint == null)
             {
                 m_menuHint = hint;
@@ -317,8 +317,8 @@ namespace UI.Tutorial
             m_controller.Pause(true);
             m_controller.Register(Focus, target);
             var config = UIConfig.Instance;
-            m_overlay.SetContext(panel?.Panel, hint == TimerHint ? config.TutorialArtwork.WorkDuration :
-                config.WorkIcon(ConstructionJobKind.Build), panel?.RestingPosition);
+            m_overlay.SetContext(hint == TimerHint ? config.TutorialArtwork.WorkDuration :
+                config.WorkIcon(ConstructionJobKind.Build), panel);
             m_workHint = hint;
             m_hintDeadline = Time.unscaledTime + (hint == TimerHint ? 6f : WaitHintSeconds);
             m_overlay.ShowHint(hint, DismissWorkHint, hint == TimerHint && !m_seenHints.Contains(queue.Id));
