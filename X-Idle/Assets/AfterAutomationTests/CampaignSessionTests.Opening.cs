@@ -57,6 +57,15 @@ namespace MadByteLabs.After.Automation.Tests
             private double m_after02, m_food, m_water;
             private float m_cost, m_cap;
             private int m_first03, m_recovery;
+            private bool m_checkedHq3;
+
+            internal int FirstOrder03 => m_first03;
+
+            internal void VerifyHeadquarters(int expected)
+            {
+                Assert.That(m_cost, Is.EqualTo(expected).Within(.001));
+                Assert.That(m_checkedHq3, Is.True);
+            }
 
             // Cloning the library alone leaves its template references pointing at the assets.
             private static T Field<T>(Object owner, string name) =>
@@ -117,6 +126,22 @@ namespace MadByteLabs.After.Automation.Tests
                     var hq = city.m_app.UserBuildingsData.BuildingsMap[city.m_hqId];
                     m_cost = city.m_app.GetUpgradeBuildingContext(hq).RequirementsModel.Resources.Single().RequireAmount;
                 }
+                // Skipping the tutorial can complete 01 before ordering HQ2.
+                // The cloned price applies until that upgrade actually finishes.
+                if (!m_checkedHq3)
+                {
+                    var app = city.m_app;
+                    var hq = app.UserBuildingsData.BuildingsMap[city.m_hqId];
+                    if (hq.Level == 2 && !hq.IsBusy)
+                    {
+                        var copy = m_buildings.SingleOrDefault(b => b.BuildingContext.BuildingType == BuildingType.MainBuilding);
+                        if (copy)
+                            JsonUtility.FromJsonOverwrite("{\"m_cost\":100}", copy.BuildingContext.UpgradeCost.CostModels.Single());
+                        Assert.That(app.GetUpgradeBuildingContext(hq).RequirementsModel.Resources.Single().RequireAmount,
+                            Is.EqualTo(230).Within(.001));
+                        m_checkedHq3 = true;
+                    }
+                }
                 if (city.m_stage == 3 && m_recovery == 0 && city.m_app.UserResources.GetGameResourceValue(R.Food) >= 15)
                     m_recovery = city.m_now;
             }
@@ -128,13 +153,6 @@ namespace MadByteLabs.After.Automation.Tests
                 {
                     case 1:
                         m_cap = app.GetResourceBalance().Single(b => b.Type == R.Scrap).Capacity;
-                        // HQ has a single cost curve. Restore its base before quoting HQ3.
-                        var copy = m_buildings.SingleOrDefault(b => b.BuildingContext.BuildingType == BuildingType.MainBuilding);
-                        if (copy)
-                            JsonUtility.FromJsonOverwrite("{\"m_cost\":100}", copy.BuildingContext.UpgradeCost.CostModels.Single());
-                        var hq = app.UserBuildingsData.BuildingsMap[city.m_hqId];
-                        Assert.That(app.GetUpgradeBuildingContext(hq).RequirementsModel.Resources.Single().RequireAmount,
-                            Is.EqualTo(230).Within(.001));
                         break;
                     case 2:
                         m_after02 = app.UserResources.GetGameResourceValue(R.Scrap);
@@ -156,7 +174,7 @@ namespace MadByteLabs.After.Automation.Tests
                 var yard = city.m_jobs.First(j => j.TargetLevel == 2);
                 var goals = city.m_windows;
                 long first = city.m_jobs[m_first03].QueuedAtUtcMs / 1000 - Epoch;
-                Assert.That(m_cost, Is.EqualTo(trial == Opening.Hq69 ? 69 : trial == Opening.Hq92 ? 92 : 115).Within(.001));
+                VerifyHeadquarters(trial == Opening.Hq69 ? 69 : trial == Opening.Hq92 ? 92 : 115);
                 Assert.That(m_cap, Is.EqualTo(trial == Opening.MoreStorage ? 250 : 200));
                 Assert.That(hq.DurationMs, Is.EqualTo(trial == Opening.Hq15Seconds ? 15000 : 30000));
                 Assert.That(goals[0].End, Is.LessThanOrEqualTo(600));

@@ -84,6 +84,7 @@ namespace MadByteLabs.After.Automation.Tests
             private float m_startParts, m_startData, m_leftParts, m_leftData, m_partsCap, m_dataCap;
             private bool m_emptied;
 
+            internal int? FirstReady => m_ready;
             internal bool EarlyTower => m_route == Finale.EarlyTower;
 
             internal FinaleTrial(Finale route, RestorationCatalog catalog)

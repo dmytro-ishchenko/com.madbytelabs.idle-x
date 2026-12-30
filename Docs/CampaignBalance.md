@@ -698,6 +698,124 @@ The Water saving on 03 and the new-building discount on 07 have the least effect
 
 **Unity Editor 6000.7.0f1 · 5b565e8eb plus the reward tests.** All 90 selected Edit Mode tests passed across two runs (86 and 4), including 25 full campaigns. All seven selected Play Mode tests passed. No player build or runtime asset changes.
 
+## 4.10 Combined comparison and decision for 4.11
+
+[Full campaigns](CampaignCandidates.csv) · [Edit Mode cases](../X-Idle/Assets/AfterAutomationTests/CampaignSessionTests.Candidates.cs) · [Play Mode shortcut](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.Opening.cs)
+
+### Proposed value sheet
+
+Approve **WaterFirst69** for the next step. This review changes only test copies. The production catalog is still v1.
+
+| Setting | Current v1 | WaterFirst | WaterFirst69 |
+| --- | --- | --- | --- |
+| First building check and shortcut on 03 | Greenhouse L3 | Water Extractor L3 | Water Extractor L3 |
+| Second building check on 03 | Water Extractor L3 | Greenhouse L3 | Greenhouse L3 |
+| Main Building L1 → L2, Scrap | 115 | 115 | 69 |
+| Main Building L2 → L3, Scrap | 230 | 230 | 230 |
+| L3 → L4 and L4 → L5, Scrap | 345 and 460 | 345 and 460 | 345 and 460 |
+
+The two proposed edits cover a misleading shortcut and the longest opening wait. The player retains control over the order of work. HQ4 priority, reserving the gate price before optional work and upgrading storage after placing HQ5 are player strategies. None requires an automatic order, a new condition or a forced delay.
+
+Keep every other v1 value, including both free starters, tutorial sequence, all recipes, building levels, territory checks, reference times, 30 s HQ2 upgrade, 600 s gate, job durations and unlock timing. The gate still costs 150 Scrap, 10 Parts and 10 Data once. Retain the 50 Food stock check at 03, 1,200 cumulative Parts at 06 and 120,000 cumulative Scrap at 10.
+
+| Goal | Manual delivery | Reward after completion |
+| --- | --- | --- |
+| 01 | None | +10% Energy output |
+| 02 | 60 Scrap | +20% storage |
+| 03 | 50 Food and 60 Water | 10% less Water in production recipes |
+| 04 | 150 Parts | Second crew |
+| 05 | None | Two waiting slots |
+| 06 | 700 Parts and 800 Food | Offline limit 8 → 9 h |
+| 07 | 300 Data | 15% off new buildings |
+| 08 | 4,500 Parts and 7,000 Water | Third crew |
+| 09 | 3,000 Data and 16,000 Food | Offline limit 9 → 12 h |
+| 10 | 25,000 Parts and 6,000 Data | +10% production, text-only HQ restoration and archive |
+
+### Comparison design
+
+Three sheets use the same route priorities for the first comparison. **Original** places Warehouse upgrades ahead of HQ4. **HqFirst** saves Scrap for HQ4 and then lets the second crew work on the Warehouse. Both place the gate order before optional preparations, prefer storage after ordering HQ5 and leave the two final upgrade chains until 10. The simulator already orders the Water Extractor before the Greenhouse in every case. Only the Play Mode comparison exercises the shortcut.
+
+The Edit Mode harness applies the reduced base only to a cloned HQ template. It restores the original curve when HQ2 finishes. A player skipping the tutorial can finish 01 while the HQ is still L1, so using 01 as the price boundary would lose the discount. Each candidate checks the HQ2 and HQ3 quotes. The proposed implementation should set a level-specific price directly.
+
+Play Mode started at zero Water. At the point where the pump was affordable, v1 selected a Greenhouse requiring 10 Water and the test selected the pump manually. Both proposed checklists led directly to the available pump. At 115 Scrap the pump order was placed at 13:10 with either checklist. At 69 Scrap it was placed at 11:29. These controlled times exclude time spent reading, navigating and deciding.
+
+### Calendar time to delivery 10
+
+Elapsed hours continue past 24. Columns hold the sheet and the order of work. Only Regular has the 144–192 h target.
+
+| Schedule | V1 Original | WaterFirst Original | WaterFirst69 Original | V1 HqFirst | WaterFirst69 HqFirst |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Regular | 157:00:00 | 157:00:00 | 150:00:00 | 157:00:00 | 150:00:00 |
+| Sparse | 240:00:00 | 240:00:00 | 229:00:00 | 240:00:00 | 229:00:00 |
+| MissedEvening | 253:00:00 | 253:00:00 | 240:00:00 | 253:00:00 | 240:00:00 |
+| Regular-Skip | 157:00:00 | 157:00:00 | 150:00:00 | 157:00:00 | 150:00:00 |
+| Active | 22:38:35 | 22:38:35 | 22:37:19 | 22:35:33 | 22:34:16 |
+
+WaterFirst alone leaves every simulated finish unchanged. Lowering HQ2 saves one attended visit on each scheduled profile. Regular moves from 6 d 13 h to 6 d 6 h, leaving six hours above the lower bound. HqFirst has no additional effect on the scheduled finish in either economy. In Active the price change saves 76 s under Original and 77 s under HqFirst. Choosing HqFirst on WaterFirst69 saves another 3 min 03 s. The fastest measured finish is 127 h 25 min 44 s ahead of the proposed regular route. This reflects continuous decisions and dispatch at deadlines with the same earned crews and slots. The active finish has no minimum.
+
+| Schedule | V1 Original visits | Proposed visits | Empty | Online | Beyond offline cap | Max wait before 01 | Max wait after 01 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Regular | 21 | 20 | 0 | 03:15:00 | 08:20:00 | 00:02:22 | 00:01:00 |
+| Sparse | 21 | 20 | 0 | 03:15:00 | 46:05:00 | 00:02:22 | 00:01:00 |
+| MissedEvening | 21 | 20 | 0 | 03:15:00 | 58:15:00 | 00:02:22 | 00:01:00 |
+| Regular-Skip | 21 | 20 | 0 | 03:15:00 | 08:20:00 | 00:00:54 | 00:01:00 |
+| Active | 1 | 1 | 0 | 22:34:16 | 00:00:00 | 00:02:22 | 00:01:00 |
+
+Proposed columns use WaterFirst69 with HqFirst. Visits include the opening and the final confirmation. Online time counts simulated open sessions through delivery. Beyond cap counts absence time without production credit. Both waits are measured within the first 900 s. Skipping the tutorial changes the order of purchases. Regular-Skip earns 01 at 02:06 in both economies and pays 02 at 09:15 instead of 10:55.
+
+Two visits per day add 79 h to the proposed regular route. Skipping the second evening adds another 11 h. At 48 h the first command on return was a Radio Tower on WaterFirst69 under either policy. On v1 it was HQ4 under Original and Warehouse L3 under HqFirst. There was no missed-visit penalty beyond the lost opportunity to place orders and the normal offline limit.
+
+### Regular milestones
+
+| Goal | V1 Original | WaterFirst69 Original | V1 HqFirst | WaterFirst69 HqFirst |
+| --- | ---: | ---: | ---: | ---: |
+| 01 | 00:07:42 | 00:06:01 | 00:07:42 | 00:06:01 |
+| 02 | 00:11:18 | 00:09:38 | 00:11:18 | 00:09:38 |
+| 03 | 06:04:45 | 06:00:50 | 06:04:45 | 06:00:50 |
+| 04 | 13:03:13 | 13:00:45 | 13:03:13 | 13:00:45 |
+| 05 | 37:00:00 | 30:00:00 | 30:10:00 | 30:00:00 |
+| 06 | 37:01:00 | 30:01:00 | 37:01:00 | 30:01:00 |
+| 07 | 37:01:45 | 30:01:45 | 37:01:45 | 30:01:45 |
+| 08 | 72:00:00 | 61:00:00 | 72:00:00 | 61:00:00 |
+| 09 | 120:00:00 | 109:00:00 | 120:00:00 | 109:00:00 |
+| 10 | 157:00:00 | 150:00:00 | 157:00:00 | 150:00:00 |
+
+Both economies reach 01 by 10 min and 02 by 15 min. The next useful order, Scrap Yard L3, moves from 12:16 to 10:35. The proposed price leaves 59 s after ordering the Greenhouse at 14:01. V1 places it 40 s into the next visit. The longer production window helps 03 and 04. The longest early wait falls from 4:02 to 2:22.
+
+At 69 Scrap, reserving HQ4 moves its order from 13:09:17 to 13:02:50, a gain of 6 min 27 s of margin in a ten-minute visit. On v1 prioritising HQ4 completes 05 at the closing boundary of a visit. Manual delivery 06 still waits until the next one. On the proposed sheet the player can act immediately after 05. Objectives 05–07 take just 105 s from the first completion to the last. Keep separate confirmations and allow consecutive progress.
+
+### Regular alternatives and recovery
+
+Each row uses HqFirst. The last three columns describe WaterFirst69. Recovery runs from deliberate stock loss at the first valid review to a successful manual payment, including time away.
+
+| Scenario | V1 finish | WaterFirst69 finish | Visits | Empty | Recovery |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| HqFirst | 157:00:00 | 150:00:00 | 20 | 0 | — |
+| PreparedSupply | 157:00:00 | 150:00:00 | 20 | 0 | — |
+| ProductionFirst | 168:00:00 | 157:00:00 | 21 | 0 | — |
+| PrepareFinale | 126:01:20 | 120:01:20 | 16 | 0 | — |
+| NoQueue | 174:00:00 | 168:00:00 | 22 | 0 | — |
+| EmptyWater | 168:00:00 | 157:00:00 | 21 | 0 | 11:00:00 |
+| EmptyFood | 168:00:00 | 157:00:00 | 21 | 0 | 11:00:00 |
+| EmptyFinale | 168:00:00 | 168:00:00 | 22 | 2 | 18:00:00 |
+
+- **PreparedSupply** pays the gate first, starts storage work and clears the extra site early. The proposed route can confirm 06 and 07 at the same clock time with two different receipts. The finish stays unchanged.
+- **ProductionFirst** prioritises production over storage after placing HQ5. **NoQueue** leaves unlocked waiting slots unused. Both choices still allow completion within the regular target.
+- **PrepareFinale** starts Warehouse L12–16 and Workshop L11–15 during 09. Both sheets finish 80 s after paying 09, earlier than the regular reference. Keep this reward for planning. The higher prices in 4.8 did not reliably restore six days.
+- **EmptyWater**, **EmptyFood** and **EmptyFinale** remove Water at 08, Food at 09 or both Parts and Data at 10. The payment fails without a receipt. The city uses normal production to recover. EmptyFinale loses the entire seven-hour advantage and records two visits without a useful action. The 18 h recovery spans the 7 h and 11 h gaps between visits. No hard limit on idle visits was agreed.
+
+The CSV records elapsed seconds, order submission times, both longest waits, queue use, recovery and the independent upgrade after 10. Goal times reflect observed completion, including reconciliation on return. Zero time between confirmations is possible in the simulator. Each full run verifies eight receipts, the archive, ten journal milestones, final production and a subsequent Scrap Yard upgrade. The upgrade takes 45 s outside the campaign clock.
+
+### Proposed compatibility and rollback for 4.11
+
+- Bump catalog content from 1 to 2 for the reordered checklist. Keep the existing save schema, objective IDs, reward IDs and story IDs. A current 03 reads the new order without losing progress on either building. All outstanding quantities and costs of deliveries remain identical. Keep the version recorded on each existing receipt and completion.
+- Apply 69 Scrap to an unpaid HQ2 order in a new or existing city. Use one price calculation for the tutorial, preview, affordability and actual charge. Expire any open review if its terms change and request fresh confirmation. Paid work keeps its price and deadline. No retroactive refunds, recharges, timer restarts or changes to earned crews and slots. Ordinary HQ2 occurs before the queue unlocks. Check restored orders separately.
+- Leave finished cities finished. Preserve journal entries, the archive, text-only HQ event, production grants and all historical rewards. Test fresh, in-progress, migrated, completed and backup saves against both versions before shipping.
+- If only the price needs reverting, keep the Water-first checklist and restore 115 for future uncommitted orders. For full rollback, restore the original order as well. After deployment publish restored terms under a new content revision so prior history stays identifiable. Keep the reader compatible with earlier versions. Never rewind city saves. Verify stale previews, single charges, running deadlines and another upgrade after completion on the rollback path.
+- Until approval there is no runtime migration to undo. The original production snapshot is `4b9863daa`. This step adds only Editor test code, measurements and the decision sheet.
+
+**Unity Editor 6000.7.0f1.** Edit Mode passed 57 scheduled, opening and regression tests plus five continuous tests. The new cases produced 39 full campaign rows. Play Mode passed ten selected tests on the production UI and isolated scenarios, including the three opening variants, two offline starts, separate payments, regional recovery, checklist fit, 12 h production and play after the finale. The complete schedules use Edit Mode simulation. Migration and rollback are proposed for 4.11. No player build or publication.
+
 ## Steps and approval points
 
 Each step has one local commit on this branch. Report the change, Unity results, relevant differences from v1 and the decision for the next step. Wait for approval before moving on. Run experiments in Unity Editor on isolated profiles. Keep the game assets at v1 until the selected values and compatibility policy are approved.

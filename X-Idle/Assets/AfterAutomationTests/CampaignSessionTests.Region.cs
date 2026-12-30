@@ -80,6 +80,7 @@ namespace MadByteLabs.After.Automation.Tests
             private string m_store08, m_store09;
             private float m_water, m_parts, m_food, m_data;
             private int? m_depleted, m_recovery;
+            internal int? RecoverySeconds => m_recovery;
 
             internal RegionTrial(Region route, RestorationCatalog catalog)
             {
