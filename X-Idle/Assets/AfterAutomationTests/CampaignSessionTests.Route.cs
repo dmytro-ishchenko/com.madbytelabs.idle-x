@@ -124,6 +124,7 @@ namespace MadByteLabs.After.Automation.Tests
             int crews = m_variant == Variant.Serial ? 1 : m_app.CrewCount;
             int slots = UsesQueue ? m_app.QueueCapacity : 0;
             if (stage == 9 && m_region != null) m_region.LimitOrders(ref crews, ref slots);
+            m_rewards?.LimitOrders(stage, ref crews, ref slots);
             if (m_app.ActiveJobs.Count >= crews && m_app.QueuedJobs.Count >= slots)
             {
                 waiting = "slots";
@@ -205,6 +206,7 @@ namespace MadByteLabs.After.Automation.Tests
             }
             if (!submit) return true;
             m_app.SetCurrentDistrict(plot.DistrictOwner);
+            bool newBuild = command != null && plot.Status == PlaceHolderStatus.Unlocked;
             if (command == null)
             {
                 if (m_industry != null && plot.Id == m_gateId) m_industry.OpenGate(this);
@@ -212,7 +214,9 @@ namespace MadByteLabs.After.Automation.Tests
             }
             else
                 m_app.BuildingProcess(command);
-            return m_app.IsPlotReserved(plot.Id);
+            bool accepted = m_app.IsPlotReserved(plot.Id);
+            if (accepted && m_stage >= 7 && newBuild) m_rewards?.RecordBuild(costs);
+            return accepted;
         }
     }
 }

@@ -143,6 +143,7 @@ namespace MadByteLabs.After.Automation.Tests
                         else m_finale.CheckFinish(this);
                         // Independent post-finale check outside the measured session.
                         VerifyContinuedPlay();
+                        m_rewards?.MeasureOutput(this);
                         return;
                     }
                 }
@@ -172,6 +173,7 @@ namespace MadByteLabs.After.Automation.Tests
                 after.Restoration.Receipts.Select(r => r.Id), "Payment while away");
             CollectionAssert.AreEquivalent(orders, after.Jobs.Select(j => j.JobId)
                 .Concat(reward.CompletedJobs.Select(j => j.JobId)), "Unexpected work while away");
+            m_rewards?.OnReturn(before.Restoration, after.Restoration);
             RecordAbsence(elapsed, reward.Time);
         }
 
@@ -204,6 +206,7 @@ namespace MadByteLabs.After.Automation.Tests
                 if (goal.Delivery.Length > 0) Assert.That(done.CompletedAtUtcMs, Is.EqualTo(m_app.UtcMilliseconds));
                 m_trial?.OnCompletion(this, saved);
                 ApplyEconomyControl(saved);
+                m_rewards?.OnAward(this, saved);
                 RecordCompletion(done);
                 m_stage++;
             }

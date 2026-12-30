@@ -593,6 +593,111 @@ Treat the five-day prepared finish as a benefit of planning. The main risk is th
 
 **Unity Editor 6000.7.0f1 · ff3f9a4ff plus the finale tests.** All 91 selected Edit Mode tests passed across two runs (86 and 5), including 25 fresh-city routes. All five selected Play Mode tests passed. Each fresh-city run completed the next upgrade in 45 s. No player build or runtime asset changes.
 
+## 4.9 Value of the ten campaign rewards
+
+**4.8 approved for comparison.** The control is the Late route from 4.8 with all rewards. It uses the 69 Scrap HQ2 opening, HQ4 first, the original 600 s gate and payments through 10, Warehouse priority after HQ5 and both final upgrade chains after 09. The recommendations remain isolated from the v1 game assets.
+
+[Paired measurements](CampaignRewards.csv) · [Edit Mode comparisons](../X-Idle/Assets/AfterAutomationTests/CampaignSessionTests.Rewards.cs) · [Play Mode returns](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.Rewards.cs)
+
+The finish clock stops at the saved delivery of 10. Each comparison holds the schedule and order priorities fixed. For economic controls the test omits one modifier when projecting a detached copy of the earned rewards onto the test city. It repeats the projection after each award, leaving saved history intact. Crew and queue comparisons limit submissions and keep the original unlocks. The EightHours case removes both extensions to measure their combined value. The time differences below have different controls and cannot be summed.
+
+### 01, 02, 03 and 07 · Production, storage and construction prices
+
+Goal columns give elapsed hours, minutes and seconds since creation. The last two columns show stock immediately after the corresponding delivery.
+
+| Trial | 03 | 04 | 05 | 08 | 09 | 10 | Water after 08 | Food after 09 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Regular All | 06:00:50 | 13:00:45 | 30:00:00 | 61:00:00 | 109:00:00 | 150:00:00 | 1460 | 3320 |
+| Regular NoEnergy | 06:00:50 | 13:00:45 | 30:00:00 | 61:00:00 | 109:00:00 | 150:00:00 | 1460 | 3320 |
+| Regular NoStorage | 06:00:50 | 13:00:45 | 30:10:00 | 72:00:00 | 120:00:00 | 157:00:00 | 50 | 100 |
+| Regular NoWaterSaving | 06:00:50 | 13:00:45 | 30:00:00 | 61:00:00 | 109:00:00 | 150:00:00 | 1460 | 3320 |
+| Regular NoDiscount | 06:00:50 | 13:00:45 | 30:00:00 | 61:00:00 | 109:00:00 | 150:00:00 | 1460 | 3320 |
+| Active All | 00:27:31 | 00:52:22 | 02:08:46 | 08:45:21 | 12:46:21 | 22:34:16 | 1459.827 | 2043.848 |
+| Active NoEnergy | 00:29:07 | 00:55:59 | 02:12:23 | 08:49:43 | 13:29:29 | 24:28:00 | 1459.827 | 3320 |
+| Active NoStorage | 00:26:44 | 00:50:43 | 02:07:07 | 08:39:20 | 12:40:20 | 22:33:09 | 49.828 | 100 |
+| Active NoWaterSaving | 00:27:31 | 00:52:31 | 02:08:55 | 08:45:29 | 12:46:29 | 22:34:25 | 1459.809 | 2043.574 |
+
+- **01, +10% Energy production.** The installed rate after 01 rises from 295.68 to 325.248 per minute. Regular reaches the same visits. Active saves 1 h 53 min 44 s, including 3 min 37 s through 04. Without this bonus, Active finishes with only 0.133 Data and 8,272.148 Parts. With the bonus the balance shifts to 791.494 Data and 4,199.158 Parts.
+- **02, +20% storage.** Scrap capacity after 02 increases from 350 to 420. Regular spends 2,400 fewer foreground seconds below the required delivery capacity, saves one visit and finishes 7 h earlier. Without the increase, 05 finishes on the visit boundary. Regular retains only 50 Water after 08 and 100 Food after 09. On Active the bonus adds 67 s to elapsed time but preserves far more stock at both payments.
+- **03, 10% lower recipe Water use.** At the award the installed recipes need 10.343 Water per minute at full output, down from 11.492. Active saves 9 s through 10. No scheduled visit changes for Regular. Actual savings depend on how much the city produces.
+- **07, 15% off new buildings.** The two additional Scrap Yards cost 63.75 Scrap each instead of 75. Regular spends 127.5 Scrap on these orders and saves 22.5. The finish visit stays the same. The original Warehouse and other early purchases precede this grant. Upgrades and site clearance do not qualify.
+
+### 04, 05 and 08 · Crews and waiting slots
+
+Direct submits work only when it can start. DirectWithoutSecond keeps one concurrent job during 05–08 and resumes using all three crews after 08. DirectWithoutThird keeps two concurrent jobs after 08. Compare each of those rows against Direct. Compare OneSlot and All against Direct to value the queue. All uses both slots.
+
+| Trial | 08 | 09 | 10 | Visits | Orders | Delayed starts | Started away |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Regular DirectWithoutSecond | 102:00:00 | 168:00:00 | 205:00:00 | 27 | 98 | 0 | 0 |
+| Regular DirectWithoutThird | 61:00:00 | 150:00:00 | 198:00:00 | 26 | 98 | 0 | 0 |
+| Regular Direct | 61:00:00 | 126:00:00 | 168:00:00 | 22 | 98 | 0 | 0 |
+| Regular OneSlot | 61:00:00 | 109:00:00 | 150:00:00 | 20 | 98 | 28 | 3 |
+| Regular All | 61:00:00 | 109:00:00 | 150:00:00 | 20 | 98 | 28 | 4 |
+| Sparse DirectWithoutSecond | 157:00:00 | 253:00:00 | 312:00:00 | 27 | 98 | 0 | 0 |
+| Sparse DirectWithoutThird | 96:00:00 | 229:00:00 | 301:00:00 | 26 | 98 | 0 | 0 |
+| Sparse Direct | 96:00:00 | 192:00:00 | 253:00:00 | 22 | 98 | 0 | 0 |
+| Sparse OneSlot | 96:00:00 | 168:00:00 | 229:00:00 | 20 | 98 | 28 | 3 |
+| Sparse All | 96:00:00 | 168:00:00 | 229:00:00 | 20 | 98 | 28 | 4 |
+
+- **04, second crew.** Regular finishes at 168 h instead of 205 h with direct orders, saving 37 h and five visits. Sparse saves 59 h. At one crew the Regular clearance ends exactly at the visit boundary. The manual payment of 06 moves to the next visit and the city reaches 08 at 102 h instead of 61 h.
+- **05, two waiting slots.** Regular saves 18 h and Sparse saves 24 h against Direct, two visits each. One waiting slot already produces the same completion times on these schedules. With both slots, four delayed orders start while away instead of three. The second slot can serve a player leaving immediately after dispatch.
+- **08, third crew.** Regular saves 30 h and four visits with direct orders. Sparse saves 48 h. These tests restrict the queue throughout the direct runs. The comparison in 4.7 restricted it only on 09. With the full queue Regular also retains 3,320 Food after 09 against 1,520 for Direct.
+
+### 06 and 09 · Offline production
+
+06 adds one hour and 09 adds three more. NoHour06 retains the three-hour grant on 09, so the last limit is 11 h. NoHours09 retains only the one-hour grant. The two middle time columns sum all eligible and excluded seconds across absences before 10, including time before either grant. Offline Parts and Data are actual cumulative production during those absences.
+
+| Trial | After 06 | After 09 | Time credited | Time capped | Extra vs 8 h | Offline Parts | Offline Data |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Regular EightHours | 8 h | 8 h | 129:45:00 | 17:00:00 | 00:00:00 | 43314.431 | 14309.119 |
+| Regular NoHour06 | 8 h | 11 h | 135:25:00 | 11:20:00 | 05:40:00 | 43314.431 | 14309.119 |
+| Regular NoHours09 | 9 h | 9 h | 134:45:00 | 12:00:00 | 05:00:00 | 43314.431 | 14309.119 |
+| Regular All | 9 h | 12 h | 138:25:00 | 08:20:00 | 08:40:00 | 43314.431 | 14309.119 |
+| Sparse EightHours | 8 h | 8 h | 152:00:00 | 73:45:00 | 00:00:00 | 43314.431 | 14309.119 |
+| Sparse NoHour06 | 8 h | 11 h | 166:40:00 | 59:05:00 | 14:40:00 | 43314.431 | 14309.119 |
+| Sparse NoHours09 | 9 h | 9 h | 167:00:00 | 58:45:00 | 15:00:00 | 43314.431 | 14309.119 |
+| Sparse All | 9 h | 12 h | 179:40:00 | 46:05:00 | 27:40:00 | 43314.431 | 14309.119 |
+
+Both extensions together credit 8 h 40 min more on Regular and 27 h 40 min more on Sparse. Actual offline Parts and Data totals are unchanged on these routes, as are the finish times. The limits overlap with visits of different lengths. Removing the 06 hour alone costs Regular 3 h of credit, and removing the 09 grant alone costs 3 h 40 min. Neither one-at-a-time difference measures the full change from 8 to 12 h.
+
+To isolate a return with room to produce, Play Mode starts three copies of the same prepared city before 10 with no Parts or Data and simulates a 13 h absence. The copies differ only in the production limit. The three histories keep the same nine awards.
+
+| Credited window | Parts | Data | Can pay 25,000 Parts and 6,000 Data on return? |
+| --- | ---: | ---: | --- |
+| 8 h | 19,707.59 | 4,374.755 | No |
+| 9 h | 22,168.53 | 4,921.435 | No |
+| 12 h | 29,551.34 | 6,561.474 | Yes |
+
+The ninth hour yields about 2,461 more Parts and 547 more Data. The last three hours yield about 7,383 more Parts and 1,640 more Data. A ready shipment still requires confirmation. All measured cities kept their stock until the player chose to pay.
+
+### 10 · Production after the finale
+
+The paired Regular cities both finish at 150 h, retain the archive and upgrade the original Scrap Yard to L5. NoFinalBoost omits only the 10% production modifier for the next 60 s. All prior modifiers stay active. The measurement uses the change in cumulative credited output over one minute, before subtracting resources consumed by other producers.
+
+| First measured minute | Without boost | With boost | Gain |
+| --- | ---: | ---: | ---: |
+| Parts produced | 44.004 | 48.398 | 4.394 |
+| Data produced | 9.111 | 10.020 | 0.909 |
+| Parts added to inventory | 41.074 | 45.469 | 4.395 |
+
+The measured production gain is approximately 10%. Resource storage uses floating point values. The Radio Tower consumes some of the Parts, so the percentage change in net inventory differs from the output multiplier. Play Mode additionally compares two copies of one just-completed city over the same minute. The Data balance grows by 9.115 without the modifier and 10.027 with it. The Parts balance grows by 41.045 and 45.439 respectively.
+
+### Repeating the comparison
+
+Run `CompareRewardEconomy`, `CompareRewardWork` and `CompareRewardActive` in Unity Edit Mode. Combine `Library/Rewards-<report>.csv` in the order Economy, Regular, Sparse, Active-All, Active-NoEnergy, Active-NoStorage and Active-NoWaterSaving, retaining one header. Economy holds the Regular control and five economic comparisons. Regular and Sparse cover work and offline limits. Continuous play has separate cases for the three opening bonuses.
+
+- Goal times are seconds since creation, including all absences. Stock after a goal is captured immediately after payment. Installed output and recipe demand are sampled from the live balance at the award. The discount column sums Scrap quotes for accepted new buildings after 07 and the test cross-checks their count against paid starts.
+- Delayed starts are paid orders started later than submission. Offline starts are the subset whose start falls inside a recorded absence. Capacity pressure and stock shortages are foreground seconds and can overlap. The production minute after completion is excluded from campaign time and offline totals.
+- All Edit Mode cities begin from the tutorial without stock grants. The Play Mode production check uses a prepared checkpoint and the same live production rules. Timing excludes reading, travel and player reaction time.
+
+### Recommendation for 4.10
+
+Carry all ten current rewards into the combined comparison. Crew availability, the queue and storage have the clearest effect on scheduled progress. Keep both offline grants for longer absences and recovery from low stock. The final bonus is measurable after completion.
+
+The Water saving on 03 and the new-building discount on 07 have the least effect on this route. Increasing their percentages solely to speed up the campaign has little support in these results. The second waiting slot adds flexibility without saving another visit. Treat these findings as specific to the tested city layout and order priorities.
+
+**Unity Editor 6000.7.0f1 · 5b565e8eb plus the reward tests.** All 90 selected Edit Mode tests passed across two runs (86 and 4), including 25 full campaigns. All seven selected Play Mode tests passed. No player build or runtime asset changes.
+
 ## Steps and approval points
 
 Each step has one local commit on this branch. Report the change, Unity results, relevant differences from v1 and the decision for the next step. Wait for approval before moving on. Run experiments in Unity Editor on isolated profiles. Keep the game assets at v1 until the selected values and compatibility policy are approved.
