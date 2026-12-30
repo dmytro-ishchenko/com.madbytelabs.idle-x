@@ -16,11 +16,14 @@ namespace UI.Controller
     internal sealed class RestorationHud
     {
         private static readonly Color Gold = new Color32(255, 190, 72, 255);
+        private const float ExpandSeconds = .22f;
         private static readonly Vector2 ExpandedSize = new(652, 150);
         private static readonly Vector2 CompactSize = new(134, 134);
         private readonly PopupManager m_popups;
         private readonly RectTransform m_root, m_details, m_fill, m_token;
         private readonly Image m_icon, m_check;
+        private readonly CanvasGroup m_detailGroup;
+        private float? m_expandStart;
         private readonly TMP_Text m_protocol, m_action, m_count, m_step;
         private IApplicationData m_data;
         private DistrictName? m_district;
@@ -49,7 +52,10 @@ namespace UI.Controller
             m_check = Graphic(m_token, "Ready", config.ProtocolCheck, 50, 2, 34, 34);
             m_check.preserveAspect = true;
 
-            m_details = Node(m_root, "Details", 0, 0, ExpandedSize.x, ExpandedSize.y);
+            m_details = Node(m_root, "Details", 0, 0, 0, 0);
+            m_details.anchorMax = Vector2.one;
+            m_details.gameObject.AddComponent<RectMask2D>();
+            m_detailGroup = m_details.gameObject.AddComponent<CanvasGroup>();
             m_protocol = Label(m_details, "Protocol", font, 124, 98, 408, 42, 34, Gold);
             m_action = Label(m_details, "Action", font, 124, 45, 408, 54, 46, WorkDisplay.Cream);
             m_action.fontSizeMin = 27;
@@ -68,7 +74,6 @@ namespace UI.Controller
             var chevron = WorkBadge.CreateImage(fold.transform, "Chevron", config.MenuChevron, 32, 44);
             chevron.rectTransform.localRotation = Quaternion.Euler(0, 0, 180);
             Click(fold, () => { m_folded = true; SetCompact(true); });
-            SetCompact(false);
         }
 
         private static void Click(Image image, UnityEngine.Events.UnityAction action)
@@ -79,11 +84,13 @@ namespace UI.Controller
             button.onClick.AddWithSound(action);
         }
 
-        internal void Bind(IApplicationData data, DistrictName? district)
+        internal void Bind(IApplicationData data, DistrictName? district, bool tutorial)
         {
             if (data != m_data) m_folded = false;
             m_data = data;
             m_district = district;
+            m_forced = !district.HasValue || tutorial;
+            SetCompact(m_forced || m_folded);
             Refresh();
         }
 
@@ -92,6 +99,12 @@ namespace UI.Controller
         internal void Tick()
         {
             if (m_dirty || m_data.Restoration != m_checkpoint) Refresh();
+            if (m_expandStart is float start)
+            {
+                float t = (Time.unscaledTime - start) / ExpandSeconds;
+                SetExpansion(Mathf.SmoothStep(0, 1, t));
+                if (t >= 1) m_expandStart = null;
+            }
         }
 
         internal void Refresh()
@@ -134,7 +147,8 @@ namespace UI.Controller
         {
             if (View == null) return;
             m_forced = map || tutorial;
-            if (m_compact != (m_forced || m_folded)) SetCompact(m_forced || m_folded);
+            bool compact = m_forced || m_folded;
+            if (m_compact != compact) SetCompact(compact, animate: !compact);
             var parent = (RectTransform)m_root.parent;
             float scale = Mathf.Min(1, Mathf.Min(parent.rect.width / 1080f, parent.rect.height / 1920f));
             var edge = parent.InverseTransformPoint(anchor.TransformPoint(anchor.rect.min));
@@ -142,13 +156,21 @@ namespace UI.Controller
             m_root.anchoredPosition = new Vector2(32 * scale, edge.y - parent.rect.yMax - 12 * scale);
         }
 
-        private void SetCompact(bool compact)
+        private void SetCompact(bool compact, bool animate = false)
         {
             m_compact = compact;
             m_details.gameObject.SetActive(!compact);
             m_token.gameObject.SetActive(compact);
-            m_root.sizeDelta = compact ? CompactSize : ExpandedSize;
-            m_icon.rectTransform.anchoredPosition = compact ? new Vector2(23, 39) : new Vector2(20, 31);
+            m_expandStart = animate ? Time.unscaledTime : null;
+            SetExpansion(compact || animate ? 0 : 1);
+        }
+
+        private void SetExpansion(float amount)
+        {
+            m_root.sizeDelta = Vector2.Lerp(CompactSize, ExpandedSize, amount);
+            m_icon.rectTransform.anchoredPosition = Vector2.Lerp(new Vector2(23, 39), new Vector2(20, 31), amount);
+            m_detailGroup.alpha = amount;
+            m_detailGroup.blocksRaycasts = amount >= 1;
         }
     }
 }

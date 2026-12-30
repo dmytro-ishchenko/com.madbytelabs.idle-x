@@ -1846,6 +1846,18 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(m_loader.Load(assets).Tutorial, Is.Null);
         }
 
+        private static IEnumerator WaitForProtocolExpansion(RectTransform hud)
+        {
+            var details = hud.Find("Details").GetComponent<CanvasGroup>();
+            var deadline = Time.unscaledTime + 1;
+            while (!details.blocksRaycasts && Time.unscaledTime < deadline)
+                yield return null;
+
+            Assert.That(hud.rect.width, Is.EqualTo(652).Within(.01f));
+            Assert.That(details.alpha, Is.EqualTo(1));
+            Assert.That(details.blocksRaycasts, Is.True);
+        }
+
         private static void AssertProtocolFits(Transform root)
         {
             Canvas.ForceUpdateCanvases();
@@ -1959,15 +1971,22 @@ namespace MadByteLabs.After.Automation.Tests
             yield return null;
             Canvas.ForceUpdateCanvases();
             Assert.IsTrue(hud.Find("Details").gameObject.activeSelf);
+            var rect = (RectTransform)hud;
+            Assert.That(rect.rect.width, Is.LessThan(652), "skip starts a transition");
+            yield return WaitForProtocolExpansion(rect);
             AssertProtocolFits(hud);
             var fold = hud.Find("Details/Fold");
             AssertWorkTarget(fold);
             TapTarget(fold);
             Assert.IsTrue(hud.Find("Token").gameObject.activeSelf);
+            OpenMenu(MenuElement.CityOverview);
+            yield return Ready("Map");
+            yield return EnterCityCore();
+            Canvas.ForceUpdateCanvases();
+            Assert.That(rect.rect.size, Is.EqualTo(new Vector2(134, 134)), "keep manual fold after travel");
             TapTarget(hud);
             Assert.IsTrue(fold.gameObject.activeInHierarchy);
             var crews = (RectTransform)GameObject.Find("WorkQueueHud").transform;
-            var rect = (RectTransform)hud;
             Assert.Less(rect.TransformPoint(rect.rect.max).x, crews.TransformPoint(crews.rect.min).x);
             AssertWorkTarget(crews);
         }
@@ -2495,8 +2514,28 @@ namespace MadByteLabs.After.Automation.Tests
         {
             yield return LoadMap();
             var guide = Find<TutorialController>();
-            yield return EnterCityCore();
-            yield return Hint(guide, "power.plot");
+            var hud = Field<RestorationHud>(Find<GameUIController>(), "m_restoration").Root;
+            bool sawCurtain = false;
+            float widest = 0;
+            void CheckEntry()
+            {
+                if (SceneManager.GetActiveScene().name != "CityCore") return;
+                sawCurtain |= m_popups.IsShowing(PopupType.Curtains);
+                widest = Mathf.Max(widest, hud.rect.width);
+            }
+
+            Canvas.willRenderCanvases += CheckEntry;
+            try
+            {
+                yield return EnterCityCore();
+                yield return Hint(guide, "power.plot");
+            }
+            finally
+            {
+                Canvas.willRenderCanvases -= CheckEntry;
+            }
+            Assert.That(sawCurtain, Is.True);
+            Assert.That(widest, Is.EqualTo(134), "stay folded from district entry until the first card");
             yield return Build(BuildingType.EnergyFarm);
             yield return Hint(guide, "yard.plot");
             yield return Build(BuildingType.ScrapYard);
@@ -2530,6 +2569,9 @@ namespace MadByteLabs.After.Automation.Tests
             TapTarget(guide.FindTarget("focus"));
             yield return Ready("CityCore");
             Assert.That(guide.Runner.Status, Is.Not.EqualTo(TutorialStatus.Completed));
+            Canvas.ForceUpdateCanvases();
+            Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
+            Assert.That(hud.Find("Token").gameObject.activeInHierarchy, Is.True, "stay folded during construction");
             Advance(3);
             yield return null;
             Assert.That(hq.Level, Is.EqualTo(2));
@@ -2537,6 +2579,8 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Tutorial.Completed,
                 Does.Contain("hq.confirm"));
             Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
+            yield return WaitForProtocolExpansion(hud);
+            AssertWorkTarget(hud.Find("Details/Fold"));
         }
 
         [UnityTest]

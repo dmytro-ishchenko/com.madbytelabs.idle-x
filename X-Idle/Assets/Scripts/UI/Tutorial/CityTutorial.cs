@@ -73,6 +73,7 @@ namespace UI.Tutorial
         private BasePopup m_popup;
         private BuildingElement m_selection;
         private bool m_hidden;
+        private bool m_cityIntro, m_entryHintPending;
         private bool m_dirty;
         private string m_temporaryHint;
         private float m_hideAtSeconds;
@@ -104,6 +105,10 @@ namespace UI.Tutorial
         // The HUD refreshes after successful transactions, construction and production ticks.
         internal bool IsVisible => m_overlay && m_overlay.IsVisible;
 
+        // The intro still owns the space between cards, including construction and popup transitions.
+        internal bool KeepProtocolCompact => IsVisible || m_entryHintPending ||
+            (m_cityIntro && m_controller.Runner.Status is not (TutorialStatus.Completed or TutorialStatus.Skipped));
+
         internal void Invalidate() => m_dirty = true;
 
         // The HUD is rebound after travel, resume and a full city reset. Read the new save in each case.
@@ -126,6 +131,11 @@ namespace UI.Tutorial
             m_facts.Clear();
             m_controller.Pause(true);
             m_controller.Play(m_sequence, m_facts.Contains, this);
+
+            // Resolve the first layout behind the curtain without consuming any optional hints.
+            m_cityIntro = district == DistrictName.CityCore && !(FindBuilding(BuildingType.MainBuilding)?.Level >= 2);
+            m_entryHintPending = district.HasValue && m_controller.Runner.Status != TutorialStatus.Skipped &&
+                (NextWorkHint(null, out _, out _) != null || NextMenuHint() != null);
         }
 
         private void Update()
@@ -153,6 +163,9 @@ namespace UI.Tutorial
             {
                 return;
             }
+
+            if (!hidden)
+                m_entryHintPending = false;
 
             if (m_workHint != null && (expired || hidden || m_menu.IsOpen || m_popup != popup))
                 DismissWorkHint();
@@ -203,23 +216,19 @@ namespace UI.Tutorial
             }
         }
 
+        private TutorialStep NextMenuHint()
+        {
+            if (!m_seenHints.Contains(BuildingsHint.Id) && m_district == DistrictName.Ironworks &&
+                m_data.UserBuildingsData.GetBuiltGroups(m_data.UserPlaceHolderData)
+                    .Any(group => group.Any(building => building.DistrictOwner == DistrictName.Ironworks)))
+                return BuildingsHint;
+
+            return !m_seenHints.Contains(BalanceHint.Id) && HasTwoEnergyConsumers() ? BalanceHint : null;
+        }
+
         private bool ShowMenuHint()
         {
-            var hint = m_menuHint;
-            if (hint == null)
-            {
-                if (!m_seenHints.Contains(BuildingsHint.Id) && m_district == DistrictName.Ironworks &&
-                    m_data.UserBuildingsData.GetBuiltGroups(m_data.UserPlaceHolderData)
-                        .Any(group => group.Any(building => building.DistrictOwner == DistrictName.Ironworks)))
-                {
-                    hint = BuildingsHint;
-                }
-                else if (!m_seenHints.Contains(BalanceHint.Id) && HasTwoEnergyConsumers())
-                {
-                    hint = BalanceHint;
-                }
-            }
-
+            var hint = m_menuHint ?? NextMenuHint();
             if (hint == null)
                 return false;
 
@@ -250,8 +259,13 @@ namespace UI.Tutorial
             SaveProgress(key, saved?.Key == key ? saved.Completed : System.Array.Empty<string>(), false);
         }
 
-        private TutorialStep NextWorkHint(WorkQueuePopup panel, TutorialStep queue)
+        private TutorialStep NextWorkHint(WorkQueuePopup panel, out TutorialStep queue, out bool queueEnabled)
         {
+            queueEnabled = m_data.QueueCapacity > 0 || m_data.QueuedJobs.Count > 0;
+            queue = queueEnabled
+                ? (panel ? QueueHint : QueueInstructions)
+                : (panel ? NoSlotsHint : NoSlotsInstructions);
+
             // Keep an open card until it expires or the state it describes changes.
             TutorialStep Pending(TutorialStep step) =>
                 step == m_workHint || !m_seenHints.Contains(step.Id) ? step : null;
@@ -285,11 +299,7 @@ namespace UI.Tutorial
 
         private bool ShowWorkHint(WorkQueuePopup panel)
         {
-            bool queueEnabled = m_data.QueueCapacity > 0 || m_data.QueuedJobs.Count > 0;
-            var queue = queueEnabled
-                ? (panel ? QueueHint : QueueInstructions)
-                : (panel ? NoSlotsHint : NoSlotsInstructions);
-            var hint = NextWorkHint(panel, queue);
+            var hint = NextWorkHint(panel, out var queue, out var queueEnabled);
             if (hint == null)
             {
                 if (m_workHint != null)

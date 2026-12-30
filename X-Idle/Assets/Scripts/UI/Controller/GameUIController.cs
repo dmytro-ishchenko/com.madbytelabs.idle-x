@@ -41,7 +41,7 @@ namespace UI.Controller
 
             m_tutorial.Bind(data, district, cityTarget);
             m_restoration ??= new RestorationHud(m_safeArea, m_menuController.transform, m_popupManager);
-            m_restoration.Bind(data, district);
+            m_restoration.Bind(data, district, m_tutorial.KeepProtocolCompact);
             m_placeholderView.Restoration = m_restoration.Root;
             m_dialogue ??= new DialoguePresenter(m_safeArea, m_menuController.transform);
             m_dialogue.Bind(data, district);
@@ -81,7 +81,7 @@ namespace UI.Controller
 
         private void PositionRestoration(RectTransform anchor, bool map)
         {
-            m_restoration?.Position(anchor, map, m_tutorial && m_tutorial.IsVisible);
+            m_restoration?.Position(anchor, map, m_tutorial && m_tutorial.KeepProtocolCompact);
         }
 
         internal Rect TutorialCardArea()
