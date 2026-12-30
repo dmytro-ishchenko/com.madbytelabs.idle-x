@@ -81,8 +81,33 @@ namespace UI.Controller
 
         private void PositionRestoration(RectTransform anchor, bool map)
         {
-            m_restoration?.Position(anchor, map, m_tutorial && m_tutorial.IsVisible,
-                m_menuController.IsOpen || m_popupManager.IsPopupOpen);
+            m_restoration?.Position(anchor, map, m_tutorial && m_tutorial.IsVisible);
+        }
+
+        internal Rect TutorialCardArea()
+        {
+            var canvas = GetComponent<Canvas>();
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            Vector2 LowerLeft(RectTransform rect) =>
+                RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.min));
+
+            // The map and district share a symmetric frame, including the lower inset.
+            var divider = m_mapDivider ? m_mapDivider : m_topDivider;
+            var min = LowerLeft(m_safeArea);
+            var max = RectTransformUtility.WorldToScreenPoint(camera, m_safeArea.TransformPoint(m_safeArea.rect.max));
+            min.y = Mathf.Max(min.y, canvas.pixelRect.yMax - LowerLeft(divider).y);
+
+            void ReserveHeader(RectTransform widget)
+            {
+                if (widget && widget.gameObject.activeInHierarchy)
+                    max.y = Mathf.Min(max.y, LowerLeft(widget).y);
+            }
+
+            ReserveHeader(m_menuController.ToggleRect);
+            ReserveHeader((RectTransform)m_resourcesViewController.transform);
+            ReserveHeader(m_workHud?.Root);
+            ReserveHeader(m_restoration?.Root);
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
         private void ApplyDistrictHeaderLayout(Rect safeArea)

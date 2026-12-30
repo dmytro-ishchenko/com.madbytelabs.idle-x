@@ -120,12 +120,10 @@ namespace UI.Controller
 
         private bool m_forced;
 
-        internal void Position(RectTransform anchor, bool map, bool tutorial, bool hidden)
+        internal void Position(RectTransform anchor, bool map, bool tutorial)
         {
             if (View == null) return;
             m_forced = map || tutorial;
-            if (m_root.gameObject.activeSelf == hidden) m_root.gameObject.SetActive(!hidden);
-            if (hidden) return;
             if (m_compact != (m_forced || m_folded)) SetCompact(m_forced || m_folded);
             var parent = (RectTransform)m_root.parent;
             float scale = Mathf.Min(1, Mathf.Min(parent.rect.width / 1080f, parent.rect.height / 1920f));

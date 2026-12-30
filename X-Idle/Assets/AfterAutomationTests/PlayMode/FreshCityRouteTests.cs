@@ -1895,6 +1895,41 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [UnityTest]
+        public IEnumerator RestorationHudStaysVisibleBehindBuildingPopups()
+        {
+            yield return LoadMap();
+            yield return Hint(Find<TutorialController>(), "city.map");
+            TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
+            yield return EnterCityCore();
+            Canvas.ForceUpdateCanvases();
+            var hud = Field<RestorationHud>(Find<GameUIController>(), "m_restoration").Root;
+            var position = hud.anchoredPosition;
+            AssertWorkTarget(hud);
+
+            SelectPlot(Building(BuildingType.MainBuilding).Id);
+            var picker = Find<SelectBuildingPopup>();
+            yield return Until(() => picker.Panel.anchoredPosition == picker.RestingPosition, "select building");
+            Canvas.ForceUpdateCanvases();
+            Assert.That(hud.Find("Details").gameObject.activeInHierarchy, Is.True);
+            Assert.That(hud.anchoredPosition, Is.EqualTo(position));
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current)
+                { position = hud.TransformPoint(hud.rect.center) }, hits);
+            Assert.That(hits, Is.Not.Empty);
+            Assert.That(hits[0].gameObject.transform.IsChildOf(picker.transform), Is.True);
+            yield return CapturePilot("select-building");
+
+            Click(picker, "m_upgrade");
+            yield return Until(() => m_popups.IsShowing(PopupType.UpgradeBuilding), "upgrade building");
+            Canvas.ForceUpdateCanvases();
+            Assert.That(hud.Find("Details").gameObject.activeInHierarchy, Is.True);
+            Assert.That(hud.anchoredPosition, Is.EqualTo(position));
+            m_popups.CloseAllPopups();
+            yield return Ready("CityCore");
+            AssertWorkTarget(hud);
+        }
+
+        [UnityTest]
         public IEnumerator ProtocolHudFoldsAndNavigatesFromTheMapToAnEmptySite()
         {
             yield return LoadMap();
@@ -1907,6 +1942,7 @@ namespace MadByteLabs.After.Automation.Tests
             var panel = m_popups.Restoration.Panel;
             yield return new WaitForSecondsRealtime(.45f);
             AssertProtocolFits(panel);
+            Assert.That(hud.Find("Token").gameObject.activeInHierarchy, Is.True);
             Assert.That(panel.Find("Name").GetComponent<TMP_Text>().text, Is.EqualTo("Emergency Power"));
             AssertWorkTarget(panel.Find("Action"));
             TapTarget(panel.Find("Action"));
@@ -2605,6 +2641,38 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
         }
 
+        private static void AssertTutorialCardPlacement(RectTransform card, Transform target, string step)
+        {
+            var ui = Find<GameUIController>();
+            var divider = Field<RectTransform>(ui, "m_mapDivider") ?? Field<RectTransform>(ui, "m_topDivider");
+            float bottom = card.TransformPoint(card.rect.min).y;
+            float top = card.TransformPoint(card.rect.max).y;
+            Assert.That(top, Is.GreaterThan(bottom), step);
+            Assert.That(bottom, Is.GreaterThanOrEqualTo(Screen.safeArea.yMin), step);
+            Assert.That(top, Is.LessThanOrEqualTo(Screen.safeArea.yMax), step);
+            Assert.That(bottom, Is.GreaterThan(Screen.height - divider.TransformPoint(divider.rect.min).y), step);
+            foreach (var name in new[] { "RestorationHud", "WorkQueueHud" })
+            {
+                var widget = GameObject.Find(name);
+                if (!widget) continue;
+                var rect = (RectTransform)widget.transform;
+                Assert.That(top, Is.LessThan(rect.TransformPoint(rect.rect.min).y), $"{step} overlaps {name}");
+            }
+
+            if (target is RectTransform control && control.GetComponentInParent<BasePopup>() is { } popup)
+            {
+                // The button can still be sliding in. Check where it will stop.
+                var panel = popup.Panel;
+                var offset = panel.parent.TransformVector(popup.RestingPosition - panel.anchoredPosition);
+                var buttonMin = control.TransformPoint(control.rect.min) + offset;
+                var buttonMax = control.TransformPoint(control.rect.max) + offset;
+                var bounds = Rect.MinMaxRect(buttonMin.x, buttonMin.y, buttonMax.x, buttonMax.y);
+                var hint = Rect.MinMaxRect(card.TransformPoint(card.rect.min).x, bottom,
+                    card.TransformPoint(card.rect.max).x, top);
+                Assert.That(hint.Overlaps(bounds), Is.False, $"{step} covers {control.name}");
+            }
+        }
+
         private static IEnumerator Hint(TutorialController guide, string expected)
         {
             yield return null;
@@ -2614,6 +2682,7 @@ namespace MadByteLabs.After.Automation.Tests
             var card = (RectTransform)GameObject.Find("Tutorial Overlay/Instruction").transform;
             Assert.That(card.rect.width, Is.Positive);
             Assert.That(card.rect.height, Is.Positive);
+            AssertTutorialCardPlacement(card, guide.FindTarget("focus"), expected);
             var message = card.Find("Message").GetComponent<TMP_Text>();
             var title = card.Find("Title").GetComponent<TMP_Text>();
             Assert.That(title.text, Does.Not.Contain("{"));

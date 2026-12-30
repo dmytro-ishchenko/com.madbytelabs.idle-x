@@ -3,6 +3,7 @@ using GameEnvironment.Controller;
 using MadByteLabs.Tutorial;
 using TMPro;
 using UI.Config;
+using UI.Controller;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -17,12 +18,14 @@ namespace UI.Tutorial
         private const float CardWidth = 382f;
         private const float CardHeight = 84f;
         private const float CompactHeight = 58f;
+        private const float CompactGap = 5f;
         private const float SideGap = 8f;
         private static readonly Color32 Ink = new(255, 242, 218, 255);
         private static readonly Color32 Body = new(245, 227, 198, 255);
 
         private readonly Vector3[] m_corners = new Vector3[4];
         private readonly Vector2[] m_plotCorners = new Vector2[4];
+        private GameUIController m_ui;
         private TutorialController m_controller;
         private TutorialStep m_step;
         private Canvas m_canvas;
@@ -57,11 +60,16 @@ namespace UI.Tutorial
 
         private void Awake()
         {
+            m_ui = GetComponent<GameUIController>();
             m_controller = GetComponent<TutorialController>();
         }
 
+        // GameUIController positions the header earlier in the same render pass.
+        private void OnEnable() => Canvas.preWillRenderCanvases += UpdateLayout;
+
         private void OnDisable()
         {
+            Canvas.preWillRenderCanvases -= UpdateLayout;
             ClearGround();
             if (m_canvas)
             {
@@ -106,7 +114,7 @@ namespace UI.Tutorial
             m_waiting = step.Id.EndsWith(".wait", StringComparison.Ordinal);
             m_canvas.gameObject.SetActive(isActiveAndEnabled);
             RefreshCard();
-            LateUpdate();
+            UpdateLayout();
         }
 
         public void Hide()
@@ -230,14 +238,18 @@ namespace UI.Tutorial
             return label;
         }
 
-        private void LateUpdate()
+        private void UpdateLayout()
         {
             if (m_step == null || !m_canvas)
             {
                 return;
             }
 
-            var area = Screen.safeArea;
+            LayoutOverlay(Screen.safeArea);
+        }
+
+        private void LayoutOverlay(Rect area)
+        {
             if (area.width <= 0 || area.height <= 0)
             {
                 return;
@@ -442,60 +454,55 @@ namespace UI.Tutorial
                 target.position += offset;
             }
 
-            bool visible = projected && safe.Overlaps(target);
-            bool above = !visible || target.center.y < safe.center.y;
-            float top = safe.yMax - Margin;
-            float bottom = safe.yMin + Margin;
-            bool compact = false;
+            var pixels = m_ui.TutorialCardArea();
+            var area = new Rect(pixels.position / scale, pixels.size / scale);
+            area.yMin = Mathf.Max(area.yMin, safe.yMin);
+            area.yMax = Mathf.Min(area.yMax, safe.yMax);
+
+            // Prefer a full card below the HUD, then one above the bottom frame.
+            // Reserve the whole popup when possible, including its final position during entry.
+            var occupied = target;
             if (m_panel)
             {
-                var panel = ScreenBounds(m_panel, scale);
-                panel.position += offset;
-                float space = above ? safe.yMax - panel.yMax : panel.yMin - safe.yMin;
-                // On wide screens the modal can occupy almost the full height. Keep its title and close button clear.
-                float gutter = safe.xMax - panel.xMax;
-                if (space < CompactHeight + 10f && gutter >= 94f)
+                occupied = ScreenBounds(m_panel, scale);
+                occupied.position += offset;
+            }
+            else if (projected && !m_waiting && !m_step.Id.StartsWith("work.", StringComparison.Ordinal))
+            {
+                // Allow for the pointer and its bobbing motion above or below the plot.
+                if (ArrowAbove(safe, target))
+                    occupied.yMax += 52f;
+                else
+                    occupied.yMin -= 52f;
+            }
+
+            bool blocked = (m_panel || projected) && area.Overlaps(occupied);
+            float upper = blocked ? area.yMax - occupied.yMax : area.height;
+            float lower = blocked ? occupied.yMin - area.yMin : area.height;
+            bool compact = Mathf.Max(upper, lower) < CardHeight + 2f * Margin;
+            float gap = compact ? CompactGap : Margin;
+            float height = compact ? CompactHeight : CardHeight;
+            bool atTop = upper >= height + 2f * gap;
+            if (!atTop && lower < height + 2f * gap)
+            {
+                float gutter = area.xMax - occupied.xMax;
+                if (m_panel && gutter >= 94f)
                 {
-                    PositionSideCard(safe, gutter);
+                    PositionSideCard(area, gutter);
                     return;
                 }
 
-                compact = space < CardHeight + 2f * Margin;
-                top = safe.yMax - (compact ? 5f : Margin);
-                bottom = safe.yMin + (compact ? 5f : Margin);
-            }
-            else
-            {
-                // Keep the resource strip and menu toggle clear on portrait screens.
-                float inset = m_step.Id == "city.map" ? safe.height * .30f : safe.height * .18f;
-                top = safe.yMax - inset;
-                if (m_waiting)
-                {
-                    top = visible ? target.yMin - 42f : top;
-                }
-                else if (!m_plot && visible && top - CardHeight < target.yMax + 52f)
-                {
-                    top = safe.yMax - Margin;
-                }
-
-                above = !visible || m_waiting || top - CardHeight >= target.yMax + 48f;
+                // A tall popup can fill both slots. Keep its highlighted control accessible.
+                atTop = m_panel ? target.center.y < area.center.y : upper >= lower;
             }
 
-            float width = Mathf.Min(compact ? 350f : CardWidth, safe.width - 2f * Margin);
+            float width = Mathf.Min(compact ? 350f : CardWidth, area.width - 2f * Margin);
             if (m_cardWidth != width || m_compact != compact || m_sideCard)
-            {
                 LayoutCard(width, compact);
-            }
 
-            float height = m_card.sizeDelta.y;
-            float y = above ? top - height : bottom;
-            if (visible && !m_waiting && y < target.yMax + 5f && y + height > target.yMin - 5f)
-            {
-                y = target.center.y < safe.center.y ? safe.yMax - height - 5f : safe.yMin + 5f;
-            }
-
-            m_card.anchoredPosition = new Vector2(safe.center.x - width * .5f,
-                Mathf.Clamp(y, safe.yMin + 5f, safe.yMax - height - 5f));
+            var size = FitCard(area, gap);
+            float y = atTop ? area.yMax - gap - size.y : area.yMin + gap;
+            m_card.anchoredPosition = new Vector2(area.center.x - size.x * .5f, y);
         }
 
         private void PositionSideCard(Rect safe, float gutter)
@@ -520,8 +527,17 @@ namespace UI.Tutorial
                 Place(m_message.rectTransform, 8f, 10f, textWidth, bodyHeight);
             }
 
-            m_card.anchoredPosition = new Vector2(safe.xMax - (gutter + width) * .5f,
-                safe.center.y - m_card.sizeDelta.y * .5f);
+            var size = FitCard(safe, SideGap);
+            m_card.anchoredPosition = new Vector2(safe.xMax - (gutter + size.x) * .5f,
+                safe.center.y - size.y * .5f);
+        }
+
+        private Vector2 FitCard(Rect area, float gap)
+        {
+            // A narrow side card can wrap to more lines than the space below the HUD allows.
+            float scale = Mathf.Clamp01((area.height - 2f * gap) / m_card.sizeDelta.y);
+            m_card.localScale = new Vector3(scale, scale, 1f);
+            return m_card.sizeDelta * scale;
         }
 
         private void LayoutCard(float width, bool compact)
@@ -565,6 +581,9 @@ namespace UI.Tutorial
             rect.sizeDelta = new Vector2(width, height);
         }
 
+        private bool ArrowAbove(Rect safe, Rect target) =>
+            target.yMax + 47f <= safe.yMax && !(m_plot && safe.height <= 460f && target.yMax > safe.yMax - 130f);
+
         private void PositionArrow(Rect safe, Rect target)
         {
             float motion = 2.5f * Mathf.Sin(Time.unscaledTime * 3.9f);
@@ -581,11 +600,7 @@ namespace UI.Tutorial
                 return;
             }
 
-            bool above = target.yMax + 47f <= safe.yMax;
-            if (m_plot && safe.height <= 460f && target.yMax > safe.yMax - 130f)
-            {
-                above = false;
-            }
+            bool above = ArrowAbove(safe, target);
             float y = above ? target.yMax + 28f - motion : target.yMin - 28f + motion;
             m_pointer.sizeDelta = Vector2.one * 40f;
             m_pointer.localRotation = Quaternion.Euler(0, 0, above ? 0 : 180f);
