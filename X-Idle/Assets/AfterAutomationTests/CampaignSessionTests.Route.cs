@@ -75,8 +75,11 @@ namespace MadByteLabs.After.Automation.Tests
             Need(5, tower, RadioTower, 1);
             Need(5, gate, DestroyedBuilding, 0);
             if (m_variant == Variant.EarlyClear) Need(5, ring, DestroyedBuilding, 0);
-            Need(6, gate, Warehouse, 1);
-            Need(6, store, Warehouse, 6);
+            // A prepared city uses a spare site while the gate is still closed.
+            bool prepare = m_supply?.PrepareStorage == true;
+            var secondStore = prepare ? free.Dequeue() : gate;
+            Need(prepare ? 5 : 6, secondStore, Warehouse, 1);
+            Need(prepare ? 5 : 6, store, Warehouse, 6);
             Need(6, farm, EnergyFarm, 8);
             if (m_industry?.PreparePump == true) Need(6, pump, WaterExtractor, 4);
             if (m_variant != Variant.EarlyClear) Need(7, ring, DestroyedBuilding, 0);
@@ -84,7 +87,7 @@ namespace MadByteLabs.After.Automation.Tests
             void Storage()
             {
                 Need(8, store, Warehouse, 11);
-                Need(8, gate, Warehouse, 4);
+                Need(8, secondStore, Warehouse, 4);
             }
             if (m_variant != Variant.ProductionFirst) Storage();
             Need(8, shop, Workshop, 10);
@@ -94,7 +97,7 @@ namespace MadByteLabs.After.Automation.Tests
             Need(9, farm, EnergyFarm, 14);
             Need(9, pump, WaterExtractor, 10);
             Need(9, garden, Greenhouse, 13);
-            Need(9, gate, Warehouse, 13);
+            Need(9, secondStore, Warehouse, 13);
             bool earlyStore = m_variant is Variant.PrepareWarehouse or Variant.PrepareFinale;
             bool earlyShop = m_variant is Variant.PrepareWorkshop or Variant.PrepareFinale;
             if (earlyStore) Need(9, store, Warehouse, 16);
@@ -102,7 +105,7 @@ namespace MadByteLabs.After.Automation.Tests
             if (!earlyStore) Need(10, store, Warehouse, 16);
             if (!earlyShop) Need(10, shop, Workshop, 15);
             Need(10, tower, RadioTower, 5);
-            Need(10, free.Dequeue(), ScrapYard, 1);
+            Need(10, prepare ? gate : free.Dequeue(), ScrapYard, 1);
         }
 
         private bool Satisfied(Target target)
@@ -152,6 +155,9 @@ namespace MadByteLabs.After.Automation.Tests
                 if (!future) waiting = m_app.IsPlotReserved(site.Id) ? "reserved" : "requirements";
                 // No buying around a locked tutorial prompt.
                 if (tutorial) break;
+                // Keep the gate affordable before preparing 06 or 07 on the second crew.
+                if (m_supply?.GateFirst == true && stage == 5 && site.Id == m_gateId &&
+                    !m_app.IsPlotReserved(site.Id)) break;
                 // Reserve enough Scrap to launch HQ4 first. Once it starts the
                 // second crew can work through the Warehouse upgrades.
                 if (m_industry?.HqFirst == true && stage == 5 && site.Id == m_hqId &&

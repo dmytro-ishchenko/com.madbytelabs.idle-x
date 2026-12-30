@@ -337,6 +337,90 @@ The 180 s gate is worth revisiting if seeing First Signal before leaving becomes
 
 **Unity Editor 6000.7.0f1 · f7e131da7 plus the industrial tests.** All 66 selected Edit Mode and 8 selected Play Mode tests passed. The 42 industrial comparisons cover 14 variants on three schedules. No player build was produced.
 
+## 4.6 Resource Independence and District Restoration
+
+**4.5 approved for comparison.** All trials start fresh with the 69 Scrap HQ2 quote, Water Extractor first on 03, HQ4 before Warehouse upgrades, current production recipes, 600 s at the Ironworks gate and two waiting slots after 05. The applied game catalog stays at v1 until the combined review. No changes to the conditions, the reward values or the story were tested.
+
+[Measurements](CampaignSupply.csv) · [Edit Mode comparisons](../X-Idle/Assets/AfterAutomationTests/CampaignSessionTests.Supply.cs) · [Play Mode deliveries](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.Supply.cs)
+
+### Current terms and separate payments
+
+06 checks for two Warehouses and at least 1,200 Parts produced since tracking began. Confirmation spends 700 Parts and 800 Food and adds one hour to offline production. 07 checks Ironworks access and the two specified sites in Ironworks and City Core. Clearing the City Core site costs 150 Scrap and 10 Parts in its own order. Confirmation spends 300 Data and grants a 15% discount on new buildings.
+
+Times below start at city creation. The 05 column uses the first reconciliation that records completion. The last three columns give elapsed time between checkpoints, including missed visits. A zero interval means two confirmations in the same simulated second. These runs exclude reading time, navigation and input latency.
+
+| Schedule | 05 saved | 06 saved | 07 saved | 06 duration | 07 duration | Combined |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Regular | 30:00:00 | 30:01:00 | 30:01:45 | 00:01:00 | 00:00:45 | 00:01:45 |
+| Sparse | 48:00:00 | 48:01:00 | 48:01:45 | 00:01:00 | 00:00:45 | 00:01:45 |
+| MissedEvening | 61:00:00 | 61:01:00 | 61:01:45 | 00:01:00 | 00:00:45 | 00:01:45 |
+| Active | 02:08:46 | 02:45:06 | 02:45:21 | 00:36:20 | 00:00:15 | 00:36:35 |
+
+Regular returns with 1,437.465 Parts already produced and 1,116 in storage, 960 Food and 384 Data. The second Warehouse takes 60 s. Paying leaves 416 Parts and 160 Food. Both crews are busy, so the ring waits 30 s before 15 s of work. 07 leaves 89.4 Data.
+
+Active reaches 05 with 706.302 Parts produced and 488.936 available. The supplies for 06 are affordable at 02:27:38. Production reaches 1,200.212 at 02:45:06, another 17 min 28 s later. The player already has 333.673 Data then. Only the 15 s clearance remains. Increasing the delivery can consume a useful reserve even when the production condition already sets the pace.
+
+### Changing one delivery at a time
+
+The table gives durations for the Normal route. Parts1000 increases the Parts charge on 06 from 700 to 1,000. Food1000 increases Food from 800 to 1,000. SplitData transfers 100 Data from 07 to 06 and keeps the total at 300. Data420 and Data450 change only the Data charge on 07.
+
+| Terms | Regular 06 | Regular 07 | Regular total | Sparse total | MissedEvening total | Active total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Current | 00:01:00 | 00:00:45 | 00:01:45 | 00:01:45 | 00:01:45 | 00:36:35 |
+| Parts1000 | 00:01:00 | 00:00:45 | 00:01:45 | 00:01:45 | 00:01:45 | 00:46:48 |
+| Food1000 | 00:03:26 | 00:00:15 | 00:03:41 | 00:03:41 | 00:03:41 | 00:36:35 |
+| SplitData | 00:01:00 | 00:00:45 | 00:01:45 | 00:01:45 | 00:01:45 | 00:36:35 |
+| Data420 | 00:01:00 | 00:05:01 | 00:06:01 | 00:06:01 | 00:06:01 | 00:48:20 |
+| Data450 | 00:01:00 | 06:59:00 | 07:00:00 | 13:00:00 | 11:00:00 | 00:52:30 |
+
+- **Parts1000** leaves Regular with 116 Parts after 06 and saves no time. Active has 0.177 Parts left. Replenishing the 10 Parts needed to clear the ring contributes to the extra 10 min 13 s across both objectives.
+- **Food1000** exceeds the initial 960 capacity. On Regular the second Warehouse raises it to 1,080. The payment leaves 0.269 Food and the intervening production shortens the ring wait. The net increase across 06 and 07 is 116 s. Active already waits for Parts production.
+- **SplitData** adds a third line to the 06 delivery for no change in completion time on the Normal route.
+- **Data420** leaves Regular with 0.119 Data and Active with 0.069. It adds 4 min 16 s on Regular and 11 min 45 s on Active. The extra wait comes after the ring is already clear.
+- **Data450** initially exceeds the 432 Data capacity of a second L1 Warehouse alongside the original L5. The planned L6 upgrade removes this restriction after another 30 s. Even with space, production misses the end of the visit. Regular finishes at 37 h, Sparse at 61 h and MissedEvening at 72 h.
+
+### Credit for earlier work
+
+Normal builds the second Warehouse on the cleared gate after 05 and clears the City Core ring after 06. Cleared makes the ring eligible during 05. Storage builds the second Warehouse on another free site and upgrades the first to L6 during 05. Both combines these actions. The GateThen rows defer preparation until the Ironworks gate order is paid. All times in this table use the current delivery amounts.
+
+| Preparation | Regular 05 | Regular 06 | Regular 07 | Active 06 | Active 07 | Data at 05, Regular |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Normal | 30:00:00 | 30:01:00 | 30:01:45 | 02:45:06 | 02:45:21 | 384 |
+| Cleared | 30:10:00 | 37:01:00 | 37:01:00 | 02:47:22 | 02:47:22 | 384 |
+| Storage | 30:10:00 | 37:00:00 | 37:00:15 | 03:10:01 | 03:10:16 | 648 |
+| Both | 30:10:00 | 37:00:00 | 37:00:00 | 03:11:02 | 03:11:02 | 648 |
+| GateThenCleared | 30:00:00 | 30:01:00 | 30:01:00 | 02:45:06 | 02:45:06 | 384 |
+| GateThenStorage | 30:00:00 | 30:00:00 | 30:00:15 | 02:51:18 | 02:51:33 | 648 |
+| GateThenBoth | 30:00:00 | 30:00:00 | 30:00:00 | 02:51:11 | 02:51:11 | 648 |
+
+Early spending can cost a visit. On Regular, starting preparations as soon as possible during 05 pushes the gate deadline to the exact visit boundary at 30:10:00. The first manual payment has to wait until 37 h. A zero gap between confirmations hides this delay.
+
+Waiting until the 600 s gate order is paid gives the second crew enough time for the 15 s clearance, the 60 s build and the 90 s upgrade in the remaining 216 s of that visit. With both preparations, Regular returns at 30 h to 1,872 Parts, 1,620 Food and 648 Data. Each payment requires a separate confirmation. All three scheduled profiles can immediately pay both even at 450 Data. Pre-clearing alone saves 45 s with the current price. Preparing only storage leaves the 15 s clearance.
+
+On Active, GateThenBoth finishes 5 min 50 s later than Normal. At 05 the prepared city has credited 641.579 Parts against 706.302 on Normal. Less production has accumulated by the time the gate opens. GateThenCleared alone saves 15 s on Active.
+
+### Play Mode
+
+Two fresh cities continue through the actual tutorial and 600 s gate. Both start the two queued upgrades during a 95 s absence, then spend another six hours offline before confirming 06. The current-price city clears the ring after 06. The second city queues the ring before the long absence and uses 420 Data on a cloned catalog. These are UI and persistence checks with a different visit pattern from the Edit Mode measurements.
+
+The offline report leaves 06 pending. Both cities use Review delivery, Deliver and Continue twice. With 300 Data due, 15 s separate the confirmations. In the prepared city the player can confirm both at the same simulated time. An earlier quote for either payment is stale after confirmation. The saved city has five receipts through 07 and points to 08.
+
+### Repeating the trials
+
+Run `CompareSupply` and `CompareGateFirstSupply` in Unity Edit Mode. For each of Regular, Sparse, Active and MissedEvening the first test runs four preparations with six supply variants. The second runs three preparations with Current, Data420 and Data450. Combine the four `Library/Supply-<schedule>.csv` files in the schedule order above, then the four `Library/GateFirstSupply-<schedule>.csv` files in the same order, retaining one header.
+
+- `goalNN_s` is the observed completion time in seconds since creation. `stockNN_s` is the first observation of sufficient delivery stock while that objective is current. `elapsed06_s` and `elapsed07_s` sum to `combined_s`. A running order can finish at the exact visit boundary, when no further payment is possible.
+- `produced05` and `produced06` measure cumulative credited Parts when 06 opens and immediately before its payment. Inventory columns refer to live stock, with `capacity05` in Data units. `capacity_block_s` counts foreground seconds during 06 and 07 when a delivery exceeds storage capacity.
+- `ring_done_s` is the paid job deadline. The tests verify one clearance, two separate receipts, stale quote rejection, exact deductions, a nine-hour offline allowance, the new-building discount and saved progress to 08. No inventory grants or automatic delivery commands are used.
+
+### Recommendation for 4.10
+
+Keep the 06 delivery of 700 Parts and 800 Food, the 1,200 production requirement and the 07 delivery of 300 Data. Preserve full credit for previously cleared sites. Give the Ironworks order priority before optional preparation for the next visit.
+
+The two objectives can still be confirmed back to back, and Regular completes 07 about 18 h ahead of its 48 h reference. Higher prices do not consistently separate them. They drain the unprepared city's stock or cost a visit while a prepared city can still pay immediately. Keep the consecutive confirmations as a benefit of preparation. Any requirement for a separate visit would need a new design decision. This comparison ends at 07 and makes no claim about the final campaign duration.
+
+**Unity Editor 6000.7.0f1 · 25d25b9d0 plus the supply tests.** Both Edit Mode runs passed (4/4 and 89/89, 92 distinct tests). The repeated Regular comparison reproduced the same 24 rows. There are 132 distinct schedule, preparation and delivery combinations. All five selected Play Mode tests passed. No player build or changes to game assets.
+
 ## Steps and approval points
 
 Each step has one local commit on this branch. Report the change, Unity results, relevant differences from v1 and the decision for the next step. Wait for approval before moving on. Run experiments in Unity Editor on isolated profiles. Keep the game assets at v1 until the selected values and compatibility policy are approved.

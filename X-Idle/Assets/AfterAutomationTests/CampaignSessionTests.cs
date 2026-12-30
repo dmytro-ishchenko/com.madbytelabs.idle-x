@@ -114,6 +114,7 @@ namespace MadByteLabs.After.Automation.Tests
                             {
                                 EndVisit();
                                 m_industry?.Verify(this);
+                                m_supply?.Verify(this);
                                 return;
                             }
                         }
@@ -179,10 +180,12 @@ namespace MadByteLabs.After.Automation.Tests
                     if (goal.Delivery.Length == 0) return;
                     var status = m_app.GetRestorationPreview().Status;
                     RecordEligibility(status);
+                    m_supply?.ObserveSupply(this, status);
                     if (!canPay || !status.IsReady) return;
                     var quote = m_app.GetRestorationQuote();
                     Assert.That(quote.CompletesObjective, Is.True);
                     Assert.That(m_app.ConfirmRestorationDelivery(quote), Is.EqualTo(DeliveryResult.Completed));
+                    m_supply?.CheckDebit(this, quote);
                     RecordAction("deliver " + string.Join("+", quote.Payment.Select(p => $"{p.Amount}{p.Resource}")));
                 }
                 var saved = m_loader.Load(m_assets).Restoration;

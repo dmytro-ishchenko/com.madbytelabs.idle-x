@@ -31,7 +31,8 @@ namespace MadByteLabs.After.Automation.Tests
         [UnityTest]
         public IEnumerator OpeningWithWaterFirstAndHq69() => PlayOpening(69, true);
 
-        private IEnumerator PlayOpening(int hqPrice, bool waterFirst, int gateSeconds = 0)
+        private IEnumerator PlayOpening(int hqPrice, bool waterFirst, int gateSeconds = 0,
+            SupplyRoute supply = SupplyRoute.None)
         {
             var catalog = Object.Instantiate(RestorationCatalog.Load());
             BuildingTemplate discount = null;
@@ -40,6 +41,8 @@ namespace MadByteLabs.After.Automation.Tests
                 var checks = catalog.Objectives[2].Buildings;
                 if (waterFirst)
                     catalog.Objectives[2].Buildings = checks.OrderByDescending(b => b.Building == WaterExtractor).ToArray();
+                if (supply == SupplyRoute.Prepared420)
+                    catalog.Objectives.Single(o => o.Id == "7").Delivery.Single().Amount = 420;
                 CreateSession(fastTimers: false, restoration: catalog);
                 yield return StartMap();
                 yield return Ready("Map");
@@ -138,6 +141,7 @@ namespace MadByteLabs.After.Automation.Tests
                 Debug.Log($"PLAY_OPENING hq={hqPrice} waterFirst={waterFirst} first={first} second={second} " +
                     $"pump={pump} third={third} workshop={m_ticks.Seconds}");
                 if (gateSeconds > 0) yield return PlayIndustry(gateSeconds);
+                if (supply != SupplyRoute.None) yield return PlaySupply(supply);
             }
             finally
             {
