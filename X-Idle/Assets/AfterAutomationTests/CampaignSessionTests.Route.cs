@@ -123,6 +123,7 @@ namespace MadByteLabs.After.Automation.Tests
             waiting = "production";
             int crews = m_variant == Variant.Serial ? 1 : m_app.CrewCount;
             int slots = UsesQueue ? m_app.QueueCapacity : 0;
+            if (stage == 9 && m_region != null) m_region.LimitOrders(ref crews, ref slots);
             if (m_app.ActiveJobs.Count >= crews && m_app.QueuedJobs.Count >= slots)
             {
                 waiting = "slots";

@@ -421,6 +421,88 @@ The two objectives can still be confirmed back to back, and Regular completes 07
 
 **Unity Editor 6000.7.0f1 · 25d25b9d0 plus the supply tests.** Both Edit Mode runs passed (4/4 and 89/89, 92 distinct tests). The repeated Regular comparison reproduced the same 24 rows. There are 132 distinct schedule, preparation and delivery combinations. All five selected Play Mode tests passed. No player build or changes to game assets.
 
+## 4.7 Autonomous City and Regional Stabilization
+
+**4.6 approved for comparison.** The trials keep the approved opening, HQ4 priority, 600 s gate and original 06 and 07 payments. The main route starts preparations for the second Warehouse after 05. Prepared uses the optional GateThenBoth route from 4.6. Each Edit Mode run starts from the tutorial, earns its stock and stops immediately after 09.
+
+[Measurements](CampaignRegion.csv) · [Edit Mode routes](../X-Idle/Assets/AfterAutomationTests/CampaignSessionTests.Region.cs) · [Play Mode checkpoint](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.Region.cs)
+
+### HQ5 and the storage path
+
+08 requires HQ5, Warehouse L11, Workshop L10 and a delivery of 4,500 Parts and 7,000 Water. 09 requires Energy Farm L14, Greenhouse L13 and a delivery of 3,000 Data and 16,000 Food. StorageFirst prioritises both Warehouses after ordering HQ5. ProductionFirst puts the Workshop and Water Extractor ahead of the Warehouses. Each policy can use available crews for other eligible orders. All times below are elapsed from city creation.
+
+| Schedule | 07 | HQ5 | 08 storage | 08 production | 09 storage | 09 production |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Regular | 30:01:45 | 36:01:45 | 61:00:00 | 72:00:00 | 109:00:00 | 120:00:00 |
+| Sparse | 48:01:45 | 54:01:45 | 96:00:00 | 109:00:00 | 168:00:00 | 181:00:00 |
+| MissedEvening | 61:01:45 | 67:01:45 | 109:00:00 | 120:00:00 | 181:00:00 | 192:00:00 |
+| Active | 02:45:21 | 08:45:21 | 08:45:21 | 08:45:21 | 12:46:21 | 12:46:21 |
+
+On Regular, HQ5 takes six hours and finishes at 36:01:45. From that deadline through 09 there are 42 more player orders. Fourteen precede the 08 delivery. The remaining 28 cover six Energy Farm upgrades, ten Greenhouse upgrades, nine Warehouse upgrades, two Water Extractor upgrades and a new Scrap Yard. The two manual deliveries are additional decisions.
+
+On each scheduled profile storage first saves one visit on both objectives. On Regular, 08 spends 2,295 foreground seconds below a required storage capacity, against 2,895 for production first. On Active both paths have the necessary stock before the six-hour HQ upgrade completes. The upgrade itself determines 08, and 28 orders remain through 09.
+
+The Regular player reaches 08 at 61 h and 09 at 109 h, 11 h earlier than each calendar reference. For 09 the stock is already sufficient at 102 h, yet the building requirements still prevent immediate delivery. Lowering a price cannot remove a pending upgrade.
+
+### How much the third crew contributes
+
+The player earns a third crew on saving 08 in every run. TwoDirect and ThreeDirect limit submissions on 09 to two and three simultaneous jobs respectively, with no waiting jobs. This isolates the value of ordering a third job when a crew is idle. The third comparison restores the two waiting slots. The four rightmost columns refer to StorageFirst with the queue. “All three busy” counts the wall time with three simultaneous paid jobs, including any overlap during absence.
+
+| Schedule | 09 two direct | 09 three direct | 09 with queue | Orders on 09 | Delayed starts | All three busy | Of which away |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Regular | 150:00:00 | 120:00:00 | 109:00:00 | 28 | 10 | 02:45:00 | 01:45:00 |
+| Sparse | 229:00:00 | 181:00:00 | 168:00:00 | 28 | 10 | 02:45:00 | 01:45:00 |
+| MissedEvening | 240:00:00 | 192:00:00 | 181:00:00 | 28 | 10 | 02:45:00 | 01:45:00 |
+| Active | 14:00:40 | 12:45:21 | 12:46:21 | 28 | 13 | 02:50:00 | 00:00:00 |
+
+On Regular, a third simultaneous order moves 09 from visit 20 to visit 16, saving 30 h. Using the queue saves another 11 h and one visit. Three crews work concurrently for 2 h 45 min during 09, including 1 h 45 min while away. The 28 orders include 10 delayed starts. The two direct policies each finish with 27 orders, because Warehouse L12 alongside L11 already holds enough Food. The queued route completes L13 and leaves 3,320 Food after payment, compared with 1,520 on the direct routes. These results describe each policy up to 09, including its choices about storage.
+
+On Active, three direct jobs save 1 h 15 min 19 s over two, while queuing takes 60 s longer than three direct jobs. In the two-job case the Food balance at confirmation falls to 0.304. The value of queuing depends on whether the player can issue a new order immediately when a crew becomes free.
+
+### Preparation and resource costs
+
+| Route | Regular 08 | Regular 09 | Active 08 | Active 09 | Water after 08¹ | Food after 09¹ | Orders after HQ5¹ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| StorageFirst | 61:00:00 | 109:00:00 | 08:45:21 | 12:46:21 | 1460 | 3320 | 42 |
+| Prepared | 61:00:00 | 109:00:00 | 08:51:11 | 12:52:11 | 1460 | 3320 | 43 |
+| PrepareFinale | 61:00:00 | 120:00:00 | 08:45:21 | 15:29:36 | 1460 | 12320 | 52 |
+| Water6000 | 61:00:00 | 109:00:00 | 08:45:21 | 12:46:21 | 2460 | 3320 | 42 |
+| Food14000 | 61:00:00 | 109:00:00 | 08:45:21 | 12:46:21 | 1460 | 5320 | 42 |
+| EmptyWater | 72:00:00 | 120:00:00 | 11:59:37 | 16:00:37 | 1460 | 3320 | 42 |
+| EmptyFood | 61:00:00 | 120:00:00 | 08:45:21 | 17:19:45 | 1460 | 3320 | 42 |
+
+¹ Inventory and order counts in the last three columns are for Regular.
+
+Prepared reaches 07 immediately on the scheduled return. It still pays 08 and 09 at the same visits as StorageFirst. In PrepareFinale the player also orders upgrades towards Warehouse L16 and Workshop L15 during 09. Regular pays 09 at 120 h with 52 orders since HQ5 and 12,320 Food left. Active pays at 15:29:36. A later payment on 09 may include useful preparation for 10. Its effect on finishing the campaign belongs to 4.8.
+
+Reducing only the Water price to 6,000 brings the first sufficient stock on Regular from 61 h to 54 h. Reducing only the Food price to 14,000 brings it from 102 h to 96 h. Neither reduction changes the payment time for Regular or Active. Regular retains 1,460 Water and 5,580 Parts after the original 08 delivery, then 3,320 Food and 4,728 Data after 09.
+
+### Recovery after losing a delivery input
+
+EmptyWater removes all Water after the first valid quote on 08. EmptyFood removes all Food at the corresponding point on 09. In both cases the original quote returns InsufficientStock. The other resource remains untouched and no receipt exists until the player can pay again. Only city production replenishes the missing resource.
+
+With continuous play, 7,000 Water takes 03:14:16 to recover and 16,000 Food takes 04:33:24 in separate runs. The payment leaves 0.672 Water or 0.239 Food respectively. Regular can pay at the following visit, 11 h later in both cases. This measures the wait until the next confirmation opportunity. There is no observation of the exact second the stock recovers while away.
+
+### Play Mode
+
+The UI test loads a focused checkpoint with seven objectives complete, HQ5, Warehouse levels 11 and 12, Workshop L10, Energy Farm L13, Greenhouse L12 and Water Extractor L10. The fixture supplies the exact Parts, Water and Data payments and 5,000 Scrap for upgrades. The Edit Mode timings use separate fresh cities without stock grants.
+
+The player reviews and confirms 08. Water, Food and Parts are then empty. The HUD shows three busy crews and zero of two waiting slots occupied when the Farm, Greenhouse and second Warehouse upgrades start. On return from 11 h away, the game credits 9 h of production, reports the three original jobs complete and leaves 09 ready for review. Water reaches about 16,485 and Food fills to 19,320. The second confirmation saves 09. Reloading the saved city after a simulated 13 h absence credits 12 h, keeps three crews and two slots, and opens 10 without repeating completed work.
+
+### Repeating the comparison
+
+Run `CompareRegion` and `CompareRegionActive` in Unity Edit Mode. Combine the five `Library/Region-<report>.csv` files for Regular, Sparse, MissedEvening, Active-Orders and Active-Economy in that order, retaining one header. Each profile covers two priority orders and both direct policies. Regular and Active also cover preparation before 05, preparation during 09, two isolated price reductions and two depletion cases.
+
+- `goalNN_s` is the observed save time. `hq5_s` is the job deadline, which can fall between visits. `orders_after_hq5` counts orders submitted from that deadline through the payment of 09. Orders already in the queue at the deadline are excluded. `store08` and `store09` give the two Warehouse levels at payment.
+- `stockNN_s` is the first observation of sufficient supplies, including any stock later removed in a depletion test. `capacityNN_s` counts foreground seconds when at least one delivery line exceeds available storage. Recovery is measured from depletion to the successful manual confirmation. No commands or deliveries occur during absence.
+- The overlap calculation clips each paid job to the interval from 08 to 09 and intersects periods of three simultaneous jobs with actual absences. The results exclude menu and reading time. They do not measure the end of the campaign.
+
+### Recommendation for 4.10
+
+Keep the current 08 and 09 deliveries, building levels, timers and reward timing. Prioritise the Warehouses after placing HQ5 and keep both waiting slots available when the third crew unlocks. A player staying online can choose to dispatch manually. Keep early preparation for 10 optional until the comparison of finishing times in 4.8.
+
+**Unity Editor 6000.7.0f1 · 519c4a52e plus the regional tests.** The final run passed all 89 selected Edit Mode tests and all five selected Play Mode tests. The first continuous group exceeded the 180 s per-test timeout. Splitting its ten routes into two groups of five took 105 s and 121 s, and the rerun reproduced all 28 measurement rows. No game assets changed and no player build was produced.
+
 ## Steps and approval points
 
 Each step has one local commit on this branch. Report the change, Unity results, relevant differences from v1 and the decision for the next step. Wait for approval before moving on. Run experiments in Unity Editor on isolated profiles. Keep the game assets at v1 until the selected values and compatibility policy are approved.

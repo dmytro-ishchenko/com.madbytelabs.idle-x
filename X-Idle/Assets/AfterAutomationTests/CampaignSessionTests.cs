@@ -110,11 +110,15 @@ namespace MadByteLabs.After.Automation.Tests
                         if (m_trial != null)
                         {
                             m_trial.ObserveOpening(this);
-                            if (m_stage == (m_industry == null ? 4 : 7))
+                            int lastGoal = m_region != null ? 9 : m_industry != null ? 7 : 4;
+                            if (m_stage == lastGoal)
                             {
                                 EndVisit();
-                                m_industry?.Verify(this);
-                                m_supply?.Verify(this);
+                                if (m_region == null)
+                                {
+                                    m_industry?.Verify(this);
+                                    m_supply?.Verify(this);
+                                }
                                 return;
                             }
                         }
@@ -183,9 +187,11 @@ namespace MadByteLabs.After.Automation.Tests
                     m_supply?.ObserveSupply(this, status);
                     if (!canPay || !status.IsReady) return;
                     var quote = m_app.GetRestorationQuote();
+                    if (m_region?.Deplete(this, quote) == true) return;
                     Assert.That(quote.CompletesObjective, Is.True);
                     Assert.That(m_app.ConfirmRestorationDelivery(quote), Is.EqualTo(DeliveryResult.Completed));
                     m_supply?.CheckDebit(this, quote);
+                    m_region?.AfterPayment(this, quote);
                     RecordAction("deliver " + string.Join("+", quote.Payment.Select(p => $"{p.Amount}{p.Resource}")));
                 }
                 var saved = m_loader.Load(m_assets).Restoration;
