@@ -1,7 +1,7 @@
+using MadByteLabs.Localization;
 using Common.Pattern.BobbleEvent;
 using Data.Enum;
 using Data.Model;
-using Data.Utility;
 using UnityEngine;
 using TMPro;
 using UI.Event;
@@ -55,14 +55,30 @@ namespace UI.Controller
             });
         }
 
+        private UserResources m_resources;
+
+        private void OnEnable()
+        {
+            Loc.LanguageChanged += RefreshAmounts;
+            RefreshAmounts();
+        }
+
+        private void OnDisable() => Loc.LanguageChanged -= RefreshAmounts;
+
+        private void RefreshAmounts()
+        {
+            if (m_resources != null) UpdateUserResources(m_resources);
+        }
+
         public void UpdateUserResources(UserResources userResources)
         {
-            m_skrapLabel.text = DataUtility.ValueToString(userResources.GetGameResourceValue(GameResourceType.Scrap));
-            m_energyLabel.text = DataUtility.ValueToString(userResources.GetGameResourceValue(GameResourceType.Energy));
-            m_foodLabel.text = DataUtility.ValueToString(userResources.GetGameResourceValue(GameResourceType.Food));
-            m_waterLabel.text = DataUtility.ValueToString(userResources.GetGameResourceValue(GameResourceType.Water));
-            m_partsLabel.text = DataUtility.ValueToString(userResources.GetGameResourceValue(GameResourceType.Parts));
-            m_dataLabel.text = DataUtility.ValueToString(userResources.GetGameResourceValue(GameResourceType.Data));
+            m_resources = userResources;
+            m_skrapLabel.text = UiFormat.Compact(userResources.GetGameResourceValue(GameResourceType.Scrap));
+            m_energyLabel.text = UiFormat.Compact(userResources.GetGameResourceValue(GameResourceType.Energy));
+            m_foodLabel.text = UiFormat.Compact(userResources.GetGameResourceValue(GameResourceType.Food));
+            m_waterLabel.text = UiFormat.Compact(userResources.GetGameResourceValue(GameResourceType.Water));
+            m_partsLabel.text = UiFormat.Compact(userResources.GetGameResourceValue(GameResourceType.Parts));
+            m_dataLabel.text = UiFormat.Compact(userResources.GetGameResourceValue(GameResourceType.Data));
         }
     }
 }

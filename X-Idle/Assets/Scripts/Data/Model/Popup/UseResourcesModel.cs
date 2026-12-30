@@ -5,7 +5,7 @@ namespace Data.Model.Popup
 {
     public struct UseResourcesModel
     {
-        public UseResourcesModel(GameResourceType resourceType, Sprite icon, string currentUse, string nextUse)
+        public UseResourcesModel(GameResourceType resourceType, Sprite icon, float currentUse, float nextUse)
         {
             ResourceType = resourceType;
             Icon = icon;
@@ -15,7 +15,7 @@ namespace Data.Model.Popup
 
         public GameResourceType ResourceType { get; }
         public Sprite Icon { get; }
-        public string CurrentUse { get; }
-        public string NextUse { get; }
+        public float CurrentUse { get; }
+        public float NextUse { get; }
     }
 }

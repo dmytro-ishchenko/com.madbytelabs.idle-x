@@ -2007,10 +2007,28 @@ namespace MadByteLabs.After.Automation.Tests
                 {
                     var status = RestorationStatus.Evaluate(goal, city, assets, m_data.CanEnterDistrict);
                     var preview = new RestorationPreview(catalog, goal, status);
-                    popup.Render(new RestorationView(m_data, null, preview));
-                    AssertProtocolFits(panel);
-                    Assert.That(panel.Find("Name").GetComponent<TMP_Text>().text, Is.EqualTo(goal.Title));
-                    Assert.That(panel.Find("Reward/Value").GetComponent<TMP_Text>().text, Is.Not.Empty);
+                    var original = LocalizationSettings.SelectedLocale;
+                    try
+                    {
+                        LocalizationSettings.SelectedLocale = LocalizationSettings.Instance.GetLocale("en");
+                        var english = new RestorationView(m_data, null, preview);
+                        popup.Render(english);
+                        AssertProtocolFits(panel);
+                        Assert.That(panel.Find("Name").GetComponent<TMP_Text>().text, Is.EqualTo(goal.Title));
+                        Assert.That(panel.Find("Reward/Value").GetComponent<TMP_Text>().text, Is.Not.Empty);
+
+                        LocalizationSettings.SelectedLocale = LocalizationSettings.Instance.GetLocale("uk");
+                        var ukrainian = new RestorationView(m_data, null, preview);
+                        popup.Render(ukrainian);
+                        AssertProtocolFits(panel);
+                        Assert.That(panel.Find("Name").GetComponent<TMP_Text>().text, Is.Not.Empty.And.Not.EqualTo(goal.Title));
+                        Assert.That(ukrainian.Kind, Is.EqualTo(english.Kind));
+                        Assert.That(ukrainian.Target, Is.SameAs(english.Target));
+                        Assert.That(ukrainian.Create, Is.EqualTo(english.Create));
+                        Assert.That(ukrainian.Fraction, Is.EqualTo(english.Fraction));
+                        Assert.That(ukrainian.Reward, Is.Not.Empty.And.Not.EqualTo(english.Reward));
+                    }
+                    finally { LocalizationSettings.SelectedLocale = original; }
                     var corners = new Vector3[4];
                     panel.GetWorldCorners(corners);
                     foreach (var corner in corners)

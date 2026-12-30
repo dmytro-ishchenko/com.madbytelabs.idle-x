@@ -4,7 +4,6 @@ using System.Reflection;
 using Data.Enum;
 using Data.Model;
 using Data.Model.Popup;
-using Data.Utility;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -18,10 +17,10 @@ namespace MadByteLabs.After.Automation.Tests
     {
         private const string Prefabs = "Assets/Scripts/UI/Prefabs/";
 
-        [TestCase(100f, 35f)]
-        [TestCase(35.7f, 1508.58f)]
-        [TestCase(999.6f, 1250000f)]
-        public void DismantleConfirmationShowsResourceLossQuantities(float scrap, float energy)
+        [TestCase(100f, 35f, "100 Scrap, 35 Energy")]
+        [TestCase(35.7f, 1508.58f, "36 Scrap, 1.5K Energy")]
+        [TestCase(999.6f, 1250000f, "1K Scrap, 1.2M Energy")]
+        public void DismantleConfirmationShowsResourceLossQuantities(float scrap, float energy, string expected)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "DismantleBuilding.prefab");
             var instance = UnityEngine.Object.Instantiate(prefab);
@@ -39,8 +38,7 @@ namespace MadByteLabs.After.Automation.Tests
                     new[] { new ResourceRewardModel(null, GameResourceType.Scrap, scrap), new ResourceRewardModel(null, GameResourceType.Energy, energy) }));
                 refresh.Invoke(popup, null);
                 var value = (string)description.GetType().GetProperty("text").GetValue(description);
-                Assert.That(value, Does.EndWith(
-                    $"\n{DataUtility.ValueToString(scrap)} Scrap, {DataUtility.ValueToString(energy)} Energy"));
+                Assert.That(value, Does.EndWith("\n" + expected));
             }
             finally
             {
@@ -203,15 +201,18 @@ namespace MadByteLabs.After.Automation.Tests
                 component != null && component.GetType().Name == "CreateBuildingPopup");
             var reason = controller.GetType().GetMethod("GetUnavailableReason", BindingFlags.Static | BindingFlags.NonPublic);
 
-            var levels = new List<BuildingContextModel> { new(BuildingType.MainBuilding, "Main Building", 1, 2) };
-            var costs = new List<ResourceContextModel> { new(GameResourceType.Scrap, "Scrap", 15, 25) };
-            string GetReason() => (string)reason.Invoke(null, new object[]
-                { new CreateBuildingRequirementsContext("Warehouse", "", null, levels, costs) });
+            var levels = new List<BuildingContextModel> { new(BuildingType.MainBuilding, 1, 2) };
+            var costs = new List<ResourceContextModel> { new(GameResourceType.Scrap, 15, 25) };
+            var requirements = new CreateBuildingRequirementsContext(null, levels, costs);
+            string GetReason() => (string)reason.Invoke(null, new object[] { requirements });
 
+            Assert.That(requirements.CanBuild, Is.False);
             Assert.That(GetReason(), Is.EqualTo("Main Building Lv. 2 required"));
-            levels[0] = new BuildingContextModel(BuildingType.MainBuilding, "Main Building", 2, 2);
+            levels[0] = new BuildingContextModel(BuildingType.MainBuilding, 2, 2);
+            Assert.That(requirements.CanBuild, Is.False);
             Assert.That(GetReason(), Is.EqualTo("Need 10 more Scrap"));
-            costs[0] = new ResourceContextModel(GameResourceType.Scrap, "Scrap", 25, 25);
+            costs[0] = new ResourceContextModel(GameResourceType.Scrap, 25, 25);
+            Assert.That(requirements.CanBuild, Is.True);
             Assert.That(GetReason(), Is.Null);
         }
 

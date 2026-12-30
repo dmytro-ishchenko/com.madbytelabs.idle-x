@@ -3,7 +3,6 @@ using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Collections.Generic;
 using Data.Events;
-using Data.Utility;
 using TMPro;
 using UI.Event.Context;
 using UI.Popup.Info;
@@ -57,9 +56,9 @@ namespace UI.Popup.Locked
                 foreach (var resource in requirements.Resources)
                 {
                     bool met = resource.Count >= resource.RequireAmount;
-                    Add(root, Artwork?.GetResource(resource.ResourceType), UiNames.Resource(resource.ResourceType), $"{DataUtility.ValueToString(resource.Count)} / {DataUtility.ValueToString(resource.RequireAmount)}", met);
+                    Add(root, Artwork?.GetResource(resource.ResourceType), UiNames.Resource(resource.ResourceType), $"{UiFormat.Compact(resource.Count)} / {UiFormat.Compact(resource.RequireAmount)}", met);
                     if (!met)
-                        reason ??= Loc.Get(K.Notifications.NeedsMore, DataUtility.ValueToString(resource.RequireAmount - resource.Count), UiNames.Resource(resource.ResourceType));
+                        reason ??= Loc.Get(K.Notifications.NeedsMore, UiFormat.Compact(resource.RequireAmount - resource.Count), UiNames.Resource(resource.ResourceType));
                 }
 
             m_unlock.GetComponentInChildren<TMP_Text>(true).text = rubble ? Loc.Get(K.Common.Clear) : Loc.Get(K.Construction.Unlock);

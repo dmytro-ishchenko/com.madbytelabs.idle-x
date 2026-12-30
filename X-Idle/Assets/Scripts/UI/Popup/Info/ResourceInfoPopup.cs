@@ -1,7 +1,6 @@
 using MadByteLabs.Localization;
 using K = MadByteLabs.Localization.LocKeys;
 using System;
-using Data.Utility;
 using UnityEngine;
 using TMPro;
 using UI.Event.Context;
@@ -33,7 +32,7 @@ namespace UI.Popup.Info
                 m_buildingNameName.text = UiNames.Building(model.Producer);
                 m_buildingIcon.sprite = PopupSprite(model.ProductionBuildingIcon);
 
-                m_productionLabel.text = Loc.Get(K.Common.PerMinute, DataUtility.ValueToString(model.CurrentProduction));
+                m_productionLabel.text = Loc.Get(K.Common.PerMinute, UiFormat.Compact(model.CurrentProduction));
                 if (model.CurrentUse == 0)
                 {
                     m_usageBlock.SetActive(false);
@@ -41,11 +40,11 @@ namespace UI.Popup.Info
                 else
                 {
                     m_usageBlock.SetActive(true);
-                    m_useLabel.text = Loc.Get(K.Common.PerMinute, DataUtility.ValueToString(model.CurrentUse));
+                    m_useLabel.text = Loc.Get(K.Common.PerMinute, UiFormat.Compact(model.CurrentUse));
                 }
 
                 m_capacityLabel.text =
-                    $"{DataUtility.ValueToString(model.CurrentAmount)} / {DataUtility.ValueToString(model.StorageCapacity)}";
+                    $"{UiFormat.Compact(model.CurrentAmount)} / {UiFormat.Compact(model.StorageCapacity)}";
 
                 base.Show(context, complete);
             }

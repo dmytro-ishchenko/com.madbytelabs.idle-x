@@ -44,11 +44,10 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(info.CurrentProduction, Is.EqualTo(rate * 60).Within(0.0001));
             Assert.That(app.GetResourceBalance().Single(r => r.Type == R.Energy).Production,
                 Is.EqualTo(rate * 60).Within(0.0001));
-            var text = DataUtility.ValueToString(rate * 60);
-            Assert.That(app.GetBuildingInfo(id).Effects.Single().Value, Is.EqualTo("+" + text));
+            Assert.That(app.GetBuildingInfo(id).Effects.Single().Value, Is.EqualTo(rate * 60).Within(0.0001));
             var output = app.GetUpgradeBuildingContext(farm).OutputModel.Resource;
-            Assert.That(output.CurrentOutput, Is.EqualTo(text));
-            Assert.That(output.NextOutput, Is.EqualTo(DataUtility.ValueToString(rate * 1.12f * 60)));
+            Assert.That(output.CurrentOutput, Is.EqualTo(rate * 60).Within(0.0001));
+            Assert.That(output.NextOutput, Is.EqualTo(rate * 1.12f * 60).Within(0.0001));
             Advance(1);
             Assert.That(app.UserResources.GetGameResourceValue(R.Energy), Is.EqualTo(rate).Within(0.00001));
             app.SetPaused(true);
@@ -78,8 +77,8 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(balance.Single(r => r.Type == R.Water).Consumption, Is.EqualTo(8.1f).Within(0.0001));
             var use = app.GetUpgradeBuildingContext(app.UserBuildingsData.BuildingsMap[id])
                 .UseResourcesModels.Single(u => u.ResourceType == GameResourceType.Water);
-            Assert.That(use.CurrentUse, Is.EqualTo("-8"));
-            Assert.That(use.NextUse, Is.EqualTo("-9"));
+            Assert.That(use.CurrentUse, Is.EqualTo(8.1f).Within(0.0001));
+            Assert.That(use.NextUse, Is.EqualTo(8.1f * 1.13f).Within(0.0001));
             Assert.That(app.GetBuildingCondition(id).Efficiency, Is.EqualTo(1).Within(0.00001));
             Advance(1);
             Assert.That(app.UserResources.GetGameResourceValue(R.Water), Is.Zero.Within(0.00001));
@@ -100,10 +99,10 @@ namespace MadByteLabs.After.Automation.Tests
             Advance(3);
             var store = app.UserBuildingsData.BuildingsMap[first];
             var upgrade = app.GetUpgradeBuildingContext(app.UserBuildingsData.BuildingsMap[yard]);
-            Assert.That(upgrade.OutputModel.Storage.CurrentOutput, Is.EqualTo("480"));
-            Assert.That(app.GetBuildingInfo(yard).Storage.Value, Is.EqualTo("480"));
+            Assert.That(upgrade.OutputModel.Storage.CurrentOutput, Is.EqualTo(480f));
+            Assert.That(app.GetBuildingInfo(yard).Storage.Value, Is.EqualTo(480f));
             Assert.That(app.GetResourceBalance().Single(r => r.Type == R.Scrap).Capacity, Is.EqualTo(480));
-            Assert.That(app.GetUpgradeBuildingContext(store).OutputModel.Storage.NextOutput, Is.EqualTo("300"));
+            Assert.That(app.GetUpgradeBuildingContext(store).OutputModel.Storage.NextOutput, Is.EqualTo(300f));
             app.UserResources.SetGameResource(R.Scrap, 460);
             Assert.That(app.GetDismantleLoss(store).Single().Amount, Is.EqualTo(220));
             app.BuildingProcess(new BuildingProcessEventArgs(first, store.Template.Id,

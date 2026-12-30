@@ -301,7 +301,7 @@ namespace Data
 
             return district == DistrictName.Ironworks &&
                 UserBuildingsData.TryGetBuildingsByType(BuildingType.MainBuilding, out var headquarters) &&
-                headquarters.Any(building => building.DistrictOwner == DistrictName.CityCore && building.Level >= 3);
+                headquarters.Any(building => building.DistrictOwner == DistrictName.CityCore && building.Level >= DataUtility.IronworksHeadquartersLevel);
         }
 
         public IList<IBuildingTemplate> GetAvailableBuilding()
@@ -356,7 +356,7 @@ namespace Data
         {
             bool hasDuration = m_balance.TryGetUpgradeSeconds(buildingModel.Template.BuildingContext.BuildingType,
                 buildingModel.Level + 1, out int seconds);
-            return DataUtility.GetUpgradeBuildingContext(buildingModel, m_assetLibrary, m_userData,
+            return DataUtility.GetUpgradeBuildingContext(buildingModel, m_userData,
                 hasDuration && m_scheduler.HasSpace && !IsPlotReserved(buildingModel.Id), seconds);
         }
 
@@ -386,7 +386,7 @@ namespace Data
         {
             bool available = !IsPlotReserved(id) && (m_scheduler.HasSpace ||
                 (id != null && UserPlaceHolderData.TryGetValue(id, out var plot) && !plot.HasRubble));
-            return DataUtility.GetPlaceHolderRequirements(id, m_assetLibrary, m_placeholderMapTemplate,
+            return DataUtility.GetPlaceHolderRequirements(id, m_placeholderMapTemplate,
                 m_userData, m_currentDistrict, available);
         }
 
@@ -435,7 +435,7 @@ namespace Data
         {
             bool hasDuration = m_balance.TryGetBuildSeconds(template.BuildingContext.BuildingType, out int seconds);
             return DataUtility.GetCreateBuildingRequirementContext(m_userData.UserResources,
-                m_userData.UserBuildingsData, template, m_assetLibrary, hasDuration && m_scheduler.HasSpace,
+                m_userData.UserBuildingsData, template, hasDuration && m_scheduler.HasSpace,
                 m_scheduler.PendingCopies(template.Id), seconds);
         }
 
@@ -482,7 +482,7 @@ namespace Data
             float capacity = DataUtility.GetResourceMaxCapacity(gameResource, UserBuildingsData);
 
             ResourceInfoContext context = new ResourceInfoContext(resourceType, gameResource.Icon,
-                gameResource.Description, buildingTemplate.BuildingContext.BuildingType, buildingTemplate.IconSmall,
+                buildingTemplate.BuildingContext.BuildingType, buildingTemplate.IconSmall,
                 currentProduction, UserResources.GetGameResourceValue(resourceType), capacity, currentUse);
 
             return context;
@@ -616,7 +616,7 @@ namespace Data
             if (string.IsNullOrEmpty(plotId) || !UserPlaceHolderData.TryGetValue(plotId, out var plot) ||
                 !plot.HasRubble || !m_balance.TryGetClearSeconds(plot, out int seconds))
                 return default;
-            return (DataUtility.GetPlaceHolderRequirements(plotId, m_assetLibrary, m_placeholderMapTemplate,
+            return (DataUtility.GetPlaceHolderRequirements(plotId, m_placeholderMapTemplate,
                 m_userData, plot.DistrictOwner, m_scheduler.HasSpace && !IsPlotReserved(plotId)), seconds);
         }
 

@@ -8,7 +8,6 @@ using Data.Model;
 using Data.Model.Popup;
 using Data.Enum;
 using Data.Events;
-using Data.Utility;
 using TMPro;
 using UI.Event;
 using UI.Event.Context;
@@ -38,7 +37,7 @@ namespace UI.Popup.Confirmation
             if (losses is { Count: > 0 })
             {
                 var amounts = losses.Select(loss =>
-                    Loc.Get(K.Common.ResourceAmount, DataUtility.ValueToString(loss.Amount), UiNames.Resource(loss.ResourceType)));
+                    Loc.Get(K.Common.ResourceAmount, UiFormat.Compact(loss.Amount), UiNames.Resource(loss.ResourceType)));
                 message += "\n" + Loc.Get(K.Construction.Loss) + "\n" + string.Join(", ", amounts);
             }
             if (message == m_description.text)

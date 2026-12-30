@@ -47,20 +47,41 @@ namespace UI
             _ => K.Common.Resource
         });
 
-        internal static string Objective(string id) => Loc.Get(id switch
+        internal static string DistrictDescription(DistrictName id) => id switch
         {
-            "1" => K.Restoration.Objective.Goal1,
-            "2" => K.Restoration.Objective.Goal2,
-            "3" => K.Restoration.Objective.Goal3,
-            "4" => K.Restoration.Objective.Goal4,
-            "5" => K.Restoration.Objective.Goal5,
-            "6" => K.Restoration.Objective.Goal6,
-            "7" => K.Restoration.Objective.Goal7,
-            "8" => K.Restoration.Objective.Goal8,
-            "9" => K.Restoration.Objective.Goal9,
-            "10" => K.Restoration.Objective.Goal10,
-            _ => K.Restoration.Protocol.Title
-        });
+            DistrictName.CityCore => Loc.Get(K.Districts.CityCore.Description),
+            DistrictName.Northpoint => Loc.Get(K.Districts.Northpoint.Description),
+            DistrictName.Ironworks => Loc.Get(K.Districts.Ironworks.Description),
+            DistrictName.OldTown => Loc.Get(K.Districts.OldTown.Description),
+            DistrictName.Crossroads => Loc.Get(K.Districts.Crossroads.Description),
+            DistrictName.Westgate => Loc.Get(K.Districts.Westgate.Description),
+            DistrictName.Riverside => Loc.Get(K.Districts.Riverside.Description),
+            DistrictName.Ashfield => Loc.Get(K.Districts.Ashfield.Description),
+            _ => string.Empty
+        };
+
+        internal static string Objective(string id) => Loc.Get(ObjectiveKeys(id).Title);
+
+        internal static string ObjectiveDescription(string id) =>
+            ObjectiveKeys(id).Description is string key ? Loc.Get(key) : string.Empty;
+
+        internal static string RewardDescription(string id) =>
+            ObjectiveKeys(id).Reward is string key ? Loc.Get(key) : string.Empty;
+
+        private static (string Title, string Description, string Reward) ObjectiveKeys(string id) => id switch
+        {
+            "1" => (K.Restoration.Objective.Goal1, K.Restoration.Details.Goal1.Description, K.Restoration.Details.Goal1.Reward),
+            "2" => (K.Restoration.Objective.Goal2, K.Restoration.Details.Goal2.Description, K.Restoration.Details.Goal2.Reward),
+            "3" => (K.Restoration.Objective.Goal3, K.Restoration.Details.Goal3.Description, K.Restoration.Details.Goal3.Reward),
+            "4" => (K.Restoration.Objective.Goal4, K.Restoration.Details.Goal4.Description, K.Restoration.Details.Goal4.Reward),
+            "5" => (K.Restoration.Objective.Goal5, K.Restoration.Details.Goal5.Description, K.Restoration.Details.Goal5.Reward),
+            "6" => (K.Restoration.Objective.Goal6, K.Restoration.Details.Goal6.Description, K.Restoration.Details.Goal6.Reward),
+            "7" => (K.Restoration.Objective.Goal7, K.Restoration.Details.Goal7.Description, K.Restoration.Details.Goal7.Reward),
+            "8" => (K.Restoration.Objective.Goal8, K.Restoration.Details.Goal8.Description, K.Restoration.Details.Goal8.Reward),
+            "9" => (K.Restoration.Objective.Goal9, K.Restoration.Details.Goal9.Description, K.Restoration.Details.Goal9.Reward),
+            "10" => (K.Restoration.Objective.Goal10, K.Restoration.Details.Goal10.Description, K.Restoration.Details.Goal10.Reward),
+            _ => (K.Restoration.Protocol.Title, null, null)
+        };
 
         internal static string ResourceDescription(GameResourceType id) => id switch
         {

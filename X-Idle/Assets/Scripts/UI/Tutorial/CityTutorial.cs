@@ -1,3 +1,4 @@
+using MadByteLabs.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using Data;
@@ -5,7 +6,6 @@ using Data.Enum;
 using Data.Interface;
 using Data.Model;
 using Data.Persistent;
-using Data.Utility;
 using GameEnvironment.View;
 using MadByteLabs.Tutorial;
 using UI.Config;
@@ -579,7 +579,7 @@ namespace UI.Tutorial
                     return default;
                 }
 
-                m_building = template.Name;
+                m_building = UiNames.Building(template.BuildingContext.BuildingType);
                 m_buildingIcon = template.IconSmall;
                 if (!CanAfford(requirements.Resources))
                 {
@@ -645,7 +645,7 @@ namespace UI.Tutorial
 
             foreach (var cost in costs)
             {
-                m_cost = $"{DataUtility.ValueToString(cost.RequireAmount)} {cost.Name}";
+                m_cost = Loc.Get(LocKeys.Common.ResourceAmount, UiFormat.Compact(cost.RequireAmount), UiNames.Resource(cost.ResourceType));
                 if (cost.Count < cost.RequireAmount)
                 {
                     return false;

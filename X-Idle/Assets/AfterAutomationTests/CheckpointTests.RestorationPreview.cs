@@ -18,7 +18,7 @@ namespace MadByteLabs.After.Automation.Tests
             var checkpoint = app.Restoration;
             app.UserResources.SetGameResource(R.Water, 70);
             var view = app.GetRestorationPreview();
-            Assert.That(view.Title, Is.EqualTo(DeliveryGoal.Title));
+            Assert.That(view.Status.ObjectiveId, Is.EqualTo(DeliveryGoal.Id));
             Assert.That(view.Status.Delivery.Single(d => d.Resource == R.Water).Current, Is.EqualTo(70));
             Assert.That(app.Restoration, Is.SameAs(checkpoint));
             Assert.That(Read().Restoration.Receipts, Is.Empty);

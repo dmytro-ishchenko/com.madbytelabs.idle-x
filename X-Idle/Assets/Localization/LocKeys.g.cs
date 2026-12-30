@@ -98,6 +98,11 @@ namespace MadByteLabs.Localization
             public const string Built = "Common.built";
             public const string Cancel = "Common.cancel";
             public const string Clear = "Common.clear";
+            public static class Clock
+            {
+                public const string LongTime = "Common.clock.long_time";
+                public const string ShortTime = "Common.clock.short_time";
+            }
             public const string Close = "Common.close";
             public const string Continue = "Common.continue";
             public const string Dismantle = "Common.dismantle";
@@ -107,6 +112,20 @@ namespace MadByteLabs.Localization
             public const string Levels = "Common.levels";
             public const string Locked = "Common.locked";
             public const string Next = "Common.next";
+            public static class Number
+            {
+                public const string Below = "Common.number.below";
+                public const string Billion = "Common.number.billion";
+                public const string Gain = "Common.number.gain";
+                public const string Loss = "Common.number.loss";
+                public const string Million = "Common.number.million";
+                public const string Percent = "Common.number.percent";
+                public const string Quadrillion = "Common.number.quadrillion";
+                public const string Quintillion = "Common.number.quintillion";
+                public const string Thousand = "Common.number.thousand";
+                public const string Trillion = "Common.number.trillion";
+                public const string Unavailable = "Common.number.unavailable";
+            }
             public const string Occupied = "Common.occupied";
             public const string Open = "Common.open";
             public const string PerMinute = "Common.per_minute";
@@ -173,32 +192,39 @@ namespace MadByteLabs.Localization
         {
             public static class Ashfield
             {
+                public const string Description = "Districts.ashfield.description";
                 public const string Name = "Districts.ashfield.name";
             }
             public static class CityCore
             {
+                public const string Description = "Districts.city_core.description";
                 public const string Name = "Districts.city_core.name";
             }
             public static class Crossroads
             {
+                public const string Description = "Districts.crossroads.description";
                 public const string Name = "Districts.crossroads.name";
             }
             public const string Enter = "Districts.enter";
             public static class Ironworks
             {
+                public const string Description = "Districts.ironworks.description";
                 public const string Name = "Districts.ironworks.name";
             }
             public static class Northpoint
             {
+                public const string Description = "Districts.northpoint.description";
                 public const string Name = "Districts.northpoint.name";
             }
             public static class OldTown
             {
+                public const string Description = "Districts.old_town.description";
                 public const string Name = "Districts.old_town.name";
             }
             public const string Required = "Districts.required";
             public static class Riverside
             {
+                public const string Description = "Districts.riverside.description";
                 public const string Name = "Districts.riverside.name";
             }
             public static class Status
@@ -211,6 +237,7 @@ namespace MadByteLabs.Localization
             public const string Unavailable = "Districts.unavailable";
             public static class Westgate
             {
+                public const string Description = "Districts.westgate.description";
                 public const string Name = "Districts.westgate.name";
             }
         }
@@ -364,6 +391,59 @@ namespace MadByteLabs.Localization
                 public const string Success = "Restoration.delivery.success";
                 public const string Title = "Restoration.delivery.title";
                 public const string Total = "Restoration.delivery.total";
+            }
+            public static class Details
+            {
+                public static class Goal1
+                {
+                    public const string Description = "Restoration.details.goal_1.description";
+                    public const string Reward = "Restoration.details.goal_1.reward";
+                }
+                public static class Goal10
+                {
+                    public const string Description = "Restoration.details.goal_10.description";
+                    public const string Reward = "Restoration.details.goal_10.reward";
+                }
+                public static class Goal2
+                {
+                    public const string Description = "Restoration.details.goal_2.description";
+                    public const string Reward = "Restoration.details.goal_2.reward";
+                }
+                public static class Goal3
+                {
+                    public const string Description = "Restoration.details.goal_3.description";
+                    public const string Reward = "Restoration.details.goal_3.reward";
+                }
+                public static class Goal4
+                {
+                    public const string Description = "Restoration.details.goal_4.description";
+                    public const string Reward = "Restoration.details.goal_4.reward";
+                }
+                public static class Goal5
+                {
+                    public const string Description = "Restoration.details.goal_5.description";
+                    public const string Reward = "Restoration.details.goal_5.reward";
+                }
+                public static class Goal6
+                {
+                    public const string Description = "Restoration.details.goal_6.description";
+                    public const string Reward = "Restoration.details.goal_6.reward";
+                }
+                public static class Goal7
+                {
+                    public const string Description = "Restoration.details.goal_7.description";
+                    public const string Reward = "Restoration.details.goal_7.reward";
+                }
+                public static class Goal8
+                {
+                    public const string Description = "Restoration.details.goal_8.description";
+                    public const string Reward = "Restoration.details.goal_8.reward";
+                }
+                public static class Goal9
+                {
+                    public const string Description = "Restoration.details.goal_9.description";
+                    public const string Reward = "Restoration.details.goal_9.reward";
+                }
             }
             public const string Done = "Restoration.done";
             public const string Entries = "Restoration.entries";

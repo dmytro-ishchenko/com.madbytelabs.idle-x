@@ -32,19 +32,19 @@ namespace UI.Popup.Settings
             Loc.LanguageChanged += RefreshLanguage;
             RefreshLanguage();
             m_soundEffect.VolumeSlider.value = SoundSystem.Instance.EffectVolume;
-            m_soundEffect.SoundValueLabel.text = $"{(int)(m_soundEffect.VolumeSlider.value * 100)}%";
+            m_soundEffect.SoundValueLabel.text = UiFormat.Percent((int)(m_soundEffect.VolumeSlider.value * 100));
             m_soundMusic.VolumeSlider.value = SoundSystem.Instance.AmbientVolume;
-            m_soundMusic.SoundValueLabel.text = $"{(int)(m_soundMusic.VolumeSlider.value * 100)}%";
+            m_soundMusic.SoundValueLabel.text = UiFormat.Percent((int)(m_soundMusic.VolumeSlider.value * 100));
 
             m_soundEffect.VolumeSlider.onValueChanged.AddListener((volume) =>
             {
                 SoundSystem.Instance.SetEffectVolume(volume);
-                m_soundEffect.SoundValueLabel.text = $"{(int)(volume * 100)}%";
+                m_soundEffect.SoundValueLabel.text = UiFormat.Percent((int)(volume * 100));
             });
             m_soundMusic.VolumeSlider.onValueChanged.AddListener((volume) =>
             {
                 SoundSystem.Instance.SetAmbientVolume(volume);
-                m_soundMusic.SoundValueLabel.text = $"{(int)(volume * 100)}%";
+                m_soundMusic.SoundValueLabel.text = UiFormat.Percent((int)(volume * 100));
             });
         }
 

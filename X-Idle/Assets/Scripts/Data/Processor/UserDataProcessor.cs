@@ -194,7 +194,7 @@ namespace Data.Processor
                 if (!float.IsFinite(capacity) || capacity < 0)
                     capacity = 0;
 
-                balances?.Add(type, new ResourceBalance(type, resource.Name, resource.Icon,
+                balances?.Add(type, new ResourceBalance(type, resource.Icon,
                     stocks.GetGameResourceValue(type), capacity));
                 capacities.Add((resource, capacity));
                 capacityByType.Add(type, capacity);

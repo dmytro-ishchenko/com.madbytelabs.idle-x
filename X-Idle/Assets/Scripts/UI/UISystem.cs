@@ -253,7 +253,7 @@ namespace UI
 
             var canEnter = m_applicationData.CanEnterDistrict(args.DistrictName);
             var label = canEnter ? Loc.Get(K.Districts.Enter) : args.DistrictName == DistrictName.Ironworks
-                ? Loc.Get(K.Districts.Required)
+                ? Loc.Get(K.Districts.Required, Data.Utility.DataUtility.IronworksHeadquartersLevel)
                 : Loc.Get(K.Districts.Unavailable);
             Action enter = canEnter ? () => _ = NavigateFromUI(args.DistrictName) : null;
             var counts = new int[4];

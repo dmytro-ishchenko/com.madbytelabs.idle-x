@@ -429,7 +429,6 @@ namespace MadByteLabs.After.Automation.Tests
         [TestCase(float.NegativeInfinity)]
         public void NonFiniteStockAndCostsCannotChangeBalances(float invalid)
         {
-            Assert.That(DataUtility.ValueToString(invalid), Is.EqualTo("—"));
             var stocks = new UserResources();
             stocks.SetGameResource(GameResourceType.Scrap, 42);
             stocks.SetGameResource(GameResourceType.Scrap, invalid);
@@ -668,7 +667,7 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(DataUtility.GetCreateCosts(user.UserBuildingsData, Template(BuildingType.EnergyFarm))
                 .Single().Cost, Is.EqualTo(60));
             var paidPreview = DataUtility.GetCreateBuildingRequirementContext(user.UserResources,
-                user.UserBuildingsData, Template(BuildingType.EnergyFarm), m_assets);
+                user.UserBuildingsData, Template(BuildingType.EnergyFarm));
             Assert.That(paidPreview.Resources.Single().RequireAmount, Is.EqualTo(60));
             var processor = ProcessorFor(user);
             AdvanceChecked(user, processor, 80);
@@ -692,7 +691,7 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(DataUtility.GetCreateCosts(user.UserBuildingsData, Template(BuildingType.EnergyFarm)).Count,
                 Is.Zero);
             var freePreview = DataUtility.GetCreateBuildingRequirementContext(user.UserResources,
-                user.UserBuildingsData, Template(BuildingType.EnergyFarm), m_assets);
+                user.UserBuildingsData, Template(BuildingType.EnergyFarm));
             Assert.That(freePreview.Resources, Is.Null.Or.Empty);
             var stockBefore = Stock(user, GameResourceType.Scrap);
             Assert.That(m_factory.TryCreateBuilding(DistrictName.CityCore, user, secondFarm, out _), Is.True);
@@ -729,8 +728,8 @@ namespace MadByteLabs.After.Automation.Tests
                 item.Template.BuildingContext.BuildingType == BuildingType.ScrapYard);
             var current = BuildingInfoBuilder.GetBuildingInfo(scrap, m_assets, user.UserBuildingsData, 1);
             var next = BuildingInfoBuilder.GetBuildingInfo(scrap, m_assets, user.UserBuildingsData, 2);
-            Assert.That(current.effects.First().Value, Is.EqualTo("+19"));
-            Assert.That(next.effects.First().Value, Is.EqualTo("+27"));
+            Assert.That(System.Math.Round(current.effects.First().Value), Is.EqualTo(19));
+            Assert.That(System.Math.Round(next.effects.First().Value), Is.EqualTo(27));
             Assert.That(scrap.Level, Is.EqualTo(1));
         }
 
@@ -773,7 +772,7 @@ namespace MadByteLabs.After.Automation.Tests
                 }
 
                 var preview = DataUtility.GetCreateBuildingRequirementContext(user.UserResources,
-                    user.UserBuildingsData, warehouse, m_assets);
+                    user.UserBuildingsData, warehouse);
                 Assert.That(preview.HasValidCost, Is.False);
                 Assert.That(DataUtility.GetCreateCosts(user.UserBuildingsData, warehouse), Is.Null);
             }
@@ -806,7 +805,7 @@ namespace MadByteLabs.After.Automation.Tests
             if (type is BuildingType.EnergyFarm or BuildingType.ScrapYard)
             {
                 var free = DataUtility.GetCreateBuildingRequirementContext(user.UserResources,
-                    user.UserBuildingsData, template, m_assets);
+                    user.UserBuildingsData, template);
                 Assert.That(free.HasValidCost, Is.True);
                 Assert.That(free.Resources, Is.Null.Or.Empty);
                 Construct(user, DistrictName.CityCore, OpenCityPlot(user).Id, type);
@@ -814,7 +813,7 @@ namespace MadByteLabs.After.Automation.Tests
             }
 
             var preview = DataUtility.GetCreateBuildingRequirementContext(user.UserResources,
-                user.UserBuildingsData, template, m_assets);
+                user.UserBuildingsData, template);
             Assert.That(preview.HasValidCost && preview.MeetsRequirements, Is.True);
             Assert.That(preview.Resources, Is.Not.Empty);
             var expected = template.BuildingContext.CreateCost.CostModels
@@ -921,10 +920,10 @@ namespace MadByteLabs.After.Automation.Tests
         public void UpgradeRechecksEveryBalanceAfterOpeningPopup(GameResourceType depleted)
         {
             var user = TowerCity(1, true, out var tower);
-            var popup = DataUtility.GetUpgradeBuildingContext(tower, m_assets, user);
+            var popup = DataUtility.GetUpgradeBuildingContext(tower, user);
             Assert.That(popup.CanUpgrade, Is.True);
             user.UserResources.SetGameResource(depleted, 0);
-            Assert.That(DataUtility.GetUpgradeBuildingContext(tower, m_assets, user).CanUpgrade, Is.False);
+            Assert.That(DataUtility.GetUpgradeBuildingContext(tower, user).CanUpgrade, Is.False);
             AssertUpgradeRejected(user, popup.Request);
         }
 
@@ -946,7 +945,7 @@ namespace MadByteLabs.After.Automation.Tests
                 user.UserResources.SetGameResource(item.GameResource.GameResourceType, item.Cost * item.CostGrowth);
             }
 
-            var popup = DataUtility.GetUpgradeBuildingContext(tower, m_assets, user);
+            var popup = DataUtility.GetUpgradeBuildingContext(tower, user);
             Assert.That(popup.CanUpgrade, Is.True);
             int changes = 0;
             user.UserResources.OnUserResourcesChanged += _ => changes++;
@@ -970,14 +969,14 @@ namespace MadByteLabs.After.Automation.Tests
             var farm = user.UserBuildingsData.BuildingsMap.Values.Single(building =>
                 building.Template.BuildingContext.BuildingType == BuildingType.EnergyFarm);
             user.UserResources.SetGameResource(GameResourceType.Scrap, 1000);
-            var popup = DataUtility.GetUpgradeBuildingContext(farm, m_assets, user);
+            var popup = DataUtility.GetUpgradeBuildingContext(farm, user);
             Assert.That(popup.CanUpgrade, Is.True);
             var remove = Request(farm.Id, farm.Template, BuildingActionType.DismantleBuildingRequest);
             Assert.That(m_factory.TryDismantleBuilding(m_assets, user, remove, out _), Is.True);
             Construct(user, farm.DistrictOwner, farm.Id, BuildingType.EnergyFarm);
             user.UserResources.SetGameResource(GameResourceType.Scrap, 1000);
             AssertUpgradeRejected(user, popup.Request);
-            var fresh = DataUtility.GetUpgradeBuildingContext(farm, m_assets, user);
+            var fresh = DataUtility.GetUpgradeBuildingContext(farm, user);
             Assert.That(m_factory.TryUpgradeBuilding(user, fresh.Request, out _), Is.True);
         }
 

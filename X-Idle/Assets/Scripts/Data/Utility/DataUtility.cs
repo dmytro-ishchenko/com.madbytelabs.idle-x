@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Data.ContentLibrary;
 using Data.ContentLibrary.Templates.GameResources;
@@ -18,6 +17,8 @@ namespace Data.Utility
 {
     public static class DataUtility
     {
+        public const int IronworksHeadquartersLevel = 3;
+
         internal static bool CanCreateBuilding(UserBuildingsData buildingsData, IBuildingTemplate template,
             int reservedCopies = 0)
         {
@@ -125,7 +126,7 @@ namespace Data.Utility
 
         internal static CreateBuildingRequirementsContext GetCreateBuildingRequirementContext(
             UserResources userResources, UserBuildingsData userBuildingsData, IBuildingTemplate buildingTemplate,
-            IAssetLibrary assetLibrary, bool canSchedule = true, int reservedCopies = 0, int durationSeconds = 0)
+            bool canSchedule = true, int reservedCopies = 0, int durationSeconds = 0)
         {
             List<BuildingContextModel> buildings = null;
             List<ResourceContextModel> resources = null;
@@ -141,9 +142,7 @@ namespace Data.Utility
                         continue;
                     }
 
-                    assetLibrary.TryGetBuildingTemplateByType(requirement.BuildingType, out var requiredTemplate);
                     buildings.Add(new BuildingContextModel(requirement.BuildingType,
-                        requiredTemplate?.Name ?? requirement.BuildingType.ToString(),
                         HighestLevel(userBuildingsData, requirement.BuildingType), requirement.RequiredLevel));
                 }
             }
@@ -154,14 +153,12 @@ namespace Data.Utility
                 resources = new List<ResourceContextModel>();
                 foreach (var (type, cost) in createCosts)
                 {
-                    assetLibrary.TryGetGameResource(type, out var resource);
-                    resources.Add(new ResourceContextModel(type, resource?.Name ?? type.ToString(),
+                    resources.Add(new ResourceContextModel(type,
                         userResources.GetGameResourceValue(type), cost));
                 }
             }
 
-            return new CreateBuildingRequirementsContext(buildingTemplate.Name, buildingTemplate.Description,
-                buildingTemplate.Icon, buildings, resources, createCosts != null,
+            return new CreateBuildingRequirementsContext(buildingTemplate.Icon, buildings, resources, createCosts != null,
                 canSchedule && CanCreateBuilding(userBuildingsData, buildingTemplate, reservedCopies), durationSeconds);
         }
 
@@ -176,7 +173,7 @@ namespace Data.Utility
         }
 
         internal static UpgradeBuildingContext GetUpgradeBuildingContext(BuildingModel buildingModel,
-            IAssetLibrary assetLibrary, UserData user, bool canSchedule = true, int durationSeconds = 0)
+            UserData user, bool canSchedule = true, int durationSeconds = 0)
         {
             var data = user.UserBuildingsData;
             var plot = user.UserPlaceHolderData.PlaceHolderDataMap[buildingModel.Id];
@@ -193,8 +190,7 @@ namespace Data.Utility
                     }
 
                     var type = requirement.BuildingType;
-                    assetLibrary.TryGetBuildingTemplateByType(type, out var template);
-                    buildings.Add(new BuildingContextModel(type, template?.Name ?? type.ToString(),
+                    buildings.Add(new BuildingContextModel(type,
                         HighestLevel(data, type), RequiredLevel(buildingModel.Level, requirement.LevelMultiplier)));
                 }
             }
@@ -202,13 +198,11 @@ namespace Data.Utility
             var canUpgrade = CanUpgrade(buildingModel, user, out var costs) && canSchedule;
             foreach (var (type, amount) in costs)
             {
-                assetLibrary.TryGetGameResource(type, out var resource);
-                resources.Add(new ResourceContextModel(type, resource?.Name ?? type.ToString(),
+                resources.Add(new ResourceContextModel(type,
                     user.UserResources.GetGameResourceValue(type), amount));
             }
 
-            return new UpgradeBuildingContext(buildingModel.Template.Name, buildingModel.Template.Description,
-                buildingModel.Level, buildingModel.Template.IconWide, plot,
+            return new UpgradeBuildingContext(buildingModel.Level, buildingModel.Template.IconWide, plot,
                 BuildingInfoBuilder.GetProductionInfoModel(buildingModel, data),
                 BuildingInfoBuilder.GetUseResourcesModels(buildingModel, data.Economy),
                 new RequirementsModel(buildings, resources), canUpgrade, durationSeconds);
@@ -379,34 +373,32 @@ namespace Data.Utility
             return highest;
         }
 
-        internal static PlaceHolderRequirementsModel GetPlaceHolderRequirements(string id, IAssetLibrary assets,
+        internal static PlaceHolderRequirementsModel GetPlaceHolderRequirements(string id,
             IPlaceholderMapTemplate templates, UserData user, DistrictName district, bool canSchedule = true)
         {
             if (!TryGetUnlockTerms(id, templates, user, district, out _, out var requirements, out var costs))
             {
-                return new PlaceHolderRequirementsModel("", null, null, false);
+                return new PlaceHolderRequirementsModel(null, null, false);
             }
 
             var buildings = new List<BuildingContextModel>();
             var resources = new List<ResourceContextModel>();
             foreach (var item in requirements.RequiredBuildings)
             {
-                assets.TryGetBuildingTemplateByType(item.BuildingType, out var template);
                 buildings.Add(new BuildingContextModel(item.BuildingType,
-                    template?.Name ?? item.BuildingType.ToString(), HighestOccupiedLevel(user, item.BuildingType),
+                    HighestOccupiedLevel(user, item.BuildingType),
                     item.RequireLevel));
             }
 
             foreach (var (type, cost) in costs)
             {
-                assets.TryGetGameResource(type, out var resource);
-                resources.Add(new ResourceContextModel(type, resource?.Name ?? type.ToString(),
+                resources.Add(new ResourceContextModel(type,
                     user.UserResources.GetGameResourceValue(type), cost));
             }
 
             var canUnlock = canSchedule && buildings.All(item => item.Level >= item.RequireLevel) &&
                             resources.All(item => item.Count >= item.RequireAmount);
-            return new PlaceHolderRequirementsModel("", buildings, resources, canUnlock);
+            return new PlaceHolderRequirementsModel(buildings, resources, canUnlock);
         }
 
         internal static bool TryGetUnlockCosts(string id, IPlaceholderMapTemplate templates, UserData user,
@@ -435,88 +427,6 @@ namespace Data.Utility
                 PlaceHolderStatus.Unlocked, plot.PlaceHolderType);
             unlocked.SetTransform(plot.Transform);
             user.UserPlaceHolderData.UpdatePlaceHolderStatus(plot.Id, unlocked);
-        }
-
-        public static string ValueToString(float value)
-        {
-            if (!float.IsFinite(value))
-                return "—";
-
-            value = (float)Math.Round(value);
-
-            if (value < 1000)
-                return value.ToString(CultureInfo.InvariantCulture);
-
-
-            double shortened = value;
-            int suffixIndex = -1;
-
-            while (shortened >= 1000)
-            {
-                shortened /= 1000;
-                suffixIndex++;
-            }
-
-            double rounded = shortened < 10 ? Math.Round(shortened, 1) : Math.Round(shortened, 0);
-
-            if (rounded >= 1000)
-            {
-                rounded /= 1000;
-                suffixIndex++;
-            }
-
-            string number = rounded < 10 ? rounded.ToString("0.#") : rounded.ToString("0");
-
-            string suffix = string.Empty;
-            switch (suffixIndex)
-            {
-                case 0:
-                    suffix = "K";
-                    break;
-                case 1:
-                    suffix = "M";
-                    break;
-                case 2:
-                    suffix = "B";
-                    break;
-                case 3:
-                    suffix = "T";
-                    break;
-                case 4:
-                    suffix = "Q";
-                    break;
-                case 5:
-                    suffix = "G";
-                    break;
-            }
-
-            return $"{number}{suffix}";
-        }
-
-        public static string SecondsToTime(long totalSeconds)
-        {
-            if (totalSeconds <= 0)
-                return "0s";
-
-            long days = totalSeconds / 86400;
-            totalSeconds %= 86400;
-
-            long hours = totalSeconds / 3600;
-            totalSeconds %= 3600;
-
-            long minutes = totalSeconds / 60;
-            long seconds = totalSeconds % 60;
-
-            if (days > 0)
-                return $"{days}d {hours}h";
-
-            if (hours > 0)
-                return $"{hours}h {minutes}m";
-
-            if (minutes > 0)
-                return $"{minutes}m {seconds}s";
-
-            return $"{seconds}s";
         }
     }
 }

@@ -65,7 +65,7 @@ namespace UI.Popup.Info
                 m_districtStates[i].color = available ? new Color32(186,193,119,255) : new Color32(190,171,143,255);
                 bool showRequirement = !available && exists && district == DistrictName.Ironworks;
                 m_districtConditions[i].text = showRequirement
-                    ? Loc.Get(K.Hud.City.Required) : string.Empty;
+                    ? Loc.Get(K.Hud.City.Required, DataUtility.IronworksHeadquartersLevel) : string.Empty;
                 m_districtConditions[i].gameObject.SetActive(showRequirement);
                 Button button = m_districtButtons[i];
                 button.interactable = available;
@@ -102,7 +102,7 @@ namespace UI.Popup.Info
         private void UpdateResources(UserResources resources)
         {
             for (int i = 0; i < Resources.Length; i++)
-                m_resourceValues[i].text = DataUtility.ValueToString(resources.GetGameResourceValue(Resources[i]));
+                m_resourceValues[i].text = UiFormat.Compact(resources.GetGameResourceValue(Resources[i]));
         }
     }
 }

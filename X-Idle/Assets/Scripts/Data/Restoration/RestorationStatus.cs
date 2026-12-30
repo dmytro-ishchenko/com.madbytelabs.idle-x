@@ -11,7 +11,6 @@ namespace Data.Restoration
     public sealed class RestorationPreview
     {
         public RestorationStatus Status { get; }
-        public string Title { get; }
         public bool AllowPartialDelivery { get; }
         public int Step { get; }
         public int Total { get; }
@@ -21,7 +20,6 @@ namespace Data.Restoration
         internal RestorationPreview(RestorationCatalog catalog, RestorationObjective goal, RestorationStatus status)
         {
             Status = status;
-            Title = goal.Title;
             AllowPartialDelivery = goal.AllowPartialDelivery;
             Step = Array.IndexOf(catalog.Objectives, goal) + 1;
             Total = catalog.Objectives.Length;

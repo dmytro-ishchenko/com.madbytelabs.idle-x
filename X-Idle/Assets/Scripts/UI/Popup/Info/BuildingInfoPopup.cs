@@ -87,7 +87,9 @@ namespace UI.Popup.Info
                     Sprite icon = PopupSprite(effect.Icon);
                     if (isProduction)
                         icon = Artwork?.Production ?? icon;
-                    string value = isProduction ? effect.Value.TrimStart('+') : effect.Value;
+                    string value = effect.ResourceType == GameResourceType.ProductionBonus
+                        ? UiFormat.Percent(effect.Value)
+                        : effect.IsPositive ? UiFormat.Compact(effect.Value) : UiFormat.Loss(effect.Value);
                     if (hasProduction) value = Loc.Get(K.Common.PerMinute, value);
                     string label = isProduction ? Loc.Get(K.Common.Production) : UiNames.Resource(effect.ResourceType);
                     view.Init(icon, label, value,
@@ -102,7 +104,7 @@ namespace UI.Popup.Info
                     m_storageBlock.gameObject.SetActive(true);
 
                     view = Instantiate(m_capacityElement, m_storageRoot);
-                    view.Init(Artwork?.Storage ?? PopupSprite(model.Storage.Icon), UiNames.Resource(model.Storage.ResourceType), model.Storage.Value, m_capacityColor);
+                    view.Init(Artwork?.Storage ?? PopupSprite(model.Storage.Icon), UiNames.Resource(model.Storage.ResourceType), UiFormat.Compact(model.Storage.Value), m_capacityColor);
                     m_elements.Add(view);
                     view.gameObject.SetActive(true);
                 }
@@ -131,7 +133,7 @@ namespace UI.Popup.Info
             };
             m_conditionValue.text = ProductionStatus.Label(condition.Limit, condition.Efficiency == 0);
             m_conditionValue.color = color;
-            m_efficiencyElement.InitValue($"{(int)(condition.Efficiency * 100)}%", color);
+            m_efficiencyElement.InitValue(UiFormat.Percent((int)(condition.Efficiency * 100)), color);
             m_efficiencyElement.gameObject.SetActive(true);
         }
 

@@ -6,17 +6,15 @@ namespace Data.Model
 {
     public sealed class ResourceBalance
     {
-        internal ResourceBalance(GameResourceType type, string name, Sprite icon, float stored, float capacity)
+        internal ResourceBalance(GameResourceType type, Sprite icon, float stored, float capacity)
         {
             Type = type;
-            Name = name;
             Icon = icon;
             Stored = stored;
             Capacity = capacity;
         }
 
         public GameResourceType Type { get; }
-        public string Name { get; }
         public Sprite Icon { get; }
         public float Stored { get; }
         public float Capacity { get; }

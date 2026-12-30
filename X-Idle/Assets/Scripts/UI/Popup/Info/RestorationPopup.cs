@@ -1,7 +1,6 @@
 using MadByteLabs.Localization;
 using K = MadByteLabs.Localization.LocKeys;
 using System;
-using System.Globalization;
 using System.Linq;
 using Data.Enum;
 using Data.Narrative;
@@ -255,8 +254,7 @@ namespace UI.Popup.Info
                 foreach (var (type, amount) in m_quote.Payment)
                 {
                     float have = m_data.UserResources.GetGameResourceValue(type);
-                    string Units(float n) => n.ToString("N2", CultureInfo.InvariantCulture).TrimEnd('0').TrimEnd('.');
-                    Add(new RestorationView.Row(UiNames.Resource(type), $"{Units(have)}  →  {Units(have - amount)}",
+                    Add(new RestorationView.Row(UiNames.Resource(type), $"{UiFormat.Stock(have)}  →  {UiFormat.Stock(have - amount)}",
                         false, Artwork.GetResource(type)));
                 }
                 m_hint.text = m_quote.CompletesObjective ? Loc.Get(K.Restoration.Delivery.Finish) :

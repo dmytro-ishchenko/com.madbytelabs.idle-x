@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using Data.Enum;
 using Data.Model;
-using Data.Utility;
 using UnityEngine;
 
 namespace UI.Popup.Info
@@ -48,12 +47,12 @@ namespace UI.Popup.Info
             m_balance.Begin();
             foreach (var item in balances)
             {
-                var magnitude = DataUtility.ValueToString(Math.Abs(item.Net));
                 bool neutral = !float.IsFinite(item.Net) || Math.Round(item.Net) == 0;
-                var sign = neutral ? "" : item.Net > 0 ? "+" : "-";
+                var amount = neutral ? UiFormat.Compact(Math.Abs(item.Net)) :
+                    item.Net > 0 ? UiFormat.Gain(item.Net) : UiFormat.Loss(-item.Net);
                 var color = neutral ? m_neutral : item.Net > 0 ? m_gain : m_loss;
-                m_balance.Add(UiNames.Resource(item.Type), sign + magnitude, PopupSprite(item.Icon), color: color,
-                    storage: $"{DataUtility.ValueToString(item.Stored)} / {DataUtility.ValueToString(item.Capacity)}");
+                m_balance.Add(UiNames.Resource(item.Type), amount, PopupSprite(item.Icon), color: color,
+                    storage: $"{UiFormat.Compact(item.Stored)} / {UiFormat.Compact(item.Capacity)}");
             }
             m_balance.Finish();
             FinishRows();
@@ -99,7 +98,7 @@ namespace UI.Popup.Info
         };
 
         private static string Rates(float actual, float target) =>
-            $"{DataUtility.ValueToString(actual)} / {DataUtility.ValueToString(target)}";
+            $"{UiFormat.Compact(actual)} / {UiFormat.Compact(target)}";
     }
 
     internal static class ProductionStatus

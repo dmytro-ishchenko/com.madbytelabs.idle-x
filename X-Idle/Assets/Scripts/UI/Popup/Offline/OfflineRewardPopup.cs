@@ -6,7 +6,6 @@ using Data.Model;
 using Data.Model.Popup;
 using UI.Config;
 using UI.Controller;
-using Data.Utility;
 using TMPro;
 using UI.Event.Context;
 using UI.Popup.Info;
@@ -48,13 +47,13 @@ namespace UI.Popup.Offline
         {
             ClearPopup();
             long seconds = model.Time;
-            m_timeLabel.text = $"{seconds / 3600:00}:{seconds / 60 % 60:00}:{seconds % 60:00}";
+            m_timeLabel.text = UiFormat.Clock(seconds, alwaysShowHours: true);
 
             m_resourcesBlock.Panel.transform.Find("Heading").GetComponentInChildren<TMP_Text>(true).text = Loc.Get(K.Offline.Gained);
             PopulateWork(model);
 
             foreach (var entry in model.ResourceRewardModels)
-                AddRow(m_resourcesBlock, entry.Icon, UiNames.Resource(entry.ResourceType), $"+{DataUtility.ValueToString(entry.Amount)}");
+                AddRow(m_resourcesBlock, entry.Icon, UiNames.Resource(entry.ResourceType), UiFormat.Gain(entry.Amount));
 
             if (model.ResourceRewardModels.Count == 0)
                 AddRow(m_resourcesBlock, null, Loc.Get(K.Offline.Empty), string.Empty);
@@ -65,8 +64,8 @@ namespace UI.Popup.Offline
                 m_storageDivider.SetActive(hasStorage);
             foreach (var entry in model.Storage)
             {
-                string amount = DataUtility.ValueToString(entry.Amount);
-                string capacity = DataUtility.ValueToString(entry.Capacity);
+                string amount = UiFormat.Compact(entry.Amount);
+                string capacity = UiFormat.Compact(entry.Capacity);
                 AddRow(m_storageBlock, entry.Icon, UiNames.Resource(entry.ResourceType), $"{amount} / {capacity}");
             }
         }

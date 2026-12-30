@@ -2,7 +2,6 @@ using MadByteLabs.Localization;
 using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Data;
 using Data.Enum;
@@ -10,7 +9,6 @@ using Data.Events;
 using Data.Interface;
 using Data.Model;
 using Data.Model.Popup;
-using Data.Utility;
 using TMPro;
 using UI.Controller;
 using UI.Event.Context;
@@ -120,12 +118,11 @@ namespace UI.Popup.Create
             foreach (var row in m_elements)
             {
                 var requirements = m_data.GetCreateBuildingContext(row.Template);
-                string reason = GetUnavailableReason(requirements);
-                bool available = reason == null;
+                bool available = requirements.CanBuild;
                 orderChanged |= available != row.IsAvailable;
                 row.SetAvailability(available, available ? Cream : Unmet);
                 if (row == m_selected)
-                    ShowRequirements(requirements, reason);
+                    ShowRequirements(requirements, available);
             }
 
             if (orderChanged)
@@ -143,31 +140,20 @@ namespace UI.Popup.Create
             }
         }
 
-        // A discounted quote can include fractional units, even for a whole-number base cost.
-        private static string FormatCost(float amount) =>
-            amount is > 0 and < 0.01f ? "<0.01" : amount.ToString("0.##", CultureInfo.InvariantCulture);
-
         private static string GetUnavailableReason(CreateBuildingRequirementsContext requirements)
         {
-            if (requirements.Buildings != null)
-                foreach (var building in requirements.Buildings)
-                    if (building.Level < building.RequireLevel)
-                        return Loc.Get(K.Notifications.RequiresLevel, UiNames.Building(building.BuildingType), building.RequireLevel);
+            if (requirements.MissingBuilding is { } building)
+                return Loc.Get(K.Notifications.RequiresLevel, UiNames.Building(building.BuildingType), building.RequireLevel);
 
-            if (requirements.Resources != null)
-                foreach (var resource in requirements.Resources)
-                    if (resource.Count < resource.RequireAmount)
-                        return Loc.Get(K.Notifications.NeedsMore, FormatCost(resource.RequireAmount - resource.Count), UiNames.Resource(resource.ResourceType));
+            if (requirements.MissingResource is { } resource)
+                return Loc.Get(K.Notifications.NeedsMore, UiFormat.Cost(resource.RequireAmount - resource.Count),
+                    UiNames.Resource(resource.ResourceType));
 
-            if (!requirements.HasValidCost)
-            {
-                return Loc.Get(K.Notifications.CostMissing);
-            }
-
+            if (!requirements.HasValidCost) return Loc.Get(K.Notifications.CostMissing);
             return requirements.MeetsRequirements ? null : Loc.Get(K.Notifications.ConstructionUnavailable);
         }
 
-        private void ShowRequirements(CreateBuildingRequirementsContext requirements, string reason)
+        private void ShowRequirements(CreateBuildingRequirementsContext requirements, bool available)
         {
             int row = 0;
             if (requirements.Buildings != null)
@@ -184,7 +170,7 @@ namespace UI.Popup.Create
                     hasCost |= resource.RequireAmount > 0;
                     bool met = resource.Count >= resource.RequireAmount;
                     SetCost(row++, Artwork?.GetResource(resource.ResourceType), Loc.Get(K.Construction.Cost),
-                        Loc.Get(K.Common.ResourceAmount, FormatCost(resource.RequireAmount), UiNames.Resource(resource.ResourceType)), met, !met);
+                        Loc.Get(K.Common.ResourceAmount, UiFormat.Cost(resource.RequireAmount), UiNames.Resource(resource.ResourceType)), met, !met);
                 }
 
             if (!hasCost && requirements.HasValidCost)
@@ -192,15 +178,15 @@ namespace UI.Popup.Create
 
             SetCost(row, Artwork?.WorkDuration, Loc.Get(K.Construction.BuildTime), WorkDisplay.Duration(requirements.DurationSeconds),
                 met: true, showStatus: false);
-            m_createButton.interactable = reason == null;
-            m_createButton.gameObject.SetActive(reason == null);
-            m_reason.transform.parent.gameObject.SetActive(reason != null);
-            m_reason.text = reason ?? string.Empty;
+            m_createButton.interactable = available;
+            m_createButton.gameObject.SetActive(available);
+            m_reason.transform.parent.gameObject.SetActive(!available);
+            m_reason.text = available ? string.Empty : GetUnavailableReason(requirements);
         }
 
         private void Build()
         {
-            if (m_selected == null || GetUnavailableReason(m_data.GetCreateBuildingContext(m_selected.Template)) != null)
+            if (m_selected == null || !m_data.GetCreateBuildingContext(m_selected.Template).CanBuild)
                 return;
             Node.TriggerEvent(new BuildingProcessEventArgs(m_plotId, m_selected.Template.Id,
                 BuildingActionType.CreateBuildingRequest));

@@ -102,6 +102,26 @@ MonoBehaviour:
   - rid: 4711108953058312606
   - rid: 4711108953058312607
   - rid: 4711108953058312608
+  - rid: 4711108954031128592
+  - rid: 4711108954031128593
+  - rid: 4711108954031128594
+  - rid: 4711108954031128595
+  - rid: 4711108954031128596
+  - rid: 4711108954031128597
+  - rid: 4711108954031128598
+  - rid: 4711108954031128599
+  - rid: 4711108954031128600
+  - rid: 4711108954031128601
+  - rid: 4711108954031128602
+  - rid: 4711108954031128603
+  - rid: 4711108954031128604
+  - rid: 4711108954031128605
+  - rid: 4711108954031128606
+  - rid: 4711108954031128607
+  - rid: 4711108954031128608
+  - rid: 4711108954031128609
+  - rid: 4711108954031128610
+  - rid: 4711108954031128611
   references:
     version: 2
     RefIds:
@@ -167,14 +187,14 @@ MonoBehaviour:
         m_KeyId: 4499703578630
         m_Metadata:
           m_Items: []
-        m_Value: '{0} shared crews'
+        m_Value: '{0} shared {0:plural:crew|crews}'
     - rid: 4711108953058312533
       type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
       data:
         m_KeyId: 4499703578631
         m_Metadata:
           m_Items: []
-        m_Value: '{0} shared waiting slots'
+        m_Value: '{0} shared waiting {0:plural:slot|slots}'
     - rid: 4711108953058312534
       type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
       data:
@@ -700,3 +720,143 @@ MonoBehaviour:
         m_Metadata:
           m_Items: []
         m_Value: Restoration Protocol
+    - rid: 4711108954031128592
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382400
+        m_Metadata:
+          m_Items: []
+        m_Value: Get the power grid and scrap supply running.
+    - rid: 4711108954031128593
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382401
+        m_Metadata:
+          m_Items: []
+        m_Value: Increase Energy production.
+    - rid: 4711108954031128594
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382402
+        m_Metadata:
+          m_Items: []
+        m_Value: Expand headquarters and make room for supplies.
+    - rid: 4711108954031128595
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382403
+        m_Metadata:
+          m_Items: []
+        m_Value: Increase resource storage.
+    - rid: 4711108954031128596
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382404
+        m_Metadata:
+          m_Items: []
+        m_Value: Secure food and clean water for the settlement.
+    - rid: 4711108954031128597
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382405
+        m_Metadata:
+          m_Items: []
+        m_Value: Reduce Water use in production recipes.
+    - rid: 4711108954031128598
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382406
+        m_Metadata:
+          m_Items: []
+        m_Value: Upgrade headquarters and restart industrial production.
+    - rid: 4711108954031128599
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382407
+        m_Metadata:
+          m_Items: []
+        m_Value: Unlock a second city crew.
+    - rid: 4711108954031128600
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382408
+        m_Metadata:
+          m_Items: []
+        m_Value: Build a Radio Tower and clear the Ironworks Data Gate.
+    - rid: 4711108954031128601
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382409
+        m_Metadata:
+          m_Items: []
+        m_Value: Unlock waiting slots for city work.
+    - rid: 4711108954031128602
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382410
+        m_Metadata:
+          m_Items: []
+        m_Value: Expand storage and produce enough Parts to support the city.
+    - rid: 4711108954031128603
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382411
+        m_Metadata:
+          m_Items: []
+        m_Value: Extend offline production.
+    - rid: 4711108954031128604
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382412
+        m_Metadata:
+          m_Items: []
+        m_Value: Open the damaged sites in City Core and Ironworks.
+    - rid: 4711108954031128605
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382413
+        m_Metadata:
+          m_Items: []
+        m_Value: Reduce the cost of new buildings.
+    - rid: 4711108954031128606
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382414
+        m_Metadata:
+          m_Items: []
+        m_Value: Expand headquarters, storage and workshop capacity.
+    - rid: 4711108954031128607
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382415
+        m_Metadata:
+          m_Items: []
+        m_Value: Unlock a third city crew.
+    - rid: 4711108954031128608
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382416
+        m_Metadata:
+          m_Items: []
+        m_Value: Strengthen the regional power and food supply.
+    - rid: 4711108954031128609
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382417
+        m_Metadata:
+          m_Items: []
+        m_Value: Extend offline production further.
+    - rid: 4711108954031128610
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382418
+        m_Metadata:
+          m_Items: []
+        m_Value: Secure the final supplies and restore headquarters.
+    - rid: 4711108954031128611
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 20057505382419
+        m_Metadata:
+          m_Items: []
+        m_Value: Increase production, restore headquarters and open the archive.

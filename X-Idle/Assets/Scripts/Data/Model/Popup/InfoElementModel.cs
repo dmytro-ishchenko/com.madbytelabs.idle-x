@@ -5,7 +5,7 @@ namespace Data.Model.Popup
 {
     public class InfoElementModel
     {
-        public InfoElementModel(Sprite icon, GameResourceType resourceType, string value, bool isPositive)
+        public InfoElementModel(Sprite icon, GameResourceType resourceType, float value, bool isPositive)
         {
             Icon = icon;
             ResourceType = resourceType;
@@ -15,7 +15,7 @@ namespace Data.Model.Popup
 
         public Sprite Icon { get; }
         public GameResourceType ResourceType { get; }
-        public string Value { get; }
+        public float Value { get; }
         public bool IsPositive { get; }
     }
 }
