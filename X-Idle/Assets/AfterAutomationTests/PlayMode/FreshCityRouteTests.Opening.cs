@@ -200,12 +200,26 @@ namespace MadByteLabs.After.Automation.Tests
             for (int i = 0; i < budget && !m_data.GetRestorationPreview().Status.IsReady; i++) m_ticks.Step();
             Assert.That(m_data.Restoration.ObjectiveId, Is.EqualTo(id));
             yield return OpeningHint("Deliver supplies");
+            var guide = Find<TutorialController>();
+            if (id == "2")
+                yield return ContextHint(guide, GameObject.Find("RestorationHud").transform.Find("Details/Task"),
+                    "Supplies ready", "review");
             yield return OpenGoalPanel();
             var action = m_popups.Restoration.Panel.Find("Action");
             var label = action.Find("Label").GetComponent<TMP_Text>();
             Assert.That(label.text, Is.EqualTo("Review delivery"));
+            float before = Stock(R.Scrap);
+            if (id == "2")
+                yield return ContextHint(guide, action, "Review delivery", "what you'll send");
             TapTarget(action);
             Assert.That(label.text, Is.EqualTo("Deliver"));
+            if (id == "2")
+            {
+                yield return ContextHint(guide, action, "Deliver", "supplies");
+                yield return null;
+                Assert.That(GameObject.Find("Tutorial Overlay"), Is.Not.Null);
+                Assert.That(Stock(R.Scrap), Is.EqualTo(before));
+            }
             Assert.That(m_loader.Load(CityAssets).Restoration.Receipts.Any(r => r.ObjectiveId == id), Is.False);
             TapTarget(action);
             Assert.That(label.text, Is.EqualTo("Continue"));

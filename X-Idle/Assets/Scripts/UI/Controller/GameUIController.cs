@@ -32,16 +32,16 @@ namespace UI.Controller
 
         public void BindTutorial(IApplicationData data, DistrictName? district, Transform cityTarget)
         {
+            m_restoration ??= new RestorationHud(m_safeArea, m_menuController.transform, m_popupManager);
             if (!m_tutorial)
             {
                 m_tutorial = gameObject.AddComponent<CityTutorial>();
                 m_tutorial.Initialize(m_popupManager, m_menuController, m_resourcesViewController.ScrapTarget,
-                    m_workHud.Root);
+                    m_workHud.Root, m_restoration);
             }
 
-            m_tutorial.Bind(data, district, cityTarget);
-            m_restoration ??= new RestorationHud(m_safeArea, m_menuController.transform, m_popupManager);
             m_restoration.Bind(data, district);
+            m_tutorial.Bind(data, district, cityTarget);
             m_placeholderView.Restoration = m_restoration.Root;
             m_dialogue ??= new DialoguePresenter(m_safeArea, m_menuController.transform);
             m_dialogue.Bind(data, district);

@@ -33,6 +33,11 @@ namespace UI.Popup.Info
         private int m_used;
 
         internal Action<RestorationView> Navigate { get; set; }
+        internal Transform RewardTarget => m_reward.transform.parent;
+        internal Transform ActionTarget => m_primary.transform;
+        internal bool CanReview => !m_finished && m_quote == null && m_view?.Review == true;
+        internal bool CanDeliver => m_quote?.CompletesObjective == true;
+        internal bool ShowingChecklist => !m_finished && m_quote == null && m_view != null;
 
         internal void Bind(RestorationHud hud, IApplicationData data)
         {

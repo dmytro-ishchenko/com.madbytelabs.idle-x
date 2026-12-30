@@ -56,6 +56,7 @@ namespace UI.Tutorial
         private float m_rise;
         private Vector3 m_roof;
         private bool m_waiting;
+        private bool m_showPointer;
         private bool m_compact;
         private bool m_sideCard;
         private float m_cardWidth;
@@ -87,8 +88,10 @@ namespace UI.Tutorial
             }
         }
 
-        internal void SetContext(Sprite icon, BasePopup popup = null, RectTransform menu = null)
+        internal void SetContext(Sprite icon, BasePopup popup = null, RectTransform menu = null,
+            bool showPointer = true)
         {
+            m_showPointer = showPointer;
             m_popup = popup;
             m_panel = popup ? popup.Panel : menu;
             m_sprite = icon;
@@ -284,7 +287,7 @@ namespace UI.Tutorial
             bool projected = target && Project(scale, out bounds);
             bool visible = projected && safe.Overlaps(bounds);
             m_focus.gameObject.SetActive(visible);
-            m_pointer.gameObject.SetActive(visible && !m_waiting);
+            m_pointer.gameObject.SetActive(visible && !m_waiting && m_showPointer);
             if (m_ground)
                 m_ground.gameObject.SetActive(visible);
             if (visible && m_ground)
@@ -301,10 +304,8 @@ namespace UI.Tutorial
 
             if (!m_popup)
                 PositionCard(safe, bounds, scale, projected);
-            if (visible && !m_waiting)
-            {
+            if (m_pointer.gameObject.activeSelf)
                 PositionArrow(safe, bounds);
-            }
         }
 
         private void ClearGround()
@@ -472,6 +473,9 @@ namespace UI.Tutorial
                 Mathf.InverseLerp(safe.yMin, safe.yMax, y - PopupGap));
         }
 
+        private bool HeaderTarget => m_step.Id.StartsWith("work.", StringComparison.Ordinal) ||
+            m_step.Id.StartsWith("protocol.", StringComparison.Ordinal);
+
         private void PositionCard(Rect safe, Rect target, float scale, bool projected)
         {
             var area = CardArea(safe, scale);
@@ -483,7 +487,7 @@ namespace UI.Tutorial
             {
                 occupied = ScreenBounds(m_panel, scale);
             }
-            else if (projected && !m_waiting && !m_step.Id.StartsWith("work.", StringComparison.Ordinal))
+            else if (projected && !m_waiting && !HeaderTarget)
             {
                 // Allow for the pointer and its bobbing motion above or below the plot.
                 if (ArrowAbove(safe, target))
@@ -492,7 +496,8 @@ namespace UI.Tutorial
                     occupied.yMin -= 52f;
             }
 
-            bool blocked = (m_panel || projected) && area.Overlaps(occupied);
+            // CardArea already excludes header widgets. Rounding at the shared edge can look like overlap.
+            bool blocked = (m_panel || (projected && !HeaderTarget)) && area.Overlaps(occupied);
             float upper = blocked ? area.yMax - occupied.yMax : area.height;
             float lower = blocked ? occupied.yMin - area.yMin : area.height;
             bool compact = Mathf.Max(upper, lower) < CardHeight + 2f * Margin;
@@ -607,8 +612,8 @@ namespace UI.Tutorial
         private void PositionArrow(Rect safe, Rect target)
         {
             float motion = 2.5f * Mathf.Sin(Time.unscaledTime * 3.9f);
-            // The crew counter sits directly below the resource strip.
-            if (m_panel || m_step.Id.StartsWith("work.", StringComparison.Ordinal))
+            // HUD targets sit directly below the resource strip.
+            if (m_panel || HeaderTarget)
             {
                 bool left = m_sideCard || target.xMin - safe.xMin >= 40f || target.center.x >= safe.center.x;
                 float x = left ? target.xMin - 24f : target.xMax + 24f;

@@ -53,10 +53,25 @@ namespace UI.Tutorial
         private static readonly TutorialStep CancelHint = new("work.cancel",
             "<color=#FFBF4A>Waiting jobs</color>\nTap Cancel, then confirm to remove a job.", Focus);
 
+        private static readonly TutorialStep ExpandProtocol = new("protocol.expand",
+            "<color=#FFBF4A>Restoration Protocol</color>\nTap the icon to see your next goal.", Focus);
+        private static readonly TutorialStep OpenProtocol = new("protocol.open",
+            "<color=#FFBF4A>Restoration Protocol</color>\nTap the task to see requirements and rewards.", Focus);
+        private static readonly TutorialStep ProtocolReward = new("protocol.reward",
+            "<color=#FFBF4A>Earn city upgrades</color>\nFinish the checklist to earn this reward.", Focus);
+        private static readonly TutorialStep ProtocolReady = new("protocol.ready",
+            "<color=#FFBF4A>Supplies ready</color>\nOpen the Protocol to review your delivery.", Focus);
+        private static readonly TutorialStep ReviewDelivery = new("protocol.review",
+            "Tap <color=#FFBF4A>Review delivery</color>\nCheck what you'll send and what's left.", Focus);
+        private static readonly TutorialStep ConfirmDelivery = new("protocol.deliver",
+            "Tap <color=#FFBF4A>Deliver</color> to confirm\nSend these supplies to earn the reward.", Focus);
+
         private readonly HashSet<string> m_facts = new();
         private readonly HashSet<string> m_seenHints = new();
         private TutorialStep m_menuHint;
         private TutorialStep m_workHint;
+        private TutorialStep m_protocolHint;
+        private RestorationHud m_restoration;
         private Transform m_workHud;
         private float m_hintDeadline;
         private bool m_menuOpen;
@@ -80,7 +95,8 @@ namespace UI.Tutorial
         private string m_building = string.Empty;
         private Sprite m_buildingIcon;
 
-        internal void Initialize(PopupManager popups, MenuController menu, Transform scrap, Transform workHud)
+        internal void Initialize(PopupManager popups, MenuController menu, Transform scrap, Transform workHud,
+            RestorationHud restoration)
         {
             m_sequence = Resources.Load<TutorialSequence>("CityCoreTutorial");
             if (!m_sequence)
@@ -94,6 +110,7 @@ namespace UI.Tutorial
             m_menu = menu;
             m_scrap = scrap;
             m_workHud = workHud;
+            m_restoration = restoration;
             m_controller = gameObject.AddComponent<TutorialController>();
             m_controller.PlayOnStart = false;
             m_controller.ResolveText = ResolveText;
@@ -121,6 +138,7 @@ namespace UI.Tutorial
             m_temporaryHint = null;
             m_menuHint = null;
             m_workHint = null;
+            m_protocolHint = null;
             m_overlay.Hide();
             m_dirty = true;
             m_facts.Clear();
@@ -137,6 +155,11 @@ namespace UI.Tutorial
             }
 
             var popup = m_popups.ActivePopup;
+            // Folding the HUD or reviewing a delivery changes the target without changing the popup.
+            if (runner.Status == TutorialStatus.Completed && m_menuHint == null && m_workHint == null &&
+                ShowProtocolHint(popup))
+                return;
+
             var selection = popup is CreateBuildingPopup create ? create.Selection : null;
             bool hidden = m_data.AppStatus != AppStatus.Running ||
                 (popup && popup is not (DistrictInfoPopup or CreateBuildingPopup or
@@ -201,6 +224,74 @@ namespace UI.Tutorial
             {
                 m_controller.Refresh();
             }
+
+            if (runner.Status == TutorialStatus.Completed)
+                ShowProtocolHint(popup);
+        }
+
+        private TutorialStep NextProtocolHint(BasePopup popup)
+        {
+            // Goals 01 and 02 introduce automatic rewards and the first manual delivery.
+            var view = m_restoration.View;
+            if (view == null || view.Preview.Step > 2 || m_menu.IsOpen ||
+                m_data.AppStatus != AppStatus.Running)
+                return null;
+
+            if (popup is RestorationPopup { CanDeliver: true }) return ConfirmDelivery;
+            if (m_seenHints.Contains(ConfirmDelivery.Id)) return null;
+
+            if (popup is RestorationPopup panel)
+            {
+                if (panel.CanReview) return ReviewDelivery;
+                return panel.ShowingChecklist ? ProtocolReward : null;
+            }
+
+            if (popup || m_district != DistrictName.CityCore || m_seenHints.Contains(ReviewDelivery.Id))
+                return null;
+            if (view.Review) return ProtocolReady;
+            if (m_seenHints.Contains(ProtocolReward.Id)) return null;
+            if (m_restoration.TutorialTarget != m_restoration.Root) return OpenProtocol;
+            return m_seenHints.Contains(OpenProtocol.Id) ? null : ExpandProtocol;
+        }
+
+        private bool ShowProtocolHint(BasePopup popup)
+        {
+            var hint = NextProtocolHint(popup);
+            if (m_protocolHint != null)
+            {
+                if (hint == m_protocolHint && Time.unscaledTime < m_hintDeadline)
+                {
+                    if (!popup && m_controller.FindTarget(Focus) != m_restoration.TutorialTarget)
+                        FocusProtocol(m_restoration.TutorialTarget, null);
+                    return true;
+                }
+                DismissProtocolHint();
+            }
+            if (hint == null || m_seenHints.Contains(hint.Id)) return false;
+
+            var panel = popup as RestorationPopup;
+            var target = panel ? (hint == ProtocolReward ? panel.RewardTarget : panel.ActionTarget)
+                : m_restoration.TutorialTarget;
+            FocusProtocol(target, panel);
+            m_protocolHint = hint;
+            m_hintDeadline = Time.unscaledTime + (panel ? PopupHintSeconds : WaitHintSeconds);
+            m_overlay.ShowHint(hint, DismissProtocolHint);
+            RememberHint(hint);
+            return true;
+        }
+
+        private void FocusProtocol(Transform target, RestorationPopup panel)
+        {
+            m_controller.Register(Focus, target);
+            // A side arrow beside the expanded task would cover the fold button.
+            m_overlay.SetContext(m_restoration.View.Icon, panel, showPointer: panel || target == m_restoration.Root);
+        }
+
+        private void DismissProtocolHint()
+        {
+            m_protocolHint = null;
+            m_overlay.Hide();
+            m_dirty = true;
         }
 
         private TutorialStep NextMenuHint()
@@ -600,7 +691,9 @@ namespace UI.Tutorial
 
             var completed = saved.Completed;
             foreach (var id in completed)
-                if (id == BuildingsHint.Id || id == BalanceHint.Id || id == TimerHint.Id ||
+                if (id == ExpandProtocol.Id || id == OpenProtocol.Id || id == ProtocolReward.Id ||
+                    id == ProtocolReady.Id || id == ReviewDelivery.Id || id == ConfirmDelivery.Id ||
+                    id == BuildingsHint.Id || id == BalanceHint.Id || id == TimerHint.Id ||
                     id == SecondCrewHint.Id || id == ThirdCrewHint.Id ||
                     id == QueueHint.Id || id == NoSlotsHint.Id || id == QueuedHint.Id || id == CancelHint.Id)
                     m_seenHints.Add(id);

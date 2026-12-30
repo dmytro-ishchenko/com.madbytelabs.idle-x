@@ -20,7 +20,7 @@ namespace UI.Controller
         private static readonly Vector2 ExpandedSize = new(652, 150);
         private static readonly Vector2 CompactSize = new(134, 134);
         private readonly PopupManager m_popups;
-        private readonly RectTransform m_root, m_details, m_fill, m_token;
+        private readonly RectTransform m_root, m_details, m_fill, m_token, m_task;
         private readonly Image m_icon, m_check;
         private readonly CanvasGroup m_detailGroup, m_tokenGroup;
         private double? m_transitionStart;
@@ -31,6 +31,7 @@ namespace UI.Controller
         private RestorationStatus m_checkpoint;
         private bool m_districtExpanded, m_dirty;
         private bool Expanded => m_district.HasValue && m_districtExpanded;
+        internal RectTransform TutorialTarget => Expanded && !m_transitionStart.HasValue ? m_task : m_root;
         internal RestorationView View { get; private set; }
         internal RectTransform Root => m_root;
 
@@ -71,7 +72,10 @@ namespace UI.Controller
             progress.color = Gold;
             m_fill = progress.rectTransform;
 
-            var fold = Graphic(m_details, "Fold", null, 540, 0, 112, ExpandedSize.y);
+            // Highlight the whole task without including the separate fold button.
+            const float taskWidth = 540;
+            m_task = Node(m_details, "Task", 0, 0, taskWidth, ExpandedSize.y);
+            var fold = Graphic(m_details, "Fold", null, taskWidth, 0, ExpandedSize.x - taskWidth, ExpandedSize.y);
             fold.color = Color.clear;
             Graphic(fold.transform, "Rule", null, 7, 27, 2, 96).color = new Color32(133, 105, 64, 150);
             var chevron = WorkBadge.CreateImage(fold.transform, "Chevron", config.MenuChevron, 32, 44);

@@ -1904,6 +1904,10 @@ namespace MadByteLabs.After.Automation.Tests
             TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
             Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Skipped));
             Assert.That(m_loader.Load(assets).Tutorial.Skipped, Is.True);
+            Building(BuildingType.MainBuilding).SetLevel(2);
+            m_data.UserResources.InvokeUpdateResources();
+            yield return null;
+            Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
             Canvas.ForceUpdateCanvases();
             Assert.IsFalse(GameObject.Find("RestorationHud").transform.Find("Details").gameObject.activeSelf);
             OpenMenu(MenuElement.CityOverview);
@@ -2355,21 +2359,21 @@ namespace MadByteLabs.After.Automation.Tests
                     Is.EqualTo(DeliveryResult.Completed));
 
                 Deliver();
-                yield return WorkHint(guide, hud, "Second crew", "two jobs");
+                yield return ContextHint(guide, hud, "Second crew", "two jobs");
                 Assert.That(busy.text, Is.EqualTo("0/2"));
                 TapTarget(hud);
                 var panel = Find<WorkQueuePopup>();
-                yield return WorkHint(guide, panel.CrewsTarget, "0 slots", "free crew");
+                yield return ContextHint(guide, panel.CrewsTarget, "0 slots", "free crew");
                 Assert.IsFalse(panel.WaitingTarget.gameObject.activeInHierarchy);
 
                 Deliver();
-                yield return WorkHint(guide, panel.WaitingTarget, "Two waiting slots", "share the queue");
+                yield return ContextHint(guide, panel.WaitingTarget, "Two waiting slots", "share the queue");
                 Assert.IsTrue(waiting.enabled);
                 Assert.That(waiting.text, Is.EqualTo("0/2"));
                 Assert.That(panel.WaitingTarget.GetComponent<TMP_Text>().text, Does.Contain("0/2"));
 
                 Deliver();
-                yield return WorkHint(guide, panel.CrewsTarget, "Third crew", "three jobs");
+                yield return ContextHint(guide, panel.CrewsTarget, "Third crew", "three jobs");
                 Assert.That(busy.text, Is.EqualTo("0/3"));
                 Assert.That(panel.CrewsTarget.GetComponent<TMP_Text>().text, Does.Contain("0/3"));
                 var saved = m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Tutorial;
@@ -2381,7 +2385,7 @@ namespace MadByteLabs.After.Automation.Tests
             }
         }
 
-        private static IEnumerator WorkHint(TutorialController guide, Transform target, string title, string message)
+        private static IEnumerator ContextHint(TutorialController guide, Transform target, string title, string message)
         {
             yield return null;
             Canvas.ForceUpdateCanvases();
@@ -2390,8 +2394,14 @@ namespace MadByteLabs.After.Automation.Tests
             var heading = card.Find("Title").GetComponent<TMP_Text>();
             var body = card.Find("Message").GetComponent<TMP_Text>();
             Assert.That(heading.text, Does.Contain(title));
-            if (target.GetComponentInParent<BasePopup>())
-                AssertTutorialCardPlacement((RectTransform)card, target, title);
+            AssertTutorialCardPlacement((RectTransform)card, target, title);
+            if (!target.GetComponentInParent<BasePopup>())
+            {
+                var rect = (RectTransform)card;
+                float top = rect.TransformPoint(rect.rect.max).y;
+                float gap = Find<GameUIController>().TutorialCardArea(false).yMax - top;
+                Assert.That(gap / rect.GetComponentInParent<Canvas>().scaleFactor, Is.EqualTo(14f).Within(1f), title);
+            }
             Assert.That(body.text, Does.Contain(message));
             Assert.That(heading.isTextTruncated || body.isTextTruncated, Is.False, heading.text + " / " + body.text);
             Assert.That(card.Find("Icon").GetComponent<Image>().sprite, Is.Not.Null);
@@ -2413,11 +2423,11 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.IsTrue(assets.TryGetBuildingTemplateByType(BuildingType.EnergyFarm, out var farm));
             m_data.BuildingProcess(new BuildingProcessEventArgs(plot.Id, farm.Id,
                 BuildingActionType.CreateBuildingRequest));
-            yield return WorkHint(guide, hud, "Work timers", "time left");
+            yield return ContextHint(guide, hud, "Work timers", "time left");
             var next = GameObject.Find("Tutorial Overlay/Instruction/Skip").transform;
             Assert.That(next.GetComponent<TMP_Text>().text, Is.EqualTo("Next"));
             TapTarget(next);
-            yield return WorkHint(guide, hud, "0 slots", "free crew");
+            yield return ContextHint(guide, hud, "0 slots", "free crew");
             Assert.That(next.GetComponent<TMP_Text>().text, Is.EqualTo("Got it"));
             TapTarget(next);
             yield return null;
@@ -2446,10 +2456,10 @@ namespace MadByteLabs.After.Automation.Tests
             m_data.BuildingProcess(new BuildingProcessEventArgs(plot.Id, farm.Id,
                 BuildingActionType.CreateBuildingRequest));
             var hud = GameObject.Find("WorkQueueHud").transform;
-            yield return WorkHint(guide, hud, "Work timers", "offline");
+            yield return ContextHint(guide, hud, "Work timers", "offline");
             TapTarget(hud);
             var panel = Find<WorkQueuePopup>();
-            yield return WorkHint(guide, panel.WaitingTarget, "Work queue", "new jobs wait");
+            yield return ContextHint(guide, panel.WaitingTarget, "Work queue", "new jobs wait");
             Assert.IsEmpty(m_data.QueuedJobs);
             m_popups.CloseAllPopups();
             yield return Ready("CityCore");
@@ -2487,16 +2497,16 @@ namespace MadByteLabs.After.Automation.Tests
             var nearest = plots.Single(p => p.Transform == guide.FindTarget("focus"));
             Submit(plots.First(p => p != nearest), BuildingType.ScrapYard);
             var hud = GameObject.Find("WorkQueueHud").transform;
-            yield return WorkHint(guide, hud, "Work timers", "time left");
+            yield return ContextHint(guide, hud, "Work timers", "time left");
             TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
-            yield return WorkHint(guide, hud, "Work queue", "next ready job");
+            yield return ContextHint(guide, hud, "Work queue", "next ready job");
             // Afford another farm so that only the reservation can suppress a duplicate prompt.
             m_data.UserResources.SetGameResource(GameResourceType.Scrap, 100);
             Submit(nearest, BuildingType.Warehouse);
-            yield return WorkHint(guide, hud, "Job queued", "pay when work starts");
+            yield return ContextHint(guide, hud, "Job queued", "pay when work starts");
             TapTarget(hud);
             var panel = Find<WorkQueuePopup>();
-            yield return WorkHint(guide, panel.WaitingTarget, "Waiting jobs", "Cancel");
+            yield return ContextHint(guide, panel.WaitingTarget, "Waiting jobs", "Cancel");
             Assert.That(m_data.QueuedJobs.Count, Is.EqualTo(1));
             m_popups.CloseAllPopups();
             yield return Ready("CityCore");
@@ -2672,11 +2682,44 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Completed));
             Assert.That(m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Tutorial.Completed,
                 Does.Contain("hq.confirm"));
-            Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
-            Canvas.ForceUpdateCanvases();
+            yield return ContextHint(guide, hud, "Restoration Protocol", "next goal");
             Assert.IsFalse(hud.Find("Details").gameObject.activeSelf, "completion preserves folded state");
             yield return ExpandDistrictProtocol();
             AssertWorkTarget(hud.Find("Details/Fold"));
+            yield return ContextHint(guide, hud.Find("Details/Task"), "Restoration Protocol", "requirements");
+            yield return OpenGoalPanel();
+            yield return ContextHint(guide, m_popups.Restoration.Panel.Find("Reward"), "Earn city upgrades", "reward");
+            m_popups.CloseAllPopups();
+            yield return Ready("CityCore");
+            Assert.That(hud.Find("Details").gameObject.activeSelf, Is.True);
+            yield return OpenGoalPanel();
+            Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null, "Reopening does not repeat the reward hint");
+            Assert.That(m_loader.Load(CityAssets).Tutorial.Completed,
+                Does.Contain("protocol.expand").And.Contain("protocol.open").And.Contain("protocol.reward"));
+        }
+
+        [UnityTest]
+        public IEnumerator ProtocolGuideRespectsAnExpandedHudAndDismissalAcrossTravel()
+        {
+            yield return LoadMap();
+            yield return EnterCityCore();
+            yield return ExpandDistrictProtocol();
+            var guide = Find<TutorialController>();
+            var hud = GameObject.Find("RestorationHud").transform;
+            Building(BuildingType.MainBuilding).SetLevel(2);
+            m_data.UserResources.InvokeUpdateResources();
+            yield return Until(() => guide.Runner.Status == TutorialStatus.Completed, "complete the intro");
+            yield return ContextHint(guide, hud.Find("Details/Task"), "Restoration Protocol", "requirements");
+            TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
+            yield return null;
+            Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
+            OpenMenu(MenuElement.CityOverview);
+            yield return Ready("Map");
+            yield return EnterCityCore();
+            Assert.That(hud.Find("Details").gameObject.activeSelf, Is.True);
+            Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
+            Assert.That(m_loader.Load(CityAssets).Tutorial.Completed,
+                Does.Contain("protocol.open").And.Not.Contain("protocol.expand"));
         }
 
         [UnityTest]
