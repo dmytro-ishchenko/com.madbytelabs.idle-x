@@ -77,6 +77,34 @@ The 30 s HQ2 upgrade ends at 437 s, leaving 237 s between the Scrap Yard upgrade
 
 **Unity Editor 6000.7.0f1 · baseline 75731efd0.** The 59 selected Edit Mode tests passed. These cover the catalog, the serial routes, offline dispatch and the production limits at 8, 9 and 12 hours, including one second either side. Four Play Mode tests passed for standard-timer progression, tutorial sequencing, queue hints and explicit delivery review. The delivery test uses an isolated objective. Neither run measures the new session schedules. Step 4.2 implements those scenarios and 4.3 measures them.
 
+## 4.2 Session replay in Unity Editor
+
+Run [CampaignSessionTests](../X-Idle/Assets/AfterAutomationTests/CampaignSessionTests.cs) in the Edit Mode Test Runner. Run `RestorationAuditTests` alongside it for the unchanged serial control. The five replay cases each create two isolated cities, use the v1 assets and compare the entire event log before writing `Library/Campaign-<case>.csv` in the Unity project. The file is local and regenerated on success. The sixth test checks the calendar, including the missing visit at elapsed hour 37.
+
+- [Route](../X-Idle/Assets/AfterAutomationTests/CampaignSessionTests.Route.cs) follows the tutorial order through HQ2 for guided runs. Regular-Skip removes that restriction. Each eligible tick confirms a ready payment and then issues as many accepted orders as there are available crews and waiting slots. The route checks outstanding targets in order and can move past an unaffordable or reserved site after the tutorial. A waiting job's quote records the cost at submission. The game settles payment at dispatch.
+- Sessions use one-second foreground ticks and the normal pause and resume logic. On return the saved receipt IDs must be unchanged. The remaining and completed jobs together must match exactly the orders saved before leaving. Production receives the live offline allowance. Work keeps its actual deadlines. The simulation stops with a diagnostic after 60 scheduled days or four uninterrupted days. These limits protect the test runner only.
+- [Report](../X-Idle/Assets/AfterAutomationTests/CampaignSessionTests.Report.cs) records seconds since city creation. `affordable` and `shortfall` track whether the delivery stock covers the current price and reserve. `ready` requires all conditions. `command` records manual confirmation. `completed` includes the saved time. For a transition observed on return, `earliest_s` and the observation time bound the change. For free goals, `work_done_s` records the actual triggering deadline. `visible` means the first open session with the saved reward available to the player. UI rendering and player reaction times are outside this model.
+- `available` marks a later target the route could start but defers. `wait` measures time remaining after checking the planned actions. A different strategy may offer other choices. The report separates running work from idle crews, logs stock and capacity at checkpoints, and counts time beyond the production cap. It cannot reconstruct resource flows lost within an offline interval. The `job` rows at the end give request, start and deadline times. Sweeping the start and end times counts simultaneous work once for elapsed time and once per working crew for effort.
+- The finish is the saved payment for 10. Each replay verifies one receipt per paid objective, ten milestone entries, access to the archive and a subsequent Scrap Yard upgrade. That upgrade is a separate check outside the timed route.
+
+### Reproducibility check on v1
+
+| Case | 01 (min:sec) | 02 (min:sec) | Elapsed to 10 | Visits | Jobs that waited | Started while away |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Regular | 7:42 | 11:18 | 6 d 13 h | 21 | 28 | 4 |
+| Sparse | 7:42 | 11:18 | 10 d | 21 | 28 | 4 |
+| MissedEvening | 7:42 | 11:18 | 10 d 13 h | 21 | 28 | 4 |
+| Active | 7:42 | 11:18 | 22 h 38 min 35 s | 1 | 31 | 0 |
+| Regular-Skip | 2:06 | 10:55 | 6 d 13 h | 21 | 28 | 4 |
+
+Every pair produced identical traces across 98 jobs and eight deliveries. All used 32 h 58 min 40 s of crew effort. Regular had concurrent work for 9 h 24 min 25 s and used both waiting slots. Each scheduled case spent 3 h 25 min in sessions and had zero later visits without useful work out of 20. The missed evening delayed the sparse finish by 13 h. On the next morning, HQ4 could start immediately. Active finished 134 h 21 min 25 s earlier than Regular. These figures describe one order of work. Isolating the causes of the differences belongs to 4.3.
+
+The guided route started the Warehouse at 1:45, HQ2 at 6:47 and Energy Farm L2 at 7:37. After paying 60 Scrap at 11:18, the first order for 03 was Scrap Yard L3 at 12:16, followed by the Water Extractor at 13:10. The longest interval without a planned action was 4:02 before 01 (5 s of work, 237 s waiting for HQ2) and 1:00 after 01 within the first 15 minutes. These are observations with no pass thresholds.
+
+Regular-Skip started Energy Farm L2 at 2:01, the Warehouse at 2:56 and HQ2 at 8:49. Stock first covered the 60 Scrap at 6:48. Paying for HQ2 brought the balance below the price. The delivery became possible at 10:55.
+
+**Unity Editor 6000.7.0f1 · v1 on cf910a989 with the new tests.** All 65 selected Edit Mode tests passed. The serial control reproduced 38:07:40 with rewards and 38:45:10 with economic modifiers disabled. All five selected Play Mode tests passed for tutorial timers, queue handling across travel and resume, manual delivery review, offline progression and continued play after the finale. No game assets or balance values changed.
+
 ## Steps and approval points
 
 Each step has one local commit on this branch. Report the change, Unity results, relevant differences from v1 and the decision for the next step. Wait for approval before moving on. Run experiments in Unity Editor on isolated profiles. Keep the game assets at v1 until the selected values and compatibility policy are approved.
