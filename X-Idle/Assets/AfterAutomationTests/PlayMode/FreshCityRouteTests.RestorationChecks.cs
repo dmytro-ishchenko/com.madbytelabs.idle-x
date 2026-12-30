@@ -2,11 +2,14 @@ using System;
 using System.Collections;
 using Data.Restoration;
 using NUnit.Framework;
+using TMPro;
+using UI.Config;
 using UI.Controller;
 using UI.Enum;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using R = Data.Enum.GameResourceType;
 
 namespace MadByteLabs.After.Automation.Tests
@@ -39,6 +42,54 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(m_data.ConfirmRestorationDelivery(fresh), Is.EqualTo(DeliveryResult.Completed));
             Assert.That(m_data.ConfirmRestorationDelivery(fresh), Is.EqualTo(DeliveryResult.StaleQuote));
             Assert.That(Reopen("after-retry").RestorationArchiveUnlocked, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator ProtocolHudKeepsItsFrameWhenDeliveryBecomesUnavailable()
+        {
+            yield return PrepareFinalDelivery();
+            var hud = Field<RestorationHud>(Find<GameUIController>(), "m_restoration");
+            var root = hud.Root;
+            var frame = root.GetComponent<Image>();
+            var track = (RectTransform)root.Find("Details/Track");
+            var fill = (RectTransform)track.Find("Progress");
+            var count = root.Find("Details/Count").GetComponent<TMP_Text>();
+            var step = root.Find("Token/Step").GetComponent<TMP_Text>();
+            var check = root.Find("Token/Ready").GetComponent<Image>();
+            var fold = root.Find("Details/Fold");
+
+            Assert.That(hud.View.Ready, Is.True);
+            Assert.That(frame.sprite, Is.SameAs(UIConfig.Instance.StatusFrame));
+            Assert.That(root.rect.size, Is.EqualTo(new Vector2(652, 150)));
+            Assert.That(track.rect.size, Is.EqualTo(new Vector2(220, 8)));
+            Assert.That(fill.rect.width, Is.EqualTo(track.rect.width));
+            Assert.That(count.text, Is.EqualTo("Ready"));
+            Assert.That(count.color, Is.EqualTo(fill.GetComponent<Image>().color));
+            Assert.That(fold.Find("Chevron").GetComponent<Image>().sprite, Is.Not.Null);
+            AssertProtocolFits(root);
+            yield return CapturePilot("protocol-ready");
+
+            TapTarget(fold);
+            Assert.That(root.rect.size, Is.EqualTo(new Vector2(134, 134)));
+            var icon = (RectTransform)root.Find("Emblem");
+            Assert.That(icon.rect.size, Is.EqualTo(new Vector2(88, 88)));
+            Assert.That(icon.anchoredPosition.x + icon.rect.center.x, Is.EqualTo(root.rect.width / 2));
+            Assert.That(check.sprite, Is.Not.Null);
+            Assert.That(check.isActiveAndEnabled, Is.True);
+            Assert.That(step.isActiveAndEnabled, Is.False);
+            yield return CapturePilot("protocol-ready-folded");
+
+            m_data.UserResources.SetGameResource(R.Parts, 0);
+            m_data.UserResources.SetGameResource(R.Data, 0);
+            m_data.UserResources.InvokeUpdateResources();
+            yield return Until(() => !hud.View.Ready, "refresh folded protocol after stock changes");
+            Assert.That(check.isActiveAndEnabled, Is.False);
+            Assert.That(step.isActiveAndEnabled, Is.True);
+            Assert.That(step.text, Is.EqualTo("10"));
+            TapTarget(root);
+            Assert.That(frame.sprite, Is.SameAs(UIConfig.Instance.StatusFrame));
+            Assert.That(count.color, Is.EqualTo(WorkDisplay.Cream));
+            AssertProtocolFits(root);
         }
 
         [UnityTest]

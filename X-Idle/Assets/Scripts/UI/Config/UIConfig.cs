@@ -40,6 +40,13 @@ namespace UI.Config
         [SerializeField] private Sprite m_buildUnavailable;
         [SerializeField] private Sprite m_plotLock;
 
+        [Header("Restoration HUD")]
+        [SerializeField] private Sprite m_menuChevron;
+        [SerializeField] private Sprite m_protocolCheck;
+
+        internal Sprite MenuChevron => m_menuChevron;
+        internal Sprite ProtocolCheck => m_protocolCheck;
+
         [Header("Construction")]
         [SerializeField] private Popup.Info.WorkQueuePopup m_workQueue;
         [SerializeField] private TMP_FontAsset m_workFont;
