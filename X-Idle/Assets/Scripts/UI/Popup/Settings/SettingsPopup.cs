@@ -23,14 +23,18 @@ namespace UI.Popup.Settings
             {
                 Node.TriggerEvent(new ShowPopupEventArgs(new ShowEmptyContext(PopupType.ConfirmResetProgress)));
             });
-            CreateLanguageRow();
+            if (Config.GameLocalizationSettings.Enabled)
+                CreateLanguageRow();
             base.Awake();
         }
 
         private void OnEnable()
         {
-            Loc.LanguageChanged += RefreshLanguage;
-            RefreshLanguage();
+            if (m_language)
+            {
+                Loc.LanguageChanged += RefreshLanguage;
+                RefreshLanguage();
+            }
             m_soundEffect.VolumeSlider.value = SoundSystem.Instance.EffectVolume;
             m_soundEffect.SoundValueLabel.text = UiFormat.Percent((int)(m_soundEffect.VolumeSlider.value * 100));
             m_soundMusic.VolumeSlider.value = SoundSystem.Instance.AmbientVolume;
@@ -50,7 +54,8 @@ namespace UI.Popup.Settings
 
         private void OnDisable()
         {
-            Loc.LanguageChanged -= RefreshLanguage;
+            if (m_language)
+                Loc.LanguageChanged -= RefreshLanguage;
             m_soundEffect.VolumeSlider.onValueChanged.RemoveAllListeners();
             m_soundMusic.VolumeSlider.onValueChanged.RemoveAllListeners();
         }

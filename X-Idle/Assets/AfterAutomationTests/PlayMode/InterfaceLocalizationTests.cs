@@ -6,6 +6,7 @@ using MadByteLabs.Localization;
 using NUnit.Framework;
 using TMPro;
 using UI;
+using UI.Config;
 using UI.Popup.Settings;
 using Unity.Localization;
 using UnityEditor;
@@ -18,8 +19,27 @@ namespace MadByteLabs.After.Automation.Tests
     {
         private const string Preference = "MadByteLabs.Localization.Language";
 
+        [TestCase(true, true)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(false, false)]
+        public void EditorAndBuildLanguageOptionsAreIndependent(bool editor, bool build)
+        {
+            var config = ScriptableObject.CreateInstance<GameLocalizationSettings>();
+            try
+            {
+                using var data = new SerializedObject(config);
+                data.FindProperty("m_enableInEditor").boolValue = editor;
+                data.FindProperty("m_enableInBuild").boolValue = build;
+                data.ApplyModifiedPropertiesWithoutUndo();
+                Assert.That(config.EnabledFor(true), Is.EqualTo(editor));
+                Assert.That(config.EnabledFor(false), Is.EqualTo(build));
+            }
+            finally { Object.DestroyImmediate(config); }
+        }
+
         [Test]
-        public async Task SettingsSwitchesBothWaysAndRefreshesVisibleLabels()
+        public async Task SettingsRespectTheConfiguredLanguageMode()
         {
             await Loc.InitializeAsync();
             var original = LocalizationSettings.SelectedLocale;
@@ -32,7 +52,13 @@ namespace MadByteLabs.After.Automation.Tests
             try
             {
                 foreach (var font in fonts.Keys) font.getFontFeatures = false;
-                await Loc.SetLanguageAsync("en");
+                var config = Resources.Load<GameLocalizationSettings>(nameof(GameLocalizationSettings));
+                Assert.That(config, Is.Not.Null);
+                Assert.That(GameLocalizationSettings.Enabled, Is.EqualTo(config.EnabledFor(true)));
+                if (GameLocalizationSettings.Enabled)
+                    await Loc.SetLanguageAsync("en");
+                else
+                    Assert.That(Loc.CurrentLanguage, Is.EqualTo("en"));
                 var viewport = new GameObject("Viewport", typeof(RectTransform)).GetComponent<RectTransform>();
                 viewport.SetParent(root.transform, false);
                 viewport.sizeDelta = new Vector2(1080, 1920);
@@ -42,6 +68,28 @@ namespace MadByteLabs.After.Automation.Tests
                 var labels = popup.GetComponentsInChildren<LocalizedText>(true);
                 Assert.That(labels.Length, Is.EqualTo(4));
                 var row = popup.Panel.Find("Language");
+                if (!GameLocalizationSettings.Enabled)
+                {
+                    Assert.That(row, Is.Null);
+                    PlayerPrefs.SetString(Preference, "uk");
+                    LocalizationSettings.SelectedLocale = LocalizationSettings.Instance.GetLocale("uk");
+                    Assert.That(Loc.CurrentLanguage, Is.EqualTo("en"));
+                    await Loc.SetLanguageAsync("uk");
+                    Assert.That(Loc.CurrentLanguage, Is.EqualTo("en"));
+                    await Loc.SetLanguageAsync("en");
+                    Assert.That(PlayerPrefs.GetString(Preference), Is.EqualTo("uk"));
+                    Assert.That(Loc.CurrentLanguage, Is.EqualTo("en"));
+                    Assert.That(Loc.Get(LocKeys.Settings.Title), Is.EqualTo("SETTINGS"));
+                    popup.gameObject.SetActive(false);
+                    popup.gameObject.SetActive(true);
+                    await Task.Yield();
+                    Assert.That(popup.Panel.Find("Language"), Is.Null);
+                    foreach (var label in labels)
+                        Assert.That(label.GetComponent<TMP_Text>().text, Is.EqualTo(Loc.Get(label.Key)));
+                    return;
+                }
+
+                Assert.That(row, Is.Not.Null);
                 var en = row.Find("en").GetComponent<Button>();
                 var uk = row.Find("uk").GetComponent<Button>();
                 foreach (var code in new[] { "uk", "en" })
