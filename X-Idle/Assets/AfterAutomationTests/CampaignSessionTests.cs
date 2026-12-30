@@ -141,6 +141,7 @@ namespace MadByteLabs.After.Automation.Tests
                     {
                         if (m_finale == null) FinishReport();
                         else m_finale.CheckFinish(this);
+                        m_capture?.Invoke(this, null);
                         // Independent post-finale check outside the measured session.
                         VerifyContinuedPlay();
                         m_rewards?.MeasureOutput(this);
@@ -191,6 +192,7 @@ namespace MadByteLabs.After.Automation.Tests
                     m_finale?.Observe(this, status);
                     if (!canPay || !status.IsReady) return;
                     var quote = m_app.GetRestorationQuote();
+                    if (quote.ObjectiveId == "3") m_capture?.Invoke(this, quote);
                     if (m_region?.Deplete(this, quote) == true || m_finale?.Deplete(this, quote) == true) return;
                     Assert.That(quote.CompletesObjective, Is.True);
                     Assert.That(m_app.ConfirmRestorationDelivery(quote), Is.EqualTo(DeliveryResult.Completed));

@@ -71,9 +71,9 @@ namespace MadByteLabs.After.Automation.Tests
         {
             using var trial = new OpeningTrial();
             var checks = trial.Catalog.Objectives[2].Buildings;
-            Assert.That(checks.Select(b => b.Building), Is.EqualTo(new[] { Greenhouse, WaterExtractor }));
-            if (sheet != Candidate.V1) Array.Reverse(checks);
-            if (sheet == Candidate.WaterFirst69) trial.Configure(Opening.Hq69);
+            Assert.That(checks.Select(b => b.Building), Is.EqualTo(new[] { WaterExtractor, Greenhouse }));
+            if (sheet != Candidate.WaterFirst69)
+                trial.RestoreLegacyOpening(keepWaterFirst: sheet == Candidate.WaterFirst);
             var prep = policy == Policy.PreparedSupply ? Preparation.Both : Preparation.Normal;
             var region = policy switch
             {

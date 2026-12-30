@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: RestorationCatalog
   m_EditorClassIdentifier: com.madbytelabs.data::Data.Restoration.RestorationCatalog
   SchemaVersion: 1
-  ContentVersion: 1
+  ContentVersion: 2
   Objectives:
   - Id: "1"
     PreviousId: ""
@@ -69,10 +69,10 @@ MonoBehaviour:
     Description: Secure food and clean water for the settlement.
     TargetSeconds: 7200
     Buildings:
-    - Building: 4
+    - Building: 8
       Level: 3
       Count: 1
-    - Building: 8
+    - Building: 4
       Level: 3
       Count: 1
     Territory: []

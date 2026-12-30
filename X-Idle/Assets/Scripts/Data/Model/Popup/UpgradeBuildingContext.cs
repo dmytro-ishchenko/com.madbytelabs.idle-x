@@ -14,7 +14,7 @@ namespace Data.Model.Popup
             Description = description;
             Level = level;
             Icon = icon;
-            Request = new BuildingProcessEventArgs(plot, level);
+            Request = new BuildingProcessEventArgs(plot, level, requirementsModel.Resources);
 
             DurationSeconds = durationSeconds;
             CanUpgrade = canUpgrade;

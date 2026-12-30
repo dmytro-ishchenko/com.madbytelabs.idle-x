@@ -80,17 +80,27 @@ namespace MadByteLabs.After.Automation.Tests
                 return copy;
             }
 
+            internal void RestoreLegacyOpening(bool keepWaterFirst = false)
+            {
+                var hq = CloneBuilding(BuildingType.MainBuilding);
+                JsonUtility.FromJsonOverwrite("{\"m_levelTwoCost\":0}", hq.BuildingContext.UpgradeCost.CostModels.Single());
+                if (keepWaterFirst) return;
+                Catalog.ContentVersion = 1;
+                Array.Reverse(Catalog.Objectives[2].Buildings);
+            }
+
             internal void Configure(Opening trial)
             {
+                // Preserve the 4.4 one-variable comparisons against v1.
+                if (trial != Opening.Hq69 && trial != Opening.Hq92) RestoreLegacyOpening();
                 switch (trial)
                 {
                     case Opening.Standard:
+                    case Opening.Hq69:
                         break;
                     case Opening.Hq92:
-                    case Opening.Hq69:
                         var hq = CloneBuilding(BuildingType.MainBuilding);
-                        var cost = hq.BuildingContext.UpgradeCost.CostModels.Single();
-                        JsonUtility.FromJsonOverwrite(trial == Opening.Hq92 ? "{\"m_cost\":80}" : "{\"m_cost\":60}", cost);
+                        JsonUtility.FromJsonOverwrite("{\"m_levelTwoCost\":92}", hq.BuildingContext.UpgradeCost.CostModels.Single());
                         break;
                     case Opening.Warehouse15:
                         var warehouse = CloneBuilding(BuildingType.Warehouse);
@@ -127,16 +137,12 @@ namespace MadByteLabs.After.Automation.Tests
                     m_cost = city.m_app.GetUpgradeBuildingContext(hq).RequirementsModel.Resources.Single().RequireAmount;
                 }
                 // Skipping the tutorial can complete 01 before ordering HQ2.
-                // The cloned price applies until that upgrade actually finishes.
                 if (!m_checkedHq3)
                 {
                     var app = city.m_app;
                     var hq = app.UserBuildingsData.BuildingsMap[city.m_hqId];
                     if (hq.Level == 2 && !hq.IsBusy)
                     {
-                        var copy = m_buildings.SingleOrDefault(b => b.BuildingContext.BuildingType == BuildingType.MainBuilding);
-                        if (copy)
-                            JsonUtility.FromJsonOverwrite("{\"m_cost\":100}", copy.BuildingContext.UpgradeCost.CostModels.Single());
                         Assert.That(app.GetUpgradeBuildingContext(hq).RequirementsModel.Resources.Single().RequireAmount,
                             Is.EqualTo(230).Within(.001));
                         m_checkedHq3 = true;

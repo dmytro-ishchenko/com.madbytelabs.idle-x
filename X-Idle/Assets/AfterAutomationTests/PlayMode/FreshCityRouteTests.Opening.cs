@@ -10,6 +10,7 @@ using TMPro;
 using UI.Controller;
 using UI.Enum;
 using UI.Popup.Create;
+using UI.Popup.Upgrade;
 using UnityEngine;
 using UnityEngine.TestTools;
 using R = Data.Enum.GameResourceType;
@@ -20,7 +21,7 @@ namespace MadByteLabs.After.Automation.Tests
     public sealed partial class FreshCityRouteTests
     {
         [UnityTest]
-        public IEnumerator OpeningWithCurrentTerms() => PlayOpening(115, false);
+        public IEnumerator OpeningWithLegacyTerms() => PlayOpening(115, false);
 
         [UnityTest]
         public IEnumerator OpeningWithWaterFirst() => PlayOpening(115, true);
@@ -29,18 +30,23 @@ namespace MadByteLabs.After.Automation.Tests
         public IEnumerator OpeningWithWaterFirstAndHq92() => PlayOpening(92, true);
 
         [UnityTest]
-        public IEnumerator OpeningWithWaterFirstAndHq69() => PlayOpening(69, true);
+        public IEnumerator OpeningWithCurrentTerms() => PlayOpening(69, true);
 
         private IEnumerator PlayOpening(int hqPrice, bool waterFirst, int gateSeconds = 0,
             SupplyRoute supply = SupplyRoute.None)
         {
             var catalog = Object.Instantiate(RestorationCatalog.Load());
-            BuildingTemplate discount = null;
+            BuildingTemplate legacyHq = null;
             try
             {
                 var checks = catalog.Objectives[2].Buildings;
-                if (waterFirst)
-                    catalog.Objectives[2].Buildings = checks.OrderByDescending(b => b.Building == WaterExtractor).ToArray();
+                Assert.That(catalog.ContentVersion, Is.EqualTo(2));
+                Assert.That(checks.First().Building, Is.EqualTo(WaterExtractor));
+                if (!waterFirst)
+                {
+                    catalog.ContentVersion = 1;
+                    System.Array.Reverse(checks);
+                }
                 if (supply == SupplyRoute.Prepared420)
                     catalog.Objectives.Single(o => o.Id == "7").Delivery.Single().Amount = 420;
                 CreateSession(fastTimers: false, restoration: catalog);
@@ -49,12 +55,12 @@ namespace MadByteLabs.After.Automation.Tests
                 AssertStart();
                 var hq = Building(MainBuilding);
                 var original = (BuildingTemplate)hq.Template;
-                if (hqPrice != 115)
+                if (hqPrice != 69)
                 {
-                    discount = Object.Instantiate(original);
-                    var cost = discount.BuildingContext.UpgradeCost.CostModels.Single();
-                    JsonUtility.FromJsonOverwrite(hqPrice == 92 ? "{\"m_cost\":80}" : "{\"m_cost\":60}", cost);
-                    hq.SetTemplate(discount);
+                    legacyHq = Object.Instantiate(original);
+                    var cost = legacyHq.BuildingContext.UpgradeCost.CostModels.Single();
+                    JsonUtility.FromJsonOverwrite(hqPrice == 92 ? "{\"m_levelTwoCost\":92}" : "{\"m_levelTwoCost\":0}", cost);
+                    hq.SetTemplate(legacyHq);
                 }
 
                 yield return EnterCityCore();
@@ -78,6 +84,10 @@ namespace MadByteLabs.After.Automation.Tests
                 yield return Hint(guide, "hq.review");
                 TapTarget(guide.FindTarget("focus"));
                 yield return Hint(guide, "hq.confirm");
+                var labels = Field<Transform>(Find<UpgradeBuildingPopup>(), "m_requirementRows")
+                    .GetComponentsInChildren<TMP_Text>();
+                Assert.That(labels.Any(label => label.text.EndsWith($" / {hqPrice}", System.StringComparison.Ordinal)),
+                    Is.True, "The displayed HQ2 price must match the debit.");
                 float before = Stock(R.Scrap);
                 TapTarget(guide.FindTarget("focus"));
                 Assert.That(Stock(R.Scrap), Is.EqualTo(before - hqPrice).Within(.001));
@@ -145,7 +155,7 @@ namespace MadByteLabs.After.Automation.Tests
             }
             finally
             {
-                if (discount) Object.DestroyImmediate(discount);
+                if (legacyHq) Object.DestroyImmediate(legacyHq);
                 Object.DestroyImmediate(catalog);
             }
         }

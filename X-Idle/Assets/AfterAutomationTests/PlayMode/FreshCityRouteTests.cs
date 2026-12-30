@@ -1213,7 +1213,7 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(m_data.CrewCount, Is.EqualTo(1));
             Assert.That(m_data.QueueCapacity, Is.Zero);
             yield return PlayRoute("default", useDefaultTimers: true);
-            Assert.That(m_ticks.Seconds, Is.EqualTo(1661), "First paid clearance, including the collapse deadline.");
+            Assert.That(m_ticks.Seconds, Is.EqualTo(1560), "First paid clearance, including the collapse deadline.");
             Assert.That(m_data.ActiveJobs, Is.Empty);
             Assert.That(m_data.QueuedJobs, Is.Empty);
         }
@@ -2650,7 +2650,7 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(Building(BuildingType.MainBuilding).Level, Is.EqualTo(2));
             if (useDefaultTimers)
             {
-                Assert.That(m_ticks.Seconds, Is.EqualTo(437), "Tutorial completion at HQ level 2.");
+                Assert.That(m_ticks.Seconds, Is.EqualTo(337), "Tutorial completion at HQ level 2.");
                 Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Completed));
                 Assert.That(m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Tutorial.Completed,
                     Does.Contain("hq.confirm"));
@@ -2806,7 +2806,7 @@ namespace MadByteLabs.After.Automation.Tests
             if (type == BuildingType.MainBuilding)
             {
                 Assert.That(costs.Single().ResourceType, Is.EqualTo(GameResourceType.Scrap));
-                Assert.That(costs.Single().RequireAmount, Is.EqualTo(115 * level).Within(0.001));
+                Assert.That(costs.Single().RequireAmount, Is.EqualTo(level == 1 ? 69 : 115 * level).Within(0.001));
             }
             SelectPlot(building.Id);
             Click(Find<SelectBuildingPopup>(), "m_upgrade");

@@ -51,7 +51,8 @@ namespace Data.Factory
                    user.UserPlaceHolderData.PlaceHolderDataMap.TryGetValue(building.Id, out var plot) &&
                    ReferenceEquals(plot, args.ExpectedPlot) && plot.DistrictOwner == building.DistrictOwner &&
                    plot.Status == PlaceHolderStatus.Occupied &&
-                   DataUtility.MeetsUpgradeRequirements(user.UserBuildingsData, building);
+                   DataUtility.MeetsUpgradeRequirements(user.UserBuildingsData, building) &&
+                   (!args.HasReview || DataUtility.TryGetUpgradeCosts(building, out var prices) && args.MatchesReview(prices));
         }
 
         public bool TryCreateBuilding(DistrictName districtName, UserData userData, BuildingProcessEventArgs args,
@@ -112,7 +113,7 @@ namespace Data.Factory
                 {
                     var type = cost.GameResource.GameResourceType;
                     refunds[type] = refunds.GetValueOrDefault(type) +
-                                    DataUtility.UpgradeResourceCost(cost.Cost, level, cost.CostGrowth) * 0.5f;
+                                    DataUtility.UpgradeResourceCost(cost, level) * 0.5f;
                 }
             }
 

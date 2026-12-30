@@ -57,10 +57,7 @@ namespace MadByteLabs.After.Automation.Tests
         {
             internal void ConfigureIndustry(Industry scenario)
             {
-                if (scenario == Industry.V1) return;
-                Configure(Opening.Hq69);
-                var third = Catalog.Objectives[2];
-                third.Buildings = third.Buildings.OrderByDescending(b => b.Building == WaterExtractor).ToArray();
+                if (scenario == Industry.V1) RestoreLegacyOpening();
 
                 void ScaleInput(BuildingType producer, R resource)
                 {

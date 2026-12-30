@@ -104,7 +104,7 @@ namespace MadByteLabs.After.Automation.Tests
             CollectionAssert.AreEqual(rewardedJobs, m_jobs, "Different route, plot, level or duration");
             m_comparison.Insert(0, "economy,objective,available_s,completed_s,target_s,jobs,work_s,wait_s,job_costs,delivery," +
                 "scrap_left,energy_left,food_left,water_left,parts_left,data_left,scrap_produced,parts_produced,save_bytes");
-            File.WriteAllLines(Path.Combine("Library", "RestorationComparison.csv"), m_comparison);
+            File.WriteAllLines(Path.Combine("Library", "RestorationComparisonV2.csv"), m_comparison);
         }
 
         private void RunRoute(bool migrate)
@@ -233,7 +233,7 @@ namespace MadByteLabs.After.Automation.Tests
 
             m_rows.Insert(0, "objective,elapsed_s,stage_work_s,occupied,free,stage_job_costs,delivery," +
                 "cap_scrap,cap_energy,cap_food,cap_water,cap_parts,cap_data,min_scrap_produced,min_parts_produced");
-            string file = m_control ? "RestorationAudit.csv" : "RestorationEconomy.csv";
+            string file = m_control ? "RestorationAuditV2.csv" : "RestorationEconomyV2.csv";
             var report = Path.Combine("Library", file);
             File.WriteAllLines(report, m_rows);
             // Compare deterministic prices, durations, slots and capacities. Waiting and net output
@@ -432,6 +432,13 @@ namespace MadByteLabs.After.Automation.Tests
         {
             for (int next = model.Level + 1; next <= target; next++)
             {
+                if (model.Template.BuildingContext.BuildingType == MainBuilding)
+                {
+                    int price = next switch { 2 => 69, 3 => 230, 4 => 345, 5 => 460, _ => throw new ArgumentOutOfRangeException() };
+                    var cost = m_app.GetUpgradeBuildingContext(model).RequirementsModel.Resources.Single();
+                    Assert.That(cost.ResourceType, Is.EqualTo(R.Scrap));
+                    Assert.That(cost.RequireAmount, Is.EqualTo(price).Within(.001));
+                }
                 var args = new BuildingProcessEventArgs(m_app.UserPlaceHolderData[model.Id], model.Level);
                 Complete(model.Id, ConstructionJobKind.Upgrade, next, () => m_app.BuildingProcess(args));
                 Assert.That(model.Level, Is.EqualTo(next));

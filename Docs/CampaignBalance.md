@@ -4,6 +4,8 @@
 
 [Stage 3 verification](RestorationVerification.md) · [Paired runs](RestorationComparison.csv) · [Campaign catalog](../X-Idle/Assets/AssetDataBase/Resources/Restoration/RestorationCatalog.asset) · [Work timers](../X-Idle/Assets/AssetDataBase/Resources/ConstructionBalance.asset)
 
+**Current game content** · [4.11 approved terms](#411-approved-campaign-terms-in-unity) · v2. Earlier sections record the baseline and isolated trials.
+
 ## 4.0 Starting point
 
 The branch starts with the approved catalog v1. The planning check reran `RestorationCatalogTests` and `RestorationAuditTests` in Unity Edit Mode. All 49 passed. Both fresh profiles completed the same 98 jobs and eight deliveries. The migrated profile recovered its finale from backup.
@@ -815,6 +817,54 @@ The CSV records elapsed seconds, order submission times, both longest waits, que
 - Until approval there is no runtime migration to undo. The original production snapshot is `4b9863daa`. This step adds only Editor test code, measurements and the decision sheet.
 
 **Unity Editor 6000.7.0f1.** Edit Mode passed 57 scheduled, opening and regression tests plus five continuous tests. The new cases produced 39 full campaign rows. Play Mode passed ten selected tests on the production UI and isolated scenarios, including the three opening variants, two offline starts, separate payments, regional recovery, checklist fit, 12 h production and play after the finale. The complete schedules use Edit Mode simulation. Migration and rollback are proposed for 4.11. No player build or publication.
+
+## 4.11 Approved campaign terms in Unity
+
+**Content v2** applies the WaterFirst69 sheet from 4.10. The catalog schema remains 1 and the save schema remains 8. The existing save reader can apply the new presentation order and price without rewriting the history of earlier objectives.
+
+| Change | v1 | v2 |
+| --- | --- | --- |
+| HQ L1 → L2 | 115 Scrap | 69 Scrap |
+| HQ L2 → L3 → L4 → L5 | 230, 345, 460 Scrap | 230, 345, 460 Scrap |
+| First shortcut on 03 when neither producer exists | Greenhouse | Water Extractor |
+| Both building checks on 03 | L3 each | L3 each |
+| Offline limits, job durations, deliveries, rewards, IDs, story and artwork | Original | Unchanged |
+
+The [HQ template](../X-Idle/Assets/AssetDataBase/Buildings/MainBuilding.asset) defines the price for the first upgrade. A zero override on other cost lines preserves their existing formula. The shared price calculation covers eligibility, the tutorial, the review, the debit and the scheduler. When a price changes after a popup opens, its request is rejected without starting work or spending stock. Reopening the review uses the current terms.
+
+### Saved cities and rollback
+
+[Compatibility cases](../X-Idle/Assets/AfterAutomationTests/CampaignSessionTests.Compatibility.cs) exercise both v1 → v2 and v2 → a test-only revision 3 carrying the original terms. Only v2 is configured in the game.
+
+| State | Checked behavior |
+| --- | --- |
+| HQ L1, no order | One Scrap below the new price blocks the upgrade. Exact stock buys one 30 s job. A stale review and a repeated request spend nothing. |
+| Paid HQ2 | Reopening five seconds into the job preserves its ID, remaining 25 s, original debit and final balance on another restart. |
+| Waiting HQ2 | The job keeps its ID and starts at the current price once the crew is available. This test enables a waiting slot on copies because a regular HQ1 city has none. |
+| Active 03 | Both buildings still count. A previous review expires. The new review charges 50 Food and 60 Water once, records the new content version and preserves the older 02 receipt. A damaged primary recovers at 04 from backup. |
+| Finished 10 | All eight receipts, ten completed objectives, journal milestones, three crews, two slots, 12 h offline limit, production grant and archive survive. The next Scrap Yard upgrade finishes in 45 s. |
+| Pre-Protocol save | A schema 6 city with both starter producers migrates, reaches 10 and recovers the completed city from backup. |
+
+For a full rollback keep this reader and the review check. Set the first-upgrade override to zero, return Greenhouse to the first position and assign the next unused content version. A price-only rollback can keep the Water-first order. Preserve paid work and old receipts in both cases. No rollback asset, backup replacement or player profile edit is part of this commit.
+
+### Results and reference data
+
+| Measurement | v1 | v2 |
+| --- | ---: | ---: |
+| Guided HQ2 completion | 07:17 | 05:37 |
+| First reward | 07:42 | 06:01 |
+| Manual delivery 02 | 11:18 | 09:38 |
+| Water Extractor order | 13:10 | 11:29 |
+| First paid clearance on the separate tutorial route | 27:41 | 26:00 |
+| Regular campaign with HQ4 priority | 157 h, 21 visits | 150 h, 20 visits |
+| Serial audit with rewards | 38:07:40 | 38:05:10 |
+| Serial audit with economic modifiers disabled | 38:45:10 | 38:42:40 |
+
+Opening times use minutes and seconds. Serial times use hours, minutes and seconds. The fixed serial polling intervals differ from the three-visit schedule. The 98-job serial comparison changes the 02 work subtotal from 186 to 140 Scrap. Its separate 60 Scrap delivery stays intact.
+
+The v1 [audit](RestorationAudit.csv), [rewarded run](RestorationEconomy.csv) and [paired comparison](RestorationComparison.csv) remain available. The v2 [audit](RestorationAuditV2.csv), [rewarded run](RestorationEconomyV2.csv) and [paired comparison](RestorationComparisonV2.csv) come from the Unity Editor. Stable price, duration, slot and capacity columns are checked against the versioned files. The catalog tests verify identical deliveries against both versions.
+
+**Unity Editor 6000.7.0f1.** The final selected runs passed 290/290 Edit Mode and 9/9 Play Mode tests. Both scheduled order policies finished in 150 h for Regular with or without the tutorial, 229 h for Sparse and 240 h for MissedEvening. The first Play Mode run reached the paid clearance at 1,560 s, one second earlier than the initial estimate. The replay checks the observed deadline together with the actual charges and unlocked plot. Play Mode also checks the displayed HQ2 price and debit for both versions. All tests used isolated cities. Full regression, parity where applicable and profiling remain in 4.12. No player build or publication.
 
 ## Steps and approval points
 

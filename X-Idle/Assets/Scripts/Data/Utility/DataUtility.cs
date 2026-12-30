@@ -66,12 +66,14 @@ namespace Data.Utility
             foreach (var item in items)
             {
                 var type = item?.GameResource?.GameResourceType ?? GameResourceType.None;
-                if (type == GameResourceType.None || item.Cost < 0 || item.CostGrowth < 0)
+                if (type == GameResourceType.None || item.Cost < 0 || item.CostGrowth < 0 ||
+                    !float.IsFinite(item.Cost) || !float.IsFinite(item.CostGrowth) ||
+                    !float.IsFinite(item.LevelTwoCost) || item.LevelTwoCost < 0)
                 {
                     return false;
                 }
 
-                var amount = UpgradeResourceCost(item.Cost, building.Level, item.CostGrowth);
+                var amount = UpgradeResourceCost(item, building.Level);
                 var total = costs.GetValueOrDefault(type) + amount;
                 if (!float.IsFinite(total))
                 {
@@ -212,9 +214,11 @@ namespace Data.Utility
                 new RequirementsModel(buildings, resources), canUpgrade, durationSeconds);
         }
 
-        internal static float UpgradeResourceCost(float cost, int buildingLevel, float costGrowth)
+        internal static float UpgradeResourceCost(ResourceCostModel cost, int buildingLevel)
         {
-            return cost * costGrowth * buildingLevel;
+            return buildingLevel == 1 && cost.LevelTwoCost > 0
+                ? cost.LevelTwoCost
+                : cost.Cost * cost.CostGrowth * buildingLevel;
         }
 
         static float GetMainBuildingBonus(int level, float levelMultiplier)

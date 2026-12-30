@@ -46,6 +46,10 @@ namespace MadByteLabs.After.Automation.Tests
         {
             Assert.That(RestorationValidator.Check(m_catalog), Is.Empty);
             CollectionAssert.AreEqual(Enumerable.Range(1, 10).Select(i => i.ToString()), Goals.Select(g => g.Id));
+            Assert.That(m_catalog.ContentVersion, Is.EqualTo(2));
+            CollectionAssert.AreEqual(new[] { BuildingType.WaterExtractor, BuildingType.Greenhouse },
+                Goals[2].Buildings.Select(b => b.Building));
+            Assert.That(Goals[2].Buildings.All(b => b.Level == 3 && b.Count == 1), Is.True);
             Assert.That(Goals[2].Stock.Single().Amount, Is.EqualTo(50));
             Assert.That(Goals[2].Delivery.Single(d => d.Resource == GameResourceType.Food).Amount, Is.EqualTo(50));
             var gate = Goals[4].Territory.Single();
@@ -67,10 +71,11 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(Goals[4].Reward.Unlocks.Single().Value, Is.EqualTo(2));
         }
 
-        [Test]
-        public void ReferenceDeliveriesMatchTheUnityAudit()
+        [TestCase("RestorationAudit.csv")]
+        [TestCase("RestorationAuditV2.csv")]
+        public void ReferenceDeliveriesMatchTheUnityAudit(string file)
         {
-            var rows = File.ReadAllLines(Path.Combine("..", "Docs", "RestorationAudit.csv"));
+            var rows = File.ReadAllLines(Path.Combine("..", "Docs", file));
             int column = Array.IndexOf(rows[0].Split(','), "delivery");
             Assert.That(column, Is.GreaterThanOrEqualTo(0));
             Assert.That(rows.Length, Is.EqualTo(Goals.Length + 1));
