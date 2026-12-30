@@ -13,7 +13,7 @@ namespace Data.Narrative
         private readonly HashSet<string> m_external;
         private readonly ILookup<string, DialogueLine> m_pools;
 
-        internal static DialogueSelector Create(DialogueCatalog catalog)
+        internal static DialogueSelector Create(DialogueCatalog catalog, DialogueLine[] milestones = null)
         {
             if (!catalog || !catalog.Cast || !catalog.Lore || catalog.Lines == null || catalog.Lines.Length == 0 ||
                 catalog.Locales == null || catalog.Locales.Length == 0 || catalog.Locales.Any(string.IsNullOrWhiteSpace))
@@ -24,11 +24,11 @@ namespace Data.Narrative
                     part.ContentVersion != NarrativeCatalog.CurrentContentVersion)
                     return null;
 
-            var selector = new DialogueSelector(catalog);
+            var selector = new DialogueSelector(catalog, milestones);
             return selector.m_lines.Count == 0 ? null : selector;
         }
 
-        private DialogueSelector(DialogueCatalog catalog)
+        private DialogueSelector(DialogueCatalog catalog, DialogueLine[] milestones)
         {
             m_external = new HashSet<string>((catalog.Lore.ExternalFlags ?? Array.Empty<string>())
                 .Where(id => !string.IsNullOrWhiteSpace(id)));
@@ -41,7 +41,13 @@ namespace Data.Narrative
                 .Where(c => c.Portrait && Translated(c.Names) && Translated(c.Roles))
                 .ToDictionary(c => c.Id);
             m_facts = Approved(catalog.Lore.Facts, retired).ToDictionary(f => f.Id);
-            m_lines = Approved(catalog.Lines, retired)
+            var lines = catalog.Lines.Where(l => l != null && !RestorationStory.IsLine(l.Id) &&
+                l.EventKey != RestorationStory.EventKey);
+            if (milestones != null)
+                lines = lines.Concat(milestones.Where(l => l != null && RestorationStory.IsLine(l.Id) &&
+                    l.EventKey == RestorationStory.EventKey && l.RequiredDialogueIds?.Length == 0 &&
+                    l.RequiredFlags?.Length == 0 && l.GrantedFlags?.Length == 0 && l.SourceFactIds?.Length > 0));
+            m_lines = Approved(lines.ToArray(), retired)
                 .Where(l => !string.IsNullOrWhiteSpace(l.EventKey) && m_cast.ContainsKey(l.SpeakerId ?? "") &&
                             l.Weight > 0 && System.Enum.IsDefined(typeof(DialogueCategory), l.Category) &&
                             Translated(l.Translations) && l.GrantedFlags != null &&
@@ -49,7 +55,8 @@ namespace Data.Narrative
                             (l.EventKey != DialogueCatalog.StoryClue ||
                              DialogueCatalog.IndependentClue(l, m_external, m_facts)))
                 .ToDictionary(l => l.Id);
-            m_pools = m_lines.Values.OrderBy(l => l.Id, StringComparer.Ordinal).ToLookup(l => l.EventKey);
+            m_pools = m_lines.Values.Where(l => l.EventKey != RestorationStory.EventKey)
+                .OrderBy(l => l.Id, StringComparer.Ordinal).ToLookup(l => l.EventKey);
 
             bool Translated(Translation[] translations) => translations != null &&
                 catalog.Locales.All(locale => translations.Count(t => t != null && t.Locale == locale &&
@@ -61,15 +68,31 @@ namespace Data.Narrative
                 .GroupBy(r => r.Id).Where(group => group.Count() == 1).Select(group => group.First())
                 .Where(r => !retired.Contains(r.Id) && r.Status is Approval.Approved or Approval.Published);
 
-        internal DialogueCard Card(DialogueDecision decision, NarrativeEvent entry)
+        internal DialogueDecision Milestone(string id, DialogueProgress progress)
         {
+            if (!TryGetLine(id, out var line) || line.EventKey != RestorationStory.EventKey ||
+                !Eligible(line, progress)) return null;
+            var speaker = m_cast[line.SpeakerId];
+            var copy = new JournalText(line.SpeakerId, Local(speaker.Names), Local(speaker.Roles),
+                Local(line.Translations));
+            return new DialogueDecision(DialogueDecision.CluePrefix + id, DialogueResult.Reserved,
+                id, NarrativeCatalog.CurrentContentVersion, copy);
+        }
+
+        private string Local(Translation[] values) => values.First(t => t.Locale == m_locale).Text;
+
+        internal DialogueCard Card(DialogueDecision decision, NarrativeEvent entry, string site = null)
+        {
+            bool milestone = RestorationStory.IsLine(decision.LineId);
+            string expectedKey = entry?.EventKey ?? (milestone ? RestorationStory.EventKey : DialogueCatalog.StoryClue);
             if (decision.ContentVersion != NarrativeCatalog.CurrentContentVersion ||
-                !TryGetLine(decision.LineId, out var line) ||
-                line.EventKey != (entry?.EventKey ?? DialogueCatalog.StoryClue))
+                !TryGetLine(decision.LineId, out var line) || line.EventKey != expectedKey)
                 return null;
 
+            if (milestone && decision.Copy is { } copy)
+                return new DialogueCard(line.Id, site, Portrait(copy.SpeakerId), copy.Speaker, copy.Role, copy.Text);
+
             var speaker = m_cast[line.SpeakerId];
-            string Local(Translation[] values) => values.First(t => t.Locale == m_locale).Text;
             return new DialogueCard(line.Id, entry?.PlotId, speaker.Portrait,
                 Local(speaker.Names), Local(speaker.Roles), Local(line.Translations));
         }

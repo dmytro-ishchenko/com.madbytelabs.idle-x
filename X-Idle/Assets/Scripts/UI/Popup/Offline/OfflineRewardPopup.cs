@@ -70,7 +70,8 @@ namespace UI.Popup.Offline
 
         private void PopulateWork(OfflineReward model)
         {
-            bool show = model.CompletedJobs.Count > 0 || model.StartedJobs.Count > 0;
+            bool show = model.CompletedJobs.Count > 0 || model.StartedJobs.Count > 0 ||
+                        model.CompletedObjectives.Count > 0;
             if (show && m_workBlock == null)
             {
                 // Reuse the report's existing responsive section before binding its resource rows.
@@ -89,6 +90,9 @@ namespace UI.Popup.Offline
 
             m_workBlock.Panel.SetActive(show);
             m_workDivider.SetActive(show);
+            foreach (var title in model.CompletedObjectives)
+                AddRow(m_workBlock, UIConfig.Instance.TutorialArtwork.BuildingRequirement,
+                    $"Restoration\n<size=80%>{title}</size>", "Complete");
             foreach (var job in model.CompletedJobs)
                 AddWork(job, job.Kind switch
                 {

@@ -199,6 +199,7 @@ namespace UI.Popup.Info
 
         private static string Context(JournalEntry entry)
         {
+            if (entry.Milestone != null) return entry.Milestone;
             string Words(object value) => System.Text.RegularExpressions.Regex.Replace(value.ToString(), "(?<!^)[A-Z]", " $0");
             string district = entry.District.HasValue ? Words(entry.District) + "  /  " : "";
             if (entry.Kind == NarrativeEventKind.HeadquartersIntroduced)

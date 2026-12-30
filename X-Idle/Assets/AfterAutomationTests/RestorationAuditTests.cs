@@ -9,6 +9,7 @@ using Data.Enum;
 using Data.Events;
 using Data.Loader;
 using Data.Model;
+using Data.Narrative;
 using Data.Processor;
 using Data.Restoration;
 using Data.Utility;
@@ -252,7 +253,9 @@ namespace MadByteLabs.After.Automation.Tests
             var saved = new UserDataLoader(Path.Combine(m_folder, "SaveModel.json")).Load(m_assets).Restoration;
             Assert.That(saved.Completed.Count, Is.EqualTo(id));
             Assert.That(saved.Completed.Last().RewardId, Is.EqualTo(objective.Reward.Id));
-            Assert.That(saved.Completed.Last().StoryPending, Is.True);
+            Assert.That(saved.Completed.Any(c => c.StoryPending), Is.False);
+            CollectionAssert.AreEqual(saved.Completed.Select(c => RestorationStory.Id(c.ObjectiveId)),
+                ((IDialogueJournal)m_app).Entries.Where(e => e.Milestone != null).Reverse().Select(e => e.Id));
             Assert.That(saved.Receipts.Count(r => r.ObjectiveId == objective.Id), Is.EqualTo(delivery.Length == 0 ? 0 : 1));
             Assert.That(saved.CurrentObjectiveId, Is.EqualTo(id == 10 ? null : (id + 1).ToString()));
             Assert.That(m_app.CrewCount, Is.EqualTo(id >= 8 ? 3 : id >= 4 ? 2 : 1), objective.Title);

@@ -134,7 +134,7 @@ namespace Data
                 catalog = DialoguePreview.Catalog;
             m_preview = DialoguePreview.IsPreview(catalog);
 #endif
-            m_selector = DialogueSelector.Create(catalog);
+            m_selector = DialogueSelector.Create(catalog, RestorationStory.Load());
             if (!m_restorationCatalog)
                 m_restorationCatalog = RestorationCatalog.Load();
             LoadSaveData();
@@ -483,7 +483,15 @@ namespace Data
             // Persist exactly the interval that was simulated, even across a clock rollback.
             long nowMs = UtcMilliseconds;
             m_offlineReward = m_userDataProcessor.SimulateOffline(TimeWatermarkMs, nowMs, m_scheduler);
-            SaveUserData(nowMs);
+            int before = m_userData.Restoration?.Completed.Count ?? 0;
+            if (SaveUserData(nowMs) && m_restorationCatalog)
+            {
+                foreach (var completion in m_userData.Restoration.Completed.Skip(before))
+                {
+                    var goal = Array.Find(m_restorationCatalog.Objectives, o => o?.Id == completion.ObjectiveId);
+                    if (goal != null) m_offlineReward.AddObjective(goal.Title);
+                }
+            }
         }
 
         internal void AdvanceStory(RevealStage stage, params string[] flags)
@@ -527,7 +535,8 @@ namespace Data
                 bool priority = entry == null || entry.Kind == NarrativeEventKind.HeadquartersIntroduced;
                 if (!priority && next != null)
                     continue;
-                var card = m_selector.Card(decision, entry);
+                var site = RestorationStory.Site(decision.LineId, m_restorationCatalog, district);
+                var card = m_selector.Card(decision, entry, site);
                 if (card == null)
                     continue;
                 if (priority)
@@ -671,6 +680,7 @@ namespace Data
             if (current != null)
                 checkpoint.Restoration.CurrentObjectiveId = current.Id;
 
+            m_userData.StageMilestones(checkpoint, m_selector);
             bool capacityChanged = false;
             bool saved = m_userDataLoader.Save(checkpoint);
             if (saved)

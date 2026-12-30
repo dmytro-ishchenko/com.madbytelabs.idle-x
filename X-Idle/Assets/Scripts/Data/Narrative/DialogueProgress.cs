@@ -248,6 +248,16 @@ namespace Data.Narrative
             }
         }
 
+        // The saved snapshot may contain new milestone decisions appended after ordinary city events.
+        internal void AcceptMilestones(DialogueSave saved)
+        {
+            if (saved.Decisions.Count == m_decisions.Count) return;
+            while (m_decisions.Count < saved.Decisions.Count)
+                Record(saved.Decisions[m_decisions.Count]);
+            m_indexedDecisions = m_decisions.Count;
+            m_dirty = true;
+        }
+
         private void Record(DialogueDecision decision)
         {
             m_processed.Add(decision.EventId);

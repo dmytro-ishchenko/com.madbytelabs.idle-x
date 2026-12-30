@@ -16,6 +16,10 @@ namespace Data.Model.Popup
             ChangedPlots = changedPlots;
         }
 
+        private readonly List<string> m_objectives = new();
+        public IReadOnlyList<string> CompletedObjectives => m_objectives;
+        internal void AddObjective(string title) => m_objectives.Add(title);
+
         public IReadOnlyList<ConstructionJob> StartedJobs { get; }
         public IReadOnlyList<ConstructionJob> CompletedJobs { get; }
         public IReadOnlyCollection<string> ChangedPlots { get; }

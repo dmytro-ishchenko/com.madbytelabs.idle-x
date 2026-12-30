@@ -205,10 +205,18 @@ namespace Data.Model
 #endif
         }
 
+        internal void StageMilestones(SaveModel snapshot, DialogueSelector selector)
+        {
+            // The isolated narrative preview cannot consume the city's pending story markers.
+            if (Dialogue == m_dialogue)
+                RestorationStory.Stage(snapshot.Restoration, snapshot.Dialogue, m_dialogue, selector);
+        }
+
         internal void AcceptRestoration(SaveModel snapshot, bool paid)
         {
             if (snapshot.Restoration.Completed.Count != Restoration.Completed.Count)
                 UserBuildingsData.Economy = new RestorationEconomy(snapshot.Restoration);
+            m_dialogue.AcceptMilestones(snapshot.Dialogue);
             Restoration = snapshot.Restoration;
             if (paid)
                 foreach (var resource in snapshot.Resources)

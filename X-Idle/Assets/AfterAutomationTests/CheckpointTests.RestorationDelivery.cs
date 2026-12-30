@@ -4,6 +4,7 @@ using System.Linq;
 using After.Restoration.Editor;
 using Data;
 using Data.Loader;
+using Data.Narrative;
 using Data.Persistent;
 using Data.Restoration;
 using NUnit.Framework;
@@ -83,7 +84,9 @@ namespace MadByteLabs.After.Automation.Tests
             var completion = committed.Restoration.Completed.Single();
             Assert.That(receipt.ObjectiveId, Is.EqualTo(completion.ObjectiveId));
             Assert.That(receipt.TimeMs, Is.EqualTo(completion.CompletedAtUtcMs));
-            Assert.That(completion.StoryPending, Is.True);
+            Assert.That(completion.StoryPending, Is.False);
+            Assert.That(committed.Dialogue.Decisions.Single(d => RestorationStory.IsLine(d.LineId)).LineId,
+                Is.EqualTo(RestorationStory.Id(completion.ObjectiveId)));
             Assert.That(completion.Modifiers.Single().Kind, Is.EqualTo(ModifierKind.RecipeWaterSavingPercent));
             Assert.That(committed.Resources.Single(r => r.ResourceType == R.Food).Amount, Is.Zero);
             Assert.That(Read(".bak").Restoration.Receipts, Is.Empty);
@@ -189,6 +192,7 @@ namespace MadByteLabs.After.Automation.Tests
             CollectionAssert.AreEquivalent(new[] { (R.Food, 50), (R.Water, 20) }, first.Payment);
             app.UserResources.SetGameResource(R.Water, 40);
             Assert.That(app.ConfirmRestorationDelivery(first), Is.EqualTo(DeliveryResult.Contributed));
+            Assert.That(Read().Dialogue.Decisions.Any(d => RestorationStory.IsLine(d.LineId)), Is.False);
             Assert.That(app.ConfirmRestorationDelivery(first), Is.EqualTo(DeliveryResult.StaleQuote));
             Assert.That(app.UserResources.GetGameResourceValue(R.Water), Is.EqualTo(20));
             Assert.That(Read().Restoration.Completed, Is.Empty);
@@ -283,11 +287,16 @@ namespace MadByteLabs.After.Automation.Tests
             Advance(5);
             Assert.That(app.Restoration.ObjectiveId, Is.EqualTo("6"));
             Assert.That(app.UserResources.GetGameResourceValue(R.Data), Is.Zero);
-            ReloadDeliveryCity();
+            var reopened = ReloadDeliveryCity();
+            var firstSignal = ((IDialogueFeed)reopened).Peek(Data.Enum.DistrictName.Ironworks);
+            Assert.That(firstSignal.PlotId, Is.EqualTo(gateId));
+            Assert.That(firstSignal.Speaker, Is.EqualTo("Iris"));
             var progress = Read().Restoration;
             Assert.That(progress.Receipts, Is.Empty);
             Assert.That(progress.Completed.Single().ObjectiveId, Is.EqualTo("5"));
-            Assert.That(progress.Completed.Single().StoryPending, Is.True);
+            Assert.That(progress.Completed.Single().StoryPending, Is.False);
+            Assert.That(Read().Dialogue.Decisions.Single(d => RestorationStory.IsLine(d.LineId)).LineId,
+                Is.EqualTo(RestorationStory.Id("5")));
             var grant = progress.Completed.Single().Unlocks.Single();
             Assert.That(grant.Kind, Is.EqualTo(UnlockKind.MinimumQueueSlots));
             Assert.That(grant.Value, Is.EqualTo(2));

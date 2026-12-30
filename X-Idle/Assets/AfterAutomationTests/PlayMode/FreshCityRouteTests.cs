@@ -138,7 +138,10 @@ namespace MadByteLabs.After.Automation.Tests
             var speaker = Field<TMP_Text>(view, "m_name");
             var portrait = Field<Image>(view, "m_portrait");
             int count = 0;
-            foreach (var line in pack.Lines)
+            var stories = RestorationStory.Load();
+            Assert.That(pack.Lines.Length, Is.EqualTo(1380));
+            Assert.That(stories.Length, Is.EqualTo(10));
+            foreach (var line in pack.Lines.Concat(stories))
             {
                 var person = people[line.SpeakerId];
                 var card = new DialogueCard(line.Id, null, person.Portrait,
@@ -160,7 +163,7 @@ namespace MadByteLabs.After.Automation.Tests
                     yield return null;
             }
             view.Hide();
-            Assert.That(count, Is.EqualTo(1380));
+            Assert.That(count, Is.EqualTo(pack.Lines.Length + stories.Length));
         }
 
         [UnityTest]
@@ -1920,6 +1923,85 @@ namespace MadByteLabs.After.Automation.Tests
                 yield return Ready("Map");
                 yield return null;
                 Assert.IsNull(GameObject.Find("RestorationHud"));
+            }
+            finally { Object.DestroyImmediate(catalog); }
+        }
+
+        [UnityTest]
+        public IEnumerator RestorationStoryOfflineReportPrecedesIrisAndSeparateClearanceReaction()
+        {
+            var catalog = Object.Instantiate(RestorationCatalog.Load());
+            try
+            {
+                var gate = catalog.Objectives.Single(o => o.Id == "5");
+                gate.PreviousId = "";
+                catalog.Objectives = new[] { gate };
+                CreateSession(restoration: catalog);
+                yield return StartMap();
+                yield return Ready("Map");
+                yield return Hint(Find<TutorialController>(), "city.map");
+                TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
+                Building(BuildingType.MainBuilding).SetLevel(4);
+                TapTarget(Find<MapController>().GetDistrictTarget(DistrictName.Ironworks));
+                Click(Find<DistrictInfoPopup>(), "m_enterButton");
+                yield return Ready("Ironworks");
+                var plot = m_data.UserPlaceHolderData.Values.First(p =>
+                    p.DistrictOwner == DistrictName.Ironworks && p.Status == PlaceHolderStatus.Unlocked);
+                var tower = m_data.GetAvailableBuilding().Single(t => t.BuildingContext.BuildingType == BuildingType.RadioTower);
+                foreach (var cost in m_data.GetCreateBuildingContext(tower).Resources)
+                    m_data.UserResources.SetGameResource(cost.ResourceType, cost.RequireAmount);
+                m_data.BuildingProcess(new BuildingProcessEventArgs(plot.Id, tower.Id, BuildingActionType.CreateBuildingRequest));
+                FinishJob(plot.Id, ConstructionJobKind.Build);
+                var journal = (IDialogueJournal)m_data;
+                journal.Read(journal.Entries.Single().Id);
+                var site = gate.Territory.Single().PlotId;
+                foreach (var cost in m_data.PreviewClearance(site).Requirements.Resources)
+                    m_data.UserResources.SetGameResource(cost.ResourceType, cost.RequireAmount);
+                m_data.UnlockPlaceHolder(new UnlockPlaceholderEventArgs(site));
+                Assert.That(m_data.ActiveJobs.Single().Kind, Is.EqualTo(ConstructionJobKind.ClearRubble));
+                Assert.That(journal.UnreadCount, Is.Zero);
+                m_data.SetPaused(true);
+                m_ticks.ElapseOffline(63);
+                m_data.SetPaused(false);
+                yield return Until(() => m_popups.IsShowing(PopupType.OfflineReward), "report before First Signal");
+                Assert.IsNull(GameObject.Find("DialogueCard"));
+                Assert.That(m_data.GetOfflineReward().CompletedObjectives.Single(), Is.EqualTo(gate.Title));
+                var report = Find<OfflineRewardPopup>();
+                var row = report.GetComponentsInChildren<TMP_Text>().Single(t => t.text.Contains(gate.Title));
+                row.ForceMeshUpdate();
+                Assert.IsFalse(row.isTextOverflowing);
+                var signal = journal.Entries.First();
+                Assert.That(signal.Milestone, Is.EqualTo("Restoration 05  /  First Signal"));
+                Assert.That(signal.Speaker, Is.EqualTo("Iris"));
+                Assert.That(signal.Unread, Is.True);
+                var reaction = journal.Entries.Single(e => e.Kind == NarrativeEventKind.RubbleCleared);
+                Assert.That(reaction.Unread, Is.True);
+                Assert.That(journal.UnreadCount, Is.EqualTo(2));
+                m_popups.CloseAllPopups();
+                yield return Ready("Ironworks");
+                yield return Until(() => GameObject.Find("DialogueCard") &&
+                    GameObject.Find("DialogueCard").GetComponent<CanvasGroup>().alpha == 1, "Iris");
+                var card = GameObject.Find("DialogueCard").transform;
+                var body = card.Find("Message").GetComponent<TMP_Text>();
+                Assert.That(body.text, Is.EqualTo(signal.Text));
+                Assert.That(card.Find("Portrait").GetComponent<Image>().sprite, Is.SameAs(signal.Portrait));
+                yield return new WaitForSecondsRealtime(.45f);
+                TapTarget(card.Find("Close"));
+                yield return Until(() => !card.gameObject.activeSelf, "dismiss Iris");
+                Assert.That(journal.UnreadCount, Is.EqualTo(1));
+                yield return Until(() => card.gameObject.activeSelf, "ordinary clearance reaction");
+                Assert.That(body.text, Is.EqualTo(reaction.Text));
+                TapTarget(MessageCenter());
+                yield return new WaitForSecondsRealtime(.5f);
+                var panel = Find<JournalPopup>().Panel;
+                Assert.That(card.gameObject.activeInHierarchy, Is.False);
+                TapTarget(panel.Find("Entries/Message0"));
+                yield return null;
+                Assert.That(panel.Find("Detail/Context").GetComponent<TMP_Text>().text, Is.EqualTo(signal.Milestone));
+                Assert.That(panel.Find("Detail/Text").GetComponent<TMP_Text>().text, Is.EqualTo(signal.Text));
+                Assert.That(journal.UnreadCount, Is.EqualTo(1));
+                Assert.That(m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Restoration.Completed.Count,
+                    Is.EqualTo(1));
             }
             finally { Object.DestroyImmediate(catalog); }
         }
