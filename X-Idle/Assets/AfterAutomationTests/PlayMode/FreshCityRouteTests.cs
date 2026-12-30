@@ -1980,13 +1980,16 @@ namespace MadByteLabs.After.Automation.Tests
             var fold = hud.Find("Details/Fold");
             AssertWorkTarget(fold);
             TapTarget(fold);
+            yield return Until(() => !hud.Find("Details").gameObject.activeSelf, "finish manual fold");
             Assert.IsTrue(hud.Find("Token").gameObject.activeSelf);
             OpenMenu(MenuElement.CityOverview);
             yield return Ready("Map");
             yield return EnterCityCore();
             Canvas.ForceUpdateCanvases();
-            Assert.That(rect.rect.size, Is.EqualTo(new Vector2(134, 134)), "keep manual fold after travel");
+            Assert.IsFalse(hud.Find("Details").gameObject.activeSelf, "keep manual fold after travel");
+            Assert.That(Vector2.Distance(rect.rect.size, new Vector2(134, 134)), Is.LessThan(.01f));
             TapTarget(hud);
+            yield return WaitForProtocolExpansion(rect);
             Assert.IsTrue(fold.gameObject.activeInHierarchy);
             var crews = (RectTransform)GameObject.Find("WorkQueueHud").transform;
             Assert.Less(rect.TransformPoint(rect.rect.max).x, crews.TransformPoint(crews.rect.min).x);

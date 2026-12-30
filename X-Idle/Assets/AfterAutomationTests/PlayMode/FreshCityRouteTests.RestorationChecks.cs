@@ -70,10 +70,11 @@ namespace MadByteLabs.After.Automation.Tests
             yield return CapturePilot("protocol-ready");
 
             TapTarget(fold);
-            Assert.That(root.rect.size, Is.EqualTo(new Vector2(134, 134)));
+            yield return CheckManualTransition(hud, compact: true);
+            Assert.That(Vector2.Distance(root.rect.size, new Vector2(134, 134)), Is.LessThan(.01f));
             var icon = (RectTransform)root.Find("Emblem");
             Assert.That(icon.rect.size, Is.EqualTo(new Vector2(88, 88)));
-            Assert.That(icon.anchoredPosition.x + icon.rect.center.x, Is.EqualTo(root.rect.width / 2));
+            Assert.That(icon.anchoredPosition.x + icon.rect.center.x, Is.EqualTo(root.rect.width / 2).Within(.01f));
             Assert.That(check.sprite, Is.Not.Null);
             Assert.That(check.isActiveAndEnabled, Is.True);
             Assert.That(step.isActiveAndEnabled, Is.False);
@@ -87,9 +88,57 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(step.isActiveAndEnabled, Is.True);
             Assert.That(step.text, Is.EqualTo("10"));
             TapTarget(root);
+            yield return CheckManualTransition(hud, compact: false);
             Assert.That(frame.sprite, Is.SameAs(UIConfig.Instance.StatusFrame));
             Assert.That(count.color, Is.EqualTo(WorkDisplay.Cream));
             AssertProtocolFits(root);
+        }
+
+        private static IEnumerator CheckManualTransition(RestorationHud hud, bool compact)
+        {
+            var root = hud.Root;
+            var details = root.Find("Details").GetComponent<CanvasGroup>();
+            var token = root.Find("Token").GetComponent<CanvasGroup>();
+            double start = Time.unscaledTimeAsDouble;
+            bool sawIntermediateFrame = false;
+            while (true)
+            {
+                // Sample this frame's layout even when the test coroutine resumes before LateUpdate.
+                hud.Tick();
+                float t = Mathf.Clamp01((float)((Time.unscaledTimeAsDouble - start) / .22));
+                float amount = Mathf.SmoothStep(0, 1, compact ? 1 - t : t);
+                Assert.That(root.rect.width, Is.EqualTo(Mathf.Lerp(134, 652, amount)).Within(.01f));
+                Assert.That(details.alpha, Is.EqualTo(amount).Within(.001f));
+                Assert.That(token.alpha, Is.EqualTo(1 - amount).Within(.001f));
+                if (t >= 1) break;
+                Assert.IsFalse(details.blocksRaycasts);
+                sawIntermediateFrame |= t > 0;
+                yield return null;
+            }
+            Assert.IsTrue(sawIntermediateFrame);
+            Assert.That(details.gameObject.activeSelf, Is.EqualTo(!compact));
+            Assert.That(token.gameObject.activeSelf, Is.EqualTo(compact));
+            Assert.That(details.blocksRaycasts, Is.EqualTo(!compact));
+        }
+
+        [UnityTest]
+        public IEnumerator ProtocolHudReversesManualFoldWithoutOpeningThePopup()
+        {
+            yield return PrepareFinalDelivery();
+            var root = Field<RestorationHud>(Find<GameUIController>(), "m_restoration").Root;
+            var fold = root.Find("Details/Fold");
+            TapTarget(fold);
+            yield return Until(() => root.rect.width < 600, "fold in progress");
+            float width = root.rect.width;
+            Assert.That(width, Is.GreaterThan(134));
+            TapTarget(root);
+            Assert.That(root.rect.width, Is.EqualTo(width).Within(.01f));
+            Assert.IsFalse(m_popups.IsPopupOpen);
+            yield return WaitForProtocolExpansion(root);
+            AssertWorkTarget(fold);
+            TapTarget(root);
+            Assert.IsTrue(m_popups.IsShowing(PopupType.Restoration));
+            m_popups.CloseAllPopups();
         }
 
         [UnityTest]

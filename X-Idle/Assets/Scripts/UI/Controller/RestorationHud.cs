@@ -16,14 +16,15 @@ namespace UI.Controller
     internal sealed class RestorationHud
     {
         private static readonly Color Gold = new Color32(255, 190, 72, 255);
-        private const float ExpandSeconds = .22f;
+        private const double TransitionSeconds = .22;
         private static readonly Vector2 ExpandedSize = new(652, 150);
         private static readonly Vector2 CompactSize = new(134, 134);
         private readonly PopupManager m_popups;
         private readonly RectTransform m_root, m_details, m_fill, m_token;
         private readonly Image m_icon, m_check;
-        private readonly CanvasGroup m_detailGroup;
-        private float? m_expandStart;
+        private readonly CanvasGroup m_detailGroup, m_tokenGroup;
+        private double? m_transitionStart;
+        private float m_progress;
         private readonly TMP_Text m_protocol, m_action, m_count, m_step;
         private IApplicationData m_data;
         private DistrictName? m_district;
@@ -47,6 +48,7 @@ namespace UI.Controller
             m_icon.preserveAspect = true;
 
             m_token = Node(m_root, "Token", 0, 4, CompactSize.x, 38);
+            m_tokenGroup = m_token.gameObject.AddComponent<CanvasGroup>();
             m_step = Label(m_token, "Step", font, 0, 0, CompactSize.x, 38, 34, Gold);
             m_step.alignment = TextAlignmentOptions.Midline;
             m_check = Graphic(m_token, "Ready", config.ProtocolCheck, 50, 2, 34, 34);
@@ -73,7 +75,7 @@ namespace UI.Controller
             Graphic(fold.transform, "Rule", null, 7, 27, 2, 96).color = new Color32(133, 105, 64, 150);
             var chevron = WorkBadge.CreateImage(fold.transform, "Chevron", config.MenuChevron, 32, 44);
             chevron.rectTransform.localRotation = Quaternion.Euler(0, 0, 180);
-            Click(fold, () => { m_folded = true; SetCompact(true); });
+            Click(fold, ToggleFold);
         }
 
         private static void Click(Image image, UnityEngine.Events.UnityAction action)
@@ -99,11 +101,11 @@ namespace UI.Controller
         internal void Tick()
         {
             if (m_dirty || m_data.Restoration != m_checkpoint) Refresh();
-            if (m_expandStart is float start)
+            if (m_transitionStart is double start)
             {
-                float t = (Time.unscaledTime - start) / ExpandSeconds;
-                SetExpansion(Mathf.SmoothStep(0, 1, t));
-                if (t >= 1) m_expandStart = null;
+                float t = Mathf.Clamp01((float)((Time.unscaledTimeAsDouble - start) / TransitionSeconds));
+                if (t >= 1) m_transitionStart = null;
+                SetExpansion(m_compact ? 1 - t : t);
             }
         }
 
@@ -126,13 +128,18 @@ namespace UI.Controller
             m_check.gameObject.SetActive(View.Ready);
         }
 
+        private void ToggleFold()
+        {
+            m_folded = !m_folded;
+            SetCompact(m_folded, animate: true);
+        }
+
         private void Open()
         {
             if (m_popups.IsPopupOpen || m_data.AppStatus != AppStatus.Running) return;
-            if (m_folded && m_district.HasValue && !m_forced)
+            if ((m_folded || m_transitionStart.HasValue) && m_district.HasValue && !m_forced)
             {
-                m_folded = false;
-                SetCompact(false);
+                ToggleFold();
                 return;
             }
             Refresh();
@@ -148,7 +155,8 @@ namespace UI.Controller
             if (View == null) return;
             m_forced = map || tutorial;
             bool compact = m_forced || m_folded;
-            if (m_compact != compact) SetCompact(compact, animate: !compact);
+            if (m_compact != compact || (m_forced && m_transitionStart.HasValue))
+                SetCompact(compact, animate: !compact);
             var parent = (RectTransform)m_root.parent;
             float scale = Mathf.Min(1, Mathf.Min(parent.rect.width / 1080f, parent.rect.height / 1920f));
             var edge = parent.InverseTransformPoint(anchor.TransformPoint(anchor.rect.min));
@@ -159,18 +167,24 @@ namespace UI.Controller
         private void SetCompact(bool compact, bool animate = false)
         {
             m_compact = compact;
-            m_details.gameObject.SetActive(!compact);
-            m_token.gameObject.SetActive(compact);
-            m_expandStart = animate ? Time.unscaledTime : null;
-            SetExpansion(compact || animate ? 0 : 1);
+            // Reverse from the last rendered point on the same 220 ms curve.
+            float elapsed = compact ? 1 - m_progress : m_progress;
+            m_transitionStart = animate ? Time.unscaledTimeAsDouble - elapsed * TransitionSeconds : null;
+            SetExpansion(animate ? m_progress : compact ? 0 : 1);
         }
 
-        private void SetExpansion(float amount)
+        private void SetExpansion(float progress)
         {
+            m_progress = progress;
+            bool moving = m_transitionStart.HasValue;
+            m_details.gameObject.SetActive(!m_compact || moving);
+            m_token.gameObject.SetActive(m_compact || moving);
+            float amount = Mathf.SmoothStep(0, 1, progress);
             m_root.sizeDelta = Vector2.Lerp(CompactSize, ExpandedSize, amount);
             m_icon.rectTransform.anchoredPosition = Vector2.Lerp(new Vector2(23, 39), new Vector2(20, 31), amount);
             m_detailGroup.alpha = amount;
-            m_detailGroup.blocksRaycasts = amount >= 1;
+            m_tokenGroup.alpha = 1 - amount;
+            m_detailGroup.blocksRaycasts = m_detailGroup.interactable = !moving && !m_compact;
         }
     }
 }
