@@ -430,7 +430,7 @@ MonoBehaviour:
       State: 1
   - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
     Id: 3304833024
-    Context: First map step. The first line is the card heading.
+    Context: City Core introduction, step city.map. Heading with TMP highlight.
     Comment: 
     Speaker: 
     Gender: 
@@ -441,22 +441,16 @@ MonoBehaviour:
     Screenshot: {fileID: 0}
     Reviews:
     - Code: en
-      Original: 'Tap <color=#FFBF4A>City Core</color>
-
-        Start rebuilding the city here.'
-      Translation: 'Tap <color=#FFBF4A>City Core</color>
-
-        Start rebuilding the city here.'
+      Original: Tap <color=#FFBF4A>City Core</color>
+      Translation: Tap <color=#FFBF4A>City Core</color>
       State: 1
     - Code: uk
-      Original: 'Tap <color=#FFBF4A>City Core</color>
-
-        Start rebuilding the city here.'
-      Translation: "\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB<color=#FFBF4A>\u0426\u0435\u043D\u0442\u0440 \u043C\u0456\u0441\u0442\u0430</color>\xBB\n\u041F\u043E\u0447\u043D\u0456\u0442\u044C \u0432\u0456\u0434\u0431\u0443\u0434\u043E\u0432\u0443 \u043C\u0456\u0441\u0442\u0430 \u0437\u0432\u0456\u0434\u0441\u0438."
+      Original: Tap <color=#FFBF4A>City Core</color>
+      Translation: "\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB<color=#FFBF4A>\u0426\u0435\u043D\u0442\u0440 \u043C\u0456\u0441\u0442\u0430</color>\xBB"
       State: 1
   - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
     Id: 3304833025
-    Context: Waiting for the warehouse cost. The argument includes the resource amount and name.
+    Context: City Core introduction, step storage.wait. Heading with TMP highlight. {cost} includes the amount and localized resource name.
     Comment: 
     Speaker: 
     Gender: 
@@ -467,18 +461,12 @@ MonoBehaviour:
     Screenshot: {fileID: 0}
     Reviews:
     - Code: en
-      Original: 'Save <color=#FFBF4A>{cost}</color>
-
-        Scrap builds up automatically.'
-      Translation: 'Save <color=#FFBF4A>{cost}</color>
-
-        Scrap builds up automatically.'
+      Original: Save <color=#FFBF4A>{cost}</color>
+      Translation: Save <color=#FFBF4A>{cost}</color>
       State: 1
     - Code: uk
-      Original: 'Save <color=#FFBF4A>{cost}</color>
-
-        Scrap builds up automatically.'
-      Translation: "\u041D\u0430\u043A\u043E\u043F\u0438\u0447\u0442\u0435 <color=#FFBF4A>{cost}</color>\n\u041C\u0435\u0442\u0430\u043B\u043E\u0431\u0440\u0443\u0445\u0442 \u043D\u0430\u043A\u043E\u043F\u0438\u0447\u0443\u0454\u0442\u044C\u0441\u044F \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u043D\u043E."
+      Original: Save <color=#FFBF4A>{cost}</color>
+      Translation: "\u041D\u0430\u043A\u043E\u043F\u0438\u0447\u0442\u0435 <color=#FFBF4A>{cost}</color>"
       State: 1
   - Table: {fileID: 11400000, guid: 612af56a84b49aa4bb9cc0e9ecd5d7cf, type: 2}
     Id: 3262889984
@@ -6731,6 +6719,1568 @@ MonoBehaviour:
     - Code: uk
       Original: '{0:00}:{1:00}:{2:00}'
       Translation: '{0:00}:{1:00}:{2:00}'
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420666101760
+    Context: City Core introduction, step city.map. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Start rebuilding the city here.
+      Translation: Start rebuilding the city here.
+      State: 1
+    - Code: uk
+      Original: Start rebuilding the city here.
+      Translation: "\u041F\u043E\u0447\u043D\u0456\u0442\u044C \u0432\u0456\u0434\u0431\u0443\u0434\u043E\u0432\u0443 \u043C\u0456\u0441\u0442\u0430 \u0437\u0432\u0456\u0434\u0441\u0438."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296064
+    Context: City Core introduction, step city.enter. Heading with TMP highlight.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Tap <color=#FFBF4A>Enter district</color>
+      Translation: Tap <color=#FFBF4A>Enter district</color>
+      State: 1
+    - Code: uk
+      Original: Tap <color=#FFBF4A>Enter district</color>
+      Translation: "\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB<color=#FFBF4A>\u0423\u0432\u0456\u0439\u0442\u0438 \u0432 \u0440\u0430\u0439\u043E\u043D</color>\xBB"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296065
+    Context: City Core introduction, step city.enter. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Bring City Core back online.
+      Translation: Bring City Core back online.
+      State: 1
+    - Code: uk
+      Original: Bring City Core back online.
+      Translation: "\u041F\u043E\u0432\u0435\u0440\u043D\u0456\u0442\u044C \u0441\u0432\u0456\u0442\u043B\u043E \u0432 \u0446\u0435\u043D\u0442\u0440 \u043C\u0456\u0441\u0442\u0430."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296066
+    Context: City Core introduction, step power.plot. Heading with TMP highlight.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Tap an <color=#FFBF4A>empty plot</color>
+      Translation: Tap an <color=#FFBF4A>empty plot</color>
+      State: 1
+    - Code: uk
+      Original: Tap an <color=#FFBF4A>empty plot</color>
+      Translation: "\u041E\u0431\u0435\u0440\u0456\u0442\u044C <color=#FFBF4A>\u0432\u0456\u043B\u044C\u043D\u0443 \u0434\u0456\u043B\u044F\u043D\u043A\u0443</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296067
+    Context: City Core introduction, step power.plot. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Your first Energy Farm is free.
+      Translation: Your first Energy Farm is free.
+      State: 1
+    - Code: uk
+      Original: Your first Energy Farm is free.
+      Translation: "\u041F\u0435\u0440\u0448\u0430 \u0435\u043D\u0435\u0440\u0433\u043E\u0444\u0435\u0440\u043C\u0430 \u0431\u0435\u0437\u043A\u043E\u0448\u0442\u043E\u0432\u043D\u0430."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296068
+    Context: City Core introduction, step power.choose. Heading with TMP highlight.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Select <color=#FFBF4A>Energy Farm</color>
+      Translation: Select <color=#FFBF4A>Energy Farm</color>
+      State: 1
+    - Code: uk
+      Original: Select <color=#FFBF4A>Energy Farm</color>
+      Translation: "\u0412\u0438\u0431\u0435\u0440\u0456\u0442\u044C \xAB<color=#FFBF4A>\u0415\u043D\u0435\u0440\u0433\u043E\u0444\u0435\u0440\u043C\u0430</color>\xBB"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296069
+    Context: City Core introduction, step power.choose. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: It powers the Scrap Yard.
+      Translation: It powers the Scrap Yard.
+      State: 1
+    - Code: uk
+      Original: It powers the Scrap Yard.
+      Translation: "\u0412\u043E\u043D\u0430 \u0436\u0438\u0432\u0438\u0442\u044C \u0437\u0432\u0430\u043B\u0438\u0449\u0435."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296070
+    Context: City Core introduction, step power.build. Heading with TMP highlight.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Tap <color=#FFBF4A>Build</color>
+      Translation: Tap <color=#FFBF4A>Build</color>
+      State: 1
+    - Code: uk
+      Original: Tap <color=#FFBF4A>Build</color>
+      Translation: "\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB<color=#FFBF4A>\u0417\u0431\u0443\u0434\u0443\u0432\u0430\u0442\u0438</color>\xBB"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296071
+    Context: City Core introduction, step power.build. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Your first Energy Farm is free.
+      Translation: Your first Energy Farm is free.
+      State: 1
+    - Code: uk
+      Original: Your first Energy Farm is free.
+      Translation: "\u041F\u0435\u0440\u0448\u0430 \u0435\u043D\u0435\u0440\u0433\u043E\u0444\u0435\u0440\u043C\u0430 \u0431\u0435\u0437\u043A\u043E\u0448\u0442\u043E\u0432\u043D\u0430."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296072
+    Context: City Core introduction, step yard.plot. Heading with TMP highlight.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Tap an <color=#FFBF4A>empty plot</color>
+      Translation: Tap an <color=#FFBF4A>empty plot</color>
+      State: 1
+    - Code: uk
+      Original: Tap an <color=#FFBF4A>empty plot</color>
+      Translation: "\u041E\u0431\u0435\u0440\u0456\u0442\u044C <color=#FFBF4A>\u0432\u0456\u043B\u044C\u043D\u0443 \u0434\u0456\u043B\u044F\u043D\u043A\u0443</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296073
+    Context: City Core introduction, step yard.plot. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Build a Scrap Yard to produce scrap.
+      Translation: Build a Scrap Yard to produce scrap.
+      State: 1
+    - Code: uk
+      Original: Build a Scrap Yard to produce scrap.
+      Translation: "\u0417\u0432\u0430\u043B\u0438\u0449\u0435 \u0434\u0430\u0441\u0442\u044C \u0432\u0430\u043C \u043C\u0435\u0442\u0430\u043B\u043E\u0431\u0440\u0443\u0445\u0442."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296074
+    Context: City Core introduction, step yard.choose. Heading with TMP highlight.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Select <color=#FFBF4A>Scrap Yard</color>
+      Translation: Select <color=#FFBF4A>Scrap Yard</color>
+      State: 1
+    - Code: uk
+      Original: Select <color=#FFBF4A>Scrap Yard</color>
+      Translation: "\u0412\u0438\u0431\u0435\u0440\u0456\u0442\u044C \xAB<color=#FFBF4A>\u0417\u0432\u0430\u043B\u0438\u0449\u0435</color>\xBB"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296075
+    Context: City Core introduction, step yard.choose. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: It uses energy to produce scrap.
+      Translation: It uses energy to produce scrap.
+      State: 1
+    - Code: uk
+      Original: It uses energy to produce scrap.
+      Translation: "\u0414\u043B\u044F \u0437\u0431\u043E\u0440\u0443 \u043C\u0435\u0442\u0430\u043B\u043E\u0431\u0440\u0443\u0445\u0442\u0443 \u043F\u043E\u0442\u0440\u0456\u0431\u043D\u0430 \u0435\u043D\u0435\u0440\u0433\u0456\u044F."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296076
+    Context: City Core introduction, step yard.build. Heading with TMP highlight.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Tap <color=#FFBF4A>Build</color>
+      Translation: Tap <color=#FFBF4A>Build</color>
+      State: 1
+    - Code: uk
+      Original: Tap <color=#FFBF4A>Build</color>
+      Translation: "\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB<color=#FFBF4A>\u0417\u0431\u0443\u0434\u0443\u0432\u0430\u0442\u0438</color>\xBB"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296077
+    Context: City Core introduction, step yard.build. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Your first Scrap Yard is free.
+      Translation: Your first Scrap Yard is free.
+      State: 1
+    - Code: uk
+      Original: Your first Scrap Yard is free.
+      Translation: "\u041F\u0435\u0440\u0448\u0435 \u0437\u0432\u0430\u043B\u0438\u0449\u0435 \u0431\u0435\u0437\u043A\u043E\u0448\u0442\u043E\u0432\u043D\u0435."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296078
+    Context: City Core introduction, step storage.wait. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Scrap builds up automatically.
+      Translation: Scrap builds up automatically.
+      State: 1
+    - Code: uk
+      Original: Scrap builds up automatically.
+      Translation: "\u041C\u0435\u0442\u0430\u043B\u043E\u0431\u0440\u0443\u0445\u0442 \u043D\u0430\u043A\u043E\u043F\u0438\u0447\u0443\u0454\u0442\u044C\u0441\u044F \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u043D\u043E."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296079
+    Context: City Core introduction, step storage.plot. Heading with TMP highlight.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Tap an <color=#FFBF4A>empty plot</color>
+      Translation: Tap an <color=#FFBF4A>empty plot</color>
+      State: 1
+    - Code: uk
+      Original: Tap an <color=#FFBF4A>empty plot</color>
+      Translation: "\u041E\u0431\u0435\u0440\u0456\u0442\u044C <color=#FFBF4A>\u0432\u0456\u043B\u044C\u043D\u0443 \u0434\u0456\u043B\u044F\u043D\u043A\u0443</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296080
+    Context: City Core introduction, step storage.plot. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Build a Warehouse for more storage.
+      Translation: Build a Warehouse for more storage.
+      State: 1
+    - Code: uk
+      Original: Build a Warehouse for more storage.
+      Translation: "\u0417\u0431\u0443\u0434\u0443\u0439\u0442\u0435 \u0441\u043A\u043B\u0430\u0434 \u0434\u043B\u044F \u0431\u0456\u043B\u044C\u0448\u0438\u0445 \u0437\u0430\u043F\u0430\u0441\u0456\u0432."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296081
+    Context: City Core introduction, step storage.choose. Heading with TMP highlight.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Select <color=#FFBF4A>Warehouse</color>
+      Translation: Select <color=#FFBF4A>Warehouse</color>
+      State: 1
+    - Code: uk
+      Original: Select <color=#FFBF4A>Warehouse</color>
+      Translation: "\u0412\u0438\u0431\u0435\u0440\u0456\u0442\u044C \xAB<color=#FFBF4A>\u0421\u043A\u043B\u0430\u0434</color>\xBB"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296082
+    Context: City Core introduction, step storage.choose. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: It raises your scrap storage limit.
+      Translation: It raises your scrap storage limit.
+      State: 1
+    - Code: uk
+      Original: It raises your scrap storage limit.
+      Translation: "\u0412\u0456\u043D \u0437\u0431\u0456\u043B\u044C\u0448\u0438\u0442\u044C \u043B\u0456\u043C\u0456\u0442 \u043C\u0435\u0442\u0430\u043B\u043E\u0431\u0440\u0443\u0445\u0442\u0443."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296083
+    Context: City Core introduction, step storage.build. Heading with TMP highlight.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Tap <color=#FFBF4A>Build</color>
+      Translation: Tap <color=#FFBF4A>Build</color>
+      State: 1
+    - Code: uk
+      Original: Tap <color=#FFBF4A>Build</color>
+      Translation: "\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB<color=#FFBF4A>\u0417\u0431\u0443\u0434\u0443\u0432\u0430\u0442\u0438</color>\xBB"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296084
+    Context: City Core introduction, step storage.build. Instruction under the heading. {cost} includes the amount and localized resource name.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: The Warehouse costs {cost}.
+      Translation: The Warehouse costs {cost}.
+      State: 1
+    - Code: uk
+      Original: The Warehouse costs {cost}.
+      Translation: "\u0412\u0430\u0440\u0442\u0456\u0441\u0442\u044C \u0441\u043A\u043B\u0430\u0434\u0443 \u2014 {cost}."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296085
+    Context: City Core introduction, step production.wait. Heading with TMP highlight. {cost} includes the amount and localized resource name.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Save <color=#FFBF4A>{cost}</color>
+      Translation: Save <color=#FFBF4A>{cost}</color>
+      State: 1
+    - Code: uk
+      Original: Save <color=#FFBF4A>{cost}</color>
+      Translation: "\u041D\u0430\u043A\u043E\u043F\u0438\u0447\u0442\u0435 <color=#FFBF4A>{cost}</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420670296086
+    Context: City Core introduction, step production.wait. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Upgrade the Scrap Yard for more scrap.
+      Translation: Upgrade the Scrap Yard for more scrap.
+      State: 1
+    - Code: uk
+      Original: Upgrade the Scrap Yard for more scrap.
+      Translation: "\u041F\u043E\u043A\u0440\u0430\u0449\u0442\u0435 \u0437\u0432\u0430\u043B\u0438\u0449\u0435 \u0434\u043B\u044F \u0431\u0456\u043B\u044C\u0448\u043E\u0433\u043E \u0437\u0431\u043E\u0440\u0443."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490368
+    Context: City Core introduction, step production.open. Heading with TMP highlight.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Tap <color=#FFBF4A>Scrap Yard</color>
+      Translation: Tap <color=#FFBF4A>Scrap Yard</color>
+      State: 1
+    - Code: uk
+      Original: Tap <color=#FFBF4A>Scrap Yard</color>
+      Translation: "\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB<color=#FFBF4A>\u0417\u0432\u0430\u043B\u0438\u0449\u0435</color>\xBB"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490369
+    Context: City Core introduction, step production.open. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Upgrade it to produce more scrap.
+      Translation: Upgrade it to produce more scrap.
+      State: 1
+    - Code: uk
+      Original: Upgrade it to produce more scrap.
+      Translation: "\u041F\u043E\u043A\u0440\u0430\u0449\u0435\u043D\u043D\u044F \u0437\u0431\u0456\u043B\u044C\u0448\u0438\u0442\u044C \u0437\u0431\u0456\u0440 \u043C\u0435\u0442\u0430\u043B\u043E\u0431\u0440\u0443\u0445\u0442\u0443."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490370
+    Context: City Core introduction, step production.review. Heading with TMP highlight.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Tap <color=#FFBF4A>Upgrade</color>
+      Translation: Tap <color=#FFBF4A>Upgrade</color>
+      State: 1
+    - Code: uk
+      Original: Tap <color=#FFBF4A>Upgrade</color>
+      Translation: "\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB<color=#FFBF4A>\u041F\u043E\u043A\u0440\u0430\u0449\u0438\u0442\u0438</color>\xBB"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490371
+    Context: City Core introduction, step production.review. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Compare output and energy use.
+      Translation: Compare output and energy use.
+      State: 1
+    - Code: uk
+      Original: Compare output and energy use.
+      Translation: "\u041F\u043E\u0440\u0456\u0432\u043D\u044F\u0439\u0442\u0435 \u0432\u0438\u043F\u0443\u0441\u043A \u0456 \u0432\u0438\u0442\u0440\u0430\u0442\u0438 \u0435\u043D\u0435\u0440\u0433\u0456\u0457."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490372
+    Context: City Core introduction, step production.confirm. Heading with TMP highlight.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Confirm <color=#FFBF4A>Upgrade</color>
+      Translation: Confirm <color=#FFBF4A>Upgrade</color>
+      State: 1
+    - Code: uk
+      Original: Confirm <color=#FFBF4A>Upgrade</color>
+      Translation: "\u041F\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u044C\u0442\u0435 <color=#FFBF4A>\u043F\u043E\u043A\u0440\u0430\u0449\u0435\u043D\u043D\u044F</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490373
+    Context: City Core introduction, step production.confirm. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Your Scrap Yard will produce more.
+      Translation: Your Scrap Yard will produce more.
+      State: 1
+    - Code: uk
+      Original: Your Scrap Yard will produce more.
+      Translation: "\u0417\u0432\u0430\u043B\u0438\u0449\u0435 \u0434\u0430\u0441\u0442\u044C \u0431\u0456\u043B\u044C\u0448\u0435 \u043C\u0435\u0442\u0430\u043B\u043E\u0431\u0440\u0443\u0445\u0442\u0443."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490374
+    Context: City Core introduction, step hq.wait. Heading with TMP highlight. {cost} includes the amount and localized resource name.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Save <color=#FFBF4A>{cost}</color>
+      Translation: Save <color=#FFBF4A>{cost}</color>
+      State: 1
+    - Code: uk
+      Original: Save <color=#FFBF4A>{cost}</color>
+      Translation: "\u041D\u0430\u043A\u043E\u043F\u0438\u0447\u0442\u0435 <color=#FFBF4A>{cost}</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490375
+    Context: City Core introduction, step hq.wait. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: "Production continues while you\u2019re away."
+      Translation: "Production continues while you\u2019re away."
+      State: 1
+    - Code: uk
+      Original: "Production continues while you\u2019re away."
+      Translation: "\u0412\u0438\u0440\u043E\u0431\u043D\u0438\u0446\u0442\u0432\u043E \u0442\u0440\u0438\u0432\u0430\u0454 \u0439 \u0437\u0430 \u0432\u0430\u0448\u043E\u0457 \u0432\u0456\u0434\u0441\u0443\u0442\u043D\u043E\u0441\u0442\u0456."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490376
+    Context: City Core introduction, step hq.open. Heading with TMP highlight.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Tap <color=#FFBF4A>Main Building</color>
+      Translation: Tap <color=#FFBF4A>Main Building</color>
+      State: 1
+    - Code: uk
+      Original: Tap <color=#FFBF4A>Main Building</color>
+      Translation: "\u041E\u0431\u0435\u0440\u0456\u0442\u044C \xAB<color=#FFBF4A>\u0413\u043E\u043B\u043E\u0432\u043D\u0430 \u0431\u0443\u0434\u0456\u0432\u043B\u044F</color>\xBB"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490377
+    Context: City Core introduction, step hq.open. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Upgrade it to unlock new buildings.
+      Translation: Upgrade it to unlock new buildings.
+      State: 1
+    - Code: uk
+      Original: Upgrade it to unlock new buildings.
+      Translation: "\u041F\u043E\u043A\u0440\u0430\u0449\u0442\u0435 \u0457\u0457, \u0449\u043E\u0431 \u0432\u0456\u0434\u043A\u0440\u0438\u0442\u0438 \u043D\u043E\u0432\u0456 \u0441\u043F\u043E\u0440\u0443\u0434\u0438."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490378
+    Context: City Core introduction, step hq.review. Heading with TMP highlight.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Tap <color=#FFBF4A>Upgrade</color>
+      Translation: Tap <color=#FFBF4A>Upgrade</color>
+      State: 1
+    - Code: uk
+      Original: Tap <color=#FFBF4A>Upgrade</color>
+      Translation: "\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB<color=#FFBF4A>\u041F\u043E\u043A\u0440\u0430\u0449\u0438\u0442\u0438</color>\xBB"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490379
+    Context: City Core introduction, step hq.review. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Check the cost of level 2.
+      Translation: Check the cost of level 2.
+      State: 1
+    - Code: uk
+      Original: Check the cost of level 2.
+      Translation: "\u041F\u0435\u0440\u0435\u0432\u0456\u0440\u0442\u0435 \u0432\u0430\u0440\u0442\u0456\u0441\u0442\u044C \u043F\u0435\u0440\u0435\u0445\u043E\u0434\u0443 \u043D\u0430 \u0440\u0456\u0432\u0435\u043D\u044C 2."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490380
+    Context: City Core introduction, step hq.confirm. Heading with TMP highlight.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Confirm <color=#FFBF4A>level 2</color>
+      Translation: Confirm <color=#FFBF4A>level 2</color>
+      State: 1
+    - Code: uk
+      Original: Confirm <color=#FFBF4A>level 2</color>
+      Translation: "\u041F\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u044C\u0442\u0435 <color=#FFBF4A>\u0440\u0456\u0432\u0435\u043D\u044C 2</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490381
+    Context: City Core introduction, step hq.confirm. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Unlock Water Extractor and Greenhouse.
+      Translation: Unlock Water Extractor and Greenhouse.
+      State: 1
+    - Code: uk
+      Original: Unlock Water Extractor and Greenhouse.
+      Translation: "\u0412\u0456\u0434\u043A\u0440\u0438\u0439\u0442\u0435 \u0432\u043E\u0434\u043E\u0437\u0430\u0431\u0456\u0440 \u0456 \u0442\u0435\u043F\u043B\u0438\u0446\u044E."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490382
+    Context: City Core introduction, step rebuild. Heading with TMP highlight. {building} is the localized building name.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Rebuild <color=#FFBF4A>{building}</color>
+      Translation: Rebuild <color=#FFBF4A>{building}</color>
+      State: 1
+    - Code: uk
+      Original: Rebuild <color=#FFBF4A>{building}</color>
+      Translation: "\u0412\u0456\u0434\u0431\u0443\u0434\u0443\u0439\u0442\u0435 \xAB<color=#FFBF4A>{building}</color>\xBB"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490383
+    Context: City Core introduction, step rebuild. Instruction under the heading.
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Restore production in City Core.
+      Translation: Restore production in City Core.
+      State: 1
+    - Code: uk
+      Original: Restore production in City Core.
+      Translation: "\u0412\u0456\u0434\u043D\u043E\u0432\u0456\u0442\u044C \u0432\u0438\u0440\u043E\u0431\u043D\u0438\u0446\u0442\u0432\u043E \u0432 \u0446\u0435\u043D\u0442\u0440\u0456 \u043C\u0456\u0441\u0442\u0430."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490384
+    Context: 'Optional tutorial card: BuildingsHint. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: "Menu  \u203A  <color=#FFBF4A>Buildings</color>"
+      Translation: "Menu  \u203A  <color=#FFBF4A>Buildings</color>"
+      State: 1
+    - Code: uk
+      Original: "Menu  \u203A  <color=#FFBF4A>Buildings</color>"
+      Translation: "\u041C\u0435\u043D\u044E  \u203A  <color=#FFBF4A>\u0411\u0443\u0434\u0456\u0432\u043B\u0456</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490385
+    Context: 'Optional tutorial card: BuildingsHint. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Go to any building in any district.
+      Translation: Go to any building in any district.
+      State: 1
+    - Code: uk
+      Original: Go to any building in any district.
+      Translation: "\u041F\u0435\u0440\u0435\u0439\u0434\u0456\u0442\u044C \u0434\u043E \u0431\u0443\u0434\u0456\u0432\u043B\u0456 \u0432 \u0431\u0443\u0434\u044C-\u044F\u043A\u043E\u043C\u0443 \u0440\u0430\u0439\u043E\u043D\u0456."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490386
+    Context: 'Optional tutorial card: BalanceHint. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: "Menu  \u203A  <color=#FFBF4A>Balance</color>"
+      Translation: "Menu  \u203A  <color=#FFBF4A>Balance</color>"
+      State: 1
+    - Code: uk
+      Original: "Menu  \u203A  <color=#FFBF4A>Balance</color>"
+      Translation: "\u041C\u0435\u043D\u044E  \u203A  <color=#FFBF4A>\u0411\u0430\u043B\u0430\u043D\u0441</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490387
+    Context: 'Optional tutorial card: BalanceHint. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Compare production and consumption.
+      Translation: Compare production and consumption.
+      State: 1
+    - Code: uk
+      Original: Compare production and consumption.
+      Translation: "\u041F\u043E\u0440\u0456\u0432\u043D\u044F\u0439\u0442\u0435 \u0432\u0438\u0440\u043E\u0431\u043D\u0438\u0446\u0442\u0432\u043E \u0439 \u0441\u043F\u043E\u0436\u0438\u0432\u0430\u043D\u043D\u044F."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490388
+    Context: 'Optional tutorial card: TimerHint. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: <color=#FFBF4A>Work timers</color>
+      Translation: <color=#FFBF4A>Work timers</color>
+      State: 1
+    - Code: uk
+      Original: <color=#FFBF4A>Work timers</color>
+      Translation: "<color=#FFBF4A>\u0422\u0430\u0439\u043C\u0435\u0440\u0438 \u0440\u043E\u0431\u0456\u0442</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490389
+    Context: 'Optional tutorial card: TimerHint. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: 'Each crew handles one job at a time.
+
+        Tap for time left. Work continues offline.'
+      Translation: 'Each crew handles one job at a time.
+
+        Tap for time left. Work continues offline.'
+      State: 1
+    - Code: uk
+      Original: 'Each crew handles one job at a time.
+
+        Tap for time left. Work continues offline.'
+      Translation: "\u0411\u0440\u0438\u0433\u0430\u0434\u0430 \u0432\u0438\u043A\u043E\u043D\u0443\u0454 \u043E\u0434\u043D\u0443 \u0440\u043E\u0431\u043E\u0442\u0443 \u0437\u0430 \u0440\u0430\u0437.\n\u0422\u043E\u0440\u043A\u043D\u0456\u0442\u044C\u0441\u044F \u0442\u0430\u0439\u043C\u0435\u0440\u0430. \u0420\u043E\u0431\u043E\u0442\u0430 \u0442\u0440\u0438\u0432\u0430\u0454 \u043E\u0444\u043B\u0430\u0439\u043D."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490390
+    Context: 'Optional tutorial card: SecondCrewHint. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: <color=#FFBF4A>Second crew ready</color>
+      Translation: <color=#FFBF4A>Second crew ready</color>
+      State: 1
+    - Code: uk
+      Original: <color=#FFBF4A>Second crew ready</color>
+      Translation: "<color=#FFBF4A>\u0414\u0440\u0443\u0433\u0430 \u0431\u0440\u0438\u0433\u0430\u0434\u0430 \u0433\u043E\u0442\u043E\u0432\u0430</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490391
+    Context: 'Optional tutorial card: SecondCrewHint. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: 'Run two jobs at once.
+
+        Both districts share your crews.'
+      Translation: 'Run two jobs at once.
+
+        Both districts share your crews.'
+      State: 1
+    - Code: uk
+      Original: 'Run two jobs at once.
+
+        Both districts share your crews.'
+      Translation: "\u0422\u0435\u043F\u0435\u0440 \u043C\u043E\u0436\u043D\u0430 \u0432\u0435\u0441\u0442\u0438 \u0434\u0432\u0456 \u0440\u043E\u0431\u043E\u0442\u0438 \u043E\u0434\u043D\u043E\u0447\u0430\u0441\u043D\u043E.\n\u0411\u0440\u0438\u0433\u0430\u0434\u0438 \u0441\u043F\u0456\u043B\u044C\u043D\u0456 \u0434\u043B\u044F \u043E\u0431\u043E\u0445 \u0440\u0430\u0439\u043E\u043D\u0456\u0432."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490392
+    Context: 'Optional tutorial card: ThirdCrewHint. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: <color=#FFBF4A>Third crew ready</color>
+      Translation: <color=#FFBF4A>Third crew ready</color>
+      State: 1
+    - Code: uk
+      Original: <color=#FFBF4A>Third crew ready</color>
+      Translation: "<color=#FFBF4A>\u0422\u0440\u0435\u0442\u044F \u0431\u0440\u0438\u0433\u0430\u0434\u0430 \u0433\u043E\u0442\u043E\u0432\u0430</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490393
+    Context: 'Optional tutorial card: ThirdCrewHint. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: 'Run three jobs at once.
+
+        Both districts share your crews.'
+      Translation: 'Run three jobs at once.
+
+        Both districts share your crews.'
+      State: 1
+    - Code: uk
+      Original: 'Run three jobs at once.
+
+        Both districts share your crews.'
+      Translation: "\u0422\u0435\u043F\u0435\u0440 \u043C\u043E\u0436\u043D\u0430 \u0432\u0435\u0441\u0442\u0438 \u0442\u0440\u0438 \u0440\u043E\u0431\u043E\u0442\u0438 \u043E\u0434\u043D\u043E\u0447\u0430\u0441\u043D\u043E.\n\u0411\u0440\u0438\u0433\u0430\u0434\u0438 \u0441\u043F\u0456\u043B\u044C\u043D\u0456 \u0434\u043B\u044F \u043E\u0431\u043E\u0445 \u0440\u0430\u0439\u043E\u043D\u0456\u0432."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490394
+    Context: 'Optional tutorial card: QueueUnlockedHint. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: <color=#FFBF4A>Two waiting slots</color>
+      Translation: <color=#FFBF4A>Two waiting slots</color>
+      State: 1
+    - Code: uk
+      Original: <color=#FFBF4A>Two waiting slots</color>
+      Translation: "<color=#FFBF4A>\u0414\u0432\u0430 \u043C\u0456\u0441\u0446\u044F \u0432 \u0447\u0435\u0440\u0437\u0456</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490395
+    Context: 'Optional tutorial card: QueueUnlockedHint. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: 'Order jobs while crews are busy.
+
+        Both districts share the queue.'
+      Translation: 'Order jobs while crews are busy.
+
+        Both districts share the queue.'
+      State: 1
+    - Code: uk
+      Original: 'Order jobs while crews are busy.
+
+        Both districts share the queue.'
+      Translation: "\u0417\u0430\u043C\u043E\u0432\u043B\u044F\u0439\u0442\u0435 \u0440\u043E\u0431\u043E\u0442\u0438, \u043F\u043E\u043A\u0438 \u0431\u0440\u0438\u0433\u0430\u0434\u0438 \u0437\u0430\u0439\u043D\u044F\u0442\u0456.\n\u0427\u0435\u0440\u0433\u0430 \u0441\u043F\u0456\u043B\u044C\u043D\u0430 \u0434\u043B\u044F \u043E\u0431\u043E\u0445 \u0440\u0430\u0439\u043E\u043D\u0456\u0432."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490396
+    Context: 'Optional tutorial card: QueueHint. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: <color=#FFBF4A>Work queue</color>
+      Translation: <color=#FFBF4A>Work queue</color>
+      State: 1
+    - Code: uk
+      Original: <color=#FFBF4A>Work queue</color>
+      Translation: "<color=#FFBF4A>\u0427\u0435\u0440\u0433\u0430 \u0440\u043E\u0431\u0456\u0442</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490397
+    Context: 'Optional tutorial card: QueueHint. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: If crews are busy, new jobs wait here.
+      Translation: If crews are busy, new jobs wait here.
+      State: 1
+    - Code: uk
+      Original: If crews are busy, new jobs wait here.
+      Translation: "\u041F\u043E\u043A\u0438 \u0431\u0440\u0438\u0433\u0430\u0434\u0438 \u0437\u0430\u0439\u043D\u044F\u0442\u0456, \u0437\u0430\u043C\u043E\u0432\u043B\u0435\u043D\u043D\u044F \u0447\u0435\u043A\u0430\u044E\u0442\u044C \u0442\u0443\u0442."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490398
+    Context: 'Optional tutorial card: QueueInstructions. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: <color=#FFBF4A>Work queue</color>
+      Translation: <color=#FFBF4A>Work queue</color>
+      State: 1
+    - Code: uk
+      Original: <color=#FFBF4A>Work queue</color>
+      Translation: "<color=#FFBF4A>\u0427\u0435\u0440\u0433\u0430 \u0440\u043E\u0431\u0456\u0442</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490399
+    Context: 'Optional tutorial card: QueueInstructions. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: 'Crews busy? Order a job as usual.
+
+        A free crew starts the next ready job.'
+      Translation: 'Crews busy? Order a job as usual.
+
+        A free crew starts the next ready job.'
+      State: 1
+    - Code: uk
+      Original: 'Crews busy? Order a job as usual.
+
+        A free crew starts the next ready job.'
+      Translation: "\u0411\u0440\u0438\u0433\u0430\u0434\u0438 \u0437\u0430\u0439\u043D\u044F\u0442\u0456? \u0417\u0430\u043C\u043E\u0432\u043B\u044F\u0439\u0442\u0435 \u044F\u043A \u0437\u0430\u0432\u0436\u0434\u0438.\n\u0412\u0456\u043B\u044C\u043D\u0430 \u0431\u0440\u0438\u0433\u0430\u0434\u0430 \u043F\u043E\u0447\u043D\u0435 \u043D\u0430\u0441\u0442\u0443\u043F\u043D\u0443 \u0433\u043E\u0442\u043E\u0432\u0443 \u0440\u043E\u0431\u043E\u0442\u0443."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490400
+    Context: 'Optional tutorial card: NoSlotsHint. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: "<color=#FFBF4A>Work queue</color>  \xB7  0 slots"
+      Translation: "<color=#FFBF4A>Work queue</color>  \xB7  0 slots"
+      State: 1
+    - Code: uk
+      Original: "<color=#FFBF4A>Work queue</color>  \xB7  0 slots"
+      Translation: "<color=#FFBF4A>\u0427\u0435\u0440\u0433\u0430 \u0440\u043E\u0431\u0456\u0442</color>  \xB7  0 \u043C\u0456\u0441\u0446\u044C"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490401
+    Context: 'Optional tutorial card: NoSlotsHint. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Wait for a free crew to start a job.
+      Translation: Wait for a free crew to start a job.
+      State: 1
+    - Code: uk
+      Original: Wait for a free crew to start a job.
+      Translation: "\u0417\u0430\u0447\u0435\u043A\u0430\u0439\u0442\u0435, \u043F\u043E\u043A\u0438 \u0437\u0432\u0456\u043B\u044C\u043D\u0438\u0442\u044C\u0441\u044F \u0431\u0440\u0438\u0433\u0430\u0434\u0430."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490402
+    Context: 'Optional tutorial card: NoSlotsInstructions. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: "<color=#FFBF4A>Work queue</color>  \xB7  0 slots"
+      Translation: "<color=#FFBF4A>Work queue</color>  \xB7  0 slots"
+      State: 1
+    - Code: uk
+      Original: "<color=#FFBF4A>Work queue</color>  \xB7  0 slots"
+      Translation: "<color=#FFBF4A>\u0427\u0435\u0440\u0433\u0430 \u0440\u043E\u0431\u0456\u0442</color>  \xB7  0 \u043C\u0456\u0441\u0446\u044C"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490403
+    Context: 'Optional tutorial card: NoSlotsInstructions. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: 'Wait for a free crew to start a job.
+
+        Goal 05 unlocks two waiting slots.'
+      Translation: 'Wait for a free crew to start a job.
+
+        Goal 05 unlocks two waiting slots.'
+      State: 1
+    - Code: uk
+      Original: 'Wait for a free crew to start a job.
+
+        Goal 05 unlocks two waiting slots.'
+      Translation: "\u0417\u0430\u0447\u0435\u043A\u0430\u0439\u0442\u0435, \u043F\u043E\u043A\u0438 \u0437\u0432\u0456\u043B\u044C\u043D\u0438\u0442\u044C\u0441\u044F \u0431\u0440\u0438\u0433\u0430\u0434\u0430.\n\u0417\u0430\u0432\u0434\u0430\u043D\u043D\u044F 05 \u0432\u0456\u0434\u043A\u0440\u0438\u0454 \u0434\u0432\u0430 \u043C\u0456\u0441\u0446\u044F \u0432 \u0447\u0435\u0440\u0437\u0456."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490404
+    Context: 'Optional tutorial card: QueuedHint. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: <color=#FFBF4A>Job queued</color>
+      Translation: <color=#FFBF4A>Job queued</color>
+      State: 1
+    - Code: uk
+      Original: <color=#FFBF4A>Job queued</color>
+      Translation: "<color=#FFBF4A>\u0417\u0430\u043C\u043E\u0432\u043B\u0435\u043D\u043D\u044F \u0432 \u0447\u0435\u0440\u0437\u0456</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490405
+    Context: 'Optional tutorial card: QueuedHint. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: '#1 is first. You pay when work starts.
+
+        Tap here to view or cancel jobs.'
+      Translation: '#1 is first. You pay when work starts.
+
+        Tap here to view or cancel jobs.'
+      State: 1
+    - Code: uk
+      Original: '#1 is first. You pay when work starts.
+
+        Tap here to view or cancel jobs.'
+      Translation: "\u21161 \u0441\u0442\u0430\u0440\u0442\u0443\u0454 \u043F\u0435\u0440\u0448\u0438\u043C. \u041E\u043F\u043B\u0430\u0442\u0430 \u043D\u0430 \u043F\u043E\u0447\u0430\u0442\u043A\u0443.\n\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \u0434\u043B\u044F \u043F\u0435\u0440\u0435\u0433\u043B\u044F\u0434\u0443 \u0447\u0438 \u0441\u043A\u0430\u0441\u0443\u0432\u0430\u043D\u043D\u044F."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490406
+    Context: 'Optional tutorial card: CancelHint. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: <color=#FFBF4A>Waiting jobs</color>
+      Translation: <color=#FFBF4A>Waiting jobs</color>
+      State: 1
+    - Code: uk
+      Original: <color=#FFBF4A>Waiting jobs</color>
+      Translation: "<color=#FFBF4A>\u0420\u043E\u0431\u043E\u0442\u0438 \u0432 \u0447\u0435\u0440\u0437\u0456</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490407
+    Context: 'Optional tutorial card: CancelHint. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Tap Cancel, then confirm to remove a job.
+      Translation: Tap Cancel, then confirm to remove a job.
+      State: 1
+    - Code: uk
+      Original: Tap Cancel, then confirm to remove a job.
+      Translation: "\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB\u0421\u043A\u0430\u0441\u0443\u0432\u0430\u0442\u0438\xBB \u0439 \u043F\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u044C\u0442\u0435 \u0434\u0456\u044E."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490408
+    Context: 'Optional tutorial card: ExpandProtocol. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: <color=#FFBF4A>Restoration Protocol</color>
+      Translation: <color=#FFBF4A>Restoration Protocol</color>
+      State: 1
+    - Code: uk
+      Original: <color=#FFBF4A>Restoration Protocol</color>
+      Translation: "<color=#FFBF4A>\u041F\u0440\u043E\u0442\u043E\u043A\u043E\u043B \u0432\u0456\u0434\u043D\u043E\u0432\u043B\u0435\u043D\u043D\u044F</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490409
+    Context: 'Optional tutorial card: ExpandProtocol. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Tap the icon to see your next goal.
+      Translation: Tap the icon to see your next goal.
+      State: 1
+    - Code: uk
+      Original: Tap the icon to see your next goal.
+      Translation: "\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \u0437\u043D\u0430\u0447\u043E\u043A, \u0449\u043E\u0431 \u043F\u043E\u0431\u0430\u0447\u0438\u0442\u0438 \u0437\u0430\u0432\u0434\u0430\u043D\u043D\u044F."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490410
+    Context: 'Optional tutorial card: OpenProtocol. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: <color=#FFBF4A>Restoration Protocol</color>
+      Translation: <color=#FFBF4A>Restoration Protocol</color>
+      State: 1
+    - Code: uk
+      Original: <color=#FFBF4A>Restoration Protocol</color>
+      Translation: "<color=#FFBF4A>\u041F\u0440\u043E\u0442\u043E\u043A\u043E\u043B \u0432\u0456\u0434\u043D\u043E\u0432\u043B\u0435\u043D\u043D\u044F</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490411
+    Context: 'Optional tutorial card: OpenProtocol. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Tap the task to see requirements and rewards.
+      Translation: Tap the task to see requirements and rewards.
+      State: 1
+    - Code: uk
+      Original: Tap the task to see requirements and rewards.
+      Translation: "\u041E\u0431\u0435\u0440\u0456\u0442\u044C \u0437\u0430\u0432\u0434\u0430\u043D\u043D\u044F \u0434\u043B\u044F \u043F\u0435\u0440\u0435\u0433\u043B\u044F\u0434\u0443 \u0443\u043C\u043E\u0432 \u0456 \u043D\u0430\u0433\u043E\u0440\u043E\u0434."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490412
+    Context: 'Optional tutorial card: ProtocolReward. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: <color=#FFBF4A>Earn city upgrades</color>
+      Translation: <color=#FFBF4A>Earn city upgrades</color>
+      State: 1
+    - Code: uk
+      Original: <color=#FFBF4A>Earn city upgrades</color>
+      Translation: "<color=#FFBF4A>\u041F\u043E\u043A\u0440\u0430\u0449\u0435\u043D\u043D\u044F \u043C\u0456\u0441\u0442\u0430</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490413
+    Context: 'Optional tutorial card: ProtocolReward. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Finish the checklist to earn this reward.
+      Translation: Finish the checklist to earn this reward.
+      State: 1
+    - Code: uk
+      Original: Finish the checklist to earn this reward.
+      Translation: "\u0412\u0438\u043A\u043E\u043D\u0430\u0439\u0442\u0435 \u0432\u0441\u0456 \u0443\u043C\u043E\u0432\u0438, \u0449\u043E\u0431 \u043E\u0442\u0440\u0438\u043C\u0430\u0442\u0438 \u043D\u0430\u0433\u043E\u0440\u043E\u0434\u0443."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490414
+    Context: 'Optional tutorial card: ProtocolReady. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: <color=#FFBF4A>Supplies ready</color>
+      Translation: <color=#FFBF4A>Supplies ready</color>
+      State: 1
+    - Code: uk
+      Original: <color=#FFBF4A>Supplies ready</color>
+      Translation: "<color=#FFBF4A>\u041F\u0440\u0438\u043F\u0430\u0441\u0438 \u0433\u043E\u0442\u043E\u0432\u0456</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490415
+    Context: 'Optional tutorial card: ProtocolReady. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Open the Protocol to review your delivery.
+      Translation: Open the Protocol to review your delivery.
+      State: 1
+    - Code: uk
+      Original: Open the Protocol to review your delivery.
+      Translation: "\u0412\u0456\u0434\u043A\u0440\u0438\u0439\u0442\u0435 \u043F\u0440\u043E\u0442\u043E\u043A\u043E\u043B \u0456 \u043F\u0435\u0440\u0435\u0432\u0456\u0440\u0442\u0435 \u043F\u043E\u0441\u0442\u0430\u0432\u043A\u0443."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490416
+    Context: 'Optional tutorial card: ReviewDelivery. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Tap <color=#FFBF4A>Review delivery</color>
+      Translation: Tap <color=#FFBF4A>Review delivery</color>
+      State: 1
+    - Code: uk
+      Original: Tap <color=#FFBF4A>Review delivery</color>
+      Translation: "<color=#FFBF4A>\u041F\u0435\u0440\u0435\u0433\u043B\u044F\u043D\u0443\u0442\u0438 \u043F\u043E\u0441\u0442\u0430\u0432\u043A\u0443</color>"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490417
+    Context: 'Optional tutorial card: ReviewDelivery. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Check what you'll send and what's left.
+      Translation: Check what you'll send and what's left.
+      State: 1
+    - Code: uk
+      Original: Check what you'll send and what's left.
+      Translation: "\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C, \u0449\u043E\u0431 \u0437\u0432\u0456\u0440\u0438\u0442\u0438 \u043E\u0431\u0441\u044F\u0433 \u0456 \u0437\u0430\u043B\u0438\u0448\u043E\u043A."
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490418
+    Context: 'Optional tutorial card: ConfirmDelivery. Heading with TMP highlight.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Tap <color=#FFBF4A>Deliver</color> to confirm
+      Translation: Tap <color=#FFBF4A>Deliver</color> to confirm
+      State: 1
+    - Code: uk
+      Original: Tap <color=#FFBF4A>Deliver</color> to confirm
+      Translation: "\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB<color=#FFBF4A>\u0414\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u0438</color>\xBB"
+      State: 1
+  - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+    Id: 23420674490419
+    Context: 'Optional tutorial card: ConfirmDelivery. Instruction under the heading.'
+    Comment: 
+    Speaker: 
+    Gender: 
+    Tone: 
+    Tags: 
+    Examples: 
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: Send these supplies to earn the reward.
+      Translation: Send these supplies to earn the reward.
+      State: 1
+    - Code: uk
+      Original: Send these supplies to earn the reward.
+      Translation: "\u041D\u0430\u0434\u0456\u0448\u043B\u0456\u0442\u044C \u043F\u0440\u0438\u043F\u0430\u0441\u0438, \u0449\u043E\u0431 \u043E\u0442\u0440\u0438\u043C\u0430\u0442\u0438 \u043D\u0430\u0433\u043E\u0440\u043E\u0434\u0443."
       State: 1
   Ignored: []
   BlockBuild: 0

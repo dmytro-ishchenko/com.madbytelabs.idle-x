@@ -27,44 +27,24 @@ namespace UI.Tutorial
         private const float WaitHintSeconds = 10f;
         private const float PopupHintSeconds = 7f;
         private const string Focus = "focus";
-        private static readonly TutorialStep BuildingsHint = new("menu.buildings",
-            "Menu  ›  <color=#FFBF4A>Buildings</color>\nGo to any building in any district.", Focus);
-        private static readonly TutorialStep BalanceHint = new("menu.balance",
-            "Menu  ›  <color=#FFBF4A>Balance</color>\nCompare production and consumption.", Focus);
-
-        private static readonly TutorialStep TimerHint = new("work.timer",
-            "<color=#FFBF4A>Work timers</color>\nEach crew handles one job at a time.\nTap for time left. Work continues offline.", Focus);
-        private static readonly TutorialStep SecondCrewHint = new("work.crew2",
-            "<color=#FFBF4A>Second crew ready</color>\nRun two jobs at once.\nBoth districts share your crews.", Focus);
-        private static readonly TutorialStep ThirdCrewHint = new("work.crew3",
-            "<color=#FFBF4A>Third crew ready</color>\nRun three jobs at once.\nBoth districts share your crews.", Focus);
-        private static readonly TutorialStep QueueUnlockedHint = new("work.queue",
-            "<color=#FFBF4A>Two waiting slots</color>\nOrder jobs while crews are busy.\nBoth districts share the queue.", Focus);
-        private static readonly TutorialStep QueueHint = new(QueueUnlockedHint.Id,
-            "<color=#FFBF4A>Work queue</color>\nIf crews are busy, new jobs wait here.", Focus);
-        private static readonly TutorialStep QueueInstructions = new(QueueHint.Id,
-            "<color=#FFBF4A>Work queue</color>\nCrews busy? Order a job as usual.\nA free crew starts the next ready job.", Focus);
-        private static readonly TutorialStep NoSlotsHint = new("work.noSlots",
-            "<color=#FFBF4A>Work queue</color>  ·  0 slots\nWait for a free crew to start a job.", Focus);
-        private static readonly TutorialStep NoSlotsInstructions = new(NoSlotsHint.Id,
-            NoSlotsHint.Message + "\nGoal 05 unlocks two waiting slots.", Focus);
-        private static readonly TutorialStep QueuedHint = new("work.queued",
-            "<color=#FFBF4A>Job queued</color>\n#1 is first. You pay when work starts.\nTap here to view or cancel jobs.", Focus);
-        private static readonly TutorialStep CancelHint = new("work.cancel",
-            "<color=#FFBF4A>Waiting jobs</color>\nTap Cancel, then confirm to remove a job.", Focus);
-
-        private static readonly TutorialStep ExpandProtocol = new("protocol.expand",
-            "<color=#FFBF4A>Restoration Protocol</color>\nTap the icon to see your next goal.", Focus);
-        private static readonly TutorialStep OpenProtocol = new("protocol.open",
-            "<color=#FFBF4A>Restoration Protocol</color>\nTap the task to see requirements and rewards.", Focus);
-        private static readonly TutorialStep ProtocolReward = new("protocol.reward",
-            "<color=#FFBF4A>Earn city upgrades</color>\nFinish the checklist to earn this reward.", Focus);
-        private static readonly TutorialStep ProtocolReady = new("protocol.ready",
-            "<color=#FFBF4A>Supplies ready</color>\nOpen the Protocol to review your delivery.", Focus);
-        private static readonly TutorialStep ReviewDelivery = new("protocol.review",
-            "Tap <color=#FFBF4A>Review delivery</color>\nCheck what you'll send and what's left.", Focus);
-        private static readonly TutorialStep ConfirmDelivery = new("protocol.deliver",
-            "Tap <color=#FFBF4A>Deliver</color> to confirm\nSend these supplies to earn the reward.", Focus);
+        private static readonly TutorialStep BuildingsHint = new("menu.buildings", LocKeys.Tutorial.Menu.Buildings, Focus);
+        private static readonly TutorialStep BalanceHint = new("menu.balance", LocKeys.Tutorial.Menu.Balance, Focus);
+        private static readonly TutorialStep TimerHint = new("work.timer", LocKeys.Tutorial.Work.Timer, Focus);
+        private static readonly TutorialStep SecondCrewHint = new("work.crew2", LocKeys.Tutorial.Work.CrewTwo, Focus);
+        private static readonly TutorialStep ThirdCrewHint = new("work.crew3", LocKeys.Tutorial.Work.CrewThree, Focus);
+        private static readonly TutorialStep QueueUnlockedHint = new("work.queue", LocKeys.Tutorial.Work.QueueUnlocked, Focus);
+        private static readonly TutorialStep QueueHint = new(QueueUnlockedHint.Id, LocKeys.Tutorial.Work.Queue, Focus);
+        private static readonly TutorialStep QueueInstructions = new(QueueHint.Id, LocKeys.Tutorial.Work.QueueInstructions, Focus);
+        private static readonly TutorialStep NoSlotsHint = new("work.noSlots", LocKeys.Tutorial.Work.NoSlots, Focus);
+        private static readonly TutorialStep NoSlotsInstructions = new(NoSlotsHint.Id, LocKeys.Tutorial.Work.NoSlotsInstructions, Focus);
+        private static readonly TutorialStep QueuedHint = new("work.queued", LocKeys.Tutorial.Work.Queued, Focus);
+        private static readonly TutorialStep CancelHint = new("work.cancel", LocKeys.Tutorial.Work.Cancel, Focus);
+        private static readonly TutorialStep ExpandProtocol = new("protocol.expand", LocKeys.Tutorial.Protocol.Expand, Focus);
+        private static readonly TutorialStep OpenProtocol = new("protocol.open", LocKeys.Tutorial.Protocol.Open, Focus);
+        private static readonly TutorialStep ProtocolReward = new("protocol.reward", LocKeys.Tutorial.Protocol.Reward, Focus);
+        private static readonly TutorialStep ProtocolReady = new("protocol.ready", LocKeys.Tutorial.Protocol.Ready, Focus);
+        private static readonly TutorialStep ReviewDelivery = new("protocol.review", LocKeys.Tutorial.Protocol.Review, Focus);
+        private static readonly TutorialStep ConfirmDelivery = new("protocol.deliver", LocKeys.Tutorial.Protocol.Deliver, Focus);
 
         private readonly HashSet<string> m_facts = new();
         private readonly HashSet<string> m_seenHints = new();
@@ -91,8 +71,8 @@ namespace UI.Tutorial
         private bool m_dirty;
         private string m_temporaryHint;
         private float m_hideAtSeconds;
-        private string m_cost = string.Empty;
-        private string m_building = string.Empty;
+        private ResourceContextModel m_cost;
+        private BuildingType m_building;
         private Sprite m_buildingIcon;
 
         internal void Initialize(PopupManager popups, MenuController menu, Transform scrap, Transform workHud,
@@ -579,7 +559,7 @@ namespace UI.Tutorial
                     return default;
                 }
 
-                m_building = UiNames.Building(template.BuildingContext.BuildingType);
+                m_building = type;
                 m_buildingIcon = template.IconSmall;
                 if (!CanAfford(requirements.Resources))
                 {
@@ -638,6 +618,7 @@ namespace UI.Tutorial
 
         private bool CanAfford(IList<ResourceContextModel> costs)
         {
+            m_cost = null;
             if (costs == null || costs.Count == 0)
             {
                 return true;
@@ -645,7 +626,7 @@ namespace UI.Tutorial
 
             foreach (var cost in costs)
             {
-                m_cost = Loc.Get(LocKeys.Common.ResourceAmount, UiFormat.Compact(cost.RequireAmount), UiNames.Resource(cost.ResourceType));
+                m_cost = cost;
                 if (cost.Count < cost.RequireAmount)
                 {
                     return false;
@@ -679,8 +660,21 @@ namespace UI.Tutorial
             return best;
         }
 
-        private string ResolveText(string text) =>
-            text.Replace("{cost}", m_cost).Replace("{building}", m_building);
+        private string ResolveText(string key)
+        {
+            if (key == LocKeys.Tutorial.Rebuild)
+                return Loc.Get(key, new Dictionary<string, object> { ["building"] = UiNames.Building(m_building) });
+
+            if (key is LocKeys.Tutorial.Storage.Wait or LocKeys.Tutorial.Storage.BuildBody
+                or LocKeys.Tutorial.Production.Wait or LocKeys.Tutorial.Hq.Wait)
+            {
+                var cost = m_cost == null ? UiFormat.Unavailable : Loc.Get(LocKeys.Common.ResourceAmount,
+                    UiFormat.Compact(m_cost.RequireAmount), UiNames.Resource(m_cost.ResourceType));
+                return Loc.Get(key, new Dictionary<string, object> { ["cost"] = cost });
+            }
+
+            return Loc.Get(key);
+        }
 
         TutorialProgress ITutorialProgressStorage.Load(string key)
         {

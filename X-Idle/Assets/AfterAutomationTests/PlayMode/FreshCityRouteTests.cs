@@ -1346,7 +1346,7 @@ namespace MadByteLabs.After.Automation.Tests
                 Click(choice, "m_elementButton");
                 Advance(1);
                 yield return null;
-                Assert.That(DurationLabel(rows, "Build time"), Is.EqualTo(duration), type.ToString());
+                Assert.That(DurationLabel(rows, LocKeys.Construction.BuildTime), Is.EqualTo(duration), type.ToString());
             }
 
             m_popups.CloseAllPopups();
@@ -1357,7 +1357,7 @@ namespace MadByteLabs.After.Automation.Tests
             var upgrade = Find<UpgradeBuildingPopup>();
             yield return null;
             Assert.IsFalse(upgrade.UpgradeTarget.gameObject.activeSelf);
-            Assert.That(DurationLabel(Field<Transform>(upgrade, "m_requirementRows"), "Upgrade time"),
+            Assert.That(DurationLabel(Field<Transform>(upgrade, "m_requirementRows"), LocKeys.Construction.UpgradeTime),
                 Is.EqualTo("01:00:00"));
             Assert.IsEmpty(m_data.ActiveJobs);
             m_popups.CloseAllPopups();
@@ -3106,12 +3106,12 @@ namespace MadByteLabs.After.Automation.Tests
             }
         }
 
-        private static string DurationLabel(Transform rows, string label)
+        private static string DurationLabel(Transform rows, string labelKey)
         {
             Canvas.ForceUpdateCanvases();
-            var items = rows.GetComponentsInChildren<InfoElement>();
-            var row = items.Single(item => Field<TMP_Text>(item, "m_name").text == label);
-            Assert.That(row, Is.SameAs(items.Last()), "Time must follow all requirements and costs.");
+            var row = rows.GetComponentsInChildren<InfoElement>().Last();
+            Assert.That(Field<TMP_Text>(row, "m_name").text, Is.EqualTo(Loc.Get(labelKey)),
+                "Time must follow all requirements and costs.");
             var icon = Field<Image>(row, "m_icon");
             Assert.IsTrue(icon.isActiveAndEnabled);
             Assert.That(icon.sprite.name, Is.EqualTo("BrassStopwatch"));
@@ -3132,19 +3132,20 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(row.IsAvailable, Is.True, type.ToString());
             Click(row, "m_elementButton");
             var rows = Field<Transform>(popup, "m_costRows");
-            string duration = DurationLabel(rows, "Build time");
+            string duration = DurationLabel(rows, LocKeys.Construction.BuildTime);
             var labels = rows.GetComponentsInChildren<TMP_Text>()
                 .Select(label => label.text).ToArray();
             var costs = m_data.GetCreateBuildingContext(row.Template).Resources;
             if (type is BuildingType.EnergyFarm or BuildingType.ScrapYard)
             {
-                Assert.That(labels, Does.Contain("Free"));
+                Assert.That(labels, Does.Contain(Loc.Get(LocKeys.Construction.Free)));
                 Assert.That(costs, Is.Null.Or.Empty);
             }
 
             if (type == BuildingType.Warehouse)
             {
-                Assert.That(labels, Does.Contain("25 Scrap"));
+                Assert.That(labels, Does.Contain(Loc.Get(LocKeys.Common.ResourceAmount, UiFormat.Cost(25),
+                    UiNames.Resource(GameResourceType.Scrap))));
                 Assert.That(costs.Single().RequireAmount, Is.EqualTo(25));
             }
 
@@ -3178,7 +3179,7 @@ namespace MadByteLabs.After.Automation.Tests
             SelectPlot(building.Id);
             Click(Find<SelectBuildingPopup>(), "m_upgrade");
             var popup = Find<UpgradeBuildingPopup>();
-            string duration = DurationLabel(Field<Transform>(popup, "m_requirementRows"), "Upgrade time");
+            string duration = DurationLabel(Field<Transform>(popup, "m_requirementRows"), LocKeys.Construction.UpgradeTime);
             Click(popup, "m_upgrade");
             var job = m_data.ActiveJobs.Single(j => j.PlotId == building.Id);
             var hammer = Resources.Load<SoundTemplate>("SoundTemplate")[SoundType.UpgradeLoop];

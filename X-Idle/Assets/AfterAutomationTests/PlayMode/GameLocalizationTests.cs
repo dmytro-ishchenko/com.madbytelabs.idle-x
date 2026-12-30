@@ -54,7 +54,8 @@ namespace MadByteLabs.After.Automation.Tests
 
                 var args = new System.Collections.Generic.Dictionary<string, object> { ["cost"] = 42 };
                 string hint = await Loc.GetAsync(LocKeys.Tutorial.Storage.Wait, args);
-                Assert.That(hint, Does.Contain(">42</color>\n"));
+                Assert.That(hint, Does.EndWith(">42</color>"));
+                Assert.That(await Loc.GetAsync(LocKeys.Tutorial.Storage.WaitBody), Is.Not.Empty);
 
                 async Task<string> Form(int count)
                 {

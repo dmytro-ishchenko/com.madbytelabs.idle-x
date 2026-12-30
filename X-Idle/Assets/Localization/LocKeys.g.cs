@@ -538,14 +538,111 @@ namespace MadByteLabs.Localization
         {
             public static class City
             {
+                public const string Enter = "Tutorial.city.enter";
+                public const string EnterBody = "Tutorial.city.enter_body";
                 public const string Map = "Tutorial.city.map";
+                public const string MapBody = "Tutorial.city.map_body";
             }
+            public static class Hq
+            {
+                public const string Confirm = "Tutorial.hq.confirm";
+                public const string ConfirmBody = "Tutorial.hq.confirm_body";
+                public const string Open = "Tutorial.hq.open";
+                public const string OpenBody = "Tutorial.hq.open_body";
+                public const string Review = "Tutorial.hq.review";
+                public const string ReviewBody = "Tutorial.hq.review_body";
+                public const string Wait = "Tutorial.hq.wait";
+                public const string WaitBody = "Tutorial.hq.wait_body";
+            }
+            public static class Menu
+            {
+                public const string Balance = "Tutorial.menu.balance";
+                public const string BalanceBody = "Tutorial.menu.balance_body";
+                public const string Buildings = "Tutorial.menu.buildings";
+                public const string BuildingsBody = "Tutorial.menu.buildings_body";
+            }
+            public static class Power
+            {
+                public const string Build = "Tutorial.power.build";
+                public const string BuildBody = "Tutorial.power.build_body";
+                public const string Choose = "Tutorial.power.choose";
+                public const string ChooseBody = "Tutorial.power.choose_body";
+                public const string Plot = "Tutorial.power.plot";
+                public const string PlotBody = "Tutorial.power.plot_body";
+            }
+            public static class Production
+            {
+                public const string Confirm = "Tutorial.production.confirm";
+                public const string ConfirmBody = "Tutorial.production.confirm_body";
+                public const string Open = "Tutorial.production.open";
+                public const string OpenBody = "Tutorial.production.open_body";
+                public const string Review = "Tutorial.production.review";
+                public const string ReviewBody = "Tutorial.production.review_body";
+                public const string Wait = "Tutorial.production.wait";
+                public const string WaitBody = "Tutorial.production.wait_body";
+            }
+            public static class Protocol
+            {
+                public const string Deliver = "Tutorial.protocol.deliver";
+                public const string DeliverBody = "Tutorial.protocol.deliver_body";
+                public const string Expand = "Tutorial.protocol.expand";
+                public const string ExpandBody = "Tutorial.protocol.expand_body";
+                public const string Open = "Tutorial.protocol.open";
+                public const string OpenBody = "Tutorial.protocol.open_body";
+                public const string Ready = "Tutorial.protocol.ready";
+                public const string ReadyBody = "Tutorial.protocol.ready_body";
+                public const string Review = "Tutorial.protocol.review";
+                public const string ReviewBody = "Tutorial.protocol.review_body";
+                public const string Reward = "Tutorial.protocol.reward";
+                public const string RewardBody = "Tutorial.protocol.reward_body";
+            }
+            public const string Rebuild = "Tutorial.rebuild";
+            public const string RebuildBody = "Tutorial.rebuild_body";
             public const string Skip = "Tutorial.skip";
             public static class Storage
             {
+                public const string Build = "Tutorial.storage.build";
+                public const string BuildBody = "Tutorial.storage.build_body";
+                public const string Choose = "Tutorial.storage.choose";
+                public const string ChooseBody = "Tutorial.storage.choose_body";
+                public const string Plot = "Tutorial.storage.plot";
+                public const string PlotBody = "Tutorial.storage.plot_body";
                 public const string Wait = "Tutorial.storage.wait";
+                public const string WaitBody = "Tutorial.storage.wait_body";
             }
             public const string Understood = "Tutorial.understood";
+            public static class Work
+            {
+                public const string Cancel = "Tutorial.work.cancel";
+                public const string CancelBody = "Tutorial.work.cancel_body";
+                public const string CrewThree = "Tutorial.work.crew_three";
+                public const string CrewThreeBody = "Tutorial.work.crew_three_body";
+                public const string CrewTwo = "Tutorial.work.crew_two";
+                public const string CrewTwoBody = "Tutorial.work.crew_two_body";
+                public const string NoSlots = "Tutorial.work.no_slots";
+                public const string NoSlotsBody = "Tutorial.work.no_slots_body";
+                public const string NoSlotsInstructions = "Tutorial.work.no_slots_instructions";
+                public const string NoSlotsInstructionsBody = "Tutorial.work.no_slots_instructions_body";
+                public const string Queue = "Tutorial.work.queue";
+                public const string QueueBody = "Tutorial.work.queue_body";
+                public const string QueueInstructions = "Tutorial.work.queue_instructions";
+                public const string QueueInstructionsBody = "Tutorial.work.queue_instructions_body";
+                public const string QueueUnlocked = "Tutorial.work.queue_unlocked";
+                public const string QueueUnlockedBody = "Tutorial.work.queue_unlocked_body";
+                public const string Queued = "Tutorial.work.queued";
+                public const string QueuedBody = "Tutorial.work.queued_body";
+                public const string Timer = "Tutorial.work.timer";
+                public const string TimerBody = "Tutorial.work.timer_body";
+            }
+            public static class Yard
+            {
+                public const string Build = "Tutorial.yard.build";
+                public const string BuildBody = "Tutorial.yard.build_body";
+                public const string Choose = "Tutorial.yard.choose";
+                public const string ChooseBody = "Tutorial.yard.choose_body";
+                public const string Plot = "Tutorial.yard.plot";
+                public const string PlotBody = "Tutorial.yard.plot_body";
+            }
         }
     }
 }

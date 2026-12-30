@@ -70,11 +70,16 @@ namespace UI.Tutorial
         }
 
         // GameUIController positions the header earlier in the same render pass.
-        private void OnEnable() => Canvas.preWillRenderCanvases += UpdateLayout;
+        private void OnEnable()
+        {
+            Canvas.preWillRenderCanvases += UpdateLayout;
+            Loc.LanguageChanged += RefreshCard;
+        }
 
         private void OnDisable()
         {
             Canvas.preWillRenderCanvases -= UpdateLayout;
+            Loc.LanguageChanged -= RefreshCard;
             ClearGround();
             if (m_canvas)
             {
@@ -137,13 +142,15 @@ namespace UI.Tutorial
 
         private void RefreshCard()
         {
-            string text = m_controller.ResolveText?.Invoke(m_step.Message) ?? m_step.Message;
-            int lineBreak = text.IndexOf('\n');
-            m_title.text = lineBreak < 0 ? text : text.Substring(0, lineBreak);
-            m_message.text = lineBreak < 0 ? string.Empty : text.Substring(lineBreak + 1);
+            if (m_step == null)
+                return;
+
+            string Resolve(string key) => m_controller.ResolveText?.Invoke(key) ?? Loc.Get(key);
+            m_title.text = Resolve(m_step.Message);
+            m_message.text = Resolve(m_step.Message + "_body");
             m_icon.sprite = m_sprite;
             var action = m_dismissHint == null ? Loc.Get(K.Tutorial.Skip) : m_hasNext ? Loc.Get(K.Common.Next) : Loc.Get(K.Tutorial.Understood);
-            ((TMP_Text)m_skip.targetGraphic).text = m_controller.ResolveText?.Invoke(action) ?? action;
+            ((TMP_Text)m_skip.targetGraphic).text = action;
             m_skip.gameObject.SetActive(!m_panel);
             m_cardWidth = 0;
         }
@@ -205,6 +212,7 @@ namespace UI.Tutorial
 
             var skip = Label(m_card, "Skip", artwork.Body, Body);
             skip.raycastTarget = true;
+            skip.textWrappingMode = TextWrappingModes.Normal;
             skip.alignment = TextAlignmentOptions.Center;
             m_skip = skip.gameObject.AddComponent<UnityEngine.UI.Button>();
             m_skip.targetGraphic = skip;
@@ -571,7 +579,8 @@ namespace UI.Tutorial
         {
             m_sideCard = false;
             m_title.alignment = m_message.alignment = TextAlignmentOptions.MidlineLeft;
-            m_title.textWrappingMode = m_message.textWrappingMode = TextWrappingModes.NoWrap;
+            m_title.textWrappingMode = TextWrappingModes.NoWrap;
+            m_message.textWrappingMode = compact ? TextWrappingModes.NoWrap : TextWrappingModes.Normal;
             m_compact = compact;
             m_cardWidth = width;
             float height = compact ? CompactHeight : CardHeight;
@@ -584,9 +593,9 @@ namespace UI.Tutorial
             m_card.sizeDelta = new Vector2(width, height);
             Place(m_emblem, padding, center - iconSize * .5f, iconSize, iconSize);
             Place(m_icon.rectTransform, padding + 5f, center - iconSize * .5f + 5f, iconSize - 10f, iconSize - 10f);
-            SizeText(m_title, compact ? 18f : 22f, 15f);
+            SizeText(m_title, compact ? 18f : 22f, 13f);
             SizeText(m_message, compact ? 14f : 16f, 12f);
-            bool twoLines = !compact && m_message.text.Contains('\n');
+            bool twoLines = !compact && m_message.GetPreferredValues(textWidth, 0).y > 24f;
             Place(m_title.rectTransform, textLeft, center + (twoLines ? 8f : 0f), textWidth - skipWidth, compact ? 23f : 30f);
             Place(m_message.rectTransform, textLeft, twoLines ? 7f : center - (compact ? 22f : 27f),
                 textWidth, twoLines ? 42f : compact ? 20f : 24f);
