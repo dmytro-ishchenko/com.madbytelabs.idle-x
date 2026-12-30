@@ -122,6 +122,10 @@ MonoBehaviour:
   - rid: 4711108954031128609
   - rid: 4711108954031128610
   - rid: 4711108954031128611
+  - rid: 4711108954964361242
+  - rid: 4711108954964361243
+  - rid: 4711108954964361244
+  - rid: 4711108954964361245
   references:
     version: 2
     RefIds:
@@ -860,3 +864,33 @@ MonoBehaviour:
         m_Metadata:
           m_Items: []
         m_Value: Increase production, restore headquarters and open the archive.
+    - rid: 4711108954964361242
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 34993371594752
+        m_Metadata:
+          m_Items: []
+        m_Value: '{0:00}'
+    - rid: 4711108954964361243
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 34993375789056
+        m_Metadata:
+          m_Items: []
+        m_Value: "{0}  \u2192  {1}"
+    - rid: 4711108954964361244
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 34993375789057
+        m_Metadata:
+          m_Items: []
+        m_Value: '  /  '
+    - rid: 4711108954964361245
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 34993375789058
+        m_Metadata:
+          m_Items: []
+        m_Value: '{0}
+
+          {1}'

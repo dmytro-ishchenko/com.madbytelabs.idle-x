@@ -50,7 +50,9 @@ namespace UI.Popup.Info
             BuildingModel headquarters = m_data.UserBuildings.FirstOrDefault(building =>
                 building.DistrictOwner == DistrictName.CityCore &&
                 building.Template.BuildingContext.BuildingType == BuildingType.MainBuilding);
-            m_headquartersLevel.text = headquarters == null ? "—" : Loc.Get(K.Common.Level, headquarters.Level);
+            m_headquartersLevel.text = headquarters == null
+                ? UiFormat.Unavailable
+                : Loc.Get(K.Common.Level, headquarters.Level);
 
             for (int i = 0; i < Resources.Length; i++)
                 m_resourceIcons[i].sprite = PopupSprite(m_data.GetResourceInfoContext(Resources[i]).ResourceIcon);

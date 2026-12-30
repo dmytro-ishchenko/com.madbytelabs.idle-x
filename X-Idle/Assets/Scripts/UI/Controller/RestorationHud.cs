@@ -132,7 +132,7 @@ namespace UI.Controller
             m_icon.sprite = View.Icon;
             m_fill.anchorMax = new Vector2(View.Fraction, 1);
             m_count.color = View.Ready ? Gold : WorkDisplay.Cream;
-            m_step.text = $"{preview.Step:00}";
+            m_step.text = Loc.Get(LocKeys.Restoration.StepNumber, preview.Step);
             m_step.gameObject.SetActive(!View.Ready);
             m_check.gameObject.SetActive(View.Ready);
         }

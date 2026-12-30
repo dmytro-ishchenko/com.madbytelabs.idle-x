@@ -66,6 +66,33 @@ namespace MadByteLabs.After.Automation.Tests
 
         [TestCase("en")]
         [TestCase("uk")]
+        public void CompactLabelsKeepValuesOrderSpacingAndMarkup(string code)
+        {
+            Select(code);
+            Assert.That(UiFormat.Progress("3", "10"), Is.EqualTo("3 / 10"));
+            Assert.That(UiFormat.Change("3", "10"), Is.EqualTo("3 → 10"));
+            Assert.That(UiFormat.Group("3", true), Is.EqualTo("3    −"));
+            Assert.That(UiFormat.Group("3", false), Is.EqualTo("3    +"));
+            Assert.That(UiFormat.Unavailable, Is.EqualTo("—"));
+            Assert.That(Loc.Get(LocKeys.Journal.UnreadOverflow, 99), Is.EqualTo("99+"));
+            Assert.That(Loc.Get(LocKeys.Construction.WorkerCount, 2, 3), Is.EqualTo("2/3"));
+            Assert.That(Loc.Get(LocKeys.Construction.QueuePosition, 2), Is.EqualTo("#2"));
+            var job = Loc.Get(LocKeys.Construction.JobLocation, "A", "B");
+            Assert.That(job, Is.EqualTo("A\n<size=80%>B</size>"));
+            Assert.That(Loc.Get(LocKeys.Construction.QueuedTitle, 2, job), Is.EqualTo("#2  " + job));
+            Assert.That(Loc.Get(LocKeys.Construction.VisitTimer, UiFormat.Clock(65)), Is.EqualTo("01:05   ›"));
+            var amounts = string.Join(Loc.Get(LocKeys.Construction.LossSeparator), "A", "B");
+            Assert.That(Loc.Get(LocKeys.Construction.LossSummary, "1", "2", amounts), Is.EqualTo("1\n2\nA, B"));
+            Assert.That(Loc.Get(LocKeys.Buildings.List.Production, "3 / 10", "A"),
+                Is.EqualTo("3 / 10   ›\n<size=85%>A</size>"));
+            Assert.That(Loc.Get(LocKeys.Restoration.StepNumber, 3), Is.EqualTo("03"));
+            Assert.That(Loc.Get(LocKeys.Restoration.Delivery.StockChange, "10", "3"), Is.EqualTo("10  →  3"));
+            var rewards = string.Join(Loc.Get(LocKeys.Restoration.Reward.Separator), "A", "B");
+            Assert.That(Loc.Get(LocKeys.Restoration.Reward.Summary, rewards, "C"), Is.EqualTo("A  /  B\nC"));
+        }
+
+        [TestCase("en")]
+        [TestCase("uk")]
         public void TutorialLabelsMatchTheirTargets(string code)
         {
             Select(code);

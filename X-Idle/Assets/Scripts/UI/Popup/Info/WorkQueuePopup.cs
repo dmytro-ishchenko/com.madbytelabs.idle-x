@@ -45,7 +45,7 @@ namespace UI.Popup.Info
             m_crews.Begin();
             foreach (var job in m_data.ActiveJobs)
             {
-                var row = m_crews.Add(Title(job), string.Empty, UIConfig.Instance.WorkIcon(job.Kind),
+                var row = m_crews.Add(WorkDisplay.TitleWithDistrict(job), string.Empty, UIConfig.Instance.WorkIcon(job.Kind),
                     () => Visit(m_data.UserBuildingsData.BuildingsMap[job.PlotId]), color: WorkDisplay.Gold);
                 m_timers.Add((job, row, -1));
             }
@@ -53,9 +53,6 @@ namespace UI.Popup.Info
             RefreshWaiting();
             UpdateClocks();
         }
-
-        private static string Title(ConstructionJob job) =>
-            $"{WorkDisplay.Title(job)}\n<size=80%>{WorkDisplay.District(job)}</size>";
 
         private void RefreshWaiting()
         {
@@ -73,7 +70,8 @@ namespace UI.Popup.Info
             {
                 var job = queue[i];
                 bool confirm = m_confirmId == job.JobId;
-                m_waiting.Add($"#{i + 1}  {Title(job)}", confirm ? Loc.Get(K.Construction.ConfirmCancel) : Loc.Get(K.Common.Cancel),
+                var title = Loc.Get(K.Construction.QueuedTitle, i + 1, WorkDisplay.TitleWithDistrict(job));
+                m_waiting.Add(title, confirm ? Loc.Get(K.Construction.ConfirmCancel) : Loc.Get(K.Common.Cancel),
                     UIConfig.Instance.WorkIcon(job.Kind), () => Cancel(job),
                     color: confirm ? new Color32(255, 156, 121, 255) : WorkDisplay.Cream);
             }
@@ -109,7 +107,7 @@ namespace UI.Popup.Info
                 long seconds = WorkDisplay.Seconds(job, now);
                 if (seconds == previous)
                     continue;
-                row.SetValue($"{WorkDisplay.Clock(seconds)}   ›");
+                row.SetValue(Loc.Get(K.Construction.VisitTimer, WorkDisplay.Clock(seconds)));
                 m_timers[i] = (job, row, seconds);
             }
         }

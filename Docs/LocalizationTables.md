@@ -43,6 +43,16 @@
 - Мови інтерфейсу налаштовуйте в менеджері локалізації. `DialogueCatalog.Locales` відповідає за перевірку повноти затвердженого сценарію. Додавання до цього масиву мови без повного сценарію виключить неповні записи з добору.
 - У Play Mode запустіть `DialogueLaunchCopyFitsEveryCardIncludingTheLongestVariants` для перевірки обох мов і збігу англійського тексту з каталогом. Тест `LanguageChangeKeepsHeldDialogueAndJournalState` перевіряє зміну мови в призупиненій картці, фільтрі та відкритому записі.
 
+## Динамічні написи та варіанти префабів
+
+Формати прогресу, порівняння значень і згортання списків зберігайте в `Common.number` та `Common.list`. Для чисел і часу використовуйте [UiFormat](../X-Idle/Assets/Scripts/UI/UiFormat.cs). Зберігайте пробіли в `Construction.loss_separator` та `Restoration.reward.separator`. Під час редагування форматів перевіряйте розташування параметрів і розмітку в обох мовах.
+
+`WorkQueuePopup` успадковує макет `ResourceBalancePopup`. Для заголовка черги та двох порожніх списків потрібні окремі прив’язки до `Construction.queue_title`, `Construction.no_active_work` і `Construction.no_orders_waiting`. Заголовки секцій з лічильниками та підказку заповнює [WorkQueuePopup](../X-Idle/Assets/Scripts/UI/Popup/Info/WorkQueuePopup.cs). На цих трьох полях успадкований `LocalizedText` може перезаписати динамічне значення.
+
 ## Перевірка
 
-Запустіть **Validate** у менеджері та [GameLocalizationTests](../X-Idle/Assets/AfterAutomationTests/PlayMode/GameLocalizationTests.cs) у Play Mode. Перевірка таблиць охоплює ключі, які вже додано. Для перенесення решти написів використовуйте [аудит гри](LocalizationAudit.md).
+1. Запустіть **Validate** у менеджері. Якщо ключ не має прямої прив’язки, перевірте виклики `Loc.Get` і ключі, які формуються за ID. Для полів без прив’язки перевірте значення після відкриття вікна. Валідатор також сканує демонстраційні сцени й префаби сторонніх пакетів.
+2. У Play Mode запустіть `GameLocalizationTests`, `GameDataLocalizationTests`, `InterfaceLocalizationTests` та `GameFontTests`. Вони перевіряють обидві мови, числові шаблони, прив’язки у вікнах і відображення символів із резервних шрифтів.
+3. Після змін у черзі запустіть `QueueVariantOverridesResourceBalanceLabels` і `WorkQueueTracksOrdersAcrossCancellationResumeAndTravel`. Перевірте порожні списки, кількість бригад, порядок замовлень і перехід на ділянку.
+
+[Початковий аудит](LocalizationAudit.md) фіксує стан гри перед перенесенням текстів. Для актуальних ключів використовуйте таблиці локалізації.

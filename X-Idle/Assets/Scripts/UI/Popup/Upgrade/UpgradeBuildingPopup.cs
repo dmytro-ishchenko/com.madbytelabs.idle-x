@@ -49,17 +49,18 @@ namespace UI.Popup.Upgrade
                     Loc.Get(K.Common.PerMinute, UiNames.Resource(output.ResourceType));
                 string FormatOutput(float value) => output.ShowAsBonus ? UiFormat.Percent(value) : UiFormat.Compact(value);
                 Add(m_effects, output.Icon, name,
-                    $"{FormatOutput(output.Resource.CurrentOutput)} → {FormatOutput(output.Resource.NextOutput)}");
+                    UiFormat.Change(FormatOutput(output.Resource.CurrentOutput), FormatOutput(output.Resource.NextOutput)));
             }
             if (output.Storage != null && (!output.ShowAsBonus || output.Resource == null))
                 Add(m_effects, output.ShowAsBonus ? output.Icon : Artwork?.Storage ?? output.Icon,
                     output.ShowAsBonus ? Loc.Get(K.Common.StorageBonus) : Loc.Get(K.Common.Storage), output.ShowAsBonus
-                    ? $"{UiFormat.Compact(output.Storage.CurrentOutput)} → {UiFormat.Compact(output.Storage.NextOutput)}"
+                    ? UiFormat.Change(UiFormat.Compact(output.Storage.CurrentOutput),
+                        UiFormat.Compact(output.Storage.NextOutput))
                     : UiFormat.Compact(output.Storage.CurrentOutput));
             if (model.UseResourcesModels != null)
                 foreach (var use in model.UseResourcesModels)
                     Add(m_effects, use.Icon, Loc.Get(K.Construction.UsePerMinute, UiNames.Resource(use.ResourceType)),
-                        $"{UiFormat.Loss(use.CurrentUse)} → {UiFormat.Loss(use.NextUse)}");
+                        UiFormat.Change(UiFormat.Loss(use.CurrentUse), UiFormat.Loss(use.NextUse)));
 
             string reason = null;
             if (model.RequirementsModel.Buildings != null)
@@ -76,7 +77,7 @@ namespace UI.Popup.Upgrade
                 {
                     bool met = resource.Count >= resource.RequireAmount;
                     Add(m_requirementRows, Artwork?.GetResource(resource.ResourceType), UiNames.Resource(resource.ResourceType),
-                        $"{UiFormat.Compact(resource.Count)} / {UiFormat.Compact(resource.RequireAmount)}", met);
+                        UiFormat.Progress(UiFormat.Compact(resource.Count), UiFormat.Compact(resource.RequireAmount)), met);
                     if (!met)
                         reason ??= Loc.Get(K.Notifications.NeedsMore, UiFormat.Compact(resource.RequireAmount - resource.Count), UiNames.Resource(resource.ResourceType));
                 }

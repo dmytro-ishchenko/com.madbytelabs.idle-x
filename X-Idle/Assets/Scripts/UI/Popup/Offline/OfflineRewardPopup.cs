@@ -66,7 +66,7 @@ namespace UI.Popup.Offline
             {
                 string amount = UiFormat.Compact(entry.Amount);
                 string capacity = UiFormat.Compact(entry.Capacity);
-                AddRow(m_storageBlock, entry.Icon, UiNames.Resource(entry.ResourceType), $"{amount} / {capacity}");
+                AddRow(m_storageBlock, entry.Icon, UiNames.Resource(entry.ResourceType), UiFormat.Progress(amount, capacity));
             }
         }
 
@@ -108,7 +108,7 @@ namespace UI.Popup.Offline
 
         private void AddWork(ConstructionJob job, string result) =>
             AddRow(m_workBlock, UIConfig.Instance.WorkIcon(job.Kind),
-                $"{WorkDisplay.Title(job)}\n<size=80%>{WorkDisplay.District(job)}</size>", result);
+                WorkDisplay.TitleWithDistrict(job), result);
 
         public override void Close(Action complete = null)
         {

@@ -56,6 +56,7 @@ MonoBehaviour:
   - rid: 4711108953158451210
   - rid: 4711108953158451211
   - rid: 4711108953158451212
+  - rid: 4711108954964361240
   references:
     version: 2
     RefIds:
@@ -334,3 +335,10 @@ MonoBehaviour:
         m_Metadata:
           m_Items: []
         m_Value: Produces parts from scrap. Upgrade it to craft more components for repairs, machines, and advanced building upgrades.
+    - rid: 4711108954964361240
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 35009930706944
+        m_Metadata:
+          m_Items: []
+        m_Value: "{0}   \u203A\n<size=85%>{1}</size>"

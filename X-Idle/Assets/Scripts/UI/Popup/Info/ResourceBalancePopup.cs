@@ -52,7 +52,7 @@ namespace UI.Popup.Info
                     item.Net > 0 ? UiFormat.Gain(item.Net) : UiFormat.Loss(-item.Net);
                 var color = neutral ? m_neutral : item.Net > 0 ? m_gain : m_loss;
                 m_balance.Add(UiNames.Resource(item.Type), amount, PopupSprite(item.Icon), color: color,
-                    storage: $"{UiFormat.Compact(item.Stored)} / {UiFormat.Compact(item.Capacity)}");
+                    storage: UiFormat.Progress(UiFormat.Compact(item.Stored), UiFormat.Compact(item.Capacity)));
             }
             m_balance.Finish();
             FinishRows();
@@ -75,7 +75,8 @@ namespace UI.Popup.Info
                     limit = entry.Limit;
                     if (limit == RateLimit.Input) break;
                 }
-                section.Add(UiNames.Resource(item.Type), $"{Rates(flow.Actual, flow.Target)}   {(open ? "−" : "+")}", PopupSprite(item.Icon), () =>
+                section.Add(UiNames.Resource(item.Type),
+                    UiFormat.Group(Rates(flow.Actual, flow.Target), open), PopupSprite(item.Icon), () =>
                 {
                     m_expanded = open ? null : key;
                     Refresh(m_data.UserResources);
@@ -98,7 +99,7 @@ namespace UI.Popup.Info
         };
 
         private static string Rates(float actual, float target) =>
-            $"{UiFormat.Compact(actual)} / {UiFormat.Compact(target)}";
+            UiFormat.Progress(UiFormat.Compact(actual), UiFormat.Compact(target));
     }
 
     internal static class ProductionStatus

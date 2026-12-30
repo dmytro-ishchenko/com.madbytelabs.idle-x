@@ -80,6 +80,31 @@ namespace MadByteLabs.After.Automation.Tests
             }
         }
 
+        [TestCase("en", "WORK QUEUE", "No active work", "No orders waiting")]
+        [TestCase("uk", "ЧЕРГА РОБІТ", "Немає активних робіт", "Черга порожня")]
+        public async Task QueueVariantOverridesResourceBalanceLabels(string code, string title, string idle, string empty)
+        {
+            await Loc.InitializeAsync();
+            var original = LocalizationSettings.SelectedLocale;
+            try
+            {
+                LocalizationSettings.SelectedLocale = LocalizationSettings.Instance.GetLocale(code);
+                var root = UI.Config.UIConfig.Instance.WorkQueue.transform;
+                const string content = "Panel/Scroll View/Viewport/Content/";
+                LocalizedText Binding(string path) => root.Find(path).GetComponent<LocalizedText>();
+
+                Assert.That(Loc.Get(Binding("Panel/Title").Key), Is.EqualTo(title));
+                Assert.That(Loc.Get(Binding(content + "Production/Empty/Message").Key), Is.EqualTo(idle));
+                Assert.That(Loc.Get(Binding(content + "Consumption/Empty/Message").Key), Is.EqualTo(empty));
+
+                // The controller supplies counts and context-sensitive instructions when the queue opens.
+                Assert.That(Binding("Panel/Caption"), Is.Null);
+                Assert.That(Binding(content + "PRODUCTION Header/Title"), Is.Null);
+                Assert.That(Binding(content + "CONSUMPTION Header/Title"), Is.Null);
+            }
+            finally { LocalizationSettings.SelectedLocale = original; }
+        }
+
         [Test]
         public async Task EveryPopupBindingHasATranslationInBothLanguages()
         {

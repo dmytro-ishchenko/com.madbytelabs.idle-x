@@ -68,7 +68,8 @@ namespace UI.Controller
             Preview = preview;
             m_assets = Resources.Load<AssetLibrary>("AssetLibrary");
             var status = preview.Status;
-            var modifiers = string.Join("  /  ", preview.Modifiers.Select(m => m.Kind switch
+            var separator = Loc.Get(K.Restoration.Reward.Separator);
+            var modifiers = string.Join(separator, preview.Modifiers.Select(m => m.Kind switch
             {
                 ModifierKind.EnergyProductionPercent => Loc.Get(K.Restoration.Reward.Energy, m.Value),
                 ModifierKind.StoragePercent => Loc.Get(K.Restoration.Reward.Storage, m.Value),
@@ -77,14 +78,15 @@ namespace UI.Controller
                 ModifierKind.NewBuildingDiscountPercent => Loc.Get(K.Restoration.Reward.Cost, m.Value),
                 _ => Loc.Get(K.Restoration.Reward.Production, m.Value)
             }));
-            var unlocks = string.Join("  /  ", preview.Unlocks.Select(u => u.Kind switch
+            var unlocks = string.Join(separator, preview.Unlocks.Select(u => u.Kind switch
             {
                 UnlockKind.MinimumCrews => Loc.Get(K.Restoration.Reward.Crews, u.Value),
                 UnlockKind.MinimumQueueSlots => Loc.Get(K.Restoration.Reward.Slots, u.Value),
                 UnlockKind.RestoredHeadquarters => Loc.Get(K.Restoration.Reward.Headquarters),
                 _ => Loc.Get(K.Common.Archive)
             }));
-            Reward = modifiers.Length == 0 ? unlocks : unlocks.Length == 0 ? modifiers : modifiers + "\n" + unlocks;
+            Reward = modifiers.Length == 0 ? unlocks : unlocks.Length == 0 ? modifiers :
+                Loc.Get(K.Restoration.Reward.Summary, modifiers, unlocks);
 
             foreach (var b in status.Buildings)
             {
@@ -94,7 +96,7 @@ namespace UI.Controller
                 int need = copies ? b.RequiredCount : b.RequiredLevel;
                 string name = UiNames.Building(b.Building);
                 string title = copies ? Loc.Get(K.Restoration.RequiredLevel, name, b.RequiredLevel) : name;
-                string value = copies ? $"{have} / {need}" : Loc.Get(K.Common.LevelProgress, have, need);
+                string value = Loc.Get(copies ? K.Common.Number.Progress : K.Common.LevelProgress, have, need);
                 Checks.Add(new Row(title, value, b.Met, template.IconSmall));
                 if (!b.Met && Kind == TaskKind.None)
                 {
@@ -158,11 +160,11 @@ namespace UI.Controller
         }
 
         private Row Resource(string label, GameResourceType type, double have, double need) =>
-            new(label, $"{Amount(have)} / {Amount(need)}", have >= need, m_art.GetResource(type));
+            new(label, UiFormat.Progress(Amount(have), Amount(need)), have >= need, m_art.GetResource(type));
 
         private void Progress(double have, double need)
         {
-            Count = $"{Amount(have)} / {Amount(need)}";
+            Count = UiFormat.Progress(Amount(have), Amount(need));
             Fraction = need > 0 ? Mathf.Clamp01((float)(have / need)) : 0;
         }
 

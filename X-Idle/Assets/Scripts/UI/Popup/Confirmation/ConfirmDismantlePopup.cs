@@ -38,7 +38,8 @@ namespace UI.Popup.Confirmation
             {
                 var amounts = losses.Select(loss =>
                     Loc.Get(K.Common.ResourceAmount, UiFormat.Compact(loss.Amount), UiNames.Resource(loss.ResourceType)));
-                message += "\n" + Loc.Get(K.Construction.Loss) + "\n" + string.Join(", ", amounts);
+                message = Loc.Get(K.Construction.LossSummary, message, Loc.Get(K.Construction.Loss),
+                    string.Join(Loc.Get(K.Construction.LossSeparator), amounts));
             }
             if (message == m_description.text)
                 return;

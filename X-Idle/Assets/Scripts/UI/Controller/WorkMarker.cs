@@ -1,3 +1,4 @@
+using MadByteLabs.Localization;
 using System;
 using Data;
 using Data.Enum;
@@ -93,19 +94,19 @@ namespace UI.Controller
             Refresh();
         }
 
-        internal void Refresh()
+        internal void Refresh(bool force = false)
         {
             var counts = (m_data.ActiveJobs.Count, m_data.CrewCount, m_data.QueuedJobs.Count, m_data.QueueCapacity);
-            if (counts == m_counts)
+            if (!force && counts == m_counts)
                 return;
             m_counts = counts;
             bool queue = m_counts.capacity > 0 || m_counts.waiting > 0;
             Root.sizeDelta = new Vector2(queue ? 270 : 148, 82);
             m_tool.rectTransform.anchoredPosition = new Vector2(queue ? -96 : -36, 0);
             m_crews.rectTransform.anchoredPosition = new Vector2(queue ? -40 : 23, 0);
-            m_crews.text = $"{m_counts.active}/{m_counts.crews}";
+            m_crews.text = Loc.Get(LocKeys.Construction.WorkerCount, m_counts.active, m_counts.crews);
             m_clock.enabled = m_divider.enabled = m_waiting.enabled = queue;
-            m_waiting.text = $"{m_counts.waiting}/{m_counts.capacity}";
+            m_waiting.text = Loc.Get(LocKeys.Construction.WorkerCount, m_counts.waiting, m_counts.capacity);
         }
 
         internal void Position(RectTransform resources)
@@ -128,6 +129,7 @@ namespace UI.Controller
         private readonly RectTransform m_fill;
         private ConstructionJob m_job;
         private int m_position;
+        private string m_language;
         private long m_seconds = -1;
 
         internal WorkMarker(Transform parent, PlaceHolder anchor, Action open)
@@ -149,6 +151,13 @@ namespace UI.Controller
 
         internal void Bind(IApplicationData data)
         {
+            if (m_language != Loc.CurrentLanguage)
+            {
+                m_language = Loc.CurrentLanguage;
+                m_position = 0;
+                m_seconds = -1;
+            }
+
             for (int i = 0; i < data.QueuedJobs.Count; i++)
             {
                 var job = data.QueuedJobs[i];
@@ -167,7 +176,7 @@ namespace UI.Controller
                 if (m_position != i + 1)
                 {
                     m_position = i + 1;
-                    m_label.text = $"#{m_position}";
+                    m_label.text = Loc.Get(LocKeys.Construction.QueuePosition, m_position);
                 }
                 return;
             }

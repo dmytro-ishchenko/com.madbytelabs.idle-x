@@ -36,6 +36,14 @@ PrefabInstance:
       propertyPath: m_SizeDelta.y
       value: 128
       objectReference: {fileID: 0}
+    - target: {fileID: 4405326716136020349, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
+      propertyPath: m_table
+      value:
+      objectReference: {fileID: 11400000, guid: e48cd6cfca41c63469d60d589010a3e1, type: 2}
+    - target: {fileID: 4405326716136020349, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
+      propertyPath: m_entryId
+      value: 35771473707009
+      objectReference: {fileID: 0}
     - target: {fileID: 4549762733003064173, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -124,6 +132,14 @@ PrefabInstance:
       propertyPath: m_text
       value: No orders waiting
       objectReference: {fileID: 0}
+    - target: {fileID: 6636053603612781396, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
+      propertyPath: m_table
+      value:
+      objectReference: {fileID: 11400000, guid: e48cd6cfca41c63469d60d589010a3e1, type: 2}
+    - target: {fileID: 6636053603612781396, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
+      propertyPath: m_entryId
+      value: 35771431763968
+      objectReference: {fileID: 0}
     - target: {fileID: 6977079461111054710, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
       propertyPath: m_text
       value: WORK QUEUE
@@ -135,6 +151,14 @@ PrefabInstance:
     - target: {fileID: 7372294421015146779, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
       propertyPath: m_text
       value: No active work
+      objectReference: {fileID: 0}
+    - target: {fileID: 7529612642314542490, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
+      propertyPath: m_table
+      value:
+      objectReference: {fileID: 11400000, guid: e48cd6cfca41c63469d60d589010a3e1, type: 2}
+    - target: {fileID: 7529612642314542490, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
+      propertyPath: m_entryId
+      value: 35771473707008
       objectReference: {fileID: 0}
     - target: {fileID: 7695748129572439563, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
       propertyPath: m_SizeDelta.x
@@ -190,6 +214,9 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 3369905157867378315, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
+    - {fileID: 8284737751665150731, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
+    - {fileID: 6507034003505668133, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
+    - {fileID: 5660937318840018755, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
@@ -197,6 +224,17 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 7425812544035444132}
   m_SourcePrefab: {fileID: 100100000, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
+--- !u!114 &240434751104456414 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8327232040593817909, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
+  m_PrefabInstance: {fileID: 8126313737463601131}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
 --- !u!114 &485231208847056959 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8538143731740981204, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
@@ -313,14 +351,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
   m_Name:
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
---- !u!114 &240434751104456414 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 8327232040593817909, guid: 12aa636edffa13f4fa37d079ab7fda30, type: 3}
-  m_PrefabInstance: {fileID: 8126313737463601131}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button

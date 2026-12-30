@@ -71,7 +71,9 @@ namespace UI.Popup.Info
             var template = building.Template;
             string name = UiNames.Building(template.BuildingContext.BuildingType);
             string title = rates == null ? name : Loc.Get(K.Buildings.List.Detail, name, building.Level, district);
-            string value = rates == null ? Loc.Get(K.Buildings.List.Location, building.Level, district) : $"{rates}   ›\n<size=85%>{status}</size>";
+            string value = rates == null
+                ? Loc.Get(K.Buildings.List.Location, building.Level, district)
+                : Loc.Get(K.Buildings.List.Production, rates, status);
             section.Add(title, value, PopupSprite(template.IconSmall),
                 () => m_confirmation.Show(building, district, PopupSprite(template.IconWide ?? template.IconSmall), m_visit),
                 child: true, color: color);

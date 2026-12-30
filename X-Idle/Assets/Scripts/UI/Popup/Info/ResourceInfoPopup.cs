@@ -44,7 +44,7 @@ namespace UI.Popup.Info
                 }
 
                 m_capacityLabel.text =
-                    $"{UiFormat.Compact(model.CurrentAmount)} / {UiFormat.Compact(model.StorageCapacity)}";
+                    UiFormat.Progress(UiFormat.Compact(model.CurrentAmount), UiFormat.Compact(model.StorageCapacity));
 
                 base.Show(context, complete);
             }

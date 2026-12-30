@@ -254,8 +254,9 @@ namespace UI.Popup.Info
                 foreach (var (type, amount) in m_quote.Payment)
                 {
                     float have = m_data.UserResources.GetGameResourceValue(type);
-                    Add(new RestorationView.Row(UiNames.Resource(type), $"{UiFormat.Stock(have)}  →  {UiFormat.Stock(have - amount)}",
-                        false, Artwork.GetResource(type)));
+                    var change = Loc.Get(K.Restoration.Delivery.StockChange,
+                        UiFormat.Stock(have), UiFormat.Stock(have - amount));
+                    Add(new RestorationView.Row(UiNames.Resource(type), change, false, Artwork.GetResource(type)));
                 }
                 m_hint.text = m_quote.CompletesObjective ? Loc.Get(K.Restoration.Delivery.Finish) :
                     Loc.Get(K.Restoration.Delivery.Part);

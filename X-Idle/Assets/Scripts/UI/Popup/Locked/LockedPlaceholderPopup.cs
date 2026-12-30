@@ -56,7 +56,8 @@ namespace UI.Popup.Locked
                 foreach (var resource in requirements.Resources)
                 {
                     bool met = resource.Count >= resource.RequireAmount;
-                    Add(root, Artwork?.GetResource(resource.ResourceType), UiNames.Resource(resource.ResourceType), $"{UiFormat.Compact(resource.Count)} / {UiFormat.Compact(resource.RequireAmount)}", met);
+                    Add(root, Artwork?.GetResource(resource.ResourceType), UiNames.Resource(resource.ResourceType),
+                        UiFormat.Progress(UiFormat.Compact(resource.Count), UiFormat.Compact(resource.RequireAmount)), met);
                     if (!met)
                         reason ??= Loc.Get(K.Notifications.NeedsMore, UiFormat.Compact(resource.RequireAmount - resource.Count), UiNames.Resource(resource.ResourceType));
                 }

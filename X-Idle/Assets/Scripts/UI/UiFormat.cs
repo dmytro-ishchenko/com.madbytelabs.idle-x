@@ -25,6 +25,15 @@ namespace UI
 
         internal static string Unavailable => Loc.Get(K.Number.Unavailable);
 
+        internal static string Progress(string current, string target) =>
+            Loc.Get(K.Number.Progress, current, target);
+
+        internal static string Change(string current, string next) =>
+            Loc.Get(K.Number.Change, current, next);
+
+        internal static string Group(string value, bool expanded) =>
+            Loc.Get(expanded ? K.List.Expanded : K.List.Collapsed, value);
+
         internal static string Compact(float value)
         {
             if (!float.IsFinite(value)) return Unavailable;

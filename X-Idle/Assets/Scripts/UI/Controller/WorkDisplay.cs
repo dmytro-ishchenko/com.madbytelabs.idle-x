@@ -15,6 +15,9 @@ namespace UI.Controller
 
         internal static string District(ConstructionJob job) => UiNames.District(job.DistrictOwner);
 
+        internal static string TitleWithDistrict(ConstructionJob job) =>
+            Loc.Get(K.Construction.JobLocation, Title(job), District(job));
+
         internal static string Title(ConstructionJob job)
         {
             if (job.Kind == ConstructionJobKind.ClearRubble)

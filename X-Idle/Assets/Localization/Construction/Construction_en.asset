@@ -43,6 +43,16 @@ MonoBehaviour:
   - rid: 4711108953058312340
   - rid: 4711108953058312341
   - rid: 4711108953058312342
+  - rid: 4711108954964361226
+  - rid: 4711108954964361227
+  - rid: 4711108954964361228
+  - rid: 4711108954964361229
+  - rid: 4711108954964361230
+  - rid: 4711108954964361231
+  - rid: 4711108954964361232
+  - rid: 4711108955013120000
+  - rid: 4711108955013120001
+  - rid: 4711108955013120002
   references:
     version: 2
     RefIds:
@@ -228,3 +238,79 @@ MonoBehaviour:
         m_Metadata:
           m_Items: []
         m_Value: Confirm cancel
+    - rid: 4711108954964361226
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 34995842039808
+        m_Metadata:
+          m_Items: []
+        m_Value: '{0}/{1}'
+    - rid: 4711108954964361227
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 34995842039809
+        m_Metadata:
+          m_Items: []
+        m_Value: '#{0}'
+    - rid: 4711108954964361228
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 34995842039810
+        m_Metadata:
+          m_Items: []
+        m_Value: '#{0}  {1}'
+    - rid: 4711108954964361229
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 34995842039811
+        m_Metadata:
+          m_Items: []
+        m_Value: '{0}
+
+          <size=80%>{1}</size>'
+    - rid: 4711108954964361230
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 34995842039812
+        m_Metadata:
+          m_Items: []
+        m_Value: "{0}   \u203A"
+    - rid: 4711108954964361231
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 34995842039813
+        m_Metadata:
+          m_Items: []
+        m_Value: ', '
+    - rid: 4711108954964361232
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 34995842039814
+        m_Metadata:
+          m_Items: []
+        m_Value: '{0}
+
+          {1}
+
+          {2}'
+    - rid: 4711108955013120000
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 35771431763968
+        m_Metadata:
+          m_Items: []
+        m_Value: WORK QUEUE
+    - rid: 4711108955013120001
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 35771473707008
+        m_Metadata:
+          m_Items: []
+        m_Value: No active work
+    - rid: 4711108955013120002
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 35771473707009
+        m_Metadata:
+          m_Items: []
+        m_Value: No orders waiting

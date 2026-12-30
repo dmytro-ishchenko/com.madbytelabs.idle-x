@@ -62,17 +62,23 @@ namespace UI.Controller
         private void OnEnable()
         {
             Canvas.preWillRenderCanvases += UpdateHeaderLayout;
-            Loc.LanguageChanged += RefreshDialogue;
-            RefreshDialogue();
+            Loc.LanguageChanged += RefreshLanguage;
+            RefreshLanguage();
         }
 
         private void OnDisable()
         {
             Canvas.preWillRenderCanvases -= UpdateHeaderLayout;
-            Loc.LanguageChanged -= RefreshDialogue;
+            Loc.LanguageChanged -= RefreshLanguage;
         }
 
-        private void RefreshDialogue() => m_dialogue?.RefreshLanguage();
+        private void RefreshLanguage()
+        {
+            m_dialogue?.RefreshLanguage();
+            m_workHud?.Refresh(force: true);
+            m_placeholderView.InvalidateBuildingStatuses();
+            m_menuController.InvalidateUnread();
+        }
 
         private void UpdateHeaderLayout()
         {

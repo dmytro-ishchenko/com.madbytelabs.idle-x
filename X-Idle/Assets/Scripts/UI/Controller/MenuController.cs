@@ -1,3 +1,4 @@
+using MadByteLabs.Localization;
 using Common.Pattern.BobbleEvent;
 using Sound;
 using UI.Config;
@@ -31,6 +32,8 @@ namespace UI.Controller
         private TMPro.TMP_Text m_unreadLabel;
         private int m_unread = -1;
 
+        internal void InvalidateUnread() => m_unread = -1;
+
         internal void SetUnread(int count)
         {
             if (m_unread == count)
@@ -38,7 +41,10 @@ namespace UI.Controller
             m_unread = count;
             m_unreadBadge.SetActive(count > 0);
             if (count > 0)
-                m_unreadLabel.text = count > 99 ? "99+" : count.ToString();
+            {
+                const int limit = 99;
+                m_unreadLabel.text = count > limit ? Loc.Get(LocKeys.Journal.UnreadOverflow, limit) : count.ToString();
+            }
         }
 
         public Node Node { get; } = new();

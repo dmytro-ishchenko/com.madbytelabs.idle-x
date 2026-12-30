@@ -117,6 +117,11 @@ namespace MadByteLabs.After.Automation.Tests
             var ui = new UISystem(m_data, new GameEnvironment.Environment(m_data), loader);
             m_data.InitApplicationData(null);
 
+            // SwitchToScene reuses the UI and leaves additive districts loaded. A fresh test city
+            // must not inherit the previous session's overlay, camera or event targets.
+            if (SceneManager.GetSceneByName(nameof(SceneName.UI)).isLoaded)
+                yield return SceneManager.LoadSceneAsync(nameof(SceneName.UI), LoadSceneMode.Single);
+
             var loading = loader.SwitchToScene(SceneName.UI);
             yield return Until(() => loading.IsCompleted, "load UI");
             var startup = ui.ShowUI(loading.GetAwaiter().GetResult());

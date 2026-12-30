@@ -33,6 +33,7 @@ namespace MadByteLabs.Localization
                 public const string Detail = "Buildings.list.detail";
                 public const string Empty = "Buildings.list.empty";
                 public const string Location = "Buildings.list.location";
+                public const string Production = "Buildings.list.production";
                 public const string Select = "Buildings.list.select";
                 public const string Title = "Buildings.list.title";
             }
@@ -150,16 +151,23 @@ namespace MadByteLabs.Localization
             public const string Level = "Common.level";
             public const string LevelProgress = "Common.level_progress";
             public const string Levels = "Common.levels";
+            public static class List
+            {
+                public const string Collapsed = "Common.list.collapsed";
+                public const string Expanded = "Common.list.expanded";
+            }
             public const string Locked = "Common.locked";
             public const string Next = "Common.next";
             public static class Number
             {
                 public const string Below = "Common.number.below";
                 public const string Billion = "Common.number.billion";
+                public const string Change = "Common.number.change";
                 public const string Gain = "Common.number.gain";
                 public const string Loss = "Common.number.loss";
                 public const string Million = "Common.number.million";
                 public const string Percent = "Common.number.percent";
+                public const string Progress = "Common.number.progress";
                 public const string Quadrillion = "Common.number.quadrillion";
                 public const string Quintillion = "Common.number.quintillion";
                 public const string Thousand = "Common.number.thousand";
@@ -192,9 +200,17 @@ namespace MadByteLabs.Localization
             public const string DismantleHint = "Construction.dismantle_hint";
             public const string DismantleTitle = "Construction.dismantle_title";
             public const string Free = "Construction.free";
+            public const string JobLocation = "Construction.job_location";
             public const string LockedTitle = "Construction.locked_title";
             public const string Loss = "Construction.loss";
+            public const string LossSeparator = "Construction.loss_separator";
+            public const string LossSummary = "Construction.loss_summary";
+            public const string NoActiveWork = "Construction.no_active_work";
+            public const string NoOrdersWaiting = "Construction.no_orders_waiting";
             public const string PaymentHint = "Construction.payment_hint";
+            public const string QueuePosition = "Construction.queue_position";
+            public const string QueueTitle = "Construction.queue_title";
+            public const string QueuedTitle = "Construction.queued_title";
             public const string Radiation = "Construction.radiation";
             public const string Requirements = "Construction.requirements";
             public const string RubbleTitle = "Construction.rubble_title";
@@ -205,8 +221,10 @@ namespace MadByteLabs.Localization
             public const string UpgradeTitle = "Construction.upgrade_title";
             public const string UsePerMinute = "Construction.use_per_minute";
             public const string VisitHint = "Construction.visit_hint";
+            public const string VisitTimer = "Construction.visit_timer";
             public const string Waiting = "Construction.waiting";
             public const string WaitingHint = "Construction.waiting_hint";
+            public const string WorkerCount = "Construction.worker_count";
         }
         public static class Dialogue
         {
@@ -2184,6 +2202,7 @@ namespace MadByteLabs.Localization
             public const string Story = "Journal.story";
             public const string Title = "Journal.title";
             public const string Unread = "Journal.unread";
+            public const string UnreadOverflow = "Journal.unread_overflow";
             public const string WithLevel = "Journal.with_level";
         }
         public static class Notifications
@@ -2286,6 +2305,7 @@ namespace MadByteLabs.Localization
                 public const string Review = "Restoration.delivery.review";
                 public const string Saved = "Restoration.delivery.saved";
                 public const string Send = "Restoration.delivery.send";
+                public const string StockChange = "Restoration.delivery.stock_change";
                 public const string Success = "Restoration.delivery.success";
                 public const string Title = "Restoration.delivery.title";
                 public const string Total = "Restoration.delivery.total";
@@ -2394,8 +2414,10 @@ namespace MadByteLabs.Localization
                 public const string Headquarters = "Restoration.reward.headquarters";
                 public const string Hours = "Restoration.reward.hours";
                 public const string Production = "Restoration.reward.production";
+                public const string Separator = "Restoration.reward.separator";
                 public const string Slots = "Restoration.reward.slots";
                 public const string Storage = "Restoration.reward.storage";
+                public const string Summary = "Restoration.reward.summary";
                 public const string Title = "Restoration.reward.title";
                 public const string Water = "Restoration.reward.water";
             }
@@ -2404,6 +2426,7 @@ namespace MadByteLabs.Localization
             public const string Saving = "Restoration.saving";
             public const string Select = "Restoration.select";
             public const string Stalled = "Restoration.stalled";
+            public const string StepNumber = "Restoration.step_number";
             public const string Supply = "Restoration.supply";
             public const string Upgrade = "Restoration.upgrade";
             public const string View = "Restoration.view";
