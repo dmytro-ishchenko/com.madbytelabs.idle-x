@@ -46,28 +46,28 @@ namespace MadByteLabs.After.Automation.Tests
             save.Restoration.RecordOutput(R.Parts, 187);
             Assert.That(CityAssets.TryGetBuildingTemplateByType(BuildingType.MainBuilding, out var hq), Is.True);
             save.Buildings.Single(b => b.BuildingTemplateId == hq.Id).SetLevel(4);
-            Place(BuildingType.Warehouse, 5);
+            Place(save, BuildingType.Warehouse, 5);
             if (alreadyOpen)
             {
-                Place(BuildingType.RadioTower, 1);
+                Place(save, BuildingType.RadioTower, 1);
                 var plot = save.PlaceHolders.Single(p => p.Id == GateId);
                 save.PlaceHolders[save.PlaceHolders.IndexOf(plot)] = new PlaceHolderSaveModel(
                     plot.DistrictOwner, plot.Id, plot.BuildingTemplateId, plot.PlaceHolderType,
                     PlaceHolderStatus.Unlocked);
             }
             Assert.That(m_loader.Save(save), Is.True);
+        }
 
-            void Place(BuildingType type, int level)
-            {
-                Assert.That(CityAssets.TryGetBuildingTemplateByType(type, out var template), Is.True);
-                var plot = save.PlaceHolders.First(p => p.DistrictOwner == DistrictName.CityCore &&
-                    p.PlaceHolderStatus == PlaceHolderStatus.Unlocked);
-                var building = save.Buildings.Single(b => b.Id == plot.Id);
-                building.SetBuildingId(template.Id);
-                building.SetLevel(level);
-                save.PlaceHolders[save.PlaceHolders.IndexOf(plot)] = new PlaceHolderSaveModel(
-                    plot.DistrictOwner, plot.Id, template.Id, plot.PlaceHolderType, PlaceHolderStatus.Occupied);
-            }
+        private static void Place(SaveModel save, BuildingType type, int level)
+        {
+            Assert.That(CityAssets.TryGetBuildingTemplateByType(type, out var template), Is.True);
+            var plot = save.PlaceHolders.First(p => p.DistrictOwner == DistrictName.CityCore &&
+                p.PlaceHolderStatus == PlaceHolderStatus.Unlocked);
+            var building = save.Buildings.Single(b => b.Id == plot.Id);
+            building.SetBuildingId(template.Id);
+            building.SetLevel(level);
+            save.PlaceHolders[save.PlaceHolders.IndexOf(plot)] = new PlaceHolderSaveModel(
+                plot.DistrictOwner, plot.Id, template.Id, plot.PlaceHolderType, PlaceHolderStatus.Occupied);
         }
 
         // Boot a fresh application from the actual disk snapshot. Replaying this branch must
@@ -117,7 +117,8 @@ namespace MadByteLabs.After.Automation.Tests
             camera.transform.SetPositionAndRotation(source.transform.position, source.transform.rotation);
             camera.orthographic = true;
             camera.orthographicSize = 1 / Mathf.Abs(source.projectionMatrix.m11);
-            camera.cullingMask |= 1 << 5;
+            // Camera.main draws the backdrop. Include the buildings and the live UI.
+            camera.cullingMask |= (1 << 0) | (1 << 5);
             camera.ResetProjectionMatrix();
             var canvas = Find<UI.Controller.GameUIController>().GetComponent<Canvas>().rootCanvas;
             var target = RenderTexture.GetTemporary(540, 1080, 24);

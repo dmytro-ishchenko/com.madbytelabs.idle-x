@@ -34,7 +34,15 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
-        public void DraftMatchesTheAuditedSequence()
+        public void GameAndInspectorUseTheSameCatalog()
+        {
+            Assert.That(RestorationCatalog.Load(), Is.SameAs(
+                AssetDatabase.LoadAssetAtPath<RestorationCatalog>(RestorationValidator.CatalogPath)));
+            Assert.That(Resources.Load<TextAsset>("Restoration/Story"), Is.Not.Null);
+        }
+
+        [Test]
+        public void CatalogMatchesTheAuditedSequence()
         {
             Assert.That(RestorationValidator.Check(m_catalog), Is.Empty);
             CollectionAssert.AreEqual(Enumerable.Range(1, 10).Select(i => i.ToString()), Goals.Select(g => g.Id));

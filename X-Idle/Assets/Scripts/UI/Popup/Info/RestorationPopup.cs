@@ -1,5 +1,8 @@
 using System;
 using System.Globalization;
+using System.Linq;
+using Data.Enum;
+using Data.Narrative;
 using Data;
 using Data.Restoration;
 using TMPro;
@@ -159,6 +162,11 @@ namespace UI.Popup.Info
                 if (result == DeliveryResult.Completed)
                 {
                     m_finished = true;
+                    if (m_data.HeadquartersRestored && m_data is IDialogueJournal { RestorationArchiveUnlocked: true } journal)
+                    {
+                        ShowFinale(journal);
+                        return;
+                    }
                     m_heading.text = "OBJECTIVE COMPLETE";
                     m_hint.text = "Supplies delivered. Reward applied.";
                     SetButtons("Continue", false);
@@ -173,6 +181,26 @@ namespace UI.Popup.Info
                 Render(m_hud.View);
             }
             finally { m_submitting = false; }
+        }
+
+        private void ShowFinale(IDialogueJournal journal)
+        {
+            m_heading.text = "CITY RESTORED";
+            if (m_data.UserBuildingsData.TryGetBuildingsByType(BuildingType.MainBuilding, out var headquarters))
+                m_icon.sprite = headquarters.FirstOrDefault()?.Template.Icon;
+            m_name.text = "Headquarters restored";
+            foreach (var step in m_steps) step.color = Gold;
+            m_used = 0;
+            Heading("TOTAL SUPPLIES DELIVERED");
+            foreach (var (resource, amount) in m_data.GetRestorationDeliveries())
+                Add(new RestorationView.Row(resource.ToString(), RestorationView.Amount(amount), true,
+                    Artwork.GetResource(resource)));
+            Heading("CITY ARCHIVE");
+            int count = journal.Entries.Count(entry => entry.Milestone != null);
+            Add(new RestorationView.Row("Journal entries", count.ToString(), true, Artwork.BuildingRequirement));
+            LayoutRows();
+            m_hint.text = "Your city keeps growing. Open the Journal to revisit the archive.";
+            SetButtons("Continue", false);
         }
 
         private void SetButtons(string caption, bool back)
@@ -227,6 +255,11 @@ namespace UI.Popup.Info
                     "Partial delivery. The reward unlocks after full payment.";
                 SetButtons(m_quote.CompletesObjective ? "Deliver" : "Contribute", true);
             }
+            LayoutRows();
+        }
+
+        private void LayoutRows()
+        {
             float pitch = Mathf.Min(92, 748f / Mathf.Max(1, m_used));
             for (int i = 0; i < m_used; i++)
             {

@@ -2,18 +2,18 @@
 
 [Integration task TASK-QJMWRK](https://app.notion.com/p/4457ba91531780e097a0efcef9b83424) · `feat/restoration-protocol` · baseline `74ff5a3fa`
 
-**3.10 verifies the transition from Communication Network to Resource Independence in Play Mode.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). The [rewarded route](RestorationEconomy.csv) uses the same purchase order. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
+**3.11 covers objectives 01–10, the restored headquarters and the campaign archive.** See the [feasibility report](RestorationAudit.md) and [Unity results](RestorationAudit.csv). The [rewarded route](RestorationEconomy.csv) uses the same purchase order. Each subsequent step needs explicit approval, its own local commit and a verification report before the next step. Keep the whole stage on this branch. Run tests exclusively in Unity Editor. No builds or releases.
 
 ## 3.2 catalog and validation
 
-The [draft catalog](../X-Idle/Assets/AssetDataBase/Restoration/RestorationCatalog.asset) contains ten objectives. It lives outside Resources. Unity Editor can use the draft during the pilot. A player will need an approved catalog at `Resources/Restoration/RestorationCatalog` for objective evaluation. Its English descriptions are working copy. The [schema](../X-Idle/Assets/Scripts/Data/Restoration/RestorationCatalog.cs) and content version both start at 1. Increment the content version for approved data changes. Change the schema version when the format changes. Keep objective and reward IDs stable across revisions.
+The [approved catalog](../X-Idle/Assets/AssetDataBase/Resources/Restoration/RestorationCatalog.asset) contains ten objectives. Unity Editor and the game now load the same asset. Step 3.11 retains all audited prices, effects, IDs and English objective descriptions. The [schema](../X-Idle/Assets/Scripts/Data/Restoration/RestorationCatalog.cs) and content version both start at 1. Increment the content version for approved data changes. Change the schema version when the format changes. Keep objective and reward IDs stable across revisions.
 
 Edit the asset in the Unity Inspector, then run **Tools → A.F.T.E.R. → Restoration → Validate catalog**. The [Editor validator](../X-Idle/Assets/Editor/Restoration/RestorationValidator.cs) reports the objective index and ID for each error. Run `RestorationCatalogTests` and `RestorationAuditTests` in Edit Mode before accepting a balance change. The validator checks an upper bound for storage. The audit checks a particular sequence of purchases and production. If reference prices change, review the audited route and regenerate its CSV.
 
 - **Order.** Only the first objective has an empty `PreviousId`. Every later entry references the one directly above it. `TargetSeconds` is cumulative pacing guidance.
 - **Conditions.** Require all listed checks. Each building row counts completed copies at or above its level. Territory distinguishes district access from an open paid plot. Use the district and plot ID together. The 05 gate reuses the scheduler's price and duration. It has no separate stock check or delivery.
 - **Resources.** `Stock` checks the balance before a full `Delivery`. Only the delivery is spent. `Produced` measures lifetime production and has no storage ceiling. All three lists use positive whole units.
-- **Rewards.** Modifiers use positive magnitudes. The kind specifies whether to add production, storage or hours, or reduce a cost. Following the audit, the draft uses +1 offline hour at 06 and +3 at 09. Crew and waiting slot values are absolute minima. The restored HQ and archive are one-time unlocks. Only successfully saved completions change the economy.
+- **Rewards.** Modifiers use positive magnitudes. The kind specifies whether to add production, storage or hours, or reduce a cost. Following the audit, the catalog uses +1 offline hour at 06 and +3 at 09. Crew and waiting slot values are absolute minima. The restored HQ and archive are one-time unlocks. Only successfully saved completions change the economy.
 
 ## 3.3 city checkpoint
 
@@ -98,10 +98,10 @@ Edit the asset in the Unity Inspector, then run **Tools → A.F.T.E.R. → Resto
 
 ## 3.9 Restoration stories in Living World
 
-[Story lines](../X-Idle/Assets/AssetDataBase/Restoration/Story.json) · [Milestone delivery](../X-Idle/Assets/Scripts/Data/Narrative/RestorationStory.cs) · [Edit Mode checks](../X-Idle/Assets/AfterAutomationTests/CheckpointTests.RestorationStory.cs)
+[Story lines](../X-Idle/Assets/AssetDataBase/Resources/Restoration/Story.json) · [Milestone delivery](../X-Idle/Assets/Scripts/Data/Narrative/RestorationStory.cs) · [Edit Mode checks](../X-Idle/Assets/AfterAutomationTests/CheckpointTests.RestorationStory.cs)
 
-- All ten English lines were approved in step 3.9. Unity Editor loads the supplemental story pack from `Assets/AssetDataBase/Restoration/Story.json` with the normal profile. The isolated Living World previews leave campaign story markers untouched.
-- The existing launch catalog retains its 1,380 lines. For a future release, stage the approved story file at `Resources/Restoration/Story.json` alongside the approved objective catalog. Each line uses the stable ID `story.restoration.<objective ID>` and its speaker's role fact. The selector checks the supported locale, portrait, approval, retirement, stage and known facts. Milestones grant no flags and cannot depend on a random line.
+- Step 3.9 approved ten English lines. Step 3.11 replaced Marcus's closing line with an approved report of the restoration. The normal profile loads the supplemental story pack from `Resources/Restoration/Story.json`. The isolated Living World previews leave campaign story markers untouched.
+- The existing launch catalog retains its 1,380 lines. Each line uses the stable ID `story.restoration.<objective ID>` and its speaker's role fact. The selector checks the supported locale, portrait, approval, retirement, stage and known facts. Milestones grant no flags and cannot depend on a random line.
 - A completed objective with `StoryPending` reserves its exact line in the same candidate checkpoint as the reward. Each reservation includes a copy for the journal. Only a successful write makes the new decision visible. The normal ledger clears the marker on reservation. A missing or gated chapter keeps its place and holds later chapters until a compatible pack and stage are available. Pending completions from previous versions use this path without another payment or reward.
 - A city returning from an absence lists newly completed objectives in **City Work**. Earlier completions and message retries stay out of the report. The report, travel, map, menus and tutorial retain the existing presentation rules. After the report closes in a district, stories and the HQ introduction have priority over ordinary work reactions. Stories follow completion order. The journal lists newest first.
 - At 05 the journal labels Iris's entry **Restoration 05 / First Signal**. On site, the card waits for the clearance effect. The Ironworks clearance reaction keeps its own message and unread state. The three-card limit, nine-second reading time, interruption handling and read receipts are shared with Living World. Opening an unread entry acknowledges that message. Rereading it cannot issue rewards.
@@ -122,6 +122,21 @@ Run the three [ProtocolPilot scenarios](../X-Idle/Assets/AfterAutomationTests/Pl
 | Resource Independence | The panel distinguishes 187 / 1,200 Parts produced from 0 / 700 Parts and 0 / 800 Food for delivery. The second Warehouse is still missing. No automatic delivery occurs. |
 
 The title now leaves the close button clear. To review the layout, set `AFTER_RESTORATION_REVIEW` to a local output folder before running the pilot. An optional temporary camera renders the district and live canvas at 540 × 1080. The test restores the original canvas settings after each capture. These are Editor previews. Physical-device layout and performance remain unverified.
+
+## 3.11 Campaign completion
+
+The ten objectives keep the prices from the [audited route](RestorationEconomy.csv). The table at the end of this document records the original study. In the Unity catalog, objective 06 adds one offline hour and 09 adds three more. After HQ5, the audited route still requires storage and workshop upgrades at 08, regional supply at 09 and the final production and delivery goals at 10.
+
+- **Final delivery.** Warehouse 16, Workshop 15, Radio Tower 5 and 120,000 Scrap produced qualify the city. The player reviews the outstanding portion of 25,000 Parts and 6,000 Data. Only a saved completion adds 10% production, restores headquarters and opens the archive.
+- **Summary.** The completion panel adds up the actual saved receipts, including partial deliveries. The full route accounts for 60 Scrap, 16,850 Food, 7,060 Water, 9,300 Data and 30,350 Parts. It counts only recorded campaign messages. A city with missing historical receipts shows only recorded payments.
+- **Headquarters.** The restoration is a recorded event. The summary and Marcus's final message confirm completion. The building keeps its original artwork, lighting and level.
+- **Journal.** Continue returns to play and lets Marcus's closing message use the normal card rules. Journal → Archive lists the campaign's saved messages with the latest first. Returning to the journal restores the speaker and unread filters. Reading an entry in either view updates the same record.
+- **Continued play.** The objective widget retires. Buildings, work slots, inventory and upgrades remain available. Completion never triggers Prestige, a reset, a purchase or an external reward.
+
+### Unity Editor verification
+
+- Edit Mode runs the whole route on a fresh profile and on a schema 6 city with its first Energy Farm and Scrap Yard. Both routes check each reward, restart after the final delivery and upgrade the original Scrap Yard to level 5.
+- Play Mode starts from a fixture with nine previous completions and receipts. It blocks the last save, retries through the popup, checks the final card and archive, reopens the saved city, revisits City Core and explicitly resets the test profile. Set `AFTER_RESTORATION_REVIEW` to capture the summary, closing card, journal and archive.
 
 ## Original pilot criteria
 

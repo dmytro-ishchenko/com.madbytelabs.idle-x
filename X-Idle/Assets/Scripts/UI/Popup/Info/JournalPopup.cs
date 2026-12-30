@@ -23,13 +23,13 @@ namespace UI.Popup.Info
         private readonly Row[] m_rows = new Row[PageSize];
         private IReadOnlyList<JournalEntry> m_entries;
         private RectTransform m_list, m_detail, m_speakers;
-        private Button m_speaker, m_unread, m_prev, m_next;
+        private Button m_speaker, m_unread, m_archive, m_back, m_prev, m_next;
         private TMP_Text m_title, m_empty, m_pageNumber, m_name, m_role, m_context, m_text;
         private Image m_portrait;
         private string m_speakerId;
         private string m_opening;
         private int m_openedFrame;
-        private bool m_onlyUnread;
+        private bool m_onlyUnread, m_inArchive;
         private int m_page;
 
         internal IDialogueJournal Data { get; set; }
@@ -41,6 +41,7 @@ namespace UI.Popup.Info
                 Build();
             m_speakerId = null;
             m_onlyUnread = false;
+            m_inArchive = false;
             m_page = 0;
             ShowList();
             base.Show(context, complete);
@@ -75,6 +76,12 @@ namespace UI.Popup.Info
                 m_page = 0;
                 ShowList();
             });
+            m_archive = Choice(m_list, "Archive", "Archive", 620, 1112, 232, () =>
+            {
+                m_inArchive = !m_inArchive;
+                m_page = 0;
+                ShowList();
+            });
             for (int i = 0; i < PageSize; i++)
             {
                 int index = i;
@@ -97,7 +104,7 @@ namespace UI.Popup.Info
             m_text.alignment = TextAlignmentOptions.TopLeft;
             m_text.textWrappingMode = TextWrappingModes.Normal;
             m_text.fontSizeMin = 28;
-            Choice(m_detail, "Back", "Back to journal", 48, 48, 804, ShowList);
+            m_back = Choice(m_detail, "Back", "Back to journal", 48, 48, 804, ShowList);
         }
 
         private RectTransform Pane(string name) => DialogueWidgets.Node(Panel, name, 0, 0, 900, 1250);
@@ -113,7 +120,16 @@ namespace UI.Popup.Info
 
         private void ShowList()
         {
-            SelectPane(m_list, "JOURNAL");
+            bool unlocked = Data?.RestorationArchiveUnlocked == true;
+            m_inArchive &= unlocked;
+            SelectPane(m_list, m_inArchive ? "CITY ARCHIVE" : "JOURNAL");
+            m_archive.gameObject.SetActive(unlocked);
+            m_archive.GetComponentInChildren<TMP_Text>().text = m_inArchive ? "Journal" : "Archive";
+            m_speaker.gameObject.SetActive(!m_inArchive);
+            m_unread.gameObject.SetActive(!m_inArchive);
+            ResizeChoice(m_speaker, 48, unlocked ? 302 : 425);
+            ResizeChoice(m_unread, unlocked ? 364 : 491, unlocked ? 242 : 361);
+            ResizeChoice(m_archive, m_inArchive ? 48 : 620, m_inArchive ? 804 : 232);
             m_entries = Data?.Entries;
             m_filtered.Clear();
             int unread = 0;
@@ -121,6 +137,12 @@ namespace UI.Popup.Info
             if (m_entries != null)
                 foreach (var entry in m_entries)
                 {
+                    // Leave the journal's filters intact when browsing the complete campaign.
+                    if (m_inArchive)
+                    {
+                        if (entry.Milestone != null) m_filtered.Add(entry);
+                        continue;
+                    }
                     if (m_speakerId != null && entry.SpeakerId != m_speakerId)
                         continue;
                     if (m_speakerId != null)
@@ -186,7 +208,8 @@ namespace UI.Popup.Info
 
         private void OpenEntry(JournalEntry entry)
         {
-            SelectPane(m_detail, "JOURNAL");
+            SelectPane(m_detail, m_inArchive ? "CITY ARCHIVE" : "JOURNAL");
+            m_back.GetComponentInChildren<TMP_Text>().text = m_inArchive ? "Back to archive" : "Back to journal";
             m_portrait.enabled = entry.Portrait;
             m_portrait.sprite = entry.Portrait;
             m_name.text = entry.Speaker;
@@ -213,6 +236,13 @@ namespace UI.Popup.Info
                 _ => entry.Kind.ToString()
             };
             return district + site + action + level;
+        }
+
+        private static void ResizeChoice(Button button, float x, float width)
+        {
+            button.image.rectTransform.anchoredPosition = new Vector2(x, 1112);
+            button.image.rectTransform.sizeDelta = new Vector2(width, 102);
+            button.GetComponentInChildren<TMP_Text>().rectTransform.sizeDelta = new Vector2(width - 30, 102);
         }
 
         private void Highlight(Button button, bool selected)

@@ -10,6 +10,7 @@ using Data.Events;
 using Data.Loader;
 using Data.Model;
 using Data.Narrative;
+using Data.Persistent;
 using Data.Processor;
 using Data.Restoration;
 using Data.Utility;
@@ -68,8 +69,9 @@ namespace MadByteLabs.After.Automation.Tests
                 Directory.Delete(m_folder, true);
         }
 
-        [Test]
-        public void FreshCityCompletesAllTenObjectivesWithSharedCrews()
+        [TestCase(false, TestName = "FreshCityCompletesAllTenObjectivesWithSharedCrews")]
+        [TestCase(true, TestName = "MigratedCityCompletesAllTenObjectivesWithSharedCrews")]
+        public void CompleteCampaign(bool migrate)
         {
             LoadCity();
             Assert.That(m_app.CrewCount, Is.EqualTo(1));
@@ -78,6 +80,23 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(hq.Level, Is.EqualTo(1));
             var farm = Build(EnergyFarm);
             var yard = Build(ScrapYard);
+            if (migrate)
+            {
+                // Reopen an actual pre-Protocol city with its starter production already online.
+                m_app.SetPaused(true);
+                var loader = new UserDataLoader(Path.Combine(m_folder, "SaveModel.json"));
+                var city = loader.Load(m_assets);
+                var legacy = new SaveModel(city.Time, city.PlaceHolders, city.Buildings, city.Resources, 6,
+                    city.Tutorial, city.Jobs) { Dialogue = city.Dialogue, NarrativeEvents = city.NarrativeEvents };
+                Assert.That(loader.Save(legacy), Is.True);
+                LoadCity();
+                Assert.That(loader.Load(m_assets).SchemaVersion, Is.EqualTo(SaveModel.CurrentSchemaVersion));
+                var models = m_app.UserBuildingsData.BuildingsMap;
+                hq = models[hq.Id];
+                farm = models[farm.Id];
+                yard = models[yard.Id];
+                m_scrap = m_parts = 0;
+            }
             Upgrade(farm, 2);
             Upgrade(yard, 2);
             Checkpoint(1);
@@ -153,6 +172,17 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(m_app.Restoration, Is.Null);
             Assert.That((m_app.CrewCount, m_app.QueueCapacity), Is.EqualTo((3, 2)));
             Assert.That(m_app.ActiveJobs, Is.Empty);
+            Assert.That(m_app.HeadquartersRestored && m_app.RestorationArchiveUnlocked, Is.True);
+            CollectionAssert.AreEquivalent(new[]
+            {
+                (R.Scrap, 60L), (R.Food, 16850L), (R.Water, 7060L),
+                (R.Parts, 30350L), (R.Data, 9300L)
+            }, m_app.GetRestorationDeliveries());
+            Assert.That(((IDialogueJournal)m_app).Entries.First(e => e.Milestone != null).Id,
+                Is.EqualTo("story.restoration.10"));
+            Upgrade(m_app.UserBuildingsData.BuildingsMap[yard.Id], 5);
+            Assert.That(m_app.Restoration, Is.Null);
+            if (migrate) return;
 
             m_rows.Insert(0, "objective,elapsed_s,stage_work_s,occupied,free,stage_job_costs,delivery," +
                 "cap_scrap,cap_energy,cap_food,cap_water,cap_parts,cap_data,min_scrap_produced,min_parts_produced");
@@ -252,6 +282,8 @@ namespace MadByteLabs.After.Automation.Tests
             }
             var saved = new UserDataLoader(Path.Combine(m_folder, "SaveModel.json")).Load(m_assets).Restoration;
             Assert.That(saved.Completed.Count, Is.EqualTo(id));
+            Assert.That(m_app.HeadquartersRestored, Is.EqualTo(id == 10));
+            Assert.That(m_app.RestorationArchiveUnlocked, Is.EqualTo(id == 10));
             Assert.That(saved.Completed.Last().RewardId, Is.EqualTo(objective.Reward.Id));
             Assert.That(saved.Completed.Any(c => c.StoryPending), Is.False);
             CollectionAssert.AreEqual(saved.Completed.Select(c => RestorationStory.Id(c.ObjectiveId)),

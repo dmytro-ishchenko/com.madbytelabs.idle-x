@@ -51,6 +51,8 @@ namespace Data
         IReadOnlyList<ResourceRewardModel> GetDismantleLoss(BuildingModel building);
         CreateBuildingRequirementsContext GetCreateBuildingContext(IBuildingTemplate template);
         OfflineReward GetOfflineReward();
+        bool HeadquartersRestored { get; }
+        IReadOnlyList<(GameResourceType Resource, long Amount)> GetRestorationDeliveries();
         RestorationStatus Restoration { get; }
         RestorationPreview GetRestorationPreview();
         (PlaceHolderRequirementsModel Requirements, int Seconds) PreviewClearance(string plotId);

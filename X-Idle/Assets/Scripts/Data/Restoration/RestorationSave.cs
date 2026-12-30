@@ -17,6 +17,14 @@ namespace Data.Restoration
         // Schema 7 has no receipts. Require the collection on disk from schema 8 onward.
         [JsonProperty(Required = Required.Default)] public List<RestorationReceipt> Receipts;
 
+        internal bool HasUnlock(UnlockKind kind)
+        {
+            foreach (var completion in Completed)
+            foreach (var grant in completion.Unlocks)
+                if (grant.Kind == kind) return true;
+            return false;
+        }
+
         internal int Paid(string objectiveId, GameResourceType resource)
         {
             int total = 0;

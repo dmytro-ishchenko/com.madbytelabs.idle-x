@@ -20,7 +20,12 @@ namespace Data.Narrative
         {
             if (!IsLine(id)) return null;
             var number = id.Substring(Prefix.Length).PadLeft(2, '0');
-            return "Restoration " + number + (number == "05" ? "  /  First Signal" : "");
+            return number switch
+            {
+                "05" => "Restoration 05  /  First Signal",
+                "10" => "Restoration 10  /  City restored",
+                _ => "Restoration " + number
+            };
         }
 
         // A global story can play in either district. On site, wait for the local clearance effect.
@@ -36,11 +41,6 @@ namespace Data.Narrative
         internal static DialogueLine[] Load()
         {
             var source = Resources.Load<TextAsset>("Restoration/Story");
-#if UNITY_EDITOR
-            if (!source)
-                source = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>(
-                    "Assets/AssetDataBase/Restoration/Story.json");
-#endif
             if (!source) return Array.Empty<DialogueLine>();
             try
             {

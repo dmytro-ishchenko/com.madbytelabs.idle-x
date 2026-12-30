@@ -8,6 +8,7 @@ namespace Data.Narrative
     public interface IDialogueJournal
     {
         IReadOnlyList<JournalEntry> Entries { get; }
+        bool RestorationArchiveUnlocked { get; }
         int UnreadCount { get; }
         void Read(string lineId);
     }

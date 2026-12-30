@@ -59,7 +59,7 @@ namespace UI.Controller
             Preview = preview;
             m_assets = Resources.Load<AssetLibrary>("AssetLibrary");
             var status = preview.Status;
-            Reward = string.Join("  /  ", preview.Modifiers.Select(m => m.Kind switch
+            var modifiers = string.Join("  /  ", preview.Modifiers.Select(m => m.Kind switch
             {
                 ModifierKind.EnergyProductionPercent => $"+{m.Value}% Energy production",
                 ModifierKind.StoragePercent => $"+{m.Value}% storage capacity",
@@ -67,13 +67,15 @@ namespace UI.Controller
                 ModifierKind.OfflineHoursAdded => $"+{m.Value} h offline production",
                 ModifierKind.NewBuildingDiscountPercent => $"-{m.Value}% new building cost",
                 _ => $"+{m.Value}% production"
-            }).Concat(preview.Unlocks.Select(u => u.Kind switch
+            }));
+            var unlocks = string.Join("  /  ", preview.Unlocks.Select(u => u.Kind switch
             {
                 UnlockKind.MinimumCrews => $"{u.Value} shared crews",
                 UnlockKind.MinimumQueueSlots => $"{u.Value} shared waiting slots",
                 UnlockKind.RestoredHeadquarters => "Restored HQ",
                 _ => "Archive"
-            })));
+            }));
+            Reward = modifiers.Length == 0 ? unlocks : unlocks.Length == 0 ? modifiers : modifiers + "\n" + unlocks;
 
             foreach (var b in status.Buildings)
             {

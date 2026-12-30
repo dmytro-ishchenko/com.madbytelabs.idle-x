@@ -88,6 +88,16 @@ namespace Data
         private long TimeWatermarkMs => m_userData?.TimeWatermarkMs ?? 0;
         private RestorationCatalog m_restorationCatalog;
         private RestorationQuote m_openQuote;
+
+        public bool HeadquartersRestored => m_userData?.Restoration?.HasUnlock(UnlockKind.RestoredHeadquarters) == true;
+        public bool RestorationArchiveUnlocked => m_userData?.Restoration?.HasUnlock(UnlockKind.Archive) == true;
+
+        // Include every contribution at its original price, even after a catalog revision.
+        public IReadOnlyList<(GameResourceType Resource, long Amount)> GetRestorationDeliveries() =>
+            m_userData.Restoration.Receipts.SelectMany(receipt => receipt.Amounts)
+                .GroupBy(line => line.Resource).OrderBy(group => group.Key)
+                .Select(group => (group.Key, group.Sum(line => (long)line.Amount))).ToArray();
+
         public RestorationStatus Restoration { get; private set; }
         private double m_nextCheckpoint;
         private bool m_applicationPaused;

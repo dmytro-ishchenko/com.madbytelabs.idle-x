@@ -9,17 +9,10 @@ namespace Data.Restoration
     public sealed class RestorationCatalog : ScriptableObject
     {
         public const int CurrentSchema = 1;
-        public const string AuthoringPath = "Assets/AssetDataBase/Restoration/RestorationCatalog.asset";
+        public const string AuthoringPath = "Assets/AssetDataBase/Resources/Restoration/RestorationCatalog.asset";
 
-        internal static RestorationCatalog Load()
-        {
-            var catalog = Resources.Load<RestorationCatalog>("Restoration/RestorationCatalog");
-#if UNITY_EDITOR
-            if (!catalog)
-                catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<RestorationCatalog>(AuthoringPath);
-#endif
-            return catalog;
-        }
+        internal static RestorationCatalog Load() =>
+            Resources.Load<RestorationCatalog>("Restoration/RestorationCatalog");
 
         internal RestorationObjective Current(RestorationSave progress)
         {
