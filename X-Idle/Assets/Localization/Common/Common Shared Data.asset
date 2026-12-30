@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19403, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: Common Shared Data
+  m_EditorClassIdentifier: UnityEngine.dll::Unity.Localization.SharedTableData
+  m_TableCollectionName: Common
+  m_TableCollectionNameGuid: 9b15169ff62938a4db182d219f077031
+  m_KeyGenerator:
+    rid: 4711108952775983104
+  m_Entries:
+  - m_Id: 3665543168
+    m_Key: cancel
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3703291904
+    m_Key: continue
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3703291905
+    m_Key: close
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  references:
+    version: 2
+    RefIds:
+    - rid: 4711108952775983104
+      type: {class: DistributedUIDGenerator, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_CustomEpoch: 1798647704392

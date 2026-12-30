@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19402, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: Tutorial_en
+  m_EditorClassIdentifier: UnityEngine.dll::Unity.Localization.ResourceTable
+  m_LocaleCode: en
+  m_SharedData: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_Entries:
+  - rid: 4711108952775983143
+  - rid: 4711108952775983144
+  references:
+    version: 2
+    RefIds:
+    - rid: 4711108952775983143
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 3304833024
+        m_Metadata:
+          m_Items: []
+        m_Value: 'Tap <color=#FFBF4A>City Core</color>
+
+          Start rebuilding the city here.'
+    - rid: 4711108952775983144
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 3304833025
+        m_Metadata:
+          m_Items: []
+        m_Value: 'Save <color=#FFBF4A>{cost}</color>
+
+          Scrap builds up automatically.'

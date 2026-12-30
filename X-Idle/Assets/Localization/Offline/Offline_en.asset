@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19402, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: Offline_en
+  m_EditorClassIdentifier: UnityEngine.dll::Unity.Localization.ResourceTable
+  m_LocaleCode: en
+  m_SharedData: {fileID: 11400000, guid: 6230016ade2bd774dbfad559ff52916a, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_Entries:
+  - rid: 4711108952775983155
+  - rid: 4711108952775983156
+  references:
+    version: 2
+    RefIds:
+    - rid: 4711108952775983155
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 3275472896
+        m_Metadata:
+          m_Items: []
+        m_Value: OFFLINE REPORT
+    - rid: 4711108952775983156
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 3275472897
+        m_Metadata:
+          m_Items: []
+        m_Value: Time away

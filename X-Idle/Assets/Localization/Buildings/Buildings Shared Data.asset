@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19403, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: Buildings Shared Data
+  m_EditorClassIdentifier: UnityEngine.dll::Unity.Localization.SharedTableData
+  m_TableCollectionName: Buildings
+  m_TableCollectionNameGuid: c4d60d27908167d41aba611f1a375ca0
+  m_KeyGenerator:
+    rid: 4711108952775983116
+  m_Entries:
+  - m_Id: 3350970368
+    m_Key: energy_farm.name
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3350970369
+    m_Key: energy_farm.description
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3350970370
+    m_Key: energy_farm.short_description
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  references:
+    version: 2
+    RefIds:
+    - rid: 4711108952775983116
+      type: {class: DistributedUIDGenerator, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_CustomEpoch: 1798647706609

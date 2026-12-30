@@ -3,6 +3,107 @@ namespace MadByteLabs.Localization
 {
     public static class LocKeys
     {
+        public static class Buildings
+        {
+            public static class EnergyFarm
+            {
+                public const string Description = "Buildings.energy_farm.description";
+                public const string Name = "Buildings.energy_farm.name";
+                public const string ShortDescription = "Buildings.energy_farm.short_description";
+            }
+        }
+        public static class Characters
+        {
+            public static class Speaker
+            {
+                public static class Marcus
+                {
+                    public const string Name = "Characters.speaker.marcus.name";
+                    public const string Role = "Characters.speaker.marcus.role";
+                }
+            }
+        }
+        public static class Common
+        {
+            public const string Cancel = "Common.cancel";
+            public const string Close = "Common.close";
+            public const string Continue = "Common.continue";
+        }
+        public static class Construction
+        {
+            public const string Build = "Construction.build";
+            public const string BuildTime = "Construction.build_time";
+            public const string Requirements = "Construction.requirements";
+        }
+        public static class Dialogue
+        {
+            public static class Dlg
+            {
+                public static class Hq
+                {
+                    public static class Introduce
+                    {
+                        public const string _001 = "Dialogue.dlg.hq.introduce.001";
+                    }
+                }
+            }
+            public static class Story
+            {
+                public static class Restoration
+                {
+                    public const string _1 = "Dialogue.story.restoration.1";
+                }
+            }
+        }
+        public static class Districts
+        {
+            public static class CityCore
+            {
+                public const string Name = "Districts.city_core.name";
+            }
+        }
+        public static class Hud
+        {
+            public static class Menu
+            {
+                public const string CityInfo = "Hud.menu.city_info";
+                public const string CityMap = "Hud.menu.city_map";
+            }
+        }
+        public static class Journal
+        {
+            public const string MessageCount = "Journal.message_count";
+            public const string Title = "Journal.title";
+            public const string Unread = "Journal.unread";
+        }
+        public static class Notifications
+        {
+            public const string ConstructionUnavailable = "Notifications.construction_unavailable";
+            public const string RequirementsNotMet = "Notifications.requirements_not_met";
+        }
+        public static class Offline
+        {
+            public const string TimeAway = "Offline.time_away";
+            public const string Title = "Offline.title";
+        }
+        public static class Resources
+        {
+            public static class Energy
+            {
+                public const string Name = "Resources.energy.name";
+            }
+        }
+        public static class Restoration
+        {
+            public static class Delivery
+            {
+                public const string Review = "Restoration.delivery.review";
+            }
+            public static class Protocol
+            {
+                public const string Progress = "Restoration.protocol.progress";
+            }
+        }
         public static class Settings
         {
             public const string Language = "Settings.language";
@@ -10,6 +111,17 @@ namespace MadByteLabs.Localization
             public const string ResetProgress = "Settings.reset_progress";
             public const string SoundEffects = "Settings.sound_effects";
             public const string Title = "Settings.title";
+        }
+        public static class Tutorial
+        {
+            public static class City
+            {
+                public const string Map = "Tutorial.city.map";
+            }
+            public static class Storage
+            {
+                public const string Wait = "Tutorial.storage.wait";
+            }
         }
     }
 }
