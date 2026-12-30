@@ -93,7 +93,7 @@ namespace MadByteLabs.After.Automation.Tests
                 yield return IndustryReturn(gateSeconds);
                 var report = m_data.GetOfflineReward();
                 Assert.That(report.CompletedJobs.Single().JobId, Is.EqualTo(gate.JobId));
-                Assert.That(report.CompletedObjectives.Single(), Is.EqualTo("Communication Network"));
+                Assert.That(report.CompletedObjectives.Single(), Is.EqualTo("5"));
                 m_popups.CloseAllPopups();
                 yield return Ready("Ironworks");
             }

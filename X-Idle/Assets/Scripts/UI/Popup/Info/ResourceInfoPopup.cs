@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using Data.Utility;
 using UnityEngine;
@@ -24,14 +26,14 @@ namespace UI.Popup.Info
             if (context is ShowResourceInfoContext showContext)
             {
                 var model = showContext.ResourceInfoContext;
-                m_resourceName.text = model.ResourceName.ToUpperInvariant();
+                m_resourceName.text = UiNames.Resource(model.ResourceType).ToUpperInvariant();
                 m_resourceIcon.sprite = PopupSprite(model.ResourceIcon);
-                m_resourceDescription.text = model.ResourceDescription;
+                m_resourceDescription.text = UiNames.ResourceDescription(model.ResourceType);
 
-                m_buildingNameName.text = model.ProductionBuildingName;
+                m_buildingNameName.text = UiNames.Building(model.Producer);
                 m_buildingIcon.sprite = PopupSprite(model.ProductionBuildingIcon);
 
-                m_productionLabel.text = $"{DataUtility.ValueToString(model.CurrentProduction)} / min";
+                m_productionLabel.text = Loc.Get(K.Common.PerMinute, DataUtility.ValueToString(model.CurrentProduction));
                 if (model.CurrentUse == 0)
                 {
                     m_usageBlock.SetActive(false);
@@ -39,7 +41,7 @@ namespace UI.Popup.Info
                 else
                 {
                     m_usageBlock.SetActive(true);
-                    m_useLabel.text = $"{DataUtility.ValueToString(model.CurrentUse)} / min";
+                    m_useLabel.text = Loc.Get(K.Common.PerMinute, DataUtility.ValueToString(model.CurrentUse));
                 }
 
                 m_capacityLabel.text =

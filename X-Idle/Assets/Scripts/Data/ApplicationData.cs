@@ -416,7 +416,7 @@ namespace Data
                          m_userData.UserBuildingsData, m_userData.UserResources, building))
             {
                 if (m_assetLibrary.TryGetGameResource(type, out var resource))
-                    losses.Add(new ResourceRewardModel(resource.Icon, resource.Name, amount));
+                    losses.Add(new ResourceRewardModel(resource.Icon, resource.GameResourceType, amount));
             }
             return losses;
         }
@@ -481,8 +481,8 @@ namespace Data
             var (currentProduction, currentUse) = m_userDataProcessor.GetResourceRates(resourceType);
             float capacity = DataUtility.GetResourceMaxCapacity(gameResource, UserBuildingsData);
 
-            ResourceInfoContext context = new ResourceInfoContext(gameResource.Name, gameResource.Icon,
-                gameResource.Description, buildingTemplate.Name, buildingTemplate.IconSmall,
+            ResourceInfoContext context = new ResourceInfoContext(resourceType, gameResource.Icon,
+                gameResource.Description, buildingTemplate.BuildingContext.BuildingType, buildingTemplate.IconSmall,
                 currentProduction, UserResources.GetGameResourceValue(resourceType), capacity, currentUse);
 
             return context;
@@ -499,7 +499,7 @@ namespace Data
                 foreach (var completion in m_userData.Restoration.Completed.Skip(before))
                 {
                     var goal = Array.Find(m_restorationCatalog.Objectives, o => o?.Id == completion.ObjectiveId);
-                    if (goal != null) m_offlineReward.AddObjective(goal.Title);
+                    if (goal != null) m_offlineReward.AddObjective(goal.Id);
                 }
             }
         }

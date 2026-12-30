@@ -45,10 +45,10 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(app.GetResourceBalance().Single(r => r.Type == R.Energy).Production,
                 Is.EqualTo(rate * 60).Within(0.0001));
             var text = DataUtility.ValueToString(rate * 60);
-            Assert.That(app.GetBuildingInfo(id).Effects.Single().Value, Is.EqualTo("+" + text + " /m"));
+            Assert.That(app.GetBuildingInfo(id).Effects.Single().Value, Is.EqualTo("+" + text));
             var output = app.GetUpgradeBuildingContext(farm).OutputModel.Resource;
-            Assert.That(output.CurrentOutput, Is.EqualTo(text + "/m"));
-            Assert.That(output.NextOutput, Is.EqualTo(DataUtility.ValueToString(rate * 1.12f * 60) + "/m"));
+            Assert.That(output.CurrentOutput, Is.EqualTo(text));
+            Assert.That(output.NextOutput, Is.EqualTo(DataUtility.ValueToString(rate * 1.12f * 60)));
             Advance(1);
             Assert.That(app.UserResources.GetGameResourceValue(R.Energy), Is.EqualTo(rate).Within(0.00001));
             app.SetPaused(true);
@@ -77,9 +77,9 @@ namespace MadByteLabs.After.Automation.Tests
             var balance = app.GetResourceBalance();
             Assert.That(balance.Single(r => r.Type == R.Water).Consumption, Is.EqualTo(8.1f).Within(0.0001));
             var use = app.GetUpgradeBuildingContext(app.UserBuildingsData.BuildingsMap[id])
-                .UseResourcesModels.Single(u => u.ResourceName == "Water");
-            Assert.That(use.CurrentUse, Is.EqualTo("-8/m"));
-            Assert.That(use.NextUse, Is.EqualTo("-9/m"));
+                .UseResourcesModels.Single(u => u.ResourceType == GameResourceType.Water);
+            Assert.That(use.CurrentUse, Is.EqualTo("-8"));
+            Assert.That(use.NextUse, Is.EqualTo("-9"));
             Assert.That(app.GetBuildingCondition(id).Efficiency, Is.EqualTo(1).Within(0.00001));
             Advance(1);
             Assert.That(app.UserResources.GetGameResourceValue(R.Water), Is.Zero.Within(0.00001));

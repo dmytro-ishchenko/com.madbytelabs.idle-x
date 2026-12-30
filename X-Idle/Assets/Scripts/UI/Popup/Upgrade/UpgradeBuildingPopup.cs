@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Collections.Generic;
 using Data.Utility;
@@ -39,49 +41,50 @@ namespace UI.Popup.Upgrade
             var model = upgrade.UpgradeBuildingContext;
             BuildingId = model.Request.BuildingId;
             m_icon.sprite = PopupSprite(model.Icon);
-            m_buildingName.text = model.Name;
-            m_levels.text = $"Lv. {model.Level} → Lv. {model.Level + 1}";
+            m_buildingName.text = UiNames.Building(upgrade.BuildingType);
+            m_levels.text = Loc.Get(K.Common.Levels, model.Level, model.Level + 1);
             var output = model.OutputModel;
             if (output.Resource != null)
             {
-                string name = output.ShowAsBonus ? "Production bonus" : $"{output.ResourceName} / min";
+                string name = output.ShowAsBonus ? Loc.Get(K.Common.ProductionBonus) :
+                    Loc.Get(K.Common.PerMinute, UiNames.Resource(output.ResourceType));
                 Add(m_effects, output.Icon, name,
-                    $"{output.Resource.CurrentOutput.Replace("/m", "")} → {output.Resource.NextOutput.Replace("/m", "")}");
+                    $"{output.Resource.CurrentOutput} → {output.Resource.NextOutput}");
             }
             if (output.Storage != null && (!output.ShowAsBonus || output.Resource == null))
                 Add(m_effects, output.ShowAsBonus ? output.Icon : Artwork?.Storage ?? output.Icon,
-                    output.ShowAsBonus ? "Storage bonus" : "Storage", output.ShowAsBonus
+                    output.ShowAsBonus ? Loc.Get(K.Common.StorageBonus) : Loc.Get(K.Common.Storage), output.ShowAsBonus
                     ? $"{output.Storage.CurrentOutput} → {output.Storage.NextOutput}" : output.Storage.CurrentOutput);
             if (model.UseResourcesModels != null)
                 foreach (var use in model.UseResourcesModels)
-                    Add(m_effects, use.Icon, $"{use.ResourceName} use / min",
-                        $"{use.CurrentUse.Replace("/m", "")} → {use.NextUse.Replace("/m", "")}");
+                    Add(m_effects, use.Icon, Loc.Get(K.Construction.UsePerMinute, UiNames.Resource(use.ResourceType)),
+                        $"{use.CurrentUse} → {use.NextUse}");
 
             string reason = null;
             if (model.RequirementsModel.Buildings != null)
                 foreach (var building in model.RequirementsModel.Buildings)
                 {
                     bool met = building.Level >= building.RequireLevel;
-                    Add(m_requirementRows, Artwork?.BuildingRequirement, building.Name, $"Lv. {building.RequireLevel}", met);
+                    Add(m_requirementRows, Artwork?.BuildingRequirement, UiNames.Building(building.BuildingType), Loc.Get(K.Common.Level, building.RequireLevel), met);
                     if (!met)
-                        reason ??= $"{building.Name} Lv. {building.RequireLevel} required";
+                        reason ??= Loc.Get(K.Notifications.RequiresLevel, UiNames.Building(building.BuildingType), building.RequireLevel);
                 }
 
             if (model.RequirementsModel.Resources != null)
                 foreach (var resource in model.RequirementsModel.Resources)
                 {
                     bool met = resource.Count >= resource.RequireAmount;
-                    Add(m_requirementRows, Artwork?.GetResource(resource.ResourceType), resource.Name,
+                    Add(m_requirementRows, Artwork?.GetResource(resource.ResourceType), UiNames.Resource(resource.ResourceType),
                         $"{DataUtility.ValueToString(resource.Count)} / {DataUtility.ValueToString(resource.RequireAmount)}", met);
                     if (!met)
-                        reason ??= $"Need {DataUtility.ValueToString(resource.RequireAmount - resource.Count)} more {resource.Name}";
+                        reason ??= Loc.Get(K.Notifications.NeedsMore, DataUtility.ValueToString(resource.RequireAmount - resource.Count), UiNames.Resource(resource.ResourceType));
                 }
 
-            Add(m_requirementRows, Artwork?.WorkDuration, "Upgrade time",
+            Add(m_requirementRows, Artwork?.WorkDuration, Loc.Get(K.Construction.UpgradeTime),
                 WorkDisplay.Duration(model.DurationSeconds));
             m_upgrade.gameObject.SetActive(model.CanUpgrade);
             m_reason.transform.parent.gameObject.SetActive(!model.CanUpgrade);
-            m_reason.text = reason ?? "Requirements not met";
+            m_reason.text = reason ?? Loc.Get(K.Notifications.RequirementsNotMet);
             if (model.CanUpgrade)
                 m_upgrade.onClick.AddWithSound(() =>
                 {

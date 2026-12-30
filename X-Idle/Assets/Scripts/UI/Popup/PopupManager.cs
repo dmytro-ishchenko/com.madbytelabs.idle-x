@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Threading.Tasks;
 using AYellowpaper.SerializedCollections;
@@ -141,19 +143,14 @@ namespace UI.Popup
 
         public void ShowResetCurtain(float time, Action<CurtainsState> onStateChanged)
         {
-            ShowPopup(new ShowCurtainsContext(PopupType.Curtains, time, false, onStateChanged, "Resetting progress…"));
+            ShowPopup(new ShowCurtainsContext(PopupType.Curtains, time, false, onStateChanged, Loc.Get(K.Hud.Resetting)));
             m_menuController.HideMenu();
         }
 
         public Task<bool> ShowNavigationCurtain(DistrictName? district)
         {
             var coverage = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            string message = district switch
-            {
-                DistrictName.CityCore => "Entering City Core…",
-                null => "Loading city…",
-                _ => $"Entering {district}…"
-            };
+            string message = district.HasValue ? Loc.Get(K.Hud.Entering, UiNames.District(district.Value)) : Loc.Get(K.Hud.Loading);
             ShowPopup(new ShowCurtainsContext(PopupType.Curtains, 0, false, state =>
             {
                 if (state == CurtainsState.Showing)

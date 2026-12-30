@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using Common.Pattern.BobbleEvent;
 using UI.Enum;
 using UI.Event;
@@ -24,20 +26,41 @@ namespace UI.Controller
         internal bool IsCityInfo => m_menuElement == MenuElement.CityInfo;
 
         internal MenuElementController CreateBalanceItem() =>
-            CreateItem(MenuElement.ResourceBalance, "Balance", m_balanceIcon);
+            CreateItem(MenuElement.ResourceBalance, m_balanceIcon);
 
         internal MenuElementController CreateBuildingsItem() =>
-            CreateItem(MenuElement.Buildings, "Buildings", m_buildingsIcon);
+            CreateItem(MenuElement.Buildings, m_buildingsIcon);
 
-        private MenuElementController CreateItem(MenuElement type, string title, Sprite icon)
+        private MenuElementController CreateItem(MenuElement type, Sprite icon)
         {
             var item = Instantiate(this, transform.parent);
-            item.name = title;
+            item.name = type.ToString();
             item.m_menuElement = type;
             item.m_itemIcon.sprite = icon;
-            var label = item.GetComponentInChildren<TMPro.TMP_Text>(true);
-            label.text = title;
+            item.RefreshLabel();
             return item;
+        }
+
+        private void OnEnable()
+        {
+            Loc.LanguageChanged += RefreshLabel;
+            RefreshLabel();
+        }
+
+        private void OnDisable() => Loc.LanguageChanged -= RefreshLabel;
+
+        private void RefreshLabel()
+        {
+            GetComponentInChildren<TMPro.TMP_Text>(true).text = Loc.Get(m_menuElement switch
+            {
+                MenuElement.CityOverview => K.Hud.Menu.CityMap,
+                MenuElement.CityInfo => K.Hud.Menu.CityInfo,
+                MenuElement.ResourceBalance => K.Hud.Menu.Balance,
+                MenuElement.Buildings => K.Hud.Menu.Buildings,
+                MenuElement.Settings => K.Hud.Menu.Settings,
+                MenuElement.About => K.Hud.Menu.About,
+                _ => throw new System.ArgumentOutOfRangeException()
+            });
         }
 
         private void Awake()

@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Collections.Generic;
 using Data.Events;
@@ -38,7 +40,7 @@ namespace UI.Popup.Locked
             bool rubble = show.ClearingRubble;
             m_locked.SetActive(!rubble);
             m_rubble.SetActive(rubble);
-            m_title.text = rubble ? "CLEAR RUBBLE" : "PLOT LOCKED";
+            m_title.text = rubble ? Loc.Get(K.Construction.RubbleTitle) : Loc.Get(K.Construction.LockedTitle);
             var root = rubble ? m_rubbleRequirements : m_lockedRequirements;
             string reason = null;
 
@@ -46,24 +48,24 @@ namespace UI.Popup.Locked
                 foreach (var building in requirements.Buildings)
                 {
                     bool met = building.Level >= building.RequireLevel;
-                    Add(root, Artwork?.BuildingRequirement, building.Name, $"Lv. {building.Level} / {building.RequireLevel}", met);
+                    Add(root, Artwork?.BuildingRequirement, UiNames.Building(building.BuildingType), Loc.Get(K.Common.LevelProgress, building.Level, building.RequireLevel), met);
                     if (!met)
-                        reason ??= rubble ? $"{building.Name} Lv. {building.RequireLevel} required" :
-                            $"Upgrade the {building.Name} to unlock this plot.";
+                        reason ??= rubble ? Loc.Get(K.Notifications.RequiresLevel, UiNames.Building(building.BuildingType), building.RequireLevel) :
+                            Loc.Get(K.Construction.UnlockHint, UiNames.Building(building.BuildingType));
                 }
             if (requirements.Resources != null)
                 foreach (var resource in requirements.Resources)
                 {
                     bool met = resource.Count >= resource.RequireAmount;
-                    Add(root, Artwork?.GetResource(resource.ResourceType), resource.Name, $"{DataUtility.ValueToString(resource.Count)} / {DataUtility.ValueToString(resource.RequireAmount)}", met);
+                    Add(root, Artwork?.GetResource(resource.ResourceType), UiNames.Resource(resource.ResourceType), $"{DataUtility.ValueToString(resource.Count)} / {DataUtility.ValueToString(resource.RequireAmount)}", met);
                     if (!met)
-                        reason ??= $"Need {DataUtility.ValueToString(resource.RequireAmount - resource.Count)} more {resource.Name}";
+                        reason ??= Loc.Get(K.Notifications.NeedsMore, DataUtility.ValueToString(resource.RequireAmount - resource.Count), UiNames.Resource(resource.ResourceType));
                 }
 
-            m_unlock.GetComponentInChildren<TMP_Text>(true).text = rubble ? "Clear rubble" : "Unlock";
+            m_unlock.GetComponentInChildren<TMP_Text>(true).text = rubble ? Loc.Get(K.Common.Clear) : Loc.Get(K.Construction.Unlock);
             m_unlock.gameObject.SetActive(requirements.CanUpgrade);
             m_reason.transform.parent.gameObject.SetActive(!requirements.CanUpgrade);
-            m_reason.text = reason ?? "Requirements not met";
+            m_reason.text = reason ?? Loc.Get(K.Notifications.RequirementsNotMet);
             if (requirements.CanUpgrade)
                 m_unlock.onClick.AddWithSound(() =>
                 {

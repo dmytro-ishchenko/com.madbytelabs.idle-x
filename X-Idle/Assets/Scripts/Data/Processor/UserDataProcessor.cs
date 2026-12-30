@@ -111,9 +111,9 @@ namespace Data.Processor
                 var amount = m_userData.UserResources.GetGameResourceValue(resource.GameResourceType);
                 var increase = amount - before[resource.GameResourceType];
                 if (increase > 1)
-                    rewards.Add(new ResourceRewardModel(resource.Icon, resource.Name, increase));
+                    rewards.Add(new ResourceRewardModel(resource.Icon, resource.GameResourceType, increase));
                 if (elapsed > 0 && capacity > 0 && (increase > 1 || amount >= capacity))
-                    storage.Add(new OfflineStorageModel(resource.Icon, resource.Name, amount, capacity));
+                    storage.Add(new OfflineStorageModel(resource.Icon, resource.GameResourceType, amount, capacity));
             }
 
             // Include only orders that started while away and were still running on return.

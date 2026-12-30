@@ -290,7 +290,7 @@ namespace MadByteLabs.After.Automation.Tests
             var cold = Reopen("restart-at-deadline", 600);
             CheckStage(cold, true);
             Assert.That(cold.GetOfflineReward().CompletedJobs.Single().JobId, Is.EqualTo(work.JobId));
-            Assert.That(cold.GetOfflineReward().CompletedObjectives.Single(), Is.EqualTo("Communication Network"));
+            Assert.That(cold.GetOfflineReward().CompletedObjectives.Single(), Is.EqualTo("5"));
             Assert.That(((IDialogueFeed)cold).Peek(DistrictName.Ironworks).Id, Is.EqualTo(Signal));
 
             if (away)
@@ -300,7 +300,7 @@ namespace MadByteLabs.After.Automation.Tests
                 m_data.SetPaused(false);
                 yield return Until(() => m_popups.IsShowing(PopupType.OfflineReward), "report at deadline");
                 Assert.That(m_data.GetOfflineReward().CompletedJobs.Single().JobId, Is.EqualTo(work.JobId));
-                Assert.That(m_data.GetOfflineReward().CompletedObjectives.Single(), Is.EqualTo("Communication Network"));
+                Assert.That(m_data.GetOfflineReward().CompletedObjectives.Single(), Is.EqualTo("5"));
                 Assert.IsNull(GameObject.Find("DialogueCard"));
                 yield return CapturePilot("05-report");
                 m_popups.CloseAllPopups();

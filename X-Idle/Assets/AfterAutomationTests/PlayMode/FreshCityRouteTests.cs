@@ -18,6 +18,8 @@ using Data.Restoration;
 using GameEnvironment.Controller;
 using GameEnvironment.View;
 using MadByteLabs.Tutorial;
+using MadByteLabs.Localization;
+using Unity.Localization;
 using NUnit.Framework;
 using SceneLoader;
 using Sound;
@@ -703,6 +705,37 @@ namespace MadByteLabs.After.Automation.Tests
                 yield return ExpectAmbience(city, type);
             }
             m_popups.CloseAllPopups();
+        }
+
+        [UnityTest]
+        public IEnumerator LanguageChangeRefreshesMapMenuAndProtocolInPlace()
+        {
+            var init = Loc.InitializeAsync();
+            yield return Until(() => init.IsCompleted, "initialize localization");
+            init.GetAwaiter().GetResult();
+            var original = LocalizationSettings.SelectedLocale;
+            try
+            {
+                LocalizationSettings.SelectedLocale = LocalizationSettings.Instance.GetLocale("en");
+                yield return LoadMap();
+                var menu = Find<MenuController>();
+                var map = Find<MapController>();
+                var labels = map.GetComponentsInChildren<LocalizedText>(true);
+                Assert.That(labels.Length, Is.EqualTo(8));
+                var hud = Field<RestorationHud>(Find<GameUIController>(), "m_restoration");
+                string task = hud.View.Task;
+                LocalizationSettings.SelectedLocale = LocalizationSettings.Instance.GetLocale("uk");
+                menu.ToggleTarget.GetComponent<Toggle>().isOn = true;
+                yield return Until(() => hud.View.Task != task, "refresh active restoration goal");
+                Assert.That(hud.View.Protocol, Does.StartWith("ПРОТОКОЛ"));
+                foreach (var label in labels)
+                    Assert.That(label.GetComponent<TMP_Text>().text, Is.EqualTo(Loc.Get(label.Key)));
+                Assert.That(menu.GetItem(MenuElement.Buildings).GetComponentInChildren<TMP_Text>(true).text,
+                    Is.EqualTo("Будівлі"));
+                Assert.That(menu.GetItem(MenuElement.Settings).GetComponentInChildren<TMP_Text>(true).text,
+                    Is.EqualTo("Налаштування"));
+            }
+            finally { LocalizationSettings.SelectedLocale = original; }
         }
 
         [UnityTest]
@@ -2177,13 +2210,13 @@ namespace MadByteLabs.After.Automation.Tests
                 m_data.SetPaused(false);
                 yield return Until(() => m_popups.IsShowing(PopupType.OfflineReward), "report before First Signal");
                 Assert.IsNull(GameObject.Find("DialogueCard"));
-                Assert.That(m_data.GetOfflineReward().CompletedObjectives.Single(), Is.EqualTo(gate.Title));
+                Assert.That(m_data.GetOfflineReward().CompletedObjectives.Single(), Is.EqualTo(gate.Id));
                 var report = Find<OfflineRewardPopup>();
                 var row = report.GetComponentsInChildren<TMP_Text>().Single(t => t.text.Contains(gate.Title));
                 row.ForceMeshUpdate();
                 Assert.IsFalse(row.isTextOverflowing);
                 var signal = journal.Entries.First();
-                Assert.That(signal.Milestone, Is.EqualTo("Restoration 05  /  First Signal"));
+                Assert.That(signal.Milestone, Is.EqualTo("5"));
                 Assert.That(signal.Speaker, Is.EqualTo("Iris"));
                 Assert.That(signal.Unread, Is.True);
                 var reaction = journal.Entries.Single(e => e.Kind == NarrativeEventKind.RubbleCleared);
@@ -2209,7 +2242,7 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(card.gameObject.activeInHierarchy, Is.False);
                 TapTarget(panel.Find("Entries/Message0"));
                 yield return null;
-                Assert.That(panel.Find("Detail/Context").GetComponent<TMP_Text>().text, Is.EqualTo(signal.Milestone));
+                Assert.That(panel.Find("Detail/Context").GetComponent<TMP_Text>().text, Is.EqualTo("Restoration 05  /  First Signal"));
                 Assert.That(panel.Find("Detail/Text").GetComponent<TMP_Text>().text, Is.EqualTo(signal.Text));
                 Assert.That(journal.UnreadCount, Is.EqualTo(1));
                 Assert.That(m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Restoration.Completed.Count,

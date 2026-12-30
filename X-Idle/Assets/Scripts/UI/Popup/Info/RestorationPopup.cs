@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Globalization;
 using System.Linq;
@@ -21,7 +23,7 @@ namespace UI.Popup.Info
         private static readonly Color Green = new Color32(187, 209, 135, 255);
         private readonly Entry[] m_rows = new Entry[12];
         private readonly Image[] m_steps = new Image[10];
-        private TMP_Text m_heading, m_protocol, m_name, m_hint, m_reward, m_button;
+        private TMP_Text m_heading, m_protocol, m_name, m_hint, m_rewardLabel, m_reward, m_button;
         private Image m_icon, m_primary;
         private Button m_back;
         private RestorationHud m_hud;
@@ -100,7 +102,7 @@ namespace UI.Popup.Info
                 m_rows[i] = new Entry(Panel, Artwork, i);
             var prize = Graphic(Panel, "Reward", Artwork.Rows, 48, 277, 804, 116);
             prize.type = Image.Type.Sliced;
-            Label(prize.transform, "Label", Artwork.Heading, 20, 0, 164, 116, 45, Gold).text = "REWARD";
+            m_rewardLabel = Label(prize.transform, "Label", Artwork.Heading, 20, 0, 184, 116, 45, Gold);
             m_reward = Label(prize.transform, "Value", Artwork.Number, 195, 6, 588, 104, 42, Cream);
             m_reward.textWrappingMode = TextWrappingModes.Normal;
             m_hint = Label(Panel, "Hint", Artwork.Body, 52, 175, 796, 98, 38, Cream);
@@ -109,7 +111,6 @@ namespace UI.Popup.Info
             var back = Graphic(Panel, "Back", Artwork.Rows, 48, 48, 250, 117);
             back.type = Image.Type.Sliced;
             var caption = Label(back.transform, "Label", Artwork.Number, 0, 0, 250, 117, 49, Cream);
-            caption.text = "Back";
             caption.alignment = TextAlignmentOptions.Midline;
             m_back = Clickable(back);
             m_back.onClick.AddWithSound(() => { m_quote = null; m_feedback = null; Render(m_hud.View); });
@@ -152,7 +153,7 @@ namespace UI.Popup.Info
                 m_quote = quote;
                 m_feedback = null;
             }
-            else m_feedback = "Conditions changed. Check supplies and try again.";
+            else m_feedback = Loc.Get(K.Restoration.Delivery.Changed);
             Render(live);
         }
 
@@ -172,16 +173,16 @@ namespace UI.Popup.Info
                         ShowFinale(journal);
                         return;
                     }
-                    m_heading.text = "OBJECTIVE COMPLETE";
-                    m_hint.text = "Supplies delivered. Reward applied.";
-                    SetButtons("Continue", false);
+                    m_heading.text = Loc.Get(K.Restoration.Complete);
+                    m_hint.text = Loc.Get(K.Restoration.Delivery.Success);
+                    SetButtons(Loc.Get(K.Common.Continue), false);
                     return;
                 }
                 m_feedback = result switch
                 {
-                    DeliveryResult.Contributed => "Contribution saved. Check the remaining amounts.",
-                    DeliveryResult.SaveFailed => "Save failed. No supplies sent. Review and retry.",
-                    _ => "Conditions changed. Review the delivery again."
+                    DeliveryResult.Contributed => Loc.Get(K.Restoration.Delivery.Saved),
+                    DeliveryResult.SaveFailed => Loc.Get(K.Restoration.Delivery.Failed),
+                    _ => Loc.Get(K.Restoration.Delivery.Retry)
                 };
                 Render(m_hud.View);
             }
@@ -190,22 +191,22 @@ namespace UI.Popup.Info
 
         private void ShowFinale(IDialogueJournal journal)
         {
-            m_heading.text = "CITY RESTORED";
+            m_heading.text = Loc.Get(K.Restoration.Restored);
             if (m_data.UserBuildingsData.TryGetBuildingsByType(BuildingType.MainBuilding, out var headquarters))
                 m_icon.sprite = headquarters.FirstOrDefault()?.Template.Icon;
-            m_name.text = "Headquarters restored";
+            m_name.text = Loc.Get(K.Restoration.Headquarters);
             foreach (var step in m_steps) step.color = Gold;
             m_used = 0;
-            Heading("TOTAL SUPPLIES DELIVERED");
+            Heading(Loc.Get(K.Restoration.Delivery.Total));
             foreach (var (resource, amount) in m_data.GetRestorationDeliveries())
-                Add(new RestorationView.Row(resource.ToString(), RestorationView.Amount(amount), true,
+                Add(new RestorationView.Row(UiNames.Resource(resource), RestorationView.Amount(amount), true,
                     Artwork.GetResource(resource)));
-            Heading("CITY ARCHIVE");
+            Heading(Loc.Get(K.Common.ArchiveTitle));
             int count = journal.Entries.Count(entry => entry.Milestone != null);
-            Add(new RestorationView.Row("Journal entries", count.ToString(), true, Artwork.BuildingRequirement));
+            Add(new RestorationView.Row(Loc.Get(K.Restoration.Entries), count.ToString(), true, Artwork.BuildingRequirement));
             LayoutRows();
-            m_hint.text = "Your city keeps growing. Open the Journal to revisit the archive.";
-            SetButtons("Continue", false);
+            m_hint.text = Loc.Get(K.Restoration.Finale);
+            SetButtons(Loc.Get(K.Common.Continue), false);
         }
 
         private void SetButtons(string caption, bool back)
@@ -221,11 +222,13 @@ namespace UI.Popup.Info
         {
             if (view == null) { Close(); return; }
             m_view = view;
+            m_rewardLabel.text = Loc.Get(K.Restoration.Reward.Title);
+            m_back.GetComponentInChildren<TMP_Text>(true).text = Loc.Get(K.Common.Back);
             var goal = view.Preview;
-            m_heading.text = m_quote == null ? "RESTORATION PROTOCOL" : "CONFIRM DELIVERY";
+            m_heading.text = m_quote == null ? Loc.Get(K.Restoration.Protocol.Title) : Loc.Get(K.Restoration.Delivery.Confirmation);
             m_icon.sprite = view.Icon;
             m_protocol.text = view.Protocol;
-            m_name.text = goal.Title;
+            m_name.text = UiNames.Objective(goal.Status.ObjectiveId);
             m_reward.text = view.Reward;
             for (int i = 0; i < m_steps.Length; i++)
             {
@@ -236,29 +239,29 @@ namespace UI.Popup.Info
             m_used = 0;
             if (m_quote == null)
             {
-                Group("REQUIREMENTS", view.Checks);
+                Group(Loc.Get(K.Construction.Requirements), view.Checks);
                 Group(view.ClearanceTitle, view.Clearance);
-                Group("DELIVERY", view.Costs);
+                Group(Loc.Get(K.Restoration.Delivery.Title), view.Costs);
                 m_hint.text = m_feedback ?? view.Hint;
                 SetButtons(view.Action, false);
             }
             else
             {
                 // The amount to send stays fixed. The remaining stock follows live production.
-                Heading("SEND SUPPLIES");
+                Heading(Loc.Get(K.Restoration.Delivery.Send));
                 foreach (var (type, amount) in m_quote.Payment)
-                    Add(new RestorationView.Row(type.ToString(), RestorationView.Amount(amount), false, Artwork.GetResource(type)));
-                Heading("REMAINING STOCK");
+                    Add(new RestorationView.Row(UiNames.Resource(type), RestorationView.Amount(amount), false, Artwork.GetResource(type)));
+                Heading(Loc.Get(K.Restoration.Delivery.Remaining));
                 foreach (var (type, amount) in m_quote.Payment)
                 {
                     float have = m_data.UserResources.GetGameResourceValue(type);
                     string Units(float n) => n.ToString("N2", CultureInfo.InvariantCulture).TrimEnd('0').TrimEnd('.');
-                    Add(new RestorationView.Row(type.ToString(), $"{Units(have)}  →  {Units(have - amount)}",
+                    Add(new RestorationView.Row(UiNames.Resource(type), $"{Units(have)}  →  {Units(have - amount)}",
                         false, Artwork.GetResource(type)));
                 }
-                m_hint.text = m_quote.CompletesObjective ? "Confirm to complete this objective." :
-                    "Partial delivery. The reward unlocks after full payment.";
-                SetButtons(m_quote.CompletesObjective ? "Deliver" : "Contribute", true);
+                m_hint.text = m_quote.CompletesObjective ? Loc.Get(K.Restoration.Delivery.Finish) :
+                    Loc.Get(K.Restoration.Delivery.Part);
+                SetButtons(m_quote.CompletesObjective ? Loc.Get(K.Restoration.Delivery.Deliver) : Loc.Get(K.Restoration.Delivery.Contribute), true);
             }
             LayoutRows();
         }

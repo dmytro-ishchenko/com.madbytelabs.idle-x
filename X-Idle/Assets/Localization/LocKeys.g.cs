@@ -5,11 +5,74 @@ namespace MadByteLabs.Localization
     {
         public static class Buildings
         {
+            public const string Boost = "Buildings.boost";
+            public const string Capacity = "Buildings.capacity";
+            public static class DestroyedBuilding
+            {
+                public const string Name = "Buildings.destroyed_building.name";
+            }
+            public const string Efficiency = "Buildings.efficiency";
             public static class EnergyFarm
             {
                 public const string Description = "Buildings.energy_farm.description";
                 public const string Name = "Buildings.energy_farm.name";
                 public const string ShortDescription = "Buildings.energy_farm.short_description";
+            }
+            public const string GoAction = "Buildings.go_action";
+            public const string GoTitle = "Buildings.go_title";
+            public static class Greenhouse
+            {
+                public const string Description = "Buildings.greenhouse.description";
+                public const string Name = "Buildings.greenhouse.name";
+                public const string ShortDescription = "Buildings.greenhouse.short_description";
+            }
+            public const string Info = "Buildings.info";
+            public const string InfoTitle = "Buildings.info_title";
+            public static class List
+            {
+                public const string Detail = "Buildings.list.detail";
+                public const string Empty = "Buildings.list.empty";
+                public const string Location = "Buildings.list.location";
+                public const string Select = "Buildings.list.select";
+                public const string Title = "Buildings.list.title";
+            }
+            public static class MainBuilding
+            {
+                public const string Description = "Buildings.main_building.description";
+                public const string Name = "Buildings.main_building.name";
+            }
+            public const string Produces = "Buildings.produces";
+            public static class RadioTower
+            {
+                public const string Description = "Buildings.radio_tower.description";
+                public const string Name = "Buildings.radio_tower.name";
+                public const string ShortDescription = "Buildings.radio_tower.short_description";
+            }
+            public static class ScrapYard
+            {
+                public const string Description = "Buildings.scrap_yard.description";
+                public const string Name = "Buildings.scrap_yard.name";
+                public const string ShortDescription = "Buildings.scrap_yard.short_description";
+            }
+            public const string SelectTitle = "Buildings.select_title";
+            public const string Status = "Buildings.status";
+            public static class Warehouse
+            {
+                public const string Description = "Buildings.warehouse.description";
+                public const string Name = "Buildings.warehouse.name";
+                public const string ShortDescription = "Buildings.warehouse.short_description";
+            }
+            public static class WaterExtractor
+            {
+                public const string Description = "Buildings.water_extractor.description";
+                public const string Name = "Buildings.water_extractor.name";
+                public const string ShortDescription = "Buildings.water_extractor.short_description";
+            }
+            public static class Workshop
+            {
+                public const string Description = "Buildings.workshop.description";
+                public const string Name = "Buildings.workshop.name";
+                public const string ShortDescription = "Buildings.workshop.short_description";
             }
         }
         public static class Characters
@@ -25,15 +88,66 @@ namespace MadByteLabs.Localization
         }
         public static class Common
         {
+            public const string Archive = "Common.archive";
+            public const string ArchiveTitle = "Common.archive_title";
+            public const string Available = "Common.available";
+            public const string Back = "Common.back";
+            public const string Blocked = "Common.blocked";
+            public const string Building = "Common.building";
+            public const string BuildingLevel = "Common.building_level";
+            public const string Built = "Common.built";
             public const string Cancel = "Common.cancel";
+            public const string Clear = "Common.clear";
             public const string Close = "Common.close";
             public const string Continue = "Common.continue";
+            public const string Dismantle = "Common.dismantle";
+            public const string Go = "Common.go";
+            public const string Level = "Common.level";
+            public const string LevelProgress = "Common.level_progress";
+            public const string Levels = "Common.levels";
+            public const string Locked = "Common.locked";
+            public const string Next = "Common.next";
+            public const string Occupied = "Common.occupied";
+            public const string Open = "Common.open";
+            public const string PerMinute = "Common.per_minute";
+            public const string Production = "Common.production";
+            public const string ProductionBonus = "Common.production_bonus";
+            public const string Resource = "Common.resource";
+            public const string ResourceAmount = "Common.resource_amount";
+            public const string Storage = "Common.storage";
+            public const string StorageBonus = "Common.storage_bonus";
+            public const string Unavailable = "Common.unavailable";
+            public const string Upgrade = "Common.upgrade";
+            public const string Upgraded = "Common.upgraded";
         }
         public static class Construction
         {
+            public const string BlockedTitle = "Construction.blocked_title";
             public const string Build = "Construction.build";
             public const string BuildTime = "Construction.build_time";
+            public const string ConfirmCancel = "Construction.confirm_cancel";
+            public const string ConfirmHint = "Construction.confirm_hint";
+            public const string Cost = "Construction.cost";
+            public const string CreateTitle = "Construction.create_title";
+            public const string Crews = "Construction.crews";
+            public const string DismantleHint = "Construction.dismantle_hint";
+            public const string DismantleTitle = "Construction.dismantle_title";
+            public const string Free = "Construction.free";
+            public const string LockedTitle = "Construction.locked_title";
+            public const string Loss = "Construction.loss";
+            public const string PaymentHint = "Construction.payment_hint";
+            public const string Radiation = "Construction.radiation";
             public const string Requirements = "Construction.requirements";
+            public const string RubbleTitle = "Construction.rubble_title";
+            public const string SelectHint = "Construction.select_hint";
+            public const string Unlock = "Construction.unlock";
+            public const string UnlockHint = "Construction.unlock_hint";
+            public const string UpgradeTime = "Construction.upgrade_time";
+            public const string UpgradeTitle = "Construction.upgrade_title";
+            public const string UsePerMinute = "Construction.use_per_minute";
+            public const string VisitHint = "Construction.visit_hint";
+            public const string Waiting = "Construction.waiting";
+            public const string WaitingHint = "Construction.waiting_hint";
         }
         public static class Dialogue
         {
@@ -57,60 +171,288 @@ namespace MadByteLabs.Localization
         }
         public static class Districts
         {
+            public static class Ashfield
+            {
+                public const string Name = "Districts.ashfield.name";
+            }
             public static class CityCore
             {
                 public const string Name = "Districts.city_core.name";
             }
+            public static class Crossroads
+            {
+                public const string Name = "Districts.crossroads.name";
+            }
+            public const string Enter = "Districts.enter";
+            public static class Ironworks
+            {
+                public const string Name = "Districts.ironworks.name";
+            }
+            public static class Northpoint
+            {
+                public const string Name = "Districts.northpoint.name";
+            }
+            public static class OldTown
+            {
+                public const string Name = "Districts.old_town.name";
+            }
+            public const string Required = "Districts.required";
+            public static class Riverside
+            {
+                public const string Name = "Districts.riverside.name";
+            }
+            public static class Status
+            {
+                public const string Available = "Districts.status.available";
+                public const string Locked = "Districts.status.locked";
+                public const string Unavailable = "Districts.status.unavailable";
+            }
+            public const string Title = "Districts.title";
+            public const string Unavailable = "Districts.unavailable";
+            public static class Westgate
+            {
+                public const string Name = "Districts.westgate.name";
+            }
         }
         public static class Hud
         {
+            public static class City
+            {
+                public const string Access = "Hud.city.access";
+                public const string Districts = "Hud.city.districts";
+                public const string Required = "Hud.city.required";
+                public const string Resources = "Hud.city.resources";
+                public const string Title = "Hud.city.title";
+            }
+            public const string Entering = "Hud.entering";
+            public const string Loading = "Hud.loading";
             public static class Menu
             {
+                public const string About = "Hud.menu.about";
+                public const string Balance = "Hud.menu.balance";
+                public const string Buildings = "Hud.menu.buildings";
                 public const string CityInfo = "Hud.menu.city_info";
                 public const string CityMap = "Hud.menu.city_map";
+                public const string Settings = "Hud.menu.settings";
             }
+            public const string Resetting = "Hud.resetting";
         }
         public static class Journal
         {
+            public const string All = "Journal.all";
+            public const string Back = "Journal.back";
+            public const string BackArchive = "Journal.back_archive";
+            public const string Cleared = "Journal.cleared";
+            public const string Dismantled = "Journal.dismantled";
+            public const string Empty = "Journal.empty";
+            public const string Intro = "Journal.intro";
             public const string MessageCount = "Journal.message_count";
+            public static class Milestone
+            {
+                public const string Restored = "Journal.milestone.restored";
+                public const string Signal = "Journal.milestone.signal";
+                public const string Step = "Journal.milestone.step";
+            }
+            public const string NoUnread = "Journal.no_unread";
+            public const string Open = "Journal.open";
+            public const string Previous = "Journal.previous";
+            public const string Speakers = "Journal.speakers";
+            public const string Story = "Journal.story";
             public const string Title = "Journal.title";
             public const string Unread = "Journal.unread";
         }
         public static class Notifications
         {
             public const string ConstructionUnavailable = "Notifications.construction_unavailable";
+            public const string CostMissing = "Notifications.cost_missing";
+            public const string NeedsMore = "Notifications.needs_more";
             public const string RequirementsNotMet = "Notifications.requirements_not_met";
+            public const string RequiresLevel = "Notifications.requires_level";
         }
         public static class Offline
         {
+            public const string Cleared = "Offline.cleared";
+            public const string Complete = "Offline.complete";
+            public const string Empty = "Offline.empty";
+            public const string Gained = "Offline.gained";
+            public const string Restoration = "Offline.restoration";
+            public const string Started = "Offline.started";
+            public const string Storage = "Offline.storage";
             public const string TimeAway = "Offline.time_away";
             public const string Title = "Offline.title";
+            public const string Work = "Offline.work";
         }
         public static class Resources
         {
+            public static class Balance
+            {
+                public const string Consumption = "Resources.balance.consumption";
+                public const string Empty = "Resources.balance.empty";
+                public const string Full = "Resources.balance.full";
+                public const string Legend = "Resources.balance.legend";
+                public const string Limited = "Resources.balance.limited";
+                public const string Missing = "Resources.balance.missing";
+                public const string Net = "Resources.balance.net";
+                public const string Production = "Resources.balance.production";
+                public const string Running = "Resources.balance.running";
+                public const string Shortage = "Resources.balance.shortage";
+                public const string Stock = "Resources.balance.stock";
+                public const string Summary = "Resources.balance.summary";
+                public const string Title = "Resources.balance.title";
+            }
+            public static class Data
+            {
+                public const string Description = "Resources.data.description";
+                public const string Name = "Resources.data.name";
+            }
             public static class Energy
             {
+                public const string Description = "Resources.energy.description";
                 public const string Name = "Resources.energy.name";
+            }
+            public static class Food
+            {
+                public const string Description = "Resources.food.description";
+                public const string Name = "Resources.food.name";
+            }
+            public static class Parts
+            {
+                public const string Description = "Resources.parts.description";
+                public const string Name = "Resources.parts.name";
+            }
+            public const string Producer = "Resources.producer";
+            public static class Scrap
+            {
+                public const string Description = "Resources.scrap.description";
+                public const string Name = "Resources.scrap.name";
+            }
+            public const string Use = "Resources.use";
+            public static class Water
+            {
+                public const string Description = "Resources.water.description";
+                public const string Name = "Resources.water.name";
             }
         }
         public static class Restoration
         {
+            public const string Build = "Restoration.build";
+            public const string Buildings = "Restoration.buildings";
+            public const string Busy = "Restoration.busy";
+            public const string CheckWork = "Restoration.check_work";
+            public const string ClearHint = "Restoration.clear_hint";
+            public const string ClearRing = "Restoration.clear_ring";
+            public const string Clearance = "Restoration.clearance";
+            public const string Collect = "Restoration.collect";
+            public const string Complete = "Restoration.complete";
             public static class Delivery
             {
+                public const string Changed = "Restoration.delivery.changed";
+                public const string Check = "Restoration.delivery.check";
+                public const string Confirmation = "Restoration.delivery.confirmation";
+                public const string Contribute = "Restoration.delivery.contribute";
+                public const string Deliver = "Restoration.delivery.deliver";
+                public const string Failed = "Restoration.delivery.failed";
+                public const string Finish = "Restoration.delivery.finish";
+                public const string Full = "Restoration.delivery.full";
+                public const string Part = "Restoration.delivery.part";
+                public const string Partial = "Restoration.delivery.partial";
+                public const string Remaining = "Restoration.delivery.remaining";
+                public const string Retry = "Restoration.delivery.retry";
                 public const string Review = "Restoration.delivery.review";
+                public const string Saved = "Restoration.delivery.saved";
+                public const string Send = "Restoration.delivery.send";
+                public const string Success = "Restoration.delivery.success";
+                public const string Title = "Restoration.delivery.title";
+                public const string Total = "Restoration.delivery.total";
             }
+            public const string Done = "Restoration.done";
+            public const string Entries = "Restoration.entries";
+            public const string Estimate = "Restoration.estimate";
+            public const string Expand = "Restoration.expand";
+            public const string Finale = "Restoration.finale";
+            public const string Find = "Restoration.find";
+            public const string Gate = "Restoration.gate";
+            public const string GoCore = "Restoration.go_core";
+            public const string GoIndustry = "Restoration.go_industry";
+            public const string Headquarters = "Restoration.headquarters";
+            public const string Inspect = "Restoration.inspect";
+            public const string Missing = "Restoration.missing";
+            public const string Need = "Restoration.need";
+            public const string NoSite = "Restoration.no_site";
+            public static class Objective
+            {
+                public const string Goal1 = "Restoration.objective.goal_1";
+                public const string Goal10 = "Restoration.objective.goal_10";
+                public const string Goal2 = "Restoration.objective.goal_2";
+                public const string Goal3 = "Restoration.objective.goal_3";
+                public const string Goal4 = "Restoration.objective.goal_4";
+                public const string Goal5 = "Restoration.objective.goal_5";
+                public const string Goal6 = "Restoration.objective.goal_6";
+                public const string Goal7 = "Restoration.objective.goal_7";
+                public const string Goal8 = "Restoration.objective.goal_8";
+                public const string Goal9 = "Restoration.objective.goal_9";
+            }
+            public const string OpenGate = "Restoration.open_gate";
+            public const string Produce = "Restoration.produce";
+            public const string Produced = "Restoration.produced";
+            public const string Progress = "Restoration.progress";
             public static class Protocol
             {
                 public const string Progress = "Restoration.protocol.progress";
+                public const string Title = "Restoration.protocol.title";
             }
+            public const string Queue = "Restoration.queue";
+            public const string Queued = "Restoration.queued";
+            public const string Raise = "Restoration.raise";
+            public const string Ready = "Restoration.ready";
+            public const string RequiredLevel = "Restoration.required_level";
+            public const string Reserve = "Restoration.reserve";
+            public const string Restored = "Restoration.restored";
+            public static class Reward
+            {
+                public const string Cost = "Restoration.reward.cost";
+                public const string Crews = "Restoration.reward.crews";
+                public const string Energy = "Restoration.reward.energy";
+                public const string Headquarters = "Restoration.reward.headquarters";
+                public const string Hours = "Restoration.reward.hours";
+                public const string Production = "Restoration.reward.production";
+                public const string Slots = "Restoration.reward.slots";
+                public const string Storage = "Restoration.reward.storage";
+                public const string Title = "Restoration.reward.title";
+                public const string Water = "Restoration.reward.water";
+            }
+            public const string Ring = "Restoration.ring";
+            public const string SavedHint = "Restoration.saved_hint";
+            public const string Saving = "Restoration.saving";
+            public const string Select = "Restoration.select";
+            public const string Stalled = "Restoration.stalled";
+            public const string Supply = "Restoration.supply";
+            public const string Upgrade = "Restoration.upgrade";
+            public const string View = "Restoration.view";
+            public const string ViewQueue = "Restoration.view_queue";
+            public const string Visit = "Restoration.visit";
+            public const string Wait = "Restoration.wait";
         }
         public static class Settings
         {
+            public static class About
+            {
+                public const string Company = "Settings.about.company";
+                public const string Developer = "Settings.about.developer";
+                public const string Privacy = "Settings.about.privacy";
+                public const string Support = "Settings.about.support";
+                public const string Title = "Settings.about.title";
+            }
+            public const string English = "Settings.english";
             public const string Language = "Settings.language";
             public const string Music = "Settings.music";
+            public const string ResetConfirm = "Settings.reset_confirm";
             public const string ResetProgress = "Settings.reset_progress";
+            public const string ResetTitle = "Settings.reset_title";
+            public const string ResetWarning = "Settings.reset_warning";
             public const string SoundEffects = "Settings.sound_effects";
             public const string Title = "Settings.title";
+            public const string Ukrainian = "Settings.ukrainian";
         }
         public static class Tutorial
         {
@@ -118,10 +460,12 @@ namespace MadByteLabs.Localization
             {
                 public const string Map = "Tutorial.city.map";
             }
+            public const string Skip = "Tutorial.skip";
             public static class Storage
             {
                 public const string Wait = "Tutorial.storage.wait";
             }
+            public const string Understood = "Tutorial.understood";
         }
     }
 }

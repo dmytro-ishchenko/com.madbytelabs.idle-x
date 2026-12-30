@@ -36,7 +36,7 @@ namespace MadByteLabs.After.Automation.Tests
                 var refresh = popup.GetType().GetMethod("RefreshDescription",
                     BindingFlags.Instance | BindingFlags.NonPublic);
                 provider.SetValue(popup, new System.Func<IReadOnlyList<ResourceRewardModel>>(() =>
-                    new[] { new ResourceRewardModel(null, "Scrap", scrap), new ResourceRewardModel(null, "Energy", energy) }));
+                    new[] { new ResourceRewardModel(null, GameResourceType.Scrap, scrap), new ResourceRewardModel(null, GameResourceType.Energy, energy) }));
                 refresh.Invoke(popup, null);
                 var value = (string)description.GetType().GetProperty("text").GetValue(description);
                 Assert.That(value, Does.EndWith(

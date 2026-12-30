@@ -18,7 +18,7 @@ namespace Data.Model.Popup
 
         private readonly List<string> m_objectives = new();
         public IReadOnlyList<string> CompletedObjectives => m_objectives;
-        internal void AddObjective(string title) => m_objectives.Add(title);
+        internal void AddObjective(string objectiveId) => m_objectives.Add(objectiveId);
 
         public IReadOnlyList<ConstructionJob> StartedJobs { get; }
         public IReadOnlyList<ConstructionJob> CompletedJobs { get; }

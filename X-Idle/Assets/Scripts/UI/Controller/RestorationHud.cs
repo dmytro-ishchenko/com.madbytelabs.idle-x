@@ -1,3 +1,4 @@
+using MadByteLabs.Localization;
 using System;
 using Data;
 using Data.Enum;
@@ -102,11 +103,12 @@ namespace UI.Controller
             Refresh();
         }
 
+        private string m_language;
         internal void Invalidate() => m_dirty = true;
 
         internal void Tick()
         {
-            if (m_dirty || m_data.Restoration != m_checkpoint) Refresh();
+            if (m_dirty || m_data.Restoration != m_checkpoint || m_language != Loc.CurrentLanguage) Refresh();
             if (m_transitionStart is double start)
             {
                 float t = Mathf.Clamp01((float)((Time.unscaledTimeAsDouble - start) / TransitionSeconds));
@@ -117,6 +119,7 @@ namespace UI.Controller
 
         internal void Refresh()
         {
+            m_language = Loc.CurrentLanguage;
             m_dirty = false;
             m_checkpoint = m_data.Restoration;
             var preview = m_data.GetRestorationPreview();

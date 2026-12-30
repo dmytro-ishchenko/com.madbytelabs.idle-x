@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -103,8 +105,8 @@ namespace UI.Popup.Create
             IBuildingTemplate template = selection.Template;
             m_selectionHint.SetActive(false);
             m_details.gameObject.SetActive(true);
-            m_buildingName.text = template.Name;
-            m_buildingDescription.text = template.ShortDescription;
+            m_buildingName.text = UiNames.Building(template.BuildingContext.BuildingType);
+            m_buildingDescription.text = UiNames.ShortDescription(template.BuildingContext.BuildingType);
             ClearCosts();
             RefreshAvailability(m_data.UserResources);
 
@@ -150,19 +152,19 @@ namespace UI.Popup.Create
             if (requirements.Buildings != null)
                 foreach (var building in requirements.Buildings)
                     if (building.Level < building.RequireLevel)
-                        return $"{building.Name} Lv. {building.RequireLevel} required";
+                        return Loc.Get(K.Notifications.RequiresLevel, UiNames.Building(building.BuildingType), building.RequireLevel);
 
             if (requirements.Resources != null)
                 foreach (var resource in requirements.Resources)
                     if (resource.Count < resource.RequireAmount)
-                        return $"Need {FormatCost(resource.RequireAmount - resource.Count)} more {resource.Name}";
+                        return Loc.Get(K.Notifications.NeedsMore, FormatCost(resource.RequireAmount - resource.Count), UiNames.Resource(resource.ResourceType));
 
             if (!requirements.HasValidCost)
             {
-                return "Construction cost unavailable";
+                return Loc.Get(K.Notifications.CostMissing);
             }
 
-            return requirements.MeetsRequirements ? null : "Construction unavailable";
+            return requirements.MeetsRequirements ? null : Loc.Get(K.Notifications.ConstructionUnavailable);
         }
 
         private void ShowRequirements(CreateBuildingRequirementsContext requirements, string reason)
@@ -172,7 +174,7 @@ namespace UI.Popup.Create
                 foreach (var building in requirements.Buildings)
                 {
                     bool met = building.Level >= building.RequireLevel;
-                    SetCost(row++, Artwork?.BuildingRequirement, building.Name, $"Lv. {building.RequireLevel}", met, true);
+                    SetCost(row++, Artwork?.BuildingRequirement, UiNames.Building(building.BuildingType), Loc.Get(K.Common.Level, building.RequireLevel), met, true);
                 }
 
             bool hasCost = false;
@@ -181,14 +183,14 @@ namespace UI.Popup.Create
                 {
                     hasCost |= resource.RequireAmount > 0;
                     bool met = resource.Count >= resource.RequireAmount;
-                    SetCost(row++, Artwork?.GetResource(resource.ResourceType), "Cost",
-                        $"{FormatCost(resource.RequireAmount)} {resource.Name}", met, !met);
+                    SetCost(row++, Artwork?.GetResource(resource.ResourceType), Loc.Get(K.Construction.Cost),
+                        Loc.Get(K.Common.ResourceAmount, FormatCost(resource.RequireAmount), UiNames.Resource(resource.ResourceType)), met, !met);
                 }
 
             if (!hasCost && requirements.HasValidCost)
-                SetCost(row++, null, "Cost", "Free", true, false);
+                SetCost(row++, null, Loc.Get(K.Construction.Cost), Loc.Get(K.Construction.Free), true, false);
 
-            SetCost(row, Artwork?.WorkDuration, "Build time", WorkDisplay.Duration(requirements.DurationSeconds),
+            SetCost(row, Artwork?.WorkDuration, Loc.Get(K.Construction.BuildTime), WorkDisplay.Duration(requirements.DurationSeconds),
                 met: true, showStatus: false);
             m_createButton.interactable = reason == null;
             m_createButton.gameObject.SetActive(reason == null);

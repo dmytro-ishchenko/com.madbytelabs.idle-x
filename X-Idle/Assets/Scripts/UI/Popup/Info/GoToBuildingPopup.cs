@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using Data.Model;
 using TMPro;
@@ -32,9 +34,9 @@ namespace UI.Popup.Info
             m_target = building;
             m_visit = visit;
             m_portrait.sprite = portrait;
-            m_buildingName.text = building.Template.Name;
+            m_buildingName.text = UiNames.Building(building.Template.BuildingContext.BuildingType);
             m_district.text = district;
-            m_level.text = $"Lv. {building.Level}";
+            m_level.text = Loc.Get(K.Common.Level, building.Level);
             gameObject.SetActive(true);
         }
 

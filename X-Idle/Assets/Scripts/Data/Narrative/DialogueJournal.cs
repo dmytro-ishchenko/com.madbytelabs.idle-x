@@ -16,7 +16,7 @@ namespace Data.Narrative
     public sealed class JournalEntry
     {
         public string Id { get; }
-        public string Milestone => RestorationStory.Context(Id);
+        public string Milestone => RestorationStory.ObjectiveId(Id);
         public string SpeakerId { get; }
         public string Speaker { get; }
         public string Role { get; }

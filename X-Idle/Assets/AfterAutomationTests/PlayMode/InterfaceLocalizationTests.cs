@@ -1,0 +1,108 @@
+#if UNITY_EDITOR
+using System.Linq;
+using System.Threading.Tasks;
+using Data.Enum;
+using MadByteLabs.Localization;
+using NUnit.Framework;
+using TMPro;
+using UI;
+using UI.Popup.Settings;
+using Unity.Localization;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace MadByteLabs.After.Automation.Tests
+{
+    public sealed class InterfaceLocalizationTests
+    {
+        private const string Preference = "MadByteLabs.Localization.Language";
+
+        [Test]
+        public async Task SettingsSwitchesBothWaysAndRefreshesVisibleLabels()
+        {
+            await Loc.InitializeAsync();
+            var original = LocalizationSettings.SelectedLocale;
+            var saved = PlayerPrefs.HasKey(Preference) ? PlayerPrefs.GetString(Preference) : null;
+            var artwork = UI.Config.UIConfig.Instance.TutorialArtwork;
+            var fonts = new[] { artwork.Heading, artwork.Body, artwork.Number }
+                .SelectMany(font => font.fallbackFontAssetTable.Append(font)).Where(font => font).Distinct()
+                .ToDictionary(font => font, font => font.getFontFeatures);
+            var root = new GameObject("Test UI", typeof(Canvas));
+            try
+            {
+                foreach (var font in fonts.Keys) font.getFontFeatures = false;
+                await Loc.SetLanguageAsync("en");
+                var viewport = new GameObject("Viewport", typeof(RectTransform)).GetComponent<RectTransform>();
+                viewport.SetParent(root.transform, false);
+                viewport.sizeDelta = new Vector2(1080, 1920);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Scripts/UI/Prefabs/Settings.prefab");
+                var popup = Object.Instantiate(prefab, viewport).GetComponent<SettingsPopup>();
+                popup.gameObject.SetActive(true);
+                var labels = popup.GetComponentsInChildren<LocalizedText>(true);
+                Assert.That(labels.Length, Is.EqualTo(4));
+                var row = popup.Panel.Find("Language");
+                var en = row.Find("en").GetComponent<Button>();
+                var uk = row.Find("uk").GetComponent<Button>();
+                foreach (var code in new[] { "uk", "en" })
+                {
+                    var option = code == "en" ? en : uk;
+                    Assert.That(option.interactable, Is.True);
+                    option.onClick.Invoke();
+                    await Task.Yield();
+                    Canvas.ForceUpdateCanvases();
+                    Assert.That(Loc.CurrentLanguage, Is.EqualTo(code));
+                    Assert.That(PlayerPrefs.GetString(Preference), Is.EqualTo(code));
+                    Assert.That(option.interactable, Is.False);
+                    Assert.That(row.Find("Caption").GetComponent<TMP_Text>().text,
+                        Is.EqualTo(code == "en" ? "Language" : "Мова"));
+                    foreach (var label in labels)
+                        Assert.That(label.GetComponent<TMP_Text>().text, Is.EqualTo(Loc.Get(label.Key)));
+                    Assert.That(UiNames.District(DistrictName.CityCore), Is.EqualTo(code == "en" ? "City Core" : "Центр міста"));
+                    Assert.That(UiNames.Resource(GameResourceType.Water), Is.EqualTo(code == "en" ? "Water" : "Вода"));
+                    Assert.That(UiNames.Building(BuildingType.Warehouse), Is.EqualTo(code == "en" ? "Warehouse" : "Склад"));
+                    Assert.That(UiNames.Objective("5"), Is.EqualTo(code == "en" ? "Communication Network" : "Мережа зв’язку"));
+                    Assert.That(Loc.Get(LocKeys.Common.PerMinute, 12), Is.EqualTo(code == "en" ? "12 / min" : "12 / хв"));
+                    foreach (var label in row.GetComponentsInChildren<TMP_Text>())
+                    {
+                        label.ForceMeshUpdate();
+                        Assert.That(label.isTextOverflowing, Is.False, label.text);
+                    }
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                foreach (var pair in fonts) pair.Key.getFontFeatures = pair.Value;
+                LocalizationSettings.SelectedLocale = original;
+                if (saved == null) PlayerPrefs.DeleteKey(Preference);
+                else PlayerPrefs.SetString(Preference, saved);
+            }
+        }
+
+        [Test]
+        public async Task EveryPopupBindingHasATranslationInBothLanguages()
+        {
+            await Loc.InitializeAsync();
+            var original = LocalizationSettings.SelectedLocale;
+            try
+            {
+                var labels = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Scripts/UI/Prefabs" })
+                    .Select(id => AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(id)))
+                    .SelectMany(root => root.GetComponentsInChildren<LocalizedText>(true)).ToArray();
+                Assert.That(labels.Length, Is.GreaterThanOrEqualTo(79));
+                foreach (var code in new[] { "en", "uk" })
+                {
+                    LocalizationSettings.SelectedLocale = LocalizationSettings.Instance.GetLocale(code);
+                    foreach (var label in labels)
+                    {
+                        Assert.That(label.Key, Is.Not.Null.And.Not.Empty, label.name);
+                        Assert.That(Loc.Get(label.Key), Is.Not.Empty.And.Not.EqualTo(label.Key), label.Key);
+                    }
+                }
+            }
+            finally { LocalizationSettings.SelectedLocale = original; }
+        }
+    }
+}
+#endif

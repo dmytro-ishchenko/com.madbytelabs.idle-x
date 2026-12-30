@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using Data.Enum;
 using Data.Model.Popup;
@@ -29,8 +31,8 @@ namespace UI.Popup.Select
             if (context is ShowBuildingContext model)
             {
                 BuildingId = model.BuildingModel.Id;
-                m_name.text = model.BuildingModel.Template.Name;
-                m_level.text = $"Lv. {model.BuildingModel.Level}";
+                m_name.text = UiNames.Building(model.BuildingModel.Template.BuildingContext.BuildingType);
+                m_level.text = Loc.Get(K.Common.Level, model.BuildingModel.Level);
                 m_buildingImage.sprite = PopupSprite(model.BuildingModel.Template.IconWide);
 
                 m_upgrade.onClick.AddWithSound(() =>

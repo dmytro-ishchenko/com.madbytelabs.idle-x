@@ -16,17 +16,7 @@ namespace Data.Narrative
         internal static string Id(string objective) => Prefix + objective;
         internal static bool IsLine(string id) => id?.StartsWith(Prefix, StringComparison.Ordinal) == true;
 
-        internal static string Context(string id)
-        {
-            if (!IsLine(id)) return null;
-            var number = id.Substring(Prefix.Length).PadLeft(2, '0');
-            return number switch
-            {
-                "05" => "Restoration 05  /  First Signal",
-                "10" => "Restoration 10  /  City restored",
-                _ => "Restoration " + number
-            };
-        }
+        internal static string ObjectiveId(string id) => IsLine(id) ? id.Substring(Prefix.Length) : null;
 
         // A global story can play in either district. On site, wait for the local clearance effect.
         internal static string Site(string id, RestorationCatalog catalog, District district)

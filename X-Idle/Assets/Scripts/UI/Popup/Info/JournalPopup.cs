@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -76,7 +78,7 @@ namespace UI.Popup.Info
                 m_page = 0;
                 ShowList();
             });
-            m_archive = Choice(m_list, "Archive", "Archive", 620, 1112, 232, () =>
+            m_archive = Choice(m_list, "Archive", Loc.Get(K.Common.Archive), 620, 1112, 232, () =>
             {
                 m_inArchive = !m_inArchive;
                 m_page = 0;
@@ -89,8 +91,8 @@ namespace UI.Popup.Info
             }
             m_empty = Center(m_list, "Empty", Artwork.Body, 60, 525, 780, 204, 47, Cream);
             m_empty.textWrappingMode = TextWrappingModes.Normal;
-            m_prev = Choice(m_list, "Previous", "Prev", 48, 48, 228, () => { m_page--; ShowList(); });
-            m_next = Choice(m_list, "Next", "Next", 624, 48, 228, () => { m_page++; ShowList(); });
+            m_prev = Choice(m_list, "Previous", Loc.Get(K.Journal.Previous), 48, 48, 228, () => { m_page--; ShowList(); });
+            m_next = Choice(m_list, "Next", Loc.Get(K.Common.Next), 624, 48, 228, () => { m_page++; ShowList(); });
             m_pageNumber = Center(m_list, "Page", Artwork.Number, 288, 48, 324, 102, 44, Cream);
 
             m_portrait = Graphic(m_detail, "Portrait", null, 225, 792, 450, 450);
@@ -104,7 +106,7 @@ namespace UI.Popup.Info
             m_text.alignment = TextAlignmentOptions.TopLeft;
             m_text.textWrappingMode = TextWrappingModes.Normal;
             m_text.fontSizeMin = 28;
-            m_back = Choice(m_detail, "Back", "Back to journal", 48, 48, 804, ShowList);
+            m_back = Choice(m_detail, "Back", Loc.Get(K.Journal.Back), 48, 48, 804, ShowList);
         }
 
         private RectTransform Pane(string name) => DialogueWidgets.Node(Panel, name, 0, 0, 900, 1250);
@@ -120,11 +122,13 @@ namespace UI.Popup.Info
 
         private void ShowList()
         {
+            m_prev.GetComponentInChildren<TMP_Text>(true).text = Loc.Get(K.Journal.Previous);
+            m_next.GetComponentInChildren<TMP_Text>(true).text = Loc.Get(K.Common.Next);
             bool unlocked = Data?.RestorationArchiveUnlocked == true;
             m_inArchive &= unlocked;
-            SelectPane(m_list, m_inArchive ? "CITY ARCHIVE" : "JOURNAL");
+            SelectPane(m_list, m_inArchive ? Loc.Get(K.Common.ArchiveTitle) : Loc.Get(K.Journal.Title));
             m_archive.gameObject.SetActive(unlocked);
-            m_archive.GetComponentInChildren<TMP_Text>().text = m_inArchive ? "Journal" : "Archive";
+            m_archive.GetComponentInChildren<TMP_Text>().text = m_inArchive ? Loc.Get(K.Journal.Open) : Loc.Get(K.Common.Archive);
             m_speaker.gameObject.SetActive(!m_inArchive);
             m_unread.gameObject.SetActive(!m_inArchive);
             ResizeChoice(m_speaker, 48, unlocked ? 302 : 425);
@@ -133,7 +137,7 @@ namespace UI.Popup.Info
             m_entries = Data?.Entries;
             m_filtered.Clear();
             int unread = 0;
-            string speaker = "All speakers";
+            string speaker = Loc.Get(K.Journal.All);
             if (m_entries != null)
                 foreach (var entry in m_entries)
                 {
@@ -154,7 +158,7 @@ namespace UI.Popup.Info
                 }
 
             m_speaker.GetComponentInChildren<TMP_Text>().text = speaker + "  >";
-            m_unread.GetComponentInChildren<TMP_Text>().text = $"Unread ({unread})";
+            m_unread.GetComponentInChildren<TMP_Text>().text = Loc.Get(K.Journal.Unread, unread);
             Highlight(m_unread, m_onlyUnread);
             Highlight(m_speaker, m_speakerId != null);
 
@@ -165,9 +169,9 @@ namespace UI.Popup.Info
             m_prev.gameObject.SetActive(pages > 1);
             m_next.gameObject.SetActive(pages > 1);
             m_pageNumber.text = pages > 1 ? $"{m_page + 1} / {pages}" :
-                m_filtered.Count == 1 ? "1 message" : $"{m_filtered.Count} messages";
+                Loc.Get(K.Journal.MessageCount, m_filtered.Count);
             m_empty.gameObject.SetActive(m_filtered.Count == 0);
-            m_empty.text = m_onlyUnread ? "No unread messages." : "Messages from your city will appear here.";
+            m_empty.text = m_onlyUnread ? Loc.Get(K.Journal.NoUnread) : Loc.Get(K.Journal.Empty);
             for (int i = 0; i < m_rows.Length; i++)
             {
                 int index = m_page * PageSize + i;
@@ -177,7 +181,7 @@ namespace UI.Popup.Info
 
         private void OpenSpeakers()
         {
-            SelectPane(m_speakers, "SPEAKERS");
+            SelectPane(m_speakers, Loc.Get(K.Journal.Speakers));
             foreach (Transform child in m_speakers)
                 Destroy(child.gameObject);
             void Add(int index, string id, string title, Sprite portrait = null)
@@ -198,18 +202,18 @@ namespace UI.Popup.Info
                 Highlight(option, id == m_speakerId);
             }
 
-            Add(0, null, "All speakers");
+            Add(0, null, Loc.Get(K.Journal.All));
             int i = 1;
             if (m_entries != null)
                 foreach (var group in m_entries.GroupBy(e => e.SpeakerId).OrderBy(g => g.First().Speaker))
                     Add(i++, group.Key, group.First().Speaker, group.First().Portrait);
-            Choice(m_speakers, "Back", "Back to journal", 48, 48, 804, ShowList);
+            Choice(m_speakers, "Back", Loc.Get(K.Journal.Back), 48, 48, 804, ShowList);
         }
 
         private void OpenEntry(JournalEntry entry)
         {
-            SelectPane(m_detail, m_inArchive ? "CITY ARCHIVE" : "JOURNAL");
-            m_back.GetComponentInChildren<TMP_Text>().text = m_inArchive ? "Back to archive" : "Back to journal";
+            SelectPane(m_detail, m_inArchive ? Loc.Get(K.Common.ArchiveTitle) : Loc.Get(K.Journal.Title));
+            m_back.GetComponentInChildren<TMP_Text>().text = m_inArchive ? Loc.Get(K.Journal.BackArchive) : Loc.Get(K.Journal.Back);
             m_portrait.enabled = entry.Portrait;
             m_portrait.sprite = entry.Portrait;
             m_name.text = entry.Speaker;
@@ -222,18 +226,26 @@ namespace UI.Popup.Info
 
         private static string Context(JournalEntry entry)
         {
-            if (entry.Milestone != null) return entry.Milestone;
-            string Words(object value) => System.Text.RegularExpressions.Regex.Replace(value.ToString(), "(?<!^)[A-Z]", " $0");
-            string district = entry.District.HasValue ? Words(entry.District) + "  /  " : "";
+            if (entry.Milestone is string objective)
+                return objective switch
+                {
+                    "5" => Loc.Get(K.Journal.Milestone.Signal),
+                    "10" => Loc.Get(K.Journal.Milestone.Restored),
+                    _ => Loc.Get(K.Journal.Milestone.Step, objective.PadLeft(2, '0'))
+                };
+
+            string district = entry.District.HasValue ? UiNames.District(entry.District.Value) + "  /  " : "";
             if (entry.Kind == NarrativeEventKind.HeadquartersIntroduced)
-                return district + "HQ introduction";
-            string site = entry.Building.HasValue ? Words(entry.Building) + "  /  " : "";
-            string level = entry.Level > 1 ? " Lv. " + entry.Level : "";
+                return district + Loc.Get(K.Journal.Intro);
+            string site = entry.Building.HasValue ? UiNames.Building(entry.Building.Value) + "  /  " : "";
+            string level = entry.Level > 1 ? " " + Loc.Get(K.Common.Level, entry.Level) : "";
             string action = entry.Kind switch
             {
-                NarrativeEventKind.RubbleCleared => "Rubble cleared",
-                null => "Story",
-                _ => entry.Kind.ToString()
+                NarrativeEventKind.RubbleCleared => Loc.Get(K.Journal.Cleared),
+                NarrativeEventKind.Built => Loc.Get(K.Common.Built),
+                NarrativeEventKind.Upgraded => Loc.Get(K.Common.Upgraded),
+                NarrativeEventKind.Dismantled => Loc.Get(K.Journal.Dismantled),
+                _ => Loc.Get(K.Journal.Story)
             };
             return district + site + action + level;
         }

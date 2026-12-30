@@ -19,6 +19,9 @@ MonoBehaviour:
   m_Entries:
   - rid: 4711108952775983150
   - rid: 4711108952775983151
+  - rid: 4711108953058312369
+  - rid: 4711108953058312370
+  - rid: 4711108953058312371
   references:
     version: 2
     RefIds:
@@ -36,3 +39,24 @@ MonoBehaviour:
         m_Metadata:
           m_Items: []
         m_Value: Construction unavailable
+    - rid: 4711108953058312369
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 4486759956480
+        m_Metadata:
+          m_Items: []
+        m_Value: '{0} Lv. {1} required'
+    - rid: 4711108953058312370
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 4486759956481
+        m_Metadata:
+          m_Items: []
+        m_Value: Need {0} more {1}
+    - rid: 4711108953058312371
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 4486759956482
+        m_Metadata:
+          m_Items: []
+        m_Value: Construction cost unavailable

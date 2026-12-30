@@ -27,7 +27,7 @@ namespace UI.Popup.Create
         {
             m_template = template;
             m_icon.sprite = icon;
-            m_name.text = template.Name;
+            m_name.text = UiNames.Building(template.BuildingContext.BuildingType);
         }
 
         public void SetAvailability(bool available, Color color)

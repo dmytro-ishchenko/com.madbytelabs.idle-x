@@ -729,8 +729,8 @@ namespace MadByteLabs.After.Automation.Tests
                 item.Template.BuildingContext.BuildingType == BuildingType.ScrapYard);
             var current = BuildingInfoBuilder.GetBuildingInfo(scrap, m_assets, user.UserBuildingsData, 1);
             var next = BuildingInfoBuilder.GetBuildingInfo(scrap, m_assets, user.UserBuildingsData, 2);
-            Assert.That(current.effects.First().Value, Is.EqualTo("+19 /m"));
-            Assert.That(next.effects.First().Value, Is.EqualTo("+27 /m"));
+            Assert.That(current.effects.First().Value, Is.EqualTo("+19"));
+            Assert.That(next.effects.First().Value, Is.EqualTo("+27"));
             Assert.That(scrap.Level, Is.EqualTo(1));
         }
 

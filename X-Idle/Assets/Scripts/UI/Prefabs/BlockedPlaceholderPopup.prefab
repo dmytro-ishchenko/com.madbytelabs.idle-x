@@ -935,6 +935,7 @@ GameObject:
   - component: {fileID: 6641321896214999968}
   - component: {fileID: 4724738610230701129}
   - component: {fileID: 4522748301663360469}
+  - component: {fileID: 4397259763534639505}
   m_Layer: 5
   m_Name: PLOT BLOCKED
   m_TagString: Untagged
@@ -942,6 +943,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &4397259763534639505
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6156453788542864618}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: e48cd6cfca41c63469d60d589010a3e1, type: 2}
+  m_entryId: 4499061850112
 --- !u!224 &5433755390548375800
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1097,6 +1112,7 @@ GameObject:
   - component: {fileID: 7352536767827598410}
   - component: {fileID: 263194433725021140}
   - component: {fileID: 4901890413196683546}
+  - component: {fileID: 1726926569509930421}
   m_Layer: 5
   m_Name: Radiation prevents construction on this plot.
   m_TagString: Untagged
@@ -1104,6 +1120,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1726926569509930421
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6441355963005110933}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: e48cd6cfca41c63469d60d589010a3e1, type: 2}
+  m_entryId: 4499061850113
 --- !u!224 &3265463470284267824
 RectTransform:
   m_ObjectHideFlags: 0

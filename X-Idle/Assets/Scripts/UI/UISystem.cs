@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -250,9 +252,9 @@ namespace UI
                 return;
 
             var canEnter = m_applicationData.CanEnterDistrict(args.DistrictName);
-            var label = canEnter ? "Enter district" : args.DistrictName == DistrictName.Ironworks
-                ? "CITY CORE HQ LV. 3 REQUIRED"
-                : "DISTRICT UNAVAILABLE";
+            var label = canEnter ? Loc.Get(K.Districts.Enter) : args.DistrictName == DistrictName.Ironworks
+                ? Loc.Get(K.Districts.Required)
+                : Loc.Get(K.Districts.Unavailable);
             Action enter = canEnter ? () => _ = NavigateFromUI(args.DistrictName) : null;
             var counts = new int[4];
             foreach (var plot in m_applicationData.UserPlaceHolderData.Values)

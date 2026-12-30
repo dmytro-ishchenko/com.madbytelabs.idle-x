@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System.Collections.Generic;
 using Data.Model;
 using TMPro;
@@ -39,7 +41,7 @@ namespace UI.Popup.Info
         {
             m_confirmId = null;
             m_timers.Clear();
-            m_crewsHeading.text = $"CREWS    {m_data.ActiveJobs.Count}/{m_data.CrewCount}";
+            m_crewsHeading.text = Loc.Get(K.Construction.Crews, m_data.ActiveJobs.Count, m_data.CrewCount);
             m_crews.Begin();
             foreach (var job in m_data.ActiveJobs)
             {
@@ -61,17 +63,17 @@ namespace UI.Popup.Info
             bool enabledQueue = m_data.QueueCapacity > 0 || queue.Count > 0;
             m_waitingHeading.transform.parent.gameObject.SetActive(enabledQueue);
             m_waiting.gameObject.SetActive(enabledQueue);
-            m_waitingHeading.text = $"WAITING    {queue.Count}/{m_data.QueueCapacity}";
-            m_caption.text = m_confirmId != null ? "Tap again to cancel the selected order"
-                : queue.Count > 0 && m_data.ActiveJobs.Count < m_data.CrewCount ? "Waiting for resources or requirements"
-                : m_data.ActiveJobs.Count > 0 ? "Select active work to visit its plot"
-                : "Resources are spent when a crew starts work";
+            m_waitingHeading.text = Loc.Get(K.Construction.Waiting, queue.Count, m_data.QueueCapacity);
+            m_caption.text = m_confirmId != null ? Loc.Get(K.Construction.ConfirmHint)
+                : queue.Count > 0 && m_data.ActiveJobs.Count < m_data.CrewCount ? Loc.Get(K.Construction.WaitingHint)
+                : m_data.ActiveJobs.Count > 0 ? Loc.Get(K.Construction.VisitHint)
+                : Loc.Get(K.Construction.PaymentHint);
             m_waiting.Begin();
             for (int i = 0; i < queue.Count; i++)
             {
                 var job = queue[i];
                 bool confirm = m_confirmId == job.JobId;
-                m_waiting.Add($"#{i + 1}  {Title(job)}", confirm ? "Confirm cancel" : "Cancel",
+                m_waiting.Add($"#{i + 1}  {Title(job)}", confirm ? Loc.Get(K.Construction.ConfirmCancel) : Loc.Get(K.Common.Cancel),
                     UIConfig.Instance.WorkIcon(job.Kind), () => Cancel(job),
                     color: confirm ? new Color32(255, 156, 121, 255) : WorkDisplay.Cream);
             }

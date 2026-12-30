@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -47,7 +49,7 @@ namespace UI.Controller
         internal BuildingModel Target;
         internal BuildingType? Create;
         internal bool Review, Queue, Ready, Buildings;
-        internal string Protocol => $"PROTOCOL {Preview.Step:00} / {Preview.Total:00}";
+        internal string Protocol => Loc.Get(K.Restoration.Protocol.Progress, Preview.Step, Preview.Total);
 
         internal static string Amount(double value) =>
             Math.Floor(value).ToString("N0", CultureInfo.InvariantCulture);
@@ -61,19 +63,19 @@ namespace UI.Controller
             var status = preview.Status;
             var modifiers = string.Join("  /  ", preview.Modifiers.Select(m => m.Kind switch
             {
-                ModifierKind.EnergyProductionPercent => $"+{m.Value}% Energy production",
-                ModifierKind.StoragePercent => $"+{m.Value}% storage capacity",
-                ModifierKind.RecipeWaterSavingPercent => $"-{m.Value}% Water used in recipes",
-                ModifierKind.OfflineHoursAdded => $"+{m.Value} h offline production",
-                ModifierKind.NewBuildingDiscountPercent => $"-{m.Value}% new building cost",
-                _ => $"+{m.Value}% production"
+                ModifierKind.EnergyProductionPercent => Loc.Get(K.Restoration.Reward.Energy, m.Value),
+                ModifierKind.StoragePercent => Loc.Get(K.Restoration.Reward.Storage, m.Value),
+                ModifierKind.RecipeWaterSavingPercent => Loc.Get(K.Restoration.Reward.Water, m.Value),
+                ModifierKind.OfflineHoursAdded => Loc.Get(K.Restoration.Reward.Hours, m.Value),
+                ModifierKind.NewBuildingDiscountPercent => Loc.Get(K.Restoration.Reward.Cost, m.Value),
+                _ => Loc.Get(K.Restoration.Reward.Production, m.Value)
             }));
             var unlocks = string.Join("  /  ", preview.Unlocks.Select(u => u.Kind switch
             {
-                UnlockKind.MinimumCrews => $"{u.Value} shared crews",
-                UnlockKind.MinimumQueueSlots => $"{u.Value} shared waiting slots",
-                UnlockKind.RestoredHeadquarters => "Restored HQ",
-                _ => "Archive"
+                UnlockKind.MinimumCrews => Loc.Get(K.Restoration.Reward.Crews, u.Value),
+                UnlockKind.MinimumQueueSlots => Loc.Get(K.Restoration.Reward.Slots, u.Value),
+                UnlockKind.RestoredHeadquarters => Loc.Get(K.Restoration.Reward.Headquarters),
+                _ => Loc.Get(K.Common.Archive)
             }));
             Reward = modifiers.Length == 0 ? unlocks : unlocks.Length == 0 ? modifiers : modifiers + "\n" + unlocks;
 
@@ -83,8 +85,10 @@ namespace UI.Controller
                 bool copies = b.RequiredCount > 1;
                 int have = copies ? b.QualifyingCount : b.HighestLevel;
                 int need = copies ? b.RequiredCount : b.RequiredLevel;
-                string title = copies ? $"{template.Name}  Lv. {b.RequiredLevel}+" : template.Name;
-                Checks.Add(new Row(title, (copies ? "" : "Lv. ") + $"{have} / {need}", b.Met, template.IconSmall));
+                string name = UiNames.Building(b.Building);
+                string title = copies ? Loc.Get(K.Restoration.RequiredLevel, name, b.RequiredLevel) : name;
+                string value = copies ? $"{have} / {need}" : Loc.Get(K.Common.LevelProgress, have, need);
+                Checks.Add(new Row(title, value, b.Met, template.IconSmall));
                 if (!b.Met && Task == null)
                 {
                     Progress(have, need);
@@ -96,7 +100,7 @@ namespace UI.Controller
             {
                 if (site.Check == TerritoryCheck.DistrictAccess)
                 {
-                    Checks.Add(new Row(site.District.ToString(), site.Met ? "Open" : "Locked", site.Met, m_art.BuildingRequirement));
+                    Checks.Add(new Row(UiNames.District(site.District), site.Met ? Loc.Get(K.Common.Open) : Loc.Get(K.Common.Locked), site.Met, m_art.BuildingRequirement));
                     if (!site.Met && Task == null) Building(BuildingType.MainBuilding, 3);
                 }
                 else
@@ -107,20 +111,21 @@ namespace UI.Controller
             {
                 // A matching stock and delivery condition is a single payment.
                 if (!status.Delivery.Any(d => d.Resource == stock.Resource && d.Required == stock.Required))
-                    Checks.Add(Resource(stock.Resource.ToString(), stock.Resource, stock.Current + stock.Contributed, stock.Required));
+                    Checks.Add(Resource(UiNames.Resource(stock.Resource), stock.Resource, stock.Current + stock.Contributed, stock.Required));
                 if (!stock.Met && Task == null)
                     Supply(stock.Resource, stock.Current + stock.Contributed, stock.Required, false);
             }
             foreach (var produced in status.Produced)
             {
-                Checks.Add(Resource($"{produced.Resource} produced", produced.Resource, produced.Current, produced.Required));
+                Checks.Add(Resource(Loc.Get(K.Restoration.Produced, UiNames.Resource(produced.Resource)), produced.Resource, produced.Current, produced.Required));
                 if (!produced.Met && Task == null)
                     Supply(produced.Resource, produced.Current, produced.Required, true);
             }
             foreach (var line in status.Delivery)
             {
                 if (line.Remaining == 0) continue;
-                string label = line.Resource + (line.Reserve > 0 ? $" (+{line.Reserve} reserve)" : "");
+                string name = UiNames.Resource(line.Resource);
+                string label = line.Reserve > 0 ? Loc.Get(K.Restoration.Reserve, name, line.Reserve) : name;
                 Costs.Add(Resource(label, line.Resource, line.Current, line.Remaining + line.Reserve));
                 if (!line.Met && Task == null)
                     Supply(line.Resource, line.Current, line.Remaining + line.Reserve, false);
@@ -131,18 +136,18 @@ namespace UI.Controller
             {
                 Ready = Review = true;
                 Icon = m_art.Storage;
-                Task = status.DeliveryAvailable ? "Deliver supplies" : "Contribute supplies";
-                Action = "Review delivery";
-                Hint = "Check the amounts before sending.";
-                Count = "Ready";
+                Task = status.DeliveryAvailable ? Loc.Get(K.Restoration.Delivery.Full) : Loc.Get(K.Restoration.Delivery.Partial);
+                Action = Loc.Get(K.Restoration.Delivery.Review);
+                Hint = Loc.Get(K.Restoration.Delivery.Check);
+                Count = Loc.Get(K.Restoration.Ready);
                 Fraction = 1;
             }
 
             Icon ??= m_art.BuildingRequirement;
-            Task ??= "Saving progress";
-            Count ??= status.IsReady ? "Done" : "View";
-            Hint ??= "Progress updates after the city is saved.";
-            Action ??= "Close";
+            Task ??= Loc.Get(K.Restoration.Saving);
+            Count ??= status.IsReady ? Loc.Get(K.Restoration.Done) : Loc.Get(K.Restoration.View);
+            Hint ??= Loc.Get(K.Restoration.SavedHint);
+            Action ??= Loc.Get(K.Common.Close);
         }
 
         private Row Resource(string label, GameResourceType type, double have, double need) =>
@@ -156,9 +161,9 @@ namespace UI.Controller
 
         private void Site(TerritoryProgress site)
         {
-            string name = site.District == DistrictName.Ironworks ? "Ironworks Data Gate" : "Inner Ring B";
+            string name = site.District == DistrictName.Ironworks ? Loc.Get(K.Restoration.Gate) : Loc.Get(K.Restoration.Ring);
             bool busy = m_data.IsPlotReserved(site.PlotId);
-            string state = site.Met ? "Open" : busy ? "In progress" : "Blocked";
+            string state = site.Met ? Loc.Get(K.Common.Open) : busy ? Loc.Get(K.Restoration.Progress) : Loc.Get(K.Common.Blocked);
             Checks.Add(new Row(name, state, site.Met, m_art.BuildingRequirement));
             // Show one site price at a time. Each plot has its own confirmation.
             if (site.Met || Clearance.Count != 0) return;
@@ -170,17 +175,17 @@ namespace UI.Controller
 
             var (requirements, seconds) = m_data.PreviewClearance(site.PlotId);
             if (requirements?.Resources == null) return;
-            ClearanceTitle = "CLEARANCE  /  " + WorkDisplay.Duration(seconds);
+            ClearanceTitle = Loc.Get(K.Restoration.Clearance, WorkDisplay.Duration(seconds));
             foreach (var b in requirements.Buildings)
                 if (b.Level < b.RequireLevel && !Preview.Status.Buildings.Any(item =>
                         item.Building == b.BuildingType && item.RequiredLevel >= b.RequireLevel))
                 {
-                    Checks.Add(new Row(b.Name, $"Lv. {b.Level} / {b.RequireLevel}", false, m_art.BuildingRequirement));
+                    Checks.Add(new Row(UiNames.Building(b.BuildingType), Loc.Get(K.Common.LevelProgress, b.Level, b.RequireLevel), false, m_art.BuildingRequirement));
                     if (Task == null) Building(b.BuildingType, b.RequireLevel);
                 }
             foreach (var cost in requirements.Resources)
             {
-                Clearance.Add(Resource(cost.Name, cost.ResourceType, cost.Count, cost.RequireAmount));
+                Clearance.Add(Resource(UiNames.Resource(cost.ResourceType), cost.ResourceType, cost.Count, cost.RequireAmount));
                 if (Task == null && cost.Count < cost.RequireAmount)
                     Supply(cost.ResourceType, cost.Count, cost.RequireAmount, false);
             }
@@ -190,26 +195,26 @@ namespace UI.Controller
                 ShowWork(null);
                 return;
             }
-            Task = site.District == DistrictName.Ironworks ? "Open Data Gate" : "Clear Inner Ring B";
-            Hint = "Review the clearance cost at the site.";
+            Task = site.District == DistrictName.Ironworks ? Loc.Get(K.Restoration.OpenGate) : Loc.Get(K.Restoration.ClearRing);
+            Hint = Loc.Get(K.Restoration.ClearHint);
             if (m_data.UserBuildingsData.TryGetBuildingModel(site.PlotId, out Target))
             {
                 Ready = true;
-                Count = "Ready";
+                Count = Loc.Get(K.Restoration.Ready);
                 Fraction = 1;
-                Action = site.District == DistrictName.Ironworks ? "Go to Ironworks" : "Go to City Core";
+                Action = site.District == DistrictName.Ironworks ? Loc.Get(K.Restoration.GoIndustry) : Loc.Get(K.Restoration.GoCore);
             }
         }
 
         private void ShowWork(string id)
         {
             Queue = true;
-            Task = id == null ? "Crews busy" : "Check work";
-            Hint = id == null ? "Wait for a free crew or waiting slot." : "This order is already in the work list.";
+            Task = id == null ? Loc.Get(K.Restoration.Busy) : Loc.Get(K.Restoration.CheckWork);
+            Hint = id == null ? Loc.Get(K.Restoration.Wait) : Loc.Get(K.Restoration.Queued);
             Icon = m_art.WorkDuration;
-            Action = "View work queue";
+            Action = Loc.Get(K.Restoration.ViewQueue);
             var job = m_data.ActiveJobs.FirstOrDefault(j => j.PlotId == id);
-            Count = job == null ? "Queue" : WorkDisplay.Clock(WorkDisplay.Seconds(job, m_data.UtcMilliseconds));
+            Count = job == null ? Loc.Get(K.Restoration.Queue) : WorkDisplay.Clock(WorkDisplay.Seconds(job, m_data.UtcMilliseconds));
             Fraction = job == null ? 0 : (float)job.Progress(m_data.UtcMilliseconds);
         }
 
@@ -229,9 +234,9 @@ namespace UI.Controller
                     return;
                 }
                 Target = existing;
-                Task = (level > 0 ? "Upgrade " : "Visit ") + template.Name;
-                if (level > 0) Hint = $"Raise {template.Name} to Lv. {level}.";
-                Action = $"View {template.Name}";
+                Task = Loc.Get(level > 0 ? K.Restoration.Upgrade : K.Restoration.Visit, UiNames.Building(type));
+                if (level > 0) Hint = Loc.Get(K.Restoration.Raise, UiNames.Building(type), level);
+                Action = Loc.Get(K.Restoration.Inspect, UiNames.Building(type));
                 return;
             }
 
@@ -241,21 +246,21 @@ namespace UI.Controller
                 ShowWork(order.PlotId);
                 return;
             }
-            Task = "Build " + template.Name;
+            Task = Loc.Get(K.Restoration.Build, UiNames.Building(type));
             var plot = m_data.UserPlaceHolderData.Values.Where(p => p.Status == PlaceHolderStatus.Unlocked &&
                     m_data.CanEnterDistrict(p.DistrictOwner) && !m_data.IsPlotReserved(p.Id))
                 .OrderByDescending(p => p.DistrictOwner == m_district).FirstOrDefault();
             if (plot != null && m_data.UserBuildingsData.TryGetBuildingModel(plot.Id, out Target))
             {
                 Create = type;
-                Action = "Find a building site";
-                Hint = $"Select a site for {template.Name}.";
+                Action = Loc.Get(K.Restoration.Find);
+                Hint = Loc.Get(K.Restoration.Select, UiNames.Building(type));
             }
             else
             {
-                Hint = "No free site. Free a plot or clear rubble.";
+                Hint = Loc.Get(K.Restoration.NoSite);
                 Buildings = true;
-                Action = "View buildings";
+                Action = Loc.Get(K.Restoration.Buildings);
             }
         }
 
@@ -277,7 +282,7 @@ namespace UI.Controller
             if (balance.Stored >= balance.Capacity || !lifetime && need > balance.Capacity)
             {
                 Building(BuildingType.Warehouse, 0);
-                Hint = $"Spend {type} or expand storage to make room.";
+                Hint = Loc.Get(K.Restoration.Expand, UiNames.Resource(type));
             }
             else if (rate <= 0)
             {
@@ -287,23 +292,23 @@ namespace UI.Controller
                 if (input != null && m_assets.TryGetBuildingTemplateByResourceType(input.Type, out var supplier))
                 {
                     Building(supplier.BuildingContext.BuildingType, 0);
-                    Task = $"Need {input.Type}";
-                    Hint = $"{producer.Name} needs {input.Type}. Restore its supply.";
+                    Task = Loc.Get(K.Restoration.Need, UiNames.Resource(input.Type));
+                    Hint = Loc.Get(K.Restoration.Supply, UiNames.Building(building), UiNames.Resource(input.Type));
                 }
                 else
                 {
                     Building(building, 0);
-                    Hint = $"No {type} gain. Check inputs and consumption.";
+                    Hint = Loc.Get(K.Restoration.Stalled, UiNames.Resource(type));
                 }
             }
             else
             {
                 Building(building, 0);
                 if (Queue) return;
-                Task = (lifetime ? "Produce " : "Collect ") + type;
-                Hint = $"{Amount(Math.Ceiling(missing))} more {type} needed.";
+                Task = Loc.Get(lifetime ? K.Restoration.Produce : K.Restoration.Collect, UiNames.Resource(type));
+                Hint = Loc.Get(K.Restoration.Missing, Amount(Math.Ceiling(missing)), UiNames.Resource(type));
                 if (balance.Net > 0)
-                    Hint += $" About {WorkDisplay.Clock((long)Math.Ceiling(missing * 60 / rate))} at this rate.";
+                    Hint = Loc.Get(K.Restoration.Estimate, Hint, WorkDisplay.Clock((long)Math.Ceiling(missing * 60 / rate)));
             }
         }
     }

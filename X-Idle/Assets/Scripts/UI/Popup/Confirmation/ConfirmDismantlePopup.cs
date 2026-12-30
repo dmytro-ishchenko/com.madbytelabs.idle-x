@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,12 +34,12 @@ namespace UI.Popup.Confirmation
             if (m_description == null)
                 return;
             var losses = m_getDismantleLoss?.Invoke();
-            var message = "This will free the building plot.";
+            var message = Loc.Get(K.Construction.DismantleHint);
             if (losses is { Count: > 0 })
             {
                 var amounts = losses.Select(loss =>
-                    $"{DataUtility.ValueToString(loss.Amount)} {loss.ResourceName}");
-                message += "\nResources lost on dismantle\n" + string.Join(", ", amounts);
+                    Loc.Get(K.Common.ResourceAmount, DataUtility.ValueToString(loss.Amount), UiNames.Resource(loss.ResourceType)));
+                message += "\n" + Loc.Get(K.Construction.Loss) + "\n" + string.Join(", ", amounts);
             }
             if (message == m_description.text)
                 return;
@@ -51,9 +53,9 @@ namespace UI.Popup.Confirmation
         {
             if (context is ShowBuildingContext model)
             {
-                m_name.text = model.BuildingModel.Template.Name;
+                m_name.text = UiNames.Building(model.BuildingModel.Template.BuildingContext.BuildingType);
                 m_icon.sprite = PopupSprite(model.BuildingModel.Template.IconWide);
-                m_level.text = $"Lv. {model.BuildingModel.Level}";
+                m_level.text = Loc.Get(K.Common.Level, model.BuildingModel.Level);
                 m_data = model.ApplicationData;
                 if (m_data != null)
                 {

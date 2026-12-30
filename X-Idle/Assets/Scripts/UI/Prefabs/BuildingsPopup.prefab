@@ -133,6 +133,7 @@ GameObject:
   - component: {fileID: 9067694557374345215}
   - component: {fileID: 4902840906915537378}
   - component: {fileID: 6631964659281793361}
+  - component: {fileID: 1545393760458614489}
   m_Layer: 5
   m_Name: Message
   m_TagString: Untagged
@@ -140,6 +141,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1545393760458614489
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 721086844251946625}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: fbb721f9b52cb944c866d4708c122890, type: 2}
+  m_entryId: 4513502838785
 --- !u!224 &9067694557374345215
 RectTransform:
   m_ObjectHideFlags: 0
@@ -548,6 +563,7 @@ GameObject:
   - component: {fileID: 2075146836808051685}
   - component: {fileID: 3587067592396360108}
   - component: {fileID: 2383030296644995497}
+  - component: {fileID: 298923235032857687}
   m_Layer: 5
   m_Name: Caption
   m_TagString: Untagged
@@ -555,6 +571,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &298923235032857687
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4014617239186025664}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: fbb721f9b52cb944c866d4708c122890, type: 2}
+  m_entryId: 4513502838786
 --- !u!224 &2075146836808051685
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1197,6 +1227,7 @@ GameObject:
   - component: {fileID: 7339511143006693895}
   - component: {fileID: 536752684500954118}
   - component: {fileID: 4575326074115537000}
+  - component: {fileID: 3995435711815893827}
   m_Layer: 5
   m_Name: Title
   m_TagString: Untagged
@@ -1204,6 +1235,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &3995435711815893827
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8831350276158172444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: fbb721f9b52cb944c866d4708c122890, type: 2}
+  m_entryId: 4513502838784
 --- !u!224 &7339511143006693895
 RectTransform:
   m_ObjectHideFlags: 0

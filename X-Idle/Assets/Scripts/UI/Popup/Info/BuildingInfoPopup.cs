@@ -1,3 +1,6 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
+using Data.Enum;
 using System;
 using System.Collections.Generic;
 using Data.Model.Popup;
@@ -43,31 +46,32 @@ namespace UI.Popup.Info
                 m_buildingId = obj.BuildingId;
                 var model = m_data.GetBuildingInfo(m_buildingId);
                 m_data.OnUserResourcesChanged += RefreshCondition;
-                m_name.text = model.Name;
-                m_level.text = $"Lv. {model.Level}";
+                m_name.text = UiNames.Building(obj.BuildingType);
+                m_level.text = Loc.Get(K.Common.Level, model.Level);
                 var primaryEffect = model.Effects.Count > 0 ? model.Effects[0] : null;
-                bool hasProduction = primaryEffect != null && primaryEffect.Value.EndsWith("/m", StringComparison.Ordinal);
-                bool hasProductionBonus = !hasProduction && primaryEffect?.Text == "Production";
-                bool hasStorageBonus = !hasProduction && primaryEffect?.Text == "Storage";
+                bool hasProduction = primaryEffect != null && primaryEffect.ResourceType is not
+                    (GameResourceType.ProductionBonus or GameResourceType.StorageBonus);
+                bool hasProductionBonus = primaryEffect?.ResourceType == GameResourceType.ProductionBonus;
+                bool hasStorageBonus = primaryEffect?.ResourceType == GameResourceType.StorageBonus;
 
                 if (hasProduction)
                 {
-                    m_description.text = $"Produces {primaryEffect.Text}";
+                    m_description.text = Loc.Get(K.Buildings.Produces, UiNames.Resource(primaryEffect.ResourceType));
                     m_producedResource.sprite = PopupSprite(primaryEffect.Icon);
                 }
                 else if (hasProductionBonus)
                 {
-                    m_description.text = "Increases production";
+                    m_description.text = Loc.Get(K.Buildings.Boost);
                     m_producedResource.sprite = PopupSprite(primaryEffect.Icon);
                 }
                 else if (hasStorageBonus)
                 {
-                    m_description.text = "Increases storage capacity";
+                    m_description.text = Loc.Get(K.Buildings.Capacity);
                     m_producedResource.sprite = PopupSprite(primaryEffect.Icon);
                 }
                 else
                 {
-                    m_description.text = model.Description;
+                    m_description.text = UiNames.BuildingDescription(obj.BuildingType);
                     m_producedResource.sprite = null;
                 }
 
@@ -80,15 +84,12 @@ namespace UI.Popup.Info
                 {
                     view = Instantiate(m_infoElement, m_effectRoot);
                     bool isProduction = hasProduction && effect == primaryEffect;
-                    bool isProductionBonus = hasProductionBonus && effect == primaryEffect;
-                    bool isStorageBonus = hasStorageBonus && effect == primaryEffect;
                     Sprite icon = PopupSprite(effect.Icon);
                     if (isProduction)
                         icon = Artwork?.Production ?? icon;
                     string value = isProduction ? effect.Value.TrimStart('+') : effect.Value;
-                    if (value.EndsWith(" /m", StringComparison.Ordinal))
-                        value = value.Replace(" /m", " / min");
-                    string label = isProduction ? "Production" : isProductionBonus ? "Production bonus" : isStorageBonus ? "Storage bonus" : effect.Text;
+                    if (hasProduction) value = Loc.Get(K.Common.PerMinute, value);
+                    string label = isProduction ? Loc.Get(K.Common.Production) : UiNames.Resource(effect.ResourceType);
                     view.Init(icon, label, value,
                         effect.IsPositive ? m_positiveColor : m_negativeColor);
                     view.ShowSeparator(m_elements.Count > 0);
@@ -101,7 +102,7 @@ namespace UI.Popup.Info
                     m_storageBlock.gameObject.SetActive(true);
 
                     view = Instantiate(m_capacityElement, m_storageRoot);
-                    view.Init(Artwork?.Storage ?? PopupSprite(model.Storage.Icon), model.Storage.Text, model.Storage.Value, m_capacityColor);
+                    view.Init(Artwork?.Storage ?? PopupSprite(model.Storage.Icon), UiNames.Resource(model.Storage.ResourceType), model.Storage.Value, m_capacityColor);
                     m_elements.Add(view);
                     view.gameObject.SetActive(true);
                 }

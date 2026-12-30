@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using GameEnvironment.Controller;
 using MadByteLabs.Tutorial;
@@ -140,7 +142,7 @@ namespace UI.Tutorial
             m_title.text = lineBreak < 0 ? text : text.Substring(0, lineBreak);
             m_message.text = lineBreak < 0 ? string.Empty : text.Substring(lineBreak + 1);
             m_icon.sprite = m_sprite;
-            var action = m_dismissHint == null ? "Skip tutorial" : m_hasNext ? "Next" : "Got it";
+            var action = m_dismissHint == null ? Loc.Get(K.Tutorial.Skip) : m_hasNext ? Loc.Get(K.Common.Next) : Loc.Get(K.Tutorial.Understood);
             ((TMP_Text)m_skip.targetGraphic).text = m_controller.ResolveText?.Invoke(action) ?? action;
             m_skip.gameObject.SetActive(!m_panel);
             m_cardWidth = 0;
