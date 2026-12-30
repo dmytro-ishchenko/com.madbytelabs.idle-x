@@ -1165,6 +1165,68 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [UnityTest]
+        public IEnumerator BuildingPickerKeepsItsFrameAndScrollsOnlyOverflowingCosts()
+        {
+            CreateSession();
+            yield return StartMap();
+            yield return Ready("Map");
+            yield return EnterCityCore();
+            var plot = m_data.UserPlaceHolderData.Values.First(p =>
+                p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked);
+            SelectPlot(plot.Id);
+            var picker = Find<CreateBuildingPopup>();
+            var hint = Field<GameObject>(picker, "m_selectionHint");
+            var details = Field<Transform>(picker, "m_details");
+            var costs = Field<ScrollRect>(picker, "m_costScroll");
+            var build = Field<Button>(picker, "m_createButton");
+            var reason = (RectTransform)Field<TMP_Text>(picker, "m_reason").transform.parent;
+            var list = Field<ScrollRect>(picker, "m_scrollRect");
+            yield return null;
+            Assert.That(picker.Selection, Is.Null);
+            Assert.That(hint.activeInHierarchy, Is.True);
+            Assert.That(details.gameObject.activeInHierarchy, Is.False);
+            Assert.That(build.isActiveAndEnabled && !build.interactable, Is.True);
+            var frame = picker.Panel.rect;
+            var scale = picker.Panel.localScale;
+            var action = (RectTransform)build.transform;
+            var actionHeight = action.rect.height;
+            var actionPosition = action.anchoredPosition;
+            var listPosition = list.content.anchoredPosition;
+
+            var tower = picker.GetComponentsInChildren<BuildingElement>()
+                .Single(row => row.Template.BuildingContext.BuildingType == BuildingType.RadioTower);
+            Click(tower, "m_elementButton");
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            Assert.That(hint.activeInHierarchy, Is.False);
+            Assert.That(((RectTransform)details).rect.height, Is.EqualTo(((RectTransform)hint.transform).rect.height).And.Positive);
+            Assert.That(costs.content.anchoredPosition.y, Is.Zero.Within(0.01f));
+            Assert.That(details.gameObject.activeInHierarchy, Is.True);
+            Assert.That(build.gameObject.activeSelf, Is.False);
+            Assert.That(reason.gameObject.activeInHierarchy, Is.True);
+            Assert.That(reason.rect.height, Is.EqualTo(actionHeight));
+            Assert.That(reason.anchoredPosition, Is.EqualTo(actionPosition));
+            Assert.That(picker.Panel.rect, Is.EqualTo(frame));
+            Assert.That(picker.Panel.localScale, Is.EqualTo(scale));
+            Assert.That(costs.content.rect.height, Is.GreaterThan(costs.viewport.rect.height));
+            costs.verticalNormalizedPosition = 0;
+            Assert.That(costs.content.anchoredPosition.y, Is.Positive);
+            Assert.That(list.content.anchoredPosition, Is.EqualTo(listPosition));
+
+            Click(picker.GetAvailableRow(BuildingType.EnergyFarm), "m_elementButton");
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            Assert.That(build.isActiveAndEnabled && build.interactable, Is.True);
+            Assert.That(reason.gameObject.activeSelf, Is.False);
+            Assert.That(costs.content.rect.height, Is.LessThanOrEqualTo(costs.viewport.rect.height));
+            Assert.That(costs.content.anchoredPosition.y, Is.Zero.Within(0.01f));
+            Assert.That(picker.Panel.rect, Is.EqualTo(frame));
+            Assert.That(picker.Panel.localScale, Is.EqualTo(scale));
+            Assert.That(action.anchoredPosition, Is.EqualTo(actionPosition));
+            m_popups.CloseAllPopups();
+        }
+
+        [UnityTest]
         public IEnumerator WorkDurationFollowsSelectionAndTargetLevelBeforePayment()
         {
             CreateSession(fastTimers: false);

@@ -28,6 +28,8 @@ namespace UI.Popup.Create
         [SerializeField] private TMP_Text m_buildingName;
         [SerializeField] private TMP_Text m_buildingDescription;
         [SerializeField] private Transform m_details;
+        [SerializeField] private GameObject m_selectionHint;
+        [SerializeField] private ScrollRect m_costScroll;
         [SerializeField] private Transform m_costRows;
         [SerializeField] private InfoElement m_row;
         [SerializeField] private Button m_createButton;
@@ -99,12 +101,15 @@ namespace UI.Popup.Create
                 item.Select(item == selection);
             m_selected = selection;
             IBuildingTemplate template = selection.Template;
+            m_selectionHint.SetActive(false);
             m_details.gameObject.SetActive(true);
             m_buildingName.text = template.Name;
             m_buildingDescription.text = template.ShortDescription;
             ClearCosts();
-
             RefreshAvailability(m_data.UserResources);
+
+            m_costScroll.StopMovement();
+            m_costScroll.content.anchoredPosition = Vector2.zero;
         }
 
         private void RefreshAvailability(UserResources _)
@@ -185,6 +190,7 @@ namespace UI.Popup.Create
 
             SetCost(row, Artwork?.WorkDuration, "Build time", WorkDisplay.Duration(requirements.DurationSeconds),
                 met: true, showStatus: false);
+            m_createButton.interactable = reason == null;
             m_createButton.gameObject.SetActive(reason == null);
             m_reason.transform.parent.gameObject.SetActive(reason != null);
             m_reason.text = reason ?? string.Empty;
@@ -229,7 +235,9 @@ namespace UI.Popup.Create
             ClearCosts();
             m_selected = null;
             m_createButton.onClick.RemoveListener(Build);
-            m_createButton.gameObject.SetActive(false);
+            m_createButton.interactable = false;
+            m_createButton.gameObject.SetActive(true);
+            m_selectionHint.SetActive(true);
             m_reason.transform.parent.gameObject.SetActive(false);
             m_details.gameObject.SetActive(false);
         }
