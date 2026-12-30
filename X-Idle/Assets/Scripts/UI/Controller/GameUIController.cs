@@ -41,7 +41,7 @@ namespace UI.Controller
 
             m_tutorial.Bind(data, district, cityTarget);
             m_restoration ??= new RestorationHud(m_safeArea, m_menuController.transform, m_popupManager);
-            m_restoration.Bind(data, district, m_tutorial.KeepProtocolCompact);
+            m_restoration.Bind(data, district);
             m_placeholderView.Restoration = m_restoration.Root;
             m_dialogue ??= new DialoguePresenter(m_safeArea, m_menuController.transform);
             m_dialogue.Bind(data, district);
@@ -67,7 +67,7 @@ namespace UI.Controller
             if (m_mapDivider != null)
             {
                 m_menuController.PositionToggleBelow(m_mapDivider);
-                PositionRestoration(m_menuController.ToggleRect, true);
+                m_restoration?.Position(m_menuController.ToggleRect);
                 return;
             }
 
@@ -76,12 +76,7 @@ namespace UI.Controller
             ApplyDistrictHeaderLayout(safeArea);
             m_menuController.PositionToggleBelow(m_topDivider);
             m_workHud?.Position((RectTransform)m_resourcesViewController.transform);
-            PositionRestoration((RectTransform)m_resourcesViewController.transform, false);
-        }
-
-        private void PositionRestoration(RectTransform anchor, bool map)
-        {
-            m_restoration?.Position(anchor, map, m_tutorial && m_tutorial.KeepProtocolCompact);
+            m_restoration?.Position((RectTransform)m_resourcesViewController.transform);
         }
 
         internal Rect TutorialCardArea(bool popup)

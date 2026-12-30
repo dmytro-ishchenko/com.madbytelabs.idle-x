@@ -95,6 +95,7 @@ namespace MadByteLabs.After.Automation.Tests
                 hq.SetTemplate(original);
                 yield return Ready("CityCore");
                 Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Completed));
+                yield return ExpandDistrictProtocol();
                 yield return OpeningHint("Upgrade Energy Farm");
                 yield return AffordableUpgrade(EnergyFarm);
                 int first = m_ticks.Seconds;

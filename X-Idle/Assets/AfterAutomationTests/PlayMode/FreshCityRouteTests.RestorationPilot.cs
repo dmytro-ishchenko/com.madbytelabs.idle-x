@@ -217,6 +217,7 @@ namespace MadByteLabs.After.Automation.Tests
             Click(picker, "m_createButton");
             FinishJob(m_data.ActiveJobs.Single().PlotId, ConstructionJobKind.Build);
             yield return Ready("CityCore");
+            yield return ExpandDistrictProtocol();
             journal.Read(journal.Entries.First().Id);
             StockForGate(6, 0);
             yield return null;

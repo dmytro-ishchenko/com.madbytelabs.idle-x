@@ -1904,12 +1904,23 @@ namespace MadByteLabs.After.Automation.Tests
             TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
             Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Skipped));
             Assert.That(m_loader.Load(assets).Tutorial.Skipped, Is.True);
+            Canvas.ForceUpdateCanvases();
+            Assert.IsFalse(GameObject.Find("RestorationHud").transform.Find("Details").gameObject.activeSelf);
             OpenMenu(MenuElement.CityOverview);
             yield return Ready("Map");
             Assert.That(guide.Runner.Status, Is.EqualTo(TutorialStatus.Skipped));
             m_data.ResetProgress();
             yield return Hint(guide, "city.map");
             Assert.That(m_loader.Load(assets).Tutorial, Is.Null);
+        }
+
+        private static IEnumerator ExpandDistrictProtocol()
+        {
+            var hud = (RectTransform)GameObject.Find("RestorationHud").transform;
+            Assert.IsFalse(hud.Find("Details").gameObject.activeSelf, "start a session folded");
+            TapSurface(hud, .5f, .5f);
+            yield return WaitForProtocolExpansion(hud);
+            Assert.IsFalse(Find<GameUIController>().PopupManager.IsPopupOpen, "first tap only expands the widget");
         }
 
         private static IEnumerator WaitForProtocolExpansion(RectTransform hud)
@@ -1983,6 +1994,7 @@ namespace MadByteLabs.After.Automation.Tests
             var hud = Field<RestorationHud>(Find<GameUIController>(), "m_restoration").Root;
             var position = hud.anchoredPosition;
             AssertWorkTarget(hud);
+            yield return ExpandDistrictProtocol();
 
             SelectPlot(Building(BuildingType.MainBuilding).Id);
             var picker = Find<SelectBuildingPopup>();
@@ -2032,18 +2044,28 @@ namespace MadByteLabs.After.Automation.Tests
             m_popups.CloseAllPopups();
             var guide = Find<TutorialController>();
             yield return Hint(guide, "power.plot");
-            Assert.IsFalse(hud.Find("Details").gameObject.activeSelf);
+            var rect = (RectTransform)hud;
+            yield return ExpandDistrictProtocol();
+            AssertProtocolFits(hud);
+            TapSurface(rect, .4f, .5f);
+            Assert.IsTrue(m_popups.IsShowing(PopupType.Restoration));
+            yield return null;
+            m_popups.CloseAllPopups();
+            yield return Hint(guide, "power.plot");
+            Assert.IsTrue(hud.Find("Details").gameObject.activeSelf, "returning hint preserves expansion");
             TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
             yield return null;
             Canvas.ForceUpdateCanvases();
-            Assert.IsTrue(hud.Find("Details").gameObject.activeSelf);
-            var rect = (RectTransform)hud;
-            Assert.That(rect.rect.width, Is.LessThan(652), "skip starts a transition");
-            yield return WaitForProtocolExpansion(rect);
-            AssertProtocolFits(hud);
+            Assert.IsTrue(hud.Find("Details").gameObject.activeSelf, "skipping preserves expansion");
+            OpenMenu(MenuElement.CityOverview);
+            yield return Ready("Map");
+            Assert.IsFalse(hud.Find("Details").gameObject.activeSelf);
+            yield return EnterCityCore();
+            Assert.IsTrue(hud.Find("Details").gameObject.activeSelf, "keep expansion after travel");
             var fold = hud.Find("Details/Fold");
             AssertWorkTarget(fold);
-            TapTarget(fold);
+            TapSurface((RectTransform)fold, .5f, .5f);
+            Assert.IsFalse(m_popups.IsPopupOpen);
             yield return Until(() => !hud.Find("Details").gameObject.activeSelf, "finish manual fold");
             Assert.IsTrue(hud.Find("Token").gameObject.activeSelf);
             OpenMenu(MenuElement.CityOverview);
@@ -2234,6 +2256,7 @@ namespace MadByteLabs.After.Automation.Tests
                 m_data.UserResources.InvokeUpdateResources();
                 yield return null;
                 Canvas.ForceUpdateCanvases();
+                yield return ExpandDistrictProtocol();
                 TapTarget(GameObject.Find("RestorationHud").transform);
                 yield return new WaitForSecondsRealtime(.45f);
                 var hint = panel.Find("Hint").GetComponent<TMP_Text>();
@@ -2650,7 +2673,9 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(m_loader.Load(Resources.Load<AssetLibrary>("AssetLibrary")).Tutorial.Completed,
                 Does.Contain("hq.confirm"));
             Assert.That(GameObject.Find("Tutorial Overlay"), Is.Null);
-            yield return WaitForProtocolExpansion(hud);
+            Canvas.ForceUpdateCanvases();
+            Assert.IsFalse(hud.Find("Details").gameObject.activeSelf, "completion preserves folded state");
+            yield return ExpandDistrictProtocol();
             AssertWorkTarget(hud.Find("Details/Fold"));
         }
 

@@ -73,7 +73,6 @@ namespace UI.Tutorial
         private BasePopup m_popup;
         private BuildingElement m_selection;
         private bool m_hidden;
-        private bool m_cityIntro, m_entryHintPending;
         private bool m_dirty;
         private string m_temporaryHint;
         private float m_hideAtSeconds;
@@ -105,10 +104,6 @@ namespace UI.Tutorial
         // The HUD refreshes after successful transactions, construction and production ticks.
         internal bool IsVisible => m_overlay && m_overlay.IsVisible;
 
-        // The intro still owns the space between cards, including construction and popup transitions.
-        internal bool KeepProtocolCompact => IsVisible || m_entryHintPending ||
-            (m_cityIntro && m_controller.Runner.Status is not (TutorialStatus.Completed or TutorialStatus.Skipped));
-
         internal void Invalidate() => m_dirty = true;
 
         // The HUD is rebound after travel, resume and a full city reset. Read the new save in each case.
@@ -131,11 +126,6 @@ namespace UI.Tutorial
             m_facts.Clear();
             m_controller.Pause(true);
             m_controller.Play(m_sequence, m_facts.Contains, this);
-
-            // Resolve the first layout behind the curtain without consuming any optional hints.
-            m_cityIntro = district == DistrictName.CityCore && !(FindBuilding(BuildingType.MainBuilding)?.Level >= 2);
-            m_entryHintPending = district.HasValue && m_controller.Runner.Status != TutorialStatus.Skipped &&
-                (NextWorkHint(null, out _, out _) != null || NextMenuHint() != null);
         }
 
         private void Update()
@@ -163,9 +153,6 @@ namespace UI.Tutorial
             {
                 return;
             }
-
-            if (!hidden)
-                m_entryHintPending = false;
 
             if (m_workHint != null && (expired || hidden || m_menu.IsOpen || m_popup != popup))
                 DismissWorkHint();

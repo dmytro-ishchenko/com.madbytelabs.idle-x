@@ -66,6 +66,7 @@ namespace MadByteLabs.After.Automation.Tests
             yield return EnterCityCore();
             Assert.That(m_data.RestorationArchiveUnlocked, Is.False);
             if (produceSupplies) yield break;
+            yield return ExpandDistrictProtocol();
             m_data.UserResources.SetGameResource(R.Parts, 25000);
             m_data.UserResources.SetGameResource(R.Data, 6000);
             m_data.UserResources.InvokeUpdateResources();

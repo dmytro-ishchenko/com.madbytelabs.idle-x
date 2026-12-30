@@ -29,7 +29,8 @@ namespace UI.Controller
         private IApplicationData m_data;
         private DistrictName? m_district;
         private RestorationStatus m_checkpoint;
-        private bool m_folded, m_compact, m_dirty;
+        private bool m_districtExpanded, m_dirty;
+        private bool Expanded => m_district.HasValue && m_districtExpanded;
         internal RestorationView View { get; private set; }
         internal RectTransform Root => m_root;
 
@@ -86,13 +87,14 @@ namespace UI.Controller
             button.onClick.AddWithSound(action);
         }
 
-        internal void Bind(IApplicationData data, DistrictName? district, bool tutorial)
+        internal void Bind(IApplicationData data, DistrictName? district)
         {
-            if (data != m_data) m_folded = false;
+            // The map always uses the compact button without changing the session's district preference.
+            if (data != m_data) m_districtExpanded = false;
             m_data = data;
             m_district = district;
-            m_forced = !district.HasValue || tutorial;
-            SetCompact(m_forced || m_folded);
+            m_transitionStart = null;
+            SetExpansion(Expanded ? 1 : 0);
             Refresh();
         }
 
@@ -105,7 +107,7 @@ namespace UI.Controller
             {
                 float t = Mathf.Clamp01((float)((Time.unscaledTimeAsDouble - start) / TransitionSeconds));
                 if (t >= 1) m_transitionStart = null;
-                SetExpansion(m_compact ? 1 - t : t);
+                SetExpansion(Expanded ? t : 1 - t);
             }
         }
 
@@ -130,14 +132,17 @@ namespace UI.Controller
 
         private void ToggleFold()
         {
-            m_folded = !m_folded;
-            SetCompact(m_folded, animate: true);
+            m_districtExpanded = !m_districtExpanded;
+            // Reverse from the last rendered point if tapped while folding.
+            float elapsed = Expanded ? m_progress : 1 - m_progress;
+            m_transitionStart = Time.unscaledTimeAsDouble - elapsed * TransitionSeconds;
+            SetExpansion(m_progress);
         }
 
         private void Open()
         {
             if (m_popups.IsPopupOpen || m_data.AppStatus != AppStatus.Running) return;
-            if ((m_folded || m_transitionStart.HasValue) && m_district.HasValue && !m_forced)
+            if (m_district.HasValue && !m_districtExpanded)
             {
                 ToggleFold();
                 return;
@@ -148,15 +153,9 @@ namespace UI.Controller
             m_popups.ShowPopup(new ShowEmptyContext(PopupType.Restoration));
         }
 
-        private bool m_forced;
-
-        internal void Position(RectTransform anchor, bool map, bool tutorial)
+        internal void Position(RectTransform anchor)
         {
             if (View == null) return;
-            m_forced = map || tutorial;
-            bool compact = m_forced || m_folded;
-            if (m_compact != compact || (m_forced && m_transitionStart.HasValue))
-                SetCompact(compact, animate: !compact);
             var parent = (RectTransform)m_root.parent;
             float scale = Mathf.Min(1, Mathf.Min(parent.rect.width / 1080f, parent.rect.height / 1920f));
             var edge = parent.InverseTransformPoint(anchor.TransformPoint(anchor.rect.min));
@@ -164,27 +163,18 @@ namespace UI.Controller
             m_root.anchoredPosition = new Vector2(32 * scale, edge.y - parent.rect.yMax - 12 * scale);
         }
 
-        private void SetCompact(bool compact, bool animate = false)
-        {
-            m_compact = compact;
-            // Reverse from the last rendered point on the same 220 ms curve.
-            float elapsed = compact ? 1 - m_progress : m_progress;
-            m_transitionStart = animate ? Time.unscaledTimeAsDouble - elapsed * TransitionSeconds : null;
-            SetExpansion(animate ? m_progress : compact ? 0 : 1);
-        }
-
         private void SetExpansion(float progress)
         {
             m_progress = progress;
             bool moving = m_transitionStart.HasValue;
-            m_details.gameObject.SetActive(!m_compact || moving);
-            m_token.gameObject.SetActive(m_compact || moving);
+            m_details.gameObject.SetActive(Expanded || moving);
+            m_token.gameObject.SetActive(!Expanded || moving);
             float amount = Mathf.SmoothStep(0, 1, progress);
             m_root.sizeDelta = Vector2.Lerp(CompactSize, ExpandedSize, amount);
             m_icon.rectTransform.anchoredPosition = Vector2.Lerp(new Vector2(23, 39), new Vector2(20, 31), amount);
             m_detailGroup.alpha = amount;
             m_tokenGroup.alpha = 1 - amount;
-            m_detailGroup.blocksRaycasts = m_detailGroup.interactable = !moving && !m_compact;
+            m_detailGroup.blocksRaycasts = m_detailGroup.interactable = !moving && Expanded;
         }
     }
 }

@@ -60,7 +60,7 @@ namespace MadByteLabs.After.Automation.Tests
 
             Assert.That(hud.View.Ready, Is.True);
             Assert.That(frame.sprite, Is.SameAs(UIConfig.Instance.StatusFrame));
-            Assert.That(root.rect.size, Is.EqualTo(new Vector2(652, 150)));
+            Assert.That(Vector2.Distance(root.rect.size, new Vector2(652, 150)), Is.LessThan(.01f));
             Assert.That(track.rect.size, Is.EqualTo(new Vector2(220, 8)));
             Assert.That(fill.rect.width, Is.EqualTo(track.rect.width));
             Assert.That(count.text, Is.EqualTo("Ready"));
