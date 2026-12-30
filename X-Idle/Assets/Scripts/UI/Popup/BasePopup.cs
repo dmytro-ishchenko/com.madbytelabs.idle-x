@@ -75,8 +75,10 @@ namespace UI.Popup
         {
             m_canvasGroup = gameObject.GetComponent<CanvasGroup>();
             foreach (var closeButton in m_closeButtons)
-                closeButton.onClick.AddWithSound(() => { OnCloseRequest?.Invoke(); });
+                closeButton.onClick.AddWithSound(RequestClose);
         }
+
+        protected virtual void RequestClose() => OnCloseRequest?.Invoke();
 
         public bool IsActive => m_canvasGroup.interactable;
         internal RectTransform Panel => m_openContext.RectTransform;

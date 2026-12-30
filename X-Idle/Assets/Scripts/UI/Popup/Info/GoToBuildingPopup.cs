@@ -12,6 +12,7 @@ namespace UI.Popup.Info
         [SerializeField] private TMP_Text m_buildingName;
         [SerializeField] private TMP_Text m_district;
         [SerializeField] private TMP_Text m_level;
+        [SerializeField] private Button m_background;
         [SerializeField] private Button m_close;
         [SerializeField] private Button m_cancel;
         [SerializeField] private Button m_go;
@@ -20,6 +21,7 @@ namespace UI.Popup.Info
 
         private void Awake()
         {
+            m_background.onClick.AddWithSound(Hide);
             m_close.onClick.AddWithSound(Hide);
             m_cancel.onClick.AddWithSound(Hide);
             m_go.onClick.AddWithSound(() => m_visit?.Invoke(m_target));

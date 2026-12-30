@@ -745,6 +745,57 @@ namespace MadByteLabs.After.Automation.Tests
             yield return Until(() => !popup.IsActive, "close About");
         }
 
+        private static void TapSurface(RectTransform surface, float x, float y)
+        {
+            Canvas.ForceUpdateCanvases();
+            var point = Rect.NormalizedToPoint(surface.rect, new Vector2(x, y));
+            var click = new PointerEventData(EventSystem.current) { position = surface.TransformPoint(point) };
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(click, hits);
+            Assert.That(hits, Is.Not.Empty, surface.name);
+            Assert.That(hits[0].gameObject.transform.IsChildOf(surface), Is.True,
+                $"{surface.name} blocked by {hits[0].gameObject.name}");
+            ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, click, ExecuteEvents.pointerClickHandler);
+        }
+
+        [UnityTest]
+        public IEnumerator ModalBackgroundsDismissWithoutConfirmingOrClosingOnPanelClicks()
+        {
+            yield return LoadMap();
+            var popups = Field<IDictionary<PopupType, BasePopup>>(m_popups, "m_popupMap");
+            foreach (var (type, popup) in popups)
+            {
+                var button = popup.transform.Find("Background").GetComponent<Button>();
+                if (type == PopupType.Curtains)
+                {
+                    Assert.IsNull(button);
+                    continue;
+                }
+
+                Assert.That(button && button.enabled && button.interactable, Is.True, type.ToString());
+                Assert.That(button.targetGraphic.raycastTarget, Is.True, type.ToString());
+                Assert.That(popup.Panel.GetComponent<Image>().raycastTarget, Is.True, type.ToString());
+                int requests = 0;
+                void CountClose() => requests++;
+                popup.OnCloseRequest += CountClose;
+                button.onClick.Invoke();
+                popup.OnCloseRequest -= CountClose;
+                Assert.That(requests, Is.EqualTo(1), type.ToString());
+            }
+
+            OpenMenu(MenuElement.Settings);
+            Click(Find<SettingsPopup>(), "m_resetButton");
+            var reset = Find<ConfirmResetProgress>();
+            yield return Until(() => reset.IsActive && reset.Panel.anchoredPosition == reset.RestingPosition,
+                "open reset confirmation");
+            TapSurface(reset.Panel, .5f, .95f);
+            Assert.IsTrue(reset.IsActive);
+            TapSurface((RectTransform)reset.transform.Find("Background"), .02f, .5f);
+            yield return Ready("Map");
+            Assert.IsFalse(reset.IsActive);
+            Assert.IsFalse(m_popups.IsShowing(PopupType.Curtains));
+        }
+
         [UnityTest]
         public IEnumerator PrefabListsKeepTheirRowsAndVisitConfirmationAcrossReopens()
         {
@@ -800,6 +851,19 @@ namespace MadByteLabs.After.Automation.Tests
             m_popups.ShowPopup(new UI.Event.Context.ShowBuildingListContext(PopupType.Buildings, m_data,
                 building => { target = building; visits++; }));
             Click(buildings.GetComponentsInChildren<BuildingListRow>()[0], "m_button");
+            Click(buildings.GetComponentsInChildren<BuildingListRow>()[1], "m_button");
+            yield return Until(() => buildings.Panel.anchoredPosition == buildings.RestingPosition, "open list");
+            TapSurface((RectTransform)confirm.transform.Find("Visit building"), .5f, .95f);
+            Assert.IsTrue(confirm.gameObject.activeSelf);
+            TapSurface((RectTransform)confirm.transform.Find("Background"), .5f, .9f);
+            Assert.IsFalse(confirm.gameObject.activeSelf);
+            Assert.IsTrue(buildings.IsActive);
+            Click(buildings.GetComponentsInChildren<BuildingListRow>()[1], "m_button");
+            var background = (RectTransform)buildings.transform.Find("Background");
+            TapSurface(background, .02f, .5f);
+            Assert.IsFalse(confirm.gameObject.activeSelf);
+            Assert.IsTrue(buildings.IsActive);
+            Assert.That(visits, Is.Zero);
             Click(buildings.GetComponentsInChildren<BuildingListRow>()[1], "m_button");
             Click(confirm, "m_go");
             Assert.That(target, Is.SameAs(Building(BuildingType.MainBuilding)));

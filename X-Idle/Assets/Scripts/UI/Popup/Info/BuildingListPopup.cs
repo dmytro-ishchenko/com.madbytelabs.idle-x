@@ -31,6 +31,15 @@ namespace UI.Popup.Info
             base.Show(context, complete);
         }
 
+        protected override void RequestClose()
+        {
+            // The outer dimmer is still visible around the nested visit confirmation.
+            if (m_confirmation && m_confirmation.gameObject.activeSelf)
+                m_confirmation.Hide();
+            else
+                base.RequestClose();
+        }
+
         public override void Close(Action complete = null)
         {
             ClearPopup();
