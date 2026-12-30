@@ -4,7 +4,7 @@
 
 [Stage 3 verification](RestorationVerification.md) · [Paired runs](RestorationComparison.csv) · [Campaign catalog](../X-Idle/Assets/AssetDataBase/Resources/Restoration/RestorationCatalog.asset) · [Work timers](../X-Idle/Assets/AssetDataBase/Resources/ConstructionBalance.asset)
 
-**Current game content** · [4.11 approved terms](#411-approved-campaign-terms-in-unity) · v2. Earlier sections record the baseline and isolated trials.
+[Final verification](CampaignVerification.md) · **Current game content** · [4.11 approved terms](#411-approved-campaign-terms-in-unity) · v2. Earlier sections record the baseline and isolated trials.
 
 ## 4.0 Starting point
 
@@ -865,6 +865,12 @@ Opening times use minutes and seconds. Serial times use hours, minutes and secon
 The v1 [audit](RestorationAudit.csv), [rewarded run](RestorationEconomy.csv) and [paired comparison](RestorationComparison.csv) remain available. The v2 [audit](RestorationAuditV2.csv), [rewarded run](RestorationEconomyV2.csv) and [paired comparison](RestorationComparisonV2.csv) come from the Unity Editor. Stable price, duration, slot and capacity columns are checked against the versioned files. The catalog tests verify identical deliveries against both versions.
 
 **Unity Editor 6000.7.0f1.** The final selected runs passed 290/290 Edit Mode and 9/9 Play Mode tests. Both scheduled order policies finished in 150 h for Regular with or without the tutorial, 229 h for Sparse and 240 h for MissedEvening. The first Play Mode run reached the paid clearance at 1,560 s, one second earlier than the initial estimate. The replay checks the observed deadline together with the actual charges and unlocked plot. Play Mode also checks the displayed HQ2 price and debit for both versions. All tests used isolated cities. Full regression, parity where applicable and profiling remain in 4.12. No player build or publication.
+
+## 4.12 Final verification
+
+[Unity results, performance and risks](CampaignVerification.md) · [All 150 objective comparisons](CampaignPacingV2.csv)
+
+**Retain v2.** The regular player completed the campaign in 6 d 6 h over 20 visits, meeting both opening goals and the 6–8 day target. All 549 distinct Unity tests passed, including the separately selected economic comparison. Further balance decisions should use observed first-session behavior, the time between the last two confirmations and actual return schedules. No gameplay settings changed in this step.
 
 ## Steps and approval points
 

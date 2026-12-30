@@ -11,6 +11,7 @@ using Data.Persistent;
 using Data.Restoration;
 using NUnit.Framework;
 using UnityEngine;
+using Unity.Profiling;
 using static Data.Enum.BuildingType;
 using R = Data.Enum.GameResourceType;
 
@@ -89,6 +90,65 @@ namespace MadByteLabs.After.Automation.Tests
                 trial.Catalog.ContentVersion = version;
             }
             return trial;
+        }
+
+        [TestCase(1, 115)]
+        [TestCase(2, 69)]
+        public void RepeatedHeadquartersReviewsLeaveTheCityUnchanged(int version, int price)
+        {
+            using var terms = Terms(version);
+            using var city = new VersionedCity();
+            city.Open(terms);
+            city.App.UserResources.SetGameResource(R.Scrap, 25);
+            city.Order(Warehouse);
+            city.Advance(60);
+            city.App.UserResources.SetGameResource(R.Scrap, 150);
+            var hq = city.Hq;
+            var first = city.App.GetUpgradeBuildingContext(hq);
+            Assert.That(first.CanUpgrade, Is.True);
+            Assert.That(first.RequirementsModel.Resources.Single().RequireAmount, Is.EqualTo(price).Within(.001));
+
+            // Separate the managed allocation pass from the timer. Exclude UI binding,
+            // test assertions, setup and player input from both samples.
+            const int calls = 1000;
+            float Reviews()
+            {
+                float total = 0;
+                for (int i = 0; i < calls; i++)
+                    total += city.App.GetUpgradeBuildingContext(hq).RequirementsModel.Resources[0].RequireAmount;
+                return total;
+            }
+
+            Reviews();
+            // Use the median to reduce noise from Editor pauses in a single batch.
+            var samples = new double[7];
+            var timer = new System.Diagnostics.Stopwatch();
+            for (int i = 0; i < samples.Length; i++)
+            {
+                timer.Restart();
+                float sum = Reviews();
+                timer.Stop();
+                samples[i] = timer.Elapsed.TotalMilliseconds * 1000 / calls;
+                Assert.That(sum, Is.EqualTo(price * calls).Within(.01));
+            }
+            Array.Sort(samples);
+            using var recorder = new ProfilerRecorder("GC.Alloc", 1,
+                ProfilerRecorderOptions.SumAllSamplesInFrame | ProfilerRecorderOptions.CollectOnlyOnCurrentThread);
+            Assert.That(recorder.Valid, Is.True);
+            recorder.Start();
+            float repeated = Reviews();
+            recorder.Stop();
+            Assert.That(recorder.Count, Is.Positive, "Expected a managed allocation for the review request");
+            var events = recorder.GetSample(0).Count;
+            Assert.That(repeated, Is.EqualTo(price * calls).Within(.01));
+            Assert.That(city.Scrap, Is.EqualTo(150));
+            Assert.That(city.App.ActiveJobs.Concat(city.App.QueuedJobs), Is.Empty);
+            Assert.That(hq.Level, Is.EqualTo(1));
+            city.App.BuildingProcess(first.Request);
+            Assert.That(city.Scrap, Is.EqualTo(150 - price).Within(.001));
+            Assert.That(city.App.ActiveJobs.Single().DurationMs, Is.EqualTo(30000));
+            double us = samples[samples.Length / 2];
+            Debug.Log(FormattableString.Invariant($"HQ_REVIEW v={version} calls={calls} us={us:F3} allocs={events}"));
         }
 
         [TestCase(1, 2, false)]
