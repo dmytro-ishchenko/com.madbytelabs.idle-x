@@ -1,6 +1,7 @@
 using Common.Enum;
 using Data;
 using GameEnvironment;
+using MadByteLabs.Localization;
 using SceneLoader;
 using UI;
 using UnityEngine;
@@ -29,6 +30,7 @@ namespace Core.Bootstrapper
         {
             try
             {
+                await Loc.InitializeAsync();
                 var scene = await sceneLoader.SwitchToScene(SceneName.UI);
                 if (scene.isLoaded)
                     await uiSystem.ShowUI(scene);
