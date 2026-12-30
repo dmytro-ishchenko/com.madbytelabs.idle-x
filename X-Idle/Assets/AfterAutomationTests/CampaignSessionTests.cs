@@ -110,9 +110,10 @@ namespace MadByteLabs.After.Automation.Tests
                         if (m_trial != null)
                         {
                             m_trial.ObserveOpening(this);
-                            if (m_stage == 4)
+                            if (m_stage == (m_industry == null ? 4 : 7))
                             {
                                 EndVisit();
+                                m_industry?.Verify(this);
                                 return;
                             }
                         }
@@ -121,6 +122,7 @@ namespace MadByteLabs.After.Automation.Tests
                         string reason;
                         while (Dispatch(m_stage + 1, guided, out reason))
                             Observe(canPay: false);
+                        m_industry?.Sample(this);
                         RecordWait(reason);
                         m_now++;
                         m_clock.Tick();

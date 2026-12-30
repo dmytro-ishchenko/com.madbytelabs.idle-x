@@ -66,15 +66,19 @@ namespace MadByteLabs.After.Automation.Tests
             Need(3, pump, WaterExtractor, 3);
             Need(3, garden, Greenhouse, 3);
             Need(4, hq, MainBuilding, 3);
+            if (m_industry?.FarmBeforeWorkshop == true) Need(4, farm, EnergyFarm, 5);
             Need(4, shop, Workshop, 5);
+            if (m_industry?.HqFirst == true) Need(5, hq, MainBuilding, 4);
+            if (m_industry?.FarmWithHq == true) Need(5, farm, EnergyFarm, 5);
             Need(5, store, Warehouse, 5);
-            Need(5, hq, MainBuilding, 4);
+            if (m_industry?.HqFirst != true) Need(5, hq, MainBuilding, 4);
             Need(5, tower, RadioTower, 1);
             Need(5, gate, DestroyedBuilding, 0);
             if (m_variant == Variant.EarlyClear) Need(5, ring, DestroyedBuilding, 0);
             Need(6, gate, Warehouse, 1);
             Need(6, store, Warehouse, 6);
             Need(6, farm, EnergyFarm, 8);
+            if (m_industry?.PreparePump == true) Need(6, pump, WaterExtractor, 4);
             if (m_variant != Variant.EarlyClear) Need(7, ring, DestroyedBuilding, 0);
             Need(8, hq, MainBuilding, 5);
             void Storage()
@@ -148,6 +152,10 @@ namespace MadByteLabs.After.Automation.Tests
                 if (!future) waiting = m_app.IsPlotReserved(site.Id) ? "reserved" : "requirements";
                 // No buying around a locked tutorial prompt.
                 if (tutorial) break;
+                // Reserve enough Scrap to launch HQ4 first. Once it starts the
+                // second crew can work through the Warehouse upgrades.
+                if (m_industry?.HqFirst == true && stage == 5 && site.Id == m_hqId &&
+                    !m_app.IsPlotReserved(site.Id)) break;
             }
             return false;
         }
@@ -191,7 +199,10 @@ namespace MadByteLabs.After.Automation.Tests
             if (!submit) return true;
             m_app.SetCurrentDistrict(plot.DistrictOwner);
             if (command == null)
-                m_app.UnlockPlaceHolder(new UnlockPlaceholderEventArgs(plot.Id));
+            {
+                if (m_industry != null && plot.Id == m_gateId) m_industry.OpenGate(this);
+                else m_app.UnlockPlaceHolder(new UnlockPlaceholderEventArgs(plot.Id));
+            }
             else
                 m_app.BuildingProcess(command);
             return m_app.IsPlotReserved(plot.Id);

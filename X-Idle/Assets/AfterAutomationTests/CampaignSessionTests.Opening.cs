@@ -46,13 +46,13 @@ namespace MadByteLabs.After.Automation.Tests
             File.WriteAllLines(Path.Combine("Library", $"Opening-{schedule}.csv"), rows);
         }
 
-        private sealed class OpeningTrial : IDisposable
+        private sealed partial class OpeningTrial : IDisposable
         {
             internal readonly AssetLibrary Assets = Object.Instantiate(Resources.Load<AssetLibrary>("AssetLibrary"));
             internal readonly ConstructionBalanceTemplate Timers =
                 Object.Instantiate(Resources.Load<ConstructionBalanceTemplate>("ConstructionBalance"));
             internal readonly RestorationCatalog Catalog = Object.Instantiate(RestorationCatalog.Load());
-            private BuildingTemplate m_building;
+            private readonly List<BuildingTemplate> m_buildings = new();
             private GameResourcesTemplate m_scrap;
             private double m_after02, m_food, m_water;
             private float m_cost, m_cap;
@@ -65,9 +65,10 @@ namespace MadByteLabs.After.Automation.Tests
             private BuildingTemplate CloneBuilding(BuildingType type)
             {
                 Assert.That(Assets.TryGetBuildingTemplateByType(type, out var original), Is.True);
-                m_building = Object.Instantiate(original);
-                Field<IDictionary<string, BuildingTemplate>>(Assets, "m_buildingsMap")[original.Id] = m_building;
-                return m_building;
+                var copy = Object.Instantiate(original);
+                m_buildings.Add(copy);
+                Field<IDictionary<string, BuildingTemplate>>(Assets, "m_buildingsMap")[original.Id] = copy;
+                return copy;
             }
 
             internal void Configure(Opening trial)
@@ -128,8 +129,9 @@ namespace MadByteLabs.After.Automation.Tests
                     case 1:
                         m_cap = app.GetResourceBalance().Single(b => b.Type == R.Scrap).Capacity;
                         // HQ has a single cost curve. Restore its base before quoting HQ3.
-                        if (m_building && m_building.BuildingContext.BuildingType == BuildingType.MainBuilding)
-                            JsonUtility.FromJsonOverwrite("{\"m_cost\":100}", m_building.BuildingContext.UpgradeCost.CostModels.Single());
+                        var copy = m_buildings.SingleOrDefault(b => b.BuildingContext.BuildingType == BuildingType.MainBuilding);
+                        if (copy)
+                            JsonUtility.FromJsonOverwrite("{\"m_cost\":100}", copy.BuildingContext.UpgradeCost.CostModels.Single());
                         var hq = app.UserBuildingsData.BuildingsMap[city.m_hqId];
                         Assert.That(app.GetUpgradeBuildingContext(hq).RequirementsModel.Resources.Single().RequireAmount,
                             Is.EqualTo(230).Within(.001));
@@ -171,7 +173,7 @@ namespace MadByteLabs.After.Automation.Tests
 
             public void Dispose()
             {
-                if (m_building) Object.DestroyImmediate(m_building);
+                foreach (var building in m_buildings) Object.DestroyImmediate(building);
                 if (m_scrap) Object.DestroyImmediate(m_scrap);
                 Object.DestroyImmediate(Catalog);
                 Object.DestroyImmediate(Assets);

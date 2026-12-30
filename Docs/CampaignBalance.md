@@ -250,6 +250,93 @@ HQ currently uses one curve for every upgrade. The tests change a copy for L2 an
 
 **Unity Editor 6000.7.0f1 · f88faad5f plus the opening tests.** All 53 selected Edit Mode tests and 7 Play Mode tests passed. The two Edit Mode opening tests each run nine trials. Recreate the CSV by running `CompareOpening` and joining `Library/Opening-Regular.csv` and `Library/Opening-Active.csv` under a single header. Run `OpeningWith` in Play Mode for the four UI routes.
 
+## 4.5 Industrial Recovery and Communication Network
+
+**4.4 approved for the candidate comparison.** Charge 69 Scrap for HQ2 only, keep the HQ3 quote at 230 Scrap and list the Water Extractor before the Greenhouse in the 03 checklist. The v1 assets remain in use pending 4.10 and 4.11. All 4.5 trials except V1 include this opening. No change to the 04 or 05 story, unlocks or delivery amounts is assumed.
+
+[All measurements](CampaignIndustry.csv) · [Edit Mode comparisons](../X-Idle/Assets/AfterAutomationTests/CampaignSessionTests.Industry.cs) · [Play Mode route](../X-Idle/Assets/AfterAutomationTests/PlayMode/FreshCityRouteTests.Industry.cs)
+
+### Effect of the approved opening
+
+Times are elapsed hours, minutes and seconds since creation. The fourth visit for Regular begins at 24 h and the fifth at 30 h. For Sparse these visits begin at 37 h and 48 h.
+
+| Schedule | Opening | 04 saved | HQ4 ordered | Gate cleared | 05 saved | 07 saved |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Regular | V1 | 13:03:13 | 24:00:00 | 30:16:24 | 37:00:00 | 37:01:45 |
+| Regular | Approved | 13:00:45 | 13:09:17 | 24:16:24 | 30:00:00 | 30:01:45 |
+| Active | V1 | 00:54:03 | 00:59:42 | 02:16:06 | 02:16:06 | 02:47:46 |
+| Active | Approved | 00:52:22 | 00:58:01 | 02:14:25 | 02:14:25 | 02:46:05 |
+| Sparse | V1 | 24:03:13 | 37:00:00 | 48:16:24 | 61:00:00 | 61:01:45 |
+| Sparse | Approved | 24:00:45 | 24:09:17 | 37:16:24 | 48:00:00 | 48:01:45 |
+
+The earlier opening lets both scheduled players start HQ4 before the third visit closes. Regular can now start it at 13:09:17, with **43 seconds left**. Completing HQ4 before the next visit moves First Signal forward by 7 h for Regular and 13 h for Sparse. In Active the opening advances 04 and 05 by 101 s each.
+
+### Inputs and power
+
+The Workshop still costs 80 Scrap and 15 Food, takes 120 s to build and needs L5 for the 150 Parts delivery. The Radio Tower costs 120 Scrap, 30 Parts and 20 Food. Each input comparison reduced a single recipe input by 25% while keeping the output, level multipliers and purchase prices fixed.
+
+| Change relative to Approved | Regular and Sparse | Active |
+| --- | --- | --- |
+| Workshop Scrap from 0.12 to 0.09 | Same 04 and 05 times. HQ4 started 4 s earlier. | 04 advanced by 3 s and 05 by 7 s. |
+| Workshop Energy from 1 to 0.75 | Same 04 and 05 times. HQ4 started 4 s later. | 04 advanced by 65 s and 05 by 61 s. |
+| Tower Parts from 0.04 to 0.03 | Same timing. 0.01 extra Parts at the gate. | Same timing. 0.841 extra Parts at the gate. |
+| Tower Energy from 1 to 0.75 | Same timing. | Same timing. |
+
+The approved route reached zero stored Energy in all three profiles. The Workshop was input-limited for 468 sampled seconds on each scheduled run and 2,544 s in Active. The tower had zero sampled input-limited seconds on those routes. The meter combines all recipe inputs and excludes full storage. A zero reading alone cannot identify which input constrained a particular tick.
+
+**Earlier Energy Farm L5.** FarmBeforeWorkshop prioritises the Farm between HQ3 and the Workshop. Active completed 04 at 00:47:59, 4 min 23 s earlier, and 05 at 02:10:29, 3 min 56 s earlier. Regular still paid 04 at 13:00:45, while its HQ4 order slipped to 13:09:57. That leaves only 3 s in the visit. FarmWithHq instead prioritises the Farm after ordering HQ4, before the Warehouse. It increases simultaneous work on 05 from 75 to 120 s relative to HqFirst. It does not improve the 05 finish on any of the three schedules. On Regular the Parts stock before opening the gate falls from 1,115.96 to 737.642. Keep the Farm upgrade optional.
+
+### How the second crew and queue are used
+
+The **HqFirst** trial reserves 345 Scrap for HQ4 before spending on the next Warehouse levels. This matches the priority of the HQ prerequisite in the 05 checklist. Warehouse L3, L4 and L5 then occupy the second crew for 10, 20 and 45 s while HQ4 is in progress. The 75 s total excludes time spent waiting to afford an order. The previous warehouse-first order had no simultaneous work at this stage.
+
+Regular ordered HQ4 at 13:02:50, leaving 7 min 10 s in the third visit. Sparse had the same margin. Both profiles still returned for 05 at the same time. In Active, 05 moved from 02:14:25 to 02:08:46, saving 5 min 39 s. Only 44 s of that difference remained by 07. Both crews are available before 05. The two waiting slots become available only when 05 is saved.
+
+**PreparePump** keeps the HQ-first order and brings forward the Water Extractor L4 upgrade already on the route to 08. Once the gate is open, the player can build a second Warehouse and upgrade the original to L6, then queue Energy Farm L5 and Water Extractor L4. NoQueue makes the same jobs eligible but waits for a crew before submitting. OneCrew adds a one-job limit. These comparisons restrict player orders and preserve all unlocks.
+
+| Policy | Regular 05 | Regular 07 | Active 05 | Active 07 | Peak waiting |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| HqFirst | 30:00:00 | 30:01:45 | 02:08:46 | 02:45:21 | 1 |
+| PreparePump | 30:00:00 | 30:02:00 | 02:08:46 | 02:45:21 | 2 |
+| NoQueue | 30:00:00 | 30:02:05 | 02:08:46 | 02:45:21 | 0 |
+| OneCrew | 30:10:00 | 48:00:35 | 02:35:06 | 03:23:44 | 0 |
+
+With both crews, filling both slots saved only 5 s by 07 against the same work without queuing on Regular. The pump displaced the ring clearance by 15 s compared with HqFirst. It makes sense to keep the second slot available for players about to leave, without requiring the pump early. With one crew, Regular completed the gate exactly at the visit boundary. The next manual order had to wait for a later visit.
+
+### Clearance and First Signal
+
+After HQ4, the tower took 300 s to build. At full output the city accumulated 10.08 Data in 84 s. The gate consumed 150 Scrap, 10 Parts and 10 Data. The layout of the visit leaves 216 s from the first possible order to closing, assuming immediate decisions.
+
+| Gate duration | Regular 05 | Regular 07 | Sparse 05 | Sparse 07 | Active 05 | Active 07 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 600 s | 30:00:00 | 30:01:45 | 48:00:00 | 48:01:45 | 02:14:25 | 02:46:05 |
+| 300 s | 30:00:00 | 30:01:45 | 48:00:00 | 48:01:45 | 02:09:25 | 02:46:05 |
+| 180 s | 24:09:24 | 30:00:15 | 37:09:24 | 48:00:15 | 02:07:25 | 02:46:05 |
+
+The three-minute option leaves 36 s to place the second Warehouse before the scheduled visit closes. It brings First Signal into the fourth visit under ideal timing, yet advances 07 by only 90 s on the two schedules. Active still needs the same production and Data for subsequent deliveries. Real travel and decision time could consume the 36 s margin.
+
+### Play Mode checks
+
+The fresh-city tests use the approved opening, the real tutorial, manual delivery confirmations and the HQ-first route. No stock is injected. The Workshop occupies the final starter plot in City Core. The protocol button takes the player to a free site in Ironworks for the Radio Tower. The production clock advances only when the test steps it. Travel, reading and input latency are excluded.
+
+The tests check the 150 Scrap, 10 Parts and 10 Data debit even after a repeated request on the reserved plot. They check one saved 05, one First Signal decision and one journal entry. After the gate opens, one Warehouse job runs in each district. The HUD shows 2/2 working and 2/2 waiting. On return after 95 s, the IDs of the two newly active jobs match the original queued orders in sequence. No manual delivery has occurred in the player's absence. The 600 s test reconciles the clearance on return from a 600 s absence. In the 180 s trial the queue is still locked at 179 s and opens on the next tick.
+
+### Reading and repeating the comparison
+
+Run `CompareIndustry` in Unity Edit Mode. Each schedule tests 14 cases in isolated cities from creation through 07. The 06 and 07 checkpoints show where a time saving carries through to the next visit. Their terms are unchanged. Combine `Library/Industry-Regular.csv`, `Library/Industry-Active.csv` and `Library/Industry-Sparse.csv` in that order, keeping the first header.
+
+- All timestamps use seconds from city creation. `workshop_s` is completion of the first Workshop. `gate_done_s` is the paid deadline. `goal05_s` is the observation at reconciliation. The two can differ by a full return interval.
+- `parallel05_s` counts overlapping paid work between the saves of 04 and 05. `parts_at_gate` and `data_at_gate` are stocks immediately before the one clearance payment. Energy and input limits are observed on foreground ticks while pursuing 04 and 05. The simulations do not estimate inventory between offline checkpoints.
+- `peak_queue` and `queued_starts` count simultaneous waiting jobs and delayed starts respectively through the save of 07. `farm5_start_s` is blank if Farm L5 has yet to start. No player commands or deliveries are issued during an absence.
+
+### Recommendation for 4.10
+
+Keep the current Workshop and Radio Tower inputs, purchase prices, 04 and 05 deliveries, 600 s clearance and reward timing. Prioritise HQ4 in the route and use the second crew for Warehouse upgrades. The scheduled player gains 6 min 27 s of margin for placing the HQ order. Keep both waiting slots available for an absence. Leave early Farm and Water Extractor upgrades optional.
+
+The 180 s gate is worth revisiting if seeing First Signal before leaving becomes a design priority. Getting there in one visit requires spending at most 36 s on travel, reading and decisions. The 300 s option still crosses the visit boundary. Neither alternative advances 07 in Active.
+
+**Unity Editor 6000.7.0f1 · f7e131da7 plus the industrial tests.** All 66 selected Edit Mode and 8 selected Play Mode tests passed. The 42 industrial comparisons cover 14 variants on three schedules. No player build was produced.
+
 ## Steps and approval points
 
 Each step has one local commit on this branch. Report the change, Unity results, relevant differences from v1 and the decision for the next step. Wait for approval before moving on. Run experiments in Unity Editor on isolated profiles. Keep the game assets at v1 until the selected values and compatibility policy are approved.

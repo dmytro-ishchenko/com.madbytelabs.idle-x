@@ -31,7 +31,7 @@ namespace MadByteLabs.After.Automation.Tests
         [UnityTest]
         public IEnumerator OpeningWithWaterFirstAndHq69() => PlayOpening(69, true);
 
-        private IEnumerator PlayOpening(int hqPrice, bool waterFirst)
+        private IEnumerator PlayOpening(int hqPrice, bool waterFirst, int gateSeconds = 0)
         {
             var catalog = Object.Instantiate(RestorationCatalog.Load());
             BuildingTemplate discount = null;
@@ -137,6 +137,7 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(m_loader.Load(CityAssets).Restoration.Receipts.Count, Is.EqualTo(2));
                 Debug.Log($"PLAY_OPENING hq={hqPrice} waterFirst={waterFirst} first={first} second={second} " +
                     $"pump={pump} third={third} workshop={m_ticks.Seconds}");
+                if (gateSeconds > 0) yield return PlayIndustry(gateSeconds);
             }
             finally
             {
@@ -179,9 +180,9 @@ namespace MadByteLabs.After.Automation.Tests
             AssertProtocolFits(popup.Panel);
         }
 
-        private IEnumerator DeliverOpeningGoal(string id)
+        private IEnumerator DeliverOpeningGoal(string id, int budget = 900)
         {
-            for (int i = 0; i < 900 && !m_data.GetRestorationPreview().Status.IsReady; i++) m_ticks.Step();
+            for (int i = 0; i < budget && !m_data.GetRestorationPreview().Status.IsReady; i++) m_ticks.Step();
             Assert.That(m_data.Restoration.ObjectiveId, Is.EqualTo(id));
             yield return OpeningHint("Deliver supplies");
             yield return OpenGoalPanel();
