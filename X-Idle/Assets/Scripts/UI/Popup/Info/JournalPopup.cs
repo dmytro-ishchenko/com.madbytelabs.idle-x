@@ -30,12 +30,34 @@ namespace UI.Popup.Info
         private Image m_portrait;
         private string m_speakerId;
         private string m_opening;
+        private JournalEntry m_detailEntry;
         private int m_openedFrame;
         private bool m_onlyUnread, m_inArchive;
         private int m_page;
 
         internal IDialogueJournal Data { get; set; }
 
+        private void OnEnable() => Loc.LanguageChanged += RefreshLanguage;
+        private void OnDisable() => Loc.LanguageChanged -= RefreshLanguage;
+
+        private void RefreshLanguage()
+        {
+            if (!m_list || !IsActive)
+                return;
+
+            if (m_detail.gameObject.activeSelf)
+                RefreshDetail(m_detailEntry);
+            else if (m_speakers.gameObject.activeSelf)
+                OpenSpeakers();
+            else
+                ShowList();
+        }
+
+        private static string Speaker(JournalEntry entry) =>
+            entry.HasCurrentSource ? NarrativeText.Name(entry.SpeakerId, entry.Speaker) : entry.Speaker;
+
+        private static string Message(JournalEntry entry) =>
+            entry.HasCurrentSource ? NarrativeText.Line(entry.Id, entry.Text) : entry.Text;
 
         public override void Show(IShowPopupContext context, Action complete = null)
         {
@@ -114,6 +136,7 @@ namespace UI.Popup.Info
         private void SelectPane(RectTransform pane, string title)
         {
             m_opening = null;
+            m_detailEntry = null;
             m_title.text = title;
             m_list.gameObject.SetActive(pane == m_list);
             m_detail.gameObject.SetActive(pane == m_detail);
@@ -150,14 +173,14 @@ namespace UI.Popup.Info
                     if (m_speakerId != null && entry.SpeakerId != m_speakerId)
                         continue;
                     if (m_speakerId != null)
-                        speaker = entry.Speaker;
+                        speaker = Speaker(entry);
                     if (entry.Unread)
                         unread++;
                     if (!m_onlyUnread || entry.Unread)
                         m_filtered.Add(entry);
                 }
 
-            m_speaker.GetComponentInChildren<TMP_Text>().text = speaker + "  >";
+            m_speaker.GetComponentInChildren<TMP_Text>().text = Loc.Get(K.Journal.Filter, speaker);
             m_unread.GetComponentInChildren<TMP_Text>().text = Loc.Get(K.Journal.Unread, unread);
             Highlight(m_unread, m_onlyUnread);
             Highlight(m_speaker, m_speakerId != null);
@@ -168,7 +191,7 @@ namespace UI.Popup.Info
             m_next.interactable = m_page < pages - 1;
             m_prev.gameObject.SetActive(pages > 1);
             m_next.gameObject.SetActive(pages > 1);
-            m_pageNumber.text = pages > 1 ? $"{m_page + 1} / {pages}" :
+            m_pageNumber.text = pages > 1 ? Loc.Get(K.Journal.Page, m_page + 1, pages) :
                 Loc.Get(K.Journal.MessageCount, m_filtered.Count);
             m_empty.gameObject.SetActive(m_filtered.Count == 0);
             m_empty.text = m_onlyUnread ? Loc.Get(K.Journal.NoUnread) : Loc.Get(K.Journal.Empty);
@@ -205,23 +228,32 @@ namespace UI.Popup.Info
             Add(0, null, Loc.Get(K.Journal.All));
             int i = 1;
             if (m_entries != null)
-                foreach (var group in m_entries.GroupBy(e => e.SpeakerId).OrderBy(g => g.First().Speaker))
-                    Add(i++, group.Key, group.First().Speaker, group.First().Portrait);
+                foreach (var group in m_entries.GroupBy(e => e.SpeakerId).OrderBy(g => Speaker(g.First())))
+                    Add(i++, group.Key, Speaker(group.First()), group.First().Portrait);
             Choice(m_speakers, "Back", Loc.Get(K.Journal.Back), 48, 48, 804, ShowList);
         }
 
         private void OpenEntry(JournalEntry entry)
         {
-            SelectPane(m_detail, m_inArchive ? Loc.Get(K.Common.ArchiveTitle) : Loc.Get(K.Journal.Title));
+            SelectPane(m_detail, DetailTitle());
+            m_detailEntry = entry;
+            RefreshDetail(entry);
+            m_opening = entry.Id;
+            m_openedFrame = Time.frameCount;
+        }
+
+        private string DetailTitle() => m_inArchive ? Loc.Get(K.Common.ArchiveTitle) : Loc.Get(K.Journal.Title);
+
+        private void RefreshDetail(JournalEntry entry)
+        {
+            m_title.text = DetailTitle();
             m_back.GetComponentInChildren<TMP_Text>().text = m_inArchive ? Loc.Get(K.Journal.BackArchive) : Loc.Get(K.Journal.Back);
             m_portrait.enabled = entry.Portrait;
             m_portrait.sprite = entry.Portrait;
-            m_name.text = entry.Speaker;
-            m_role.text = entry.Role;
+            m_name.text = Speaker(entry);
+            m_role.text = entry.HasCurrentSource ? NarrativeText.Role(entry.SpeakerId, entry.Role) : entry.Role;
             m_context.text = Context(entry);
-            m_text.text = entry.Text;
-            m_opening = entry.Id;
-            m_openedFrame = Time.frameCount;
+            m_text.text = Message(entry);
         }
 
         private static string Context(JournalEntry entry)
@@ -234,20 +266,25 @@ namespace UI.Popup.Info
                     _ => Loc.Get(K.Journal.Milestone.Step, objective.PadLeft(2, '0'))
                 };
 
-            string district = entry.District.HasValue ? UiNames.District(entry.District.Value) + "  /  " : "";
-            if (entry.Kind == NarrativeEventKind.HeadquartersIntroduced)
-                return district + Loc.Get(K.Journal.Intro);
-            string site = entry.Building.HasValue ? UiNames.Building(entry.Building.Value) + "  /  " : "";
-            string level = entry.Level > 1 ? " " + Loc.Get(K.Common.Level, entry.Level) : "";
             string action = entry.Kind switch
             {
+                NarrativeEventKind.HeadquartersIntroduced => Loc.Get(K.Journal.Intro),
                 NarrativeEventKind.RubbleCleared => Loc.Get(K.Journal.Cleared),
                 NarrativeEventKind.Built => Loc.Get(K.Common.Built),
                 NarrativeEventKind.Upgraded => Loc.Get(K.Common.Upgraded),
                 NarrativeEventKind.Dismantled => Loc.Get(K.Journal.Dismantled),
                 _ => Loc.Get(K.Journal.Story)
             };
-            return district + site + action + level;
+            if (entry.Kind != NarrativeEventKind.HeadquartersIntroduced)
+            {
+                if (entry.Level > 1)
+                    action = Loc.Get(K.Journal.WithLevel, action, Loc.Get(K.Common.Level, entry.Level));
+                if (entry.Building.HasValue)
+                    action = Loc.Get(K.Journal.AtSite, UiNames.Building(entry.Building.Value), action);
+            }
+            return entry.District.HasValue
+                ? Loc.Get(K.Journal.InDistrict, UiNames.District(entry.District.Value), action)
+                : action;
         }
 
         private static void ResizeChoice(Button button, float x, float width)
@@ -316,10 +353,10 @@ namespace UI.Popup.Info
                 m_face.enabled = entry.Portrait;
                 m_face.sprite = entry.Portrait;
                 m_marker.enabled = entry.Unread;
-                m_speaker.text = entry.Speaker;
+                m_speaker.text = Speaker(entry);
                 m_speaker.color = entry.Unread ? Gold : Cream;
                 m_event.text = Context(entry);
-                m_copy.text = entry.Text.Replace('\n', ' ');
+                m_copy.text = Message(entry).Replace('\n', ' ');
             }
         }
     }

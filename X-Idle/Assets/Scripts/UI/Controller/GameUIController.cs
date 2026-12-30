@@ -3,6 +3,7 @@ using Common.Pattern.BobbleEvent;
 using Data;
 using Data.Model;
 using Data.Enum;
+using MadByteLabs.Localization;
 using UI.Tutorial;
 using UI.Popup;
 using UnityEngine;
@@ -58,9 +59,20 @@ namespace UI.Controller
             m_workHud?.Root.gameObject.SetActive(!mapActive);
         }
 
-        private void OnEnable() => Canvas.preWillRenderCanvases += UpdateHeaderLayout;
+        private void OnEnable()
+        {
+            Canvas.preWillRenderCanvases += UpdateHeaderLayout;
+            Loc.LanguageChanged += RefreshDialogue;
+            RefreshDialogue();
+        }
 
-        private void OnDisable() => Canvas.preWillRenderCanvases -= UpdateHeaderLayout;
+        private void OnDisable()
+        {
+            Canvas.preWillRenderCanvases -= UpdateHeaderLayout;
+            Loc.LanguageChanged -= RefreshDialogue;
+        }
+
+        private void RefreshDialogue() => m_dialogue?.RefreshLanguage();
 
         private void UpdateHeaderLayout()
         {

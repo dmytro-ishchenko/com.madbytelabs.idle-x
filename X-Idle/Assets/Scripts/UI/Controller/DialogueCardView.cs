@@ -100,19 +100,24 @@ namespace UI.Controller
             Held = Dismissed = false;
             m_pause.SetActive(false);
             m_portrait.sprite = card.Portrait;
-            m_name.text = card.Speaker;
-            m_role.text = card.Role;
-            m_message.text = card.Text;
+            RefreshText(card);
+            m_progress.localScale = Vector3.one;
+            Enter(0);
+        }
+
+        internal void RefreshText(DialogueCard card)
+        {
+            m_name.text = NarrativeText.Name(card.SpeakerId, card.Speaker);
+            m_role.text = NarrativeText.Role(card.SpeakerId, card.Role);
+            m_message.text = NarrativeText.Line(card.Id, card.Text);
             // A two-line reaction leaves more of the city visible than a full introduction.
-            float trim = m_message.GetPreferredValues(card.Text, 602f, Mathf.Infinity).y <= 122f ? 48 : 0;
+            float trim = m_message.GetPreferredValues(m_message.text, 602f, Mathf.Infinity).y <= 122f ? 48 : 0;
             m_frame.sizeDelta = new Vector2(Width, 312 - trim);
             m_tag.anchoredPosition = new Vector2(Left - 34, 302 - trim);
             m_name.rectTransform.anchoredPosition = new Vector2(Left, 306 - trim);
             m_role.rectTransform.anchoredPosition = new Vector2(Left, 222 - trim);
             m_close.anchoredPosition = new Vector2(Width - 126, 186 - trim);
             m_message.rectTransform.sizeDelta = new Vector2(602, 184 - trim);
-            m_progress.localScale = Vector3.one;
-            Enter(0);
         }
 
         internal void Hide() => m_root.gameObject.SetActive(false);

@@ -53,6 +53,12 @@ namespace UI.Controller
             m_suspended = false;
         }
 
+        internal void RefreshLanguage()
+        {
+            if (m_current != null)
+                m_view.RefreshText(m_current);
+        }
+
         internal void Suspend()
         {
             m_suspended = true;

@@ -153,7 +153,7 @@ namespace Data.Narrative
                 var decision = m_decisions[i];
                 if (decision.Copy != null)
                     entries.Add(new JournalEntry(decision, m_log.Find(decision.EventId),
-                        m_selector?.Portrait(decision.Copy.SpeakerId), !m_read.Contains(decision.LineId)));
+                        m_selector, !m_read.Contains(decision.LineId)));
             }
             Entries = entries.AsReadOnly();
             UnreadCount = entries.Count(e => e.Unread);
@@ -218,9 +218,7 @@ namespace Data.Narrative
 
             // Only opening the full, original approved line can count as its first presentation.
             var decision = m_decisions.First(d => d.LineId == id);
-            var copy = m_selector?.Capture(decision, m_log.Find(decision.EventId));
-            if (!Presented(id) && copy != null && copy.SpeakerId == decision.Copy.SpeakerId &&
-                copy.Text == decision.Copy.Text && m_selector.TryGetLine(id, out var line))
+            if (!Presented(id) && m_selector?.CurrentLine(decision, m_log.Find(decision.EventId)) is { } line)
                 Present(line);
             if (!Presented(id))
                 Archive(id);

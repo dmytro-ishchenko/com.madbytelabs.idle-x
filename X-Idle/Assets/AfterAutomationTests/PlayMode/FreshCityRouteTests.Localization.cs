@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Data.Enum;
+using Data.Narrative;
+using UI.Popup.Info;
 using MadByteLabs.Localization;
 using MadByteLabs.Tutorial;
 using NUnit.Framework;
@@ -17,6 +19,73 @@ namespace MadByteLabs.After.Automation.Tests
 {
     public sealed partial class FreshCityRouteTests
     {
+        [UnityTest]
+        public IEnumerator LanguageChangeKeepsHeldDialogueAndJournalState()
+        {
+            var init = Loc.InitializeAsync();
+            yield return Until(() => init.IsCompleted, "initialize localization");
+            init.GetAwaiter().GetResult();
+            var original = LocalizationSettings.SelectedLocale;
+            try
+            {
+                var en = LocalizationSettings.Instance.GetLocale("en");
+                var uk = LocalizationSettings.Instance.GetLocale("uk");
+                LocalizationSettings.SelectedLocale = en;
+                yield return LoadMap();
+                yield return Hint(Find<TutorialController>(), "city.map");
+                TapTarget(GameObject.Find("Tutorial Overlay/Instruction/Skip").transform);
+                yield return EnterCityCore();
+                yield return Until(() => GameObject.Find("DialogueCard") &&
+                    GameObject.Find("DialogueCard").GetComponent<CanvasGroup>().alpha == 1, "HQ introduction");
+                yield return null;
+
+                var journal = (IDialogueJournal)m_data;
+                var entry = journal.Entries.Single();
+                var card = GameObject.Find("DialogueCard").transform;
+                TapTarget(card);
+                var message = card.Find("Message").GetComponent<TMP_Text>();
+                Assert.That(message.text, Is.EqualTo(entry.Text));
+                LocalizationSettings.SelectedLocale = uk;
+                yield return null;
+                string translated = Loc.Get("Dialogue." + entry.Id);
+                Assert.That(translated, Is.Not.EqualTo(entry.Text));
+                Assert.That(message.text, Is.EqualTo(translated));
+                Assert.That(card.Find("Speaker").GetComponent<TMP_Text>().text,
+                    Is.EqualTo(Loc.Get(LocKeys.Characters.Speaker.Marcus.Name)));
+                Assert.That(card.Find("Role").GetComponent<TMP_Text>().text,
+                    Is.EqualTo(Loc.Get(LocKeys.Characters.Speaker.Marcus.Role)));
+                Assert.That(card.Find("Paused").gameObject.activeSelf, Is.True);
+                Assert.That(journal.UnreadCount, Is.EqualTo(1));
+                TapTarget(MessageCenter());
+                yield return new WaitForSecondsRealtime(.5f);
+                var panel = Find<JournalPopup>().Panel;
+                var row = panel.Find("Entries/Message0");
+                Assert.That(row.Find("Preview").GetComponent<TMP_Text>().text, Is.EqualTo(translated));
+                TapTarget(panel.Find("Entries/Filter"));
+                LocalizationSettings.SelectedLocale = en;
+                yield return null;
+                TapTarget(panel.Find("Speakers/Speaker1"));
+                LocalizationSettings.SelectedLocale = uk;
+                yield return null;
+                Assert.That(panel.Find("Entries/Filter").GetComponentInChildren<TMP_Text>().text,
+                    Does.Contain(Loc.Get(LocKeys.Characters.Speaker.Marcus.Name)));
+                Assert.That(journal.UnreadCount, Is.EqualTo(1));
+                TapTarget(row);
+                yield return null;
+                var detail = panel.Find("Detail/Text").GetComponent<TMP_Text>();
+                Assert.That(detail.text, Is.EqualTo(translated));
+                Assert.That(journal.UnreadCount, Is.Zero);
+                LocalizationSettings.SelectedLocale = en;
+                yield return null;
+                Assert.That(detail.text, Is.EqualTo(entry.Text));
+                Assert.That(journal.Entries.Single().Id, Is.EqualTo(entry.Id));
+                Assert.That(journal.Entries.Single().Text, Is.EqualTo(entry.Text));
+                Assert.That(journal.UnreadCount, Is.Zero);
+                Assert.That(NarrativeText.Line("retired.line", entry.Text), Is.EqualTo(entry.Text));
+            }
+            finally { LocalizationSettings.SelectedLocale = original; }
+        }
+
         [UnityTest]
         public IEnumerator TutorialChangesLanguageWithoutMovingFocusOrAdvancingProgress()
         {

@@ -97,23 +97,23 @@ namespace Data.Narrative
                 });
             }
 
-            void Add(int i, string name, string role, string dossier, string comic = null)
+            var cast = Resources.Load<DialogueCatalog>("Narrative/Dialogue").Cast.Characters;
+            void Add(int i, string speakerId)
             {
-                string speaker = "speaker." + name.ToLowerInvariant();
+                var source = cast.Single(c => c.Id == speakerId);
                 people.Add(new NarrativeCharacter
                 {
-                    Id = speaker, Status = Approval.Approved, Portrait = Portrait(atlas, i), Names = English(name),
-                    Roles = English(role), SourceUrl = dossier, ComicId = comic
+                    Id = speakerId, Status = Approval.Approved, Portrait = Portrait(atlas, i),
+                    Names = source.Names, Roles = source.Roles, SourceUrl = source.SourceUrl, ComicId = source.ComicId
                 });
-                foreach (var line in lines.Where(l => l.SpeakerId == speaker))
-                    line.SourceUrl = dossier;
+                foreach (var line in lines.Where(l => l.SpeakerId == speakerId))
+                    line.SourceUrl = source.SourceUrl;
             }
 
-            const string notion = "https://app.notion.com/p/";
-            Add(0, "Marcus", "HQ Coordinator", notion + "4447ba91531781a0903ce393fc9e57ab");
-            Add(2, "Tessa", "Power Technician", notion + "4447ba915317810eb1ccdfe5683e8054");
-            Add(6, "Elias", "Water Station Operator", notion + "4447ba915317815aa0e6cdaa437bae87", "CHR-002");
-            Add(8, "Viktor", "Pathfinder", notion + "4447ba91531781e49d09f12c79465972");
+            Add(0, "speaker.marcus");
+            Add(2, "speaker.tessa");
+            Add(6, "speaker.elias");
+            Add(8, "speaker.viktor");
 
             pack.Cast.Characters = people.ToArray();
             pack.Lines = lines.ToArray();

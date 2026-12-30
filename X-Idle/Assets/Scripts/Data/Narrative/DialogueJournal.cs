@@ -23,19 +23,21 @@ namespace Data.Narrative
         public Sprite Portrait { get; }
         public string Text { get; }
         public bool Unread { get; }
+        public bool HasCurrentSource { get; }
         public DistrictName? District { get; }
         public BuildingType? Building { get; }
         public int Level { get; }
         public NarrativeEventKind? Kind { get; }
 
-        internal JournalEntry(DialogueDecision decision, NarrativeEvent source, Sprite portrait, bool unread)
+        internal JournalEntry(DialogueDecision decision, NarrativeEvent source, DialogueSelector selector, bool unread)
         {
             Id = decision.LineId;
             SpeakerId = decision.Copy.SpeakerId;
             Speaker = decision.Copy.Speaker;
             Role = decision.Copy.Role;
             Text = decision.Copy.Text;
-            Portrait = portrait;
+            Portrait = selector?.Portrait(SpeakerId);
+            HasCurrentSource = selector?.CurrentLine(decision, source) != null;
             Unread = unread;
             District = source?.District;
             Building = source?.Type;

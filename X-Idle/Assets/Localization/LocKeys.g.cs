@@ -79,10 +79,50 @@ namespace MadByteLabs.Localization
         {
             public static class Speaker
             {
+                public static class Arthur
+                {
+                    public const string Name = "Characters.speaker.arthur.name";
+                    public const string Role = "Characters.speaker.arthur.role";
+                }
+                public static class Elias
+                {
+                    public const string Name = "Characters.speaker.elias.name";
+                    public const string Role = "Characters.speaker.elias.role";
+                }
+                public static class Iris
+                {
+                    public const string Name = "Characters.speaker.iris.name";
+                    public const string Role = "Characters.speaker.iris.role";
+                }
+                public static class Mara
+                {
+                    public const string Name = "Characters.speaker.mara.name";
+                    public const string Role = "Characters.speaker.mara.role";
+                }
                 public static class Marcus
                 {
                     public const string Name = "Characters.speaker.marcus.name";
                     public const string Role = "Characters.speaker.marcus.role";
+                }
+                public static class Nora
+                {
+                    public const string Name = "Characters.speaker.nora.name";
+                    public const string Role = "Characters.speaker.nora.role";
+                }
+                public static class Ruth
+                {
+                    public const string Name = "Characters.speaker.ruth.name";
+                    public const string Role = "Characters.speaker.ruth.role";
+                }
+                public static class Tessa
+                {
+                    public const string Name = "Characters.speaker.tessa.name";
+                    public const string Role = "Characters.speaker.tessa.role";
+                }
+                public static class Viktor
+                {
+                    public const string Name = "Characters.speaker.viktor.name";
+                    public const string Role = "Characters.speaker.viktor.role";
                 }
             }
         }
@@ -172,11 +212,1855 @@ namespace MadByteLabs.Localization
         {
             public static class Dlg
             {
+                public static class EnergyFarm
+                {
+                    public static class Build
+                    {
+                        public const string _001 = "Dialogue.dlg.energy_farm.build.001";
+                        public const string _002 = "Dialogue.dlg.energy_farm.build.002";
+                        public const string _003 = "Dialogue.dlg.energy_farm.build.003";
+                        public const string _004 = "Dialogue.dlg.energy_farm.build.004";
+                        public const string _005 = "Dialogue.dlg.energy_farm.build.005";
+                        public const string _006 = "Dialogue.dlg.energy_farm.build.006";
+                        public const string _007 = "Dialogue.dlg.energy_farm.build.007";
+                        public const string _008 = "Dialogue.dlg.energy_farm.build.008";
+                        public const string _009 = "Dialogue.dlg.energy_farm.build.009";
+                        public const string _010 = "Dialogue.dlg.energy_farm.build.010";
+                    }
+                    public static class Dismantle
+                    {
+                        public const string _001 = "Dialogue.dlg.energy_farm.dismantle.001";
+                        public const string _002 = "Dialogue.dlg.energy_farm.dismantle.002";
+                        public const string _003 = "Dialogue.dlg.energy_farm.dismantle.003";
+                        public const string _004 = "Dialogue.dlg.energy_farm.dismantle.004";
+                        public const string _005 = "Dialogue.dlg.energy_farm.dismantle.005";
+                        public const string _006 = "Dialogue.dlg.energy_farm.dismantle.006";
+                        public const string _007 = "Dialogue.dlg.energy_farm.dismantle.007";
+                        public const string _008 = "Dialogue.dlg.energy_farm.dismantle.008";
+                        public const string _009 = "Dialogue.dlg.energy_farm.dismantle.009";
+                        public const string _010 = "Dialogue.dlg.energy_farm.dismantle.010";
+                    }
+                    public static class Upgrade
+                    {
+                        public static class L02
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l02.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l02.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l02.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l02.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l02.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l02.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l02.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l02.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l02.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l02.010";
+                        }
+                        public static class L03
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l03.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l03.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l03.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l03.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l03.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l03.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l03.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l03.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l03.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l03.010";
+                        }
+                        public static class L04
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l04.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l04.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l04.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l04.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l04.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l04.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l04.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l04.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l04.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l04.010";
+                        }
+                        public static class L05
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l05.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l05.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l05.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l05.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l05.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l05.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l05.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l05.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l05.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l05.010";
+                        }
+                        public static class L06
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l06.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l06.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l06.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l06.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l06.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l06.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l06.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l06.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l06.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l06.010";
+                        }
+                        public static class L07
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l07.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l07.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l07.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l07.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l07.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l07.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l07.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l07.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l07.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l07.010";
+                        }
+                        public static class L08
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l08.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l08.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l08.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l08.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l08.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l08.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l08.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l08.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l08.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l08.010";
+                        }
+                        public static class L09
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l09.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l09.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l09.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l09.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l09.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l09.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l09.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l09.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l09.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l09.010";
+                        }
+                        public static class L10
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l10.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l10.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l10.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l10.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l10.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l10.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l10.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l10.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l10.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l10.010";
+                        }
+                        public static class L11
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l11.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l11.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l11.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l11.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l11.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l11.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l11.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l11.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l11.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l11.010";
+                        }
+                        public static class L12
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l12.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l12.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l12.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l12.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l12.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l12.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l12.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l12.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l12.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l12.010";
+                        }
+                        public static class L13
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l13.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l13.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l13.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l13.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l13.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l13.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l13.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l13.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l13.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l13.010";
+                        }
+                        public static class L14
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l14.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l14.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l14.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l14.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l14.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l14.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l14.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l14.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l14.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l14.010";
+                        }
+                        public static class L15
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l15.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l15.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l15.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l15.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l15.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l15.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l15.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l15.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l15.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l15.010";
+                        }
+                        public static class L16
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l16.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l16.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l16.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l16.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l16.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l16.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l16.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l16.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l16.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l16.010";
+                        }
+                        public static class L17
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l17.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l17.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l17.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l17.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l17.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l17.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l17.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l17.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l17.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l17.010";
+                        }
+                        public static class L18
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l18.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l18.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l18.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l18.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l18.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l18.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l18.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l18.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l18.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l18.010";
+                        }
+                        public static class L19
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l19.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l19.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l19.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l19.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l19.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l19.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l19.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l19.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l19.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l19.010";
+                        }
+                        public static class L20
+                        {
+                            public const string _001 = "Dialogue.dlg.energy_farm.upgrade.l20.001";
+                            public const string _002 = "Dialogue.dlg.energy_farm.upgrade.l20.002";
+                            public const string _003 = "Dialogue.dlg.energy_farm.upgrade.l20.003";
+                            public const string _004 = "Dialogue.dlg.energy_farm.upgrade.l20.004";
+                            public const string _005 = "Dialogue.dlg.energy_farm.upgrade.l20.005";
+                            public const string _006 = "Dialogue.dlg.energy_farm.upgrade.l20.006";
+                            public const string _007 = "Dialogue.dlg.energy_farm.upgrade.l20.007";
+                            public const string _008 = "Dialogue.dlg.energy_farm.upgrade.l20.008";
+                            public const string _009 = "Dialogue.dlg.energy_farm.upgrade.l20.009";
+                            public const string _010 = "Dialogue.dlg.energy_farm.upgrade.l20.010";
+                        }
+                    }
+                }
+                public static class Greenhouse
+                {
+                    public static class Build
+                    {
+                        public const string _001 = "Dialogue.dlg.greenhouse.build.001";
+                        public const string _002 = "Dialogue.dlg.greenhouse.build.002";
+                        public const string _003 = "Dialogue.dlg.greenhouse.build.003";
+                        public const string _004 = "Dialogue.dlg.greenhouse.build.004";
+                        public const string _005 = "Dialogue.dlg.greenhouse.build.005";
+                        public const string _006 = "Dialogue.dlg.greenhouse.build.006";
+                        public const string _007 = "Dialogue.dlg.greenhouse.build.007";
+                        public const string _008 = "Dialogue.dlg.greenhouse.build.008";
+                        public const string _009 = "Dialogue.dlg.greenhouse.build.009";
+                        public const string _010 = "Dialogue.dlg.greenhouse.build.010";
+                    }
+                    public static class Dismantle
+                    {
+                        public const string _001 = "Dialogue.dlg.greenhouse.dismantle.001";
+                        public const string _002 = "Dialogue.dlg.greenhouse.dismantle.002";
+                        public const string _003 = "Dialogue.dlg.greenhouse.dismantle.003";
+                        public const string _004 = "Dialogue.dlg.greenhouse.dismantle.004";
+                        public const string _005 = "Dialogue.dlg.greenhouse.dismantle.005";
+                        public const string _006 = "Dialogue.dlg.greenhouse.dismantle.006";
+                        public const string _007 = "Dialogue.dlg.greenhouse.dismantle.007";
+                        public const string _008 = "Dialogue.dlg.greenhouse.dismantle.008";
+                        public const string _009 = "Dialogue.dlg.greenhouse.dismantle.009";
+                        public const string _010 = "Dialogue.dlg.greenhouse.dismantle.010";
+                    }
+                    public static class Upgrade
+                    {
+                        public static class L02
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l02.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l02.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l02.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l02.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l02.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l02.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l02.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l02.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l02.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l02.010";
+                        }
+                        public static class L03
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l03.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l03.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l03.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l03.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l03.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l03.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l03.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l03.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l03.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l03.010";
+                        }
+                        public static class L04
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l04.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l04.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l04.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l04.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l04.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l04.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l04.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l04.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l04.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l04.010";
+                        }
+                        public static class L05
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l05.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l05.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l05.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l05.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l05.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l05.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l05.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l05.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l05.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l05.010";
+                        }
+                        public static class L06
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l06.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l06.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l06.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l06.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l06.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l06.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l06.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l06.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l06.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l06.010";
+                        }
+                        public static class L07
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l07.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l07.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l07.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l07.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l07.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l07.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l07.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l07.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l07.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l07.010";
+                        }
+                        public static class L08
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l08.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l08.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l08.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l08.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l08.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l08.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l08.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l08.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l08.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l08.010";
+                        }
+                        public static class L09
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l09.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l09.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l09.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l09.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l09.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l09.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l09.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l09.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l09.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l09.010";
+                        }
+                        public static class L10
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l10.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l10.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l10.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l10.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l10.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l10.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l10.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l10.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l10.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l10.010";
+                        }
+                        public static class L11
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l11.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l11.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l11.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l11.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l11.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l11.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l11.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l11.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l11.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l11.010";
+                        }
+                        public static class L12
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l12.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l12.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l12.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l12.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l12.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l12.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l12.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l12.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l12.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l12.010";
+                        }
+                        public static class L13
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l13.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l13.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l13.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l13.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l13.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l13.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l13.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l13.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l13.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l13.010";
+                        }
+                        public static class L14
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l14.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l14.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l14.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l14.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l14.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l14.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l14.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l14.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l14.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l14.010";
+                        }
+                        public static class L15
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l15.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l15.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l15.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l15.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l15.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l15.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l15.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l15.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l15.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l15.010";
+                        }
+                        public static class L16
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l16.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l16.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l16.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l16.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l16.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l16.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l16.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l16.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l16.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l16.010";
+                        }
+                        public static class L17
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l17.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l17.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l17.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l17.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l17.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l17.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l17.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l17.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l17.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l17.010";
+                        }
+                        public static class L18
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l18.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l18.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l18.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l18.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l18.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l18.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l18.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l18.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l18.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l18.010";
+                        }
+                        public static class L19
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l19.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l19.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l19.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l19.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l19.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l19.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l19.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l19.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l19.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l19.010";
+                        }
+                        public static class L20
+                        {
+                            public const string _001 = "Dialogue.dlg.greenhouse.upgrade.l20.001";
+                            public const string _002 = "Dialogue.dlg.greenhouse.upgrade.l20.002";
+                            public const string _003 = "Dialogue.dlg.greenhouse.upgrade.l20.003";
+                            public const string _004 = "Dialogue.dlg.greenhouse.upgrade.l20.004";
+                            public const string _005 = "Dialogue.dlg.greenhouse.upgrade.l20.005";
+                            public const string _006 = "Dialogue.dlg.greenhouse.upgrade.l20.006";
+                            public const string _007 = "Dialogue.dlg.greenhouse.upgrade.l20.007";
+                            public const string _008 = "Dialogue.dlg.greenhouse.upgrade.l20.008";
+                            public const string _009 = "Dialogue.dlg.greenhouse.upgrade.l20.009";
+                            public const string _010 = "Dialogue.dlg.greenhouse.upgrade.l20.010";
+                        }
+                    }
+                }
                 public static class Hq
                 {
                     public static class Introduce
                     {
                         public const string _001 = "Dialogue.dlg.hq.introduce.001";
+                        public const string _002 = "Dialogue.dlg.hq.introduce.002";
+                        public const string _003 = "Dialogue.dlg.hq.introduce.003";
+                        public const string _004 = "Dialogue.dlg.hq.introduce.004";
+                        public const string _005 = "Dialogue.dlg.hq.introduce.005";
+                        public const string _006 = "Dialogue.dlg.hq.introduce.006";
+                        public const string _007 = "Dialogue.dlg.hq.introduce.007";
+                        public const string _008 = "Dialogue.dlg.hq.introduce.008";
+                        public const string _009 = "Dialogue.dlg.hq.introduce.009";
+                        public const string _010 = "Dialogue.dlg.hq.introduce.010";
+                    }
+                }
+                public static class MainBuilding
+                {
+                    public static class Upgrade
+                    {
+                        public static class L02
+                        {
+                            public const string _001 = "Dialogue.dlg.main_building.upgrade.l02.001";
+                            public const string _002 = "Dialogue.dlg.main_building.upgrade.l02.002";
+                            public const string _003 = "Dialogue.dlg.main_building.upgrade.l02.003";
+                            public const string _004 = "Dialogue.dlg.main_building.upgrade.l02.004";
+                            public const string _005 = "Dialogue.dlg.main_building.upgrade.l02.005";
+                            public const string _006 = "Dialogue.dlg.main_building.upgrade.l02.006";
+                            public const string _007 = "Dialogue.dlg.main_building.upgrade.l02.007";
+                            public const string _008 = "Dialogue.dlg.main_building.upgrade.l02.008";
+                            public const string _009 = "Dialogue.dlg.main_building.upgrade.l02.009";
+                            public const string _010 = "Dialogue.dlg.main_building.upgrade.l02.010";
+                        }
+                        public static class L03
+                        {
+                            public const string _001 = "Dialogue.dlg.main_building.upgrade.l03.001";
+                            public const string _002 = "Dialogue.dlg.main_building.upgrade.l03.002";
+                            public const string _003 = "Dialogue.dlg.main_building.upgrade.l03.003";
+                            public const string _004 = "Dialogue.dlg.main_building.upgrade.l03.004";
+                            public const string _005 = "Dialogue.dlg.main_building.upgrade.l03.005";
+                            public const string _006 = "Dialogue.dlg.main_building.upgrade.l03.006";
+                            public const string _007 = "Dialogue.dlg.main_building.upgrade.l03.007";
+                            public const string _008 = "Dialogue.dlg.main_building.upgrade.l03.008";
+                            public const string _009 = "Dialogue.dlg.main_building.upgrade.l03.009";
+                            public const string _010 = "Dialogue.dlg.main_building.upgrade.l03.010";
+                        }
+                        public static class L04
+                        {
+                            public const string _001 = "Dialogue.dlg.main_building.upgrade.l04.001";
+                            public const string _002 = "Dialogue.dlg.main_building.upgrade.l04.002";
+                            public const string _003 = "Dialogue.dlg.main_building.upgrade.l04.003";
+                            public const string _004 = "Dialogue.dlg.main_building.upgrade.l04.004";
+                            public const string _005 = "Dialogue.dlg.main_building.upgrade.l04.005";
+                            public const string _006 = "Dialogue.dlg.main_building.upgrade.l04.006";
+                            public const string _007 = "Dialogue.dlg.main_building.upgrade.l04.007";
+                            public const string _008 = "Dialogue.dlg.main_building.upgrade.l04.008";
+                            public const string _009 = "Dialogue.dlg.main_building.upgrade.l04.009";
+                            public const string _010 = "Dialogue.dlg.main_building.upgrade.l04.010";
+                        }
+                        public static class L05
+                        {
+                            public const string _001 = "Dialogue.dlg.main_building.upgrade.l05.001";
+                            public const string _002 = "Dialogue.dlg.main_building.upgrade.l05.002";
+                            public const string _003 = "Dialogue.dlg.main_building.upgrade.l05.003";
+                            public const string _004 = "Dialogue.dlg.main_building.upgrade.l05.004";
+                            public const string _005 = "Dialogue.dlg.main_building.upgrade.l05.005";
+                            public const string _006 = "Dialogue.dlg.main_building.upgrade.l05.006";
+                            public const string _007 = "Dialogue.dlg.main_building.upgrade.l05.007";
+                            public const string _008 = "Dialogue.dlg.main_building.upgrade.l05.008";
+                            public const string _009 = "Dialogue.dlg.main_building.upgrade.l05.009";
+                            public const string _010 = "Dialogue.dlg.main_building.upgrade.l05.010";
+                        }
+                    }
+                }
+                public static class Plot
+                {
+                    public static class Rubble
+                    {
+                        public static class Clear
+                        {
+                            public const string _001 = "Dialogue.dlg.plot.rubble.clear.001";
+                            public const string _002 = "Dialogue.dlg.plot.rubble.clear.002";
+                            public const string _003 = "Dialogue.dlg.plot.rubble.clear.003";
+                            public const string _004 = "Dialogue.dlg.plot.rubble.clear.004";
+                            public const string _005 = "Dialogue.dlg.plot.rubble.clear.005";
+                            public const string _006 = "Dialogue.dlg.plot.rubble.clear.006";
+                            public const string _007 = "Dialogue.dlg.plot.rubble.clear.007";
+                            public const string _008 = "Dialogue.dlg.plot.rubble.clear.008";
+                            public const string _009 = "Dialogue.dlg.plot.rubble.clear.009";
+                            public const string _010 = "Dialogue.dlg.plot.rubble.clear.010";
+                        }
+                    }
+                }
+                public static class RadioTower
+                {
+                    public static class Build
+                    {
+                        public const string _001 = "Dialogue.dlg.radio_tower.build.001";
+                        public const string _002 = "Dialogue.dlg.radio_tower.build.002";
+                        public const string _003 = "Dialogue.dlg.radio_tower.build.003";
+                        public const string _004 = "Dialogue.dlg.radio_tower.build.004";
+                        public const string _005 = "Dialogue.dlg.radio_tower.build.005";
+                        public const string _006 = "Dialogue.dlg.radio_tower.build.006";
+                        public const string _007 = "Dialogue.dlg.radio_tower.build.007";
+                        public const string _008 = "Dialogue.dlg.radio_tower.build.008";
+                        public const string _009 = "Dialogue.dlg.radio_tower.build.009";
+                        public const string _010 = "Dialogue.dlg.radio_tower.build.010";
+                    }
+                    public static class Dismantle
+                    {
+                        public const string _001 = "Dialogue.dlg.radio_tower.dismantle.001";
+                        public const string _002 = "Dialogue.dlg.radio_tower.dismantle.002";
+                        public const string _003 = "Dialogue.dlg.radio_tower.dismantle.003";
+                        public const string _004 = "Dialogue.dlg.radio_tower.dismantle.004";
+                        public const string _005 = "Dialogue.dlg.radio_tower.dismantle.005";
+                        public const string _006 = "Dialogue.dlg.radio_tower.dismantle.006";
+                        public const string _007 = "Dialogue.dlg.radio_tower.dismantle.007";
+                        public const string _008 = "Dialogue.dlg.radio_tower.dismantle.008";
+                        public const string _009 = "Dialogue.dlg.radio_tower.dismantle.009";
+                        public const string _010 = "Dialogue.dlg.radio_tower.dismantle.010";
+                    }
+                    public static class Upgrade
+                    {
+                        public static class L02
+                        {
+                            public const string _001 = "Dialogue.dlg.radio_tower.upgrade.l02.001";
+                            public const string _002 = "Dialogue.dlg.radio_tower.upgrade.l02.002";
+                            public const string _003 = "Dialogue.dlg.radio_tower.upgrade.l02.003";
+                            public const string _004 = "Dialogue.dlg.radio_tower.upgrade.l02.004";
+                            public const string _005 = "Dialogue.dlg.radio_tower.upgrade.l02.005";
+                            public const string _006 = "Dialogue.dlg.radio_tower.upgrade.l02.006";
+                            public const string _007 = "Dialogue.dlg.radio_tower.upgrade.l02.007";
+                            public const string _008 = "Dialogue.dlg.radio_tower.upgrade.l02.008";
+                            public const string _009 = "Dialogue.dlg.radio_tower.upgrade.l02.009";
+                            public const string _010 = "Dialogue.dlg.radio_tower.upgrade.l02.010";
+                        }
+                        public static class L03
+                        {
+                            public const string _001 = "Dialogue.dlg.radio_tower.upgrade.l03.001";
+                            public const string _002 = "Dialogue.dlg.radio_tower.upgrade.l03.002";
+                            public const string _003 = "Dialogue.dlg.radio_tower.upgrade.l03.003";
+                            public const string _004 = "Dialogue.dlg.radio_tower.upgrade.l03.004";
+                            public const string _005 = "Dialogue.dlg.radio_tower.upgrade.l03.005";
+                            public const string _006 = "Dialogue.dlg.radio_tower.upgrade.l03.006";
+                            public const string _007 = "Dialogue.dlg.radio_tower.upgrade.l03.007";
+                            public const string _008 = "Dialogue.dlg.radio_tower.upgrade.l03.008";
+                            public const string _009 = "Dialogue.dlg.radio_tower.upgrade.l03.009";
+                            public const string _010 = "Dialogue.dlg.radio_tower.upgrade.l03.010";
+                        }
+                        public static class L04
+                        {
+                            public const string _001 = "Dialogue.dlg.radio_tower.upgrade.l04.001";
+                            public const string _002 = "Dialogue.dlg.radio_tower.upgrade.l04.002";
+                            public const string _003 = "Dialogue.dlg.radio_tower.upgrade.l04.003";
+                            public const string _004 = "Dialogue.dlg.radio_tower.upgrade.l04.004";
+                            public const string _005 = "Dialogue.dlg.radio_tower.upgrade.l04.005";
+                            public const string _006 = "Dialogue.dlg.radio_tower.upgrade.l04.006";
+                            public const string _007 = "Dialogue.dlg.radio_tower.upgrade.l04.007";
+                            public const string _008 = "Dialogue.dlg.radio_tower.upgrade.l04.008";
+                            public const string _009 = "Dialogue.dlg.radio_tower.upgrade.l04.009";
+                            public const string _010 = "Dialogue.dlg.radio_tower.upgrade.l04.010";
+                        }
+                        public static class L05
+                        {
+                            public const string _001 = "Dialogue.dlg.radio_tower.upgrade.l05.001";
+                            public const string _002 = "Dialogue.dlg.radio_tower.upgrade.l05.002";
+                            public const string _003 = "Dialogue.dlg.radio_tower.upgrade.l05.003";
+                            public const string _004 = "Dialogue.dlg.radio_tower.upgrade.l05.004";
+                            public const string _005 = "Dialogue.dlg.radio_tower.upgrade.l05.005";
+                            public const string _006 = "Dialogue.dlg.radio_tower.upgrade.l05.006";
+                            public const string _007 = "Dialogue.dlg.radio_tower.upgrade.l05.007";
+                            public const string _008 = "Dialogue.dlg.radio_tower.upgrade.l05.008";
+                            public const string _009 = "Dialogue.dlg.radio_tower.upgrade.l05.009";
+                            public const string _010 = "Dialogue.dlg.radio_tower.upgrade.l05.010";
+                        }
+                    }
+                }
+                public static class ScrapYard
+                {
+                    public static class Build
+                    {
+                        public const string _001 = "Dialogue.dlg.scrap_yard.build.001";
+                        public const string _002 = "Dialogue.dlg.scrap_yard.build.002";
+                        public const string _003 = "Dialogue.dlg.scrap_yard.build.003";
+                        public const string _004 = "Dialogue.dlg.scrap_yard.build.004";
+                        public const string _005 = "Dialogue.dlg.scrap_yard.build.005";
+                        public const string _006 = "Dialogue.dlg.scrap_yard.build.006";
+                        public const string _007 = "Dialogue.dlg.scrap_yard.build.007";
+                        public const string _008 = "Dialogue.dlg.scrap_yard.build.008";
+                        public const string _009 = "Dialogue.dlg.scrap_yard.build.009";
+                        public const string _010 = "Dialogue.dlg.scrap_yard.build.010";
+                    }
+                    public static class Dismantle
+                    {
+                        public const string _001 = "Dialogue.dlg.scrap_yard.dismantle.001";
+                        public const string _002 = "Dialogue.dlg.scrap_yard.dismantle.002";
+                        public const string _003 = "Dialogue.dlg.scrap_yard.dismantle.003";
+                        public const string _004 = "Dialogue.dlg.scrap_yard.dismantle.004";
+                        public const string _005 = "Dialogue.dlg.scrap_yard.dismantle.005";
+                        public const string _006 = "Dialogue.dlg.scrap_yard.dismantle.006";
+                        public const string _007 = "Dialogue.dlg.scrap_yard.dismantle.007";
+                        public const string _008 = "Dialogue.dlg.scrap_yard.dismantle.008";
+                        public const string _009 = "Dialogue.dlg.scrap_yard.dismantle.009";
+                        public const string _010 = "Dialogue.dlg.scrap_yard.dismantle.010";
+                    }
+                    public static class Upgrade
+                    {
+                        public static class L02
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l02.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l02.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l02.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l02.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l02.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l02.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l02.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l02.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l02.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l02.010";
+                        }
+                        public static class L03
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l03.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l03.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l03.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l03.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l03.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l03.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l03.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l03.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l03.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l03.010";
+                        }
+                        public static class L04
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l04.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l04.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l04.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l04.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l04.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l04.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l04.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l04.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l04.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l04.010";
+                        }
+                        public static class L05
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l05.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l05.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l05.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l05.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l05.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l05.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l05.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l05.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l05.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l05.010";
+                        }
+                        public static class L06
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l06.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l06.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l06.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l06.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l06.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l06.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l06.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l06.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l06.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l06.010";
+                        }
+                        public static class L07
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l07.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l07.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l07.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l07.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l07.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l07.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l07.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l07.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l07.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l07.010";
+                        }
+                        public static class L08
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l08.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l08.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l08.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l08.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l08.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l08.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l08.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l08.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l08.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l08.010";
+                        }
+                        public static class L09
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l09.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l09.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l09.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l09.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l09.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l09.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l09.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l09.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l09.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l09.010";
+                        }
+                        public static class L10
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l10.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l10.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l10.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l10.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l10.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l10.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l10.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l10.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l10.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l10.010";
+                        }
+                        public static class L11
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l11.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l11.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l11.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l11.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l11.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l11.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l11.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l11.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l11.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l11.010";
+                        }
+                        public static class L12
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l12.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l12.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l12.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l12.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l12.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l12.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l12.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l12.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l12.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l12.010";
+                        }
+                        public static class L13
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l13.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l13.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l13.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l13.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l13.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l13.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l13.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l13.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l13.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l13.010";
+                        }
+                        public static class L14
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l14.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l14.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l14.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l14.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l14.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l14.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l14.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l14.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l14.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l14.010";
+                        }
+                        public static class L15
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l15.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l15.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l15.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l15.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l15.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l15.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l15.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l15.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l15.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l15.010";
+                        }
+                        public static class L16
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l16.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l16.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l16.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l16.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l16.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l16.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l16.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l16.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l16.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l16.010";
+                        }
+                        public static class L17
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l17.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l17.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l17.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l17.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l17.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l17.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l17.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l17.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l17.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l17.010";
+                        }
+                        public static class L18
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l18.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l18.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l18.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l18.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l18.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l18.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l18.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l18.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l18.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l18.010";
+                        }
+                        public static class L19
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l19.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l19.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l19.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l19.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l19.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l19.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l19.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l19.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l19.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l19.010";
+                        }
+                        public static class L20
+                        {
+                            public const string _001 = "Dialogue.dlg.scrap_yard.upgrade.l20.001";
+                            public const string _002 = "Dialogue.dlg.scrap_yard.upgrade.l20.002";
+                            public const string _003 = "Dialogue.dlg.scrap_yard.upgrade.l20.003";
+                            public const string _004 = "Dialogue.dlg.scrap_yard.upgrade.l20.004";
+                            public const string _005 = "Dialogue.dlg.scrap_yard.upgrade.l20.005";
+                            public const string _006 = "Dialogue.dlg.scrap_yard.upgrade.l20.006";
+                            public const string _007 = "Dialogue.dlg.scrap_yard.upgrade.l20.007";
+                            public const string _008 = "Dialogue.dlg.scrap_yard.upgrade.l20.008";
+                            public const string _009 = "Dialogue.dlg.scrap_yard.upgrade.l20.009";
+                            public const string _010 = "Dialogue.dlg.scrap_yard.upgrade.l20.010";
+                        }
+                    }
+                }
+                public static class Warehouse
+                {
+                    public static class Build
+                    {
+                        public const string _001 = "Dialogue.dlg.warehouse.build.001";
+                        public const string _002 = "Dialogue.dlg.warehouse.build.002";
+                        public const string _003 = "Dialogue.dlg.warehouse.build.003";
+                        public const string _004 = "Dialogue.dlg.warehouse.build.004";
+                        public const string _005 = "Dialogue.dlg.warehouse.build.005";
+                        public const string _006 = "Dialogue.dlg.warehouse.build.006";
+                        public const string _007 = "Dialogue.dlg.warehouse.build.007";
+                        public const string _008 = "Dialogue.dlg.warehouse.build.008";
+                        public const string _009 = "Dialogue.dlg.warehouse.build.009";
+                        public const string _010 = "Dialogue.dlg.warehouse.build.010";
+                    }
+                    public static class Dismantle
+                    {
+                        public const string _001 = "Dialogue.dlg.warehouse.dismantle.001";
+                        public const string _002 = "Dialogue.dlg.warehouse.dismantle.002";
+                        public const string _003 = "Dialogue.dlg.warehouse.dismantle.003";
+                        public const string _004 = "Dialogue.dlg.warehouse.dismantle.004";
+                        public const string _005 = "Dialogue.dlg.warehouse.dismantle.005";
+                        public const string _006 = "Dialogue.dlg.warehouse.dismantle.006";
+                        public const string _007 = "Dialogue.dlg.warehouse.dismantle.007";
+                        public const string _008 = "Dialogue.dlg.warehouse.dismantle.008";
+                        public const string _009 = "Dialogue.dlg.warehouse.dismantle.009";
+                        public const string _010 = "Dialogue.dlg.warehouse.dismantle.010";
+                    }
+                    public static class Upgrade
+                    {
+                        public static class L02
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l02.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l02.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l02.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l02.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l02.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l02.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l02.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l02.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l02.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l02.010";
+                        }
+                        public static class L03
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l03.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l03.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l03.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l03.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l03.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l03.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l03.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l03.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l03.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l03.010";
+                        }
+                        public static class L04
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l04.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l04.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l04.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l04.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l04.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l04.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l04.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l04.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l04.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l04.010";
+                        }
+                        public static class L05
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l05.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l05.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l05.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l05.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l05.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l05.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l05.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l05.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l05.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l05.010";
+                        }
+                        public static class L06
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l06.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l06.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l06.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l06.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l06.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l06.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l06.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l06.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l06.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l06.010";
+                        }
+                        public static class L07
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l07.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l07.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l07.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l07.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l07.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l07.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l07.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l07.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l07.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l07.010";
+                        }
+                        public static class L08
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l08.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l08.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l08.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l08.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l08.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l08.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l08.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l08.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l08.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l08.010";
+                        }
+                        public static class L09
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l09.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l09.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l09.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l09.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l09.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l09.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l09.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l09.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l09.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l09.010";
+                        }
+                        public static class L10
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l10.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l10.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l10.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l10.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l10.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l10.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l10.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l10.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l10.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l10.010";
+                        }
+                        public static class L11
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l11.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l11.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l11.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l11.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l11.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l11.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l11.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l11.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l11.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l11.010";
+                        }
+                        public static class L12
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l12.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l12.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l12.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l12.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l12.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l12.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l12.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l12.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l12.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l12.010";
+                        }
+                        public static class L13
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l13.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l13.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l13.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l13.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l13.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l13.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l13.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l13.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l13.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l13.010";
+                        }
+                        public static class L14
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l14.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l14.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l14.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l14.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l14.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l14.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l14.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l14.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l14.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l14.010";
+                        }
+                        public static class L15
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l15.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l15.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l15.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l15.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l15.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l15.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l15.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l15.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l15.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l15.010";
+                        }
+                        public static class L16
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l16.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l16.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l16.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l16.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l16.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l16.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l16.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l16.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l16.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l16.010";
+                        }
+                        public static class L17
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l17.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l17.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l17.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l17.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l17.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l17.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l17.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l17.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l17.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l17.010";
+                        }
+                        public static class L18
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l18.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l18.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l18.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l18.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l18.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l18.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l18.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l18.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l18.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l18.010";
+                        }
+                        public static class L19
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l19.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l19.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l19.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l19.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l19.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l19.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l19.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l19.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l19.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l19.010";
+                        }
+                        public static class L20
+                        {
+                            public const string _001 = "Dialogue.dlg.warehouse.upgrade.l20.001";
+                            public const string _002 = "Dialogue.dlg.warehouse.upgrade.l20.002";
+                            public const string _003 = "Dialogue.dlg.warehouse.upgrade.l20.003";
+                            public const string _004 = "Dialogue.dlg.warehouse.upgrade.l20.004";
+                            public const string _005 = "Dialogue.dlg.warehouse.upgrade.l20.005";
+                            public const string _006 = "Dialogue.dlg.warehouse.upgrade.l20.006";
+                            public const string _007 = "Dialogue.dlg.warehouse.upgrade.l20.007";
+                            public const string _008 = "Dialogue.dlg.warehouse.upgrade.l20.008";
+                            public const string _009 = "Dialogue.dlg.warehouse.upgrade.l20.009";
+                            public const string _010 = "Dialogue.dlg.warehouse.upgrade.l20.010";
+                        }
+                    }
+                }
+                public static class WaterExtractor
+                {
+                    public static class Build
+                    {
+                        public const string _001 = "Dialogue.dlg.water_extractor.build.001";
+                        public const string _002 = "Dialogue.dlg.water_extractor.build.002";
+                        public const string _003 = "Dialogue.dlg.water_extractor.build.003";
+                        public const string _004 = "Dialogue.dlg.water_extractor.build.004";
+                        public const string _005 = "Dialogue.dlg.water_extractor.build.005";
+                        public const string _006 = "Dialogue.dlg.water_extractor.build.006";
+                        public const string _007 = "Dialogue.dlg.water_extractor.build.007";
+                        public const string _008 = "Dialogue.dlg.water_extractor.build.008";
+                        public const string _009 = "Dialogue.dlg.water_extractor.build.009";
+                        public const string _010 = "Dialogue.dlg.water_extractor.build.010";
+                    }
+                    public static class Dismantle
+                    {
+                        public const string _001 = "Dialogue.dlg.water_extractor.dismantle.001";
+                        public const string _002 = "Dialogue.dlg.water_extractor.dismantle.002";
+                        public const string _003 = "Dialogue.dlg.water_extractor.dismantle.003";
+                        public const string _004 = "Dialogue.dlg.water_extractor.dismantle.004";
+                        public const string _005 = "Dialogue.dlg.water_extractor.dismantle.005";
+                        public const string _006 = "Dialogue.dlg.water_extractor.dismantle.006";
+                        public const string _007 = "Dialogue.dlg.water_extractor.dismantle.007";
+                        public const string _008 = "Dialogue.dlg.water_extractor.dismantle.008";
+                        public const string _009 = "Dialogue.dlg.water_extractor.dismantle.009";
+                        public const string _010 = "Dialogue.dlg.water_extractor.dismantle.010";
+                    }
+                    public static class Upgrade
+                    {
+                        public static class L02
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l02.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l02.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l02.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l02.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l02.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l02.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l02.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l02.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l02.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l02.010";
+                        }
+                        public static class L03
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l03.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l03.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l03.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l03.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l03.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l03.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l03.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l03.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l03.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l03.010";
+                        }
+                        public static class L04
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l04.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l04.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l04.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l04.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l04.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l04.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l04.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l04.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l04.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l04.010";
+                        }
+                        public static class L05
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l05.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l05.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l05.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l05.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l05.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l05.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l05.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l05.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l05.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l05.010";
+                        }
+                        public static class L06
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l06.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l06.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l06.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l06.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l06.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l06.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l06.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l06.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l06.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l06.010";
+                        }
+                        public static class L07
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l07.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l07.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l07.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l07.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l07.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l07.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l07.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l07.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l07.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l07.010";
+                        }
+                        public static class L08
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l08.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l08.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l08.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l08.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l08.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l08.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l08.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l08.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l08.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l08.010";
+                        }
+                        public static class L09
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l09.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l09.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l09.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l09.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l09.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l09.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l09.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l09.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l09.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l09.010";
+                        }
+                        public static class L10
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l10.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l10.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l10.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l10.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l10.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l10.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l10.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l10.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l10.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l10.010";
+                        }
+                        public static class L11
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l11.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l11.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l11.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l11.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l11.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l11.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l11.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l11.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l11.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l11.010";
+                        }
+                        public static class L12
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l12.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l12.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l12.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l12.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l12.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l12.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l12.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l12.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l12.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l12.010";
+                        }
+                        public static class L13
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l13.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l13.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l13.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l13.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l13.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l13.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l13.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l13.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l13.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l13.010";
+                        }
+                        public static class L14
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l14.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l14.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l14.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l14.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l14.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l14.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l14.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l14.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l14.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l14.010";
+                        }
+                        public static class L15
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l15.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l15.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l15.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l15.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l15.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l15.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l15.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l15.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l15.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l15.010";
+                        }
+                        public static class L16
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l16.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l16.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l16.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l16.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l16.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l16.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l16.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l16.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l16.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l16.010";
+                        }
+                        public static class L17
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l17.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l17.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l17.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l17.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l17.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l17.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l17.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l17.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l17.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l17.010";
+                        }
+                        public static class L18
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l18.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l18.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l18.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l18.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l18.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l18.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l18.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l18.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l18.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l18.010";
+                        }
+                        public static class L19
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l19.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l19.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l19.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l19.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l19.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l19.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l19.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l19.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l19.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l19.010";
+                        }
+                        public static class L20
+                        {
+                            public const string _001 = "Dialogue.dlg.water_extractor.upgrade.l20.001";
+                            public const string _002 = "Dialogue.dlg.water_extractor.upgrade.l20.002";
+                            public const string _003 = "Dialogue.dlg.water_extractor.upgrade.l20.003";
+                            public const string _004 = "Dialogue.dlg.water_extractor.upgrade.l20.004";
+                            public const string _005 = "Dialogue.dlg.water_extractor.upgrade.l20.005";
+                            public const string _006 = "Dialogue.dlg.water_extractor.upgrade.l20.006";
+                            public const string _007 = "Dialogue.dlg.water_extractor.upgrade.l20.007";
+                            public const string _008 = "Dialogue.dlg.water_extractor.upgrade.l20.008";
+                            public const string _009 = "Dialogue.dlg.water_extractor.upgrade.l20.009";
+                            public const string _010 = "Dialogue.dlg.water_extractor.upgrade.l20.010";
+                        }
+                    }
+                }
+                public static class Workshop
+                {
+                    public static class Build
+                    {
+                        public const string _001 = "Dialogue.dlg.workshop.build.001";
+                        public const string _002 = "Dialogue.dlg.workshop.build.002";
+                        public const string _003 = "Dialogue.dlg.workshop.build.003";
+                        public const string _004 = "Dialogue.dlg.workshop.build.004";
+                        public const string _005 = "Dialogue.dlg.workshop.build.005";
+                        public const string _006 = "Dialogue.dlg.workshop.build.006";
+                        public const string _007 = "Dialogue.dlg.workshop.build.007";
+                        public const string _008 = "Dialogue.dlg.workshop.build.008";
+                        public const string _009 = "Dialogue.dlg.workshop.build.009";
+                        public const string _010 = "Dialogue.dlg.workshop.build.010";
+                    }
+                    public static class Dismantle
+                    {
+                        public const string _001 = "Dialogue.dlg.workshop.dismantle.001";
+                        public const string _002 = "Dialogue.dlg.workshop.dismantle.002";
+                        public const string _003 = "Dialogue.dlg.workshop.dismantle.003";
+                        public const string _004 = "Dialogue.dlg.workshop.dismantle.004";
+                        public const string _005 = "Dialogue.dlg.workshop.dismantle.005";
+                        public const string _006 = "Dialogue.dlg.workshop.dismantle.006";
+                        public const string _007 = "Dialogue.dlg.workshop.dismantle.007";
+                        public const string _008 = "Dialogue.dlg.workshop.dismantle.008";
+                        public const string _009 = "Dialogue.dlg.workshop.dismantle.009";
+                        public const string _010 = "Dialogue.dlg.workshop.dismantle.010";
+                    }
+                    public static class Upgrade
+                    {
+                        public static class L02
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l02.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l02.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l02.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l02.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l02.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l02.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l02.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l02.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l02.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l02.010";
+                        }
+                        public static class L03
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l03.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l03.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l03.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l03.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l03.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l03.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l03.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l03.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l03.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l03.010";
+                        }
+                        public static class L04
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l04.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l04.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l04.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l04.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l04.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l04.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l04.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l04.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l04.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l04.010";
+                        }
+                        public static class L05
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l05.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l05.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l05.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l05.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l05.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l05.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l05.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l05.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l05.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l05.010";
+                        }
+                        public static class L06
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l06.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l06.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l06.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l06.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l06.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l06.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l06.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l06.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l06.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l06.010";
+                        }
+                        public static class L07
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l07.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l07.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l07.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l07.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l07.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l07.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l07.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l07.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l07.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l07.010";
+                        }
+                        public static class L08
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l08.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l08.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l08.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l08.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l08.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l08.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l08.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l08.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l08.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l08.010";
+                        }
+                        public static class L09
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l09.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l09.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l09.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l09.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l09.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l09.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l09.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l09.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l09.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l09.010";
+                        }
+                        public static class L10
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l10.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l10.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l10.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l10.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l10.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l10.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l10.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l10.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l10.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l10.010";
+                        }
+                        public static class L11
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l11.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l11.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l11.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l11.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l11.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l11.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l11.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l11.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l11.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l11.010";
+                        }
+                        public static class L12
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l12.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l12.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l12.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l12.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l12.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l12.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l12.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l12.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l12.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l12.010";
+                        }
+                        public static class L13
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l13.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l13.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l13.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l13.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l13.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l13.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l13.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l13.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l13.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l13.010";
+                        }
+                        public static class L14
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l14.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l14.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l14.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l14.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l14.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l14.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l14.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l14.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l14.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l14.010";
+                        }
+                        public static class L15
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l15.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l15.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l15.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l15.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l15.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l15.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l15.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l15.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l15.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l15.010";
+                        }
+                        public static class L16
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l16.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l16.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l16.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l16.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l16.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l16.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l16.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l16.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l16.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l16.010";
+                        }
+                        public static class L17
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l17.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l17.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l17.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l17.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l17.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l17.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l17.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l17.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l17.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l17.010";
+                        }
+                        public static class L18
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l18.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l18.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l18.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l18.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l18.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l18.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l18.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l18.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l18.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l18.010";
+                        }
+                        public static class L19
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l19.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l19.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l19.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l19.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l19.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l19.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l19.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l19.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l19.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l19.010";
+                        }
+                        public static class L20
+                        {
+                            public const string _001 = "Dialogue.dlg.workshop.upgrade.l20.001";
+                            public const string _002 = "Dialogue.dlg.workshop.upgrade.l20.002";
+                            public const string _003 = "Dialogue.dlg.workshop.upgrade.l20.003";
+                            public const string _004 = "Dialogue.dlg.workshop.upgrade.l20.004";
+                            public const string _005 = "Dialogue.dlg.workshop.upgrade.l20.005";
+                            public const string _006 = "Dialogue.dlg.workshop.upgrade.l20.006";
+                            public const string _007 = "Dialogue.dlg.workshop.upgrade.l20.007";
+                            public const string _008 = "Dialogue.dlg.workshop.upgrade.l20.008";
+                            public const string _009 = "Dialogue.dlg.workshop.upgrade.l20.009";
+                            public const string _010 = "Dialogue.dlg.workshop.upgrade.l20.010";
+                        }
                     }
                 }
             }
@@ -185,6 +2069,15 @@ namespace MadByteLabs.Localization
                 public static class Restoration
                 {
                     public const string _1 = "Dialogue.story.restoration.1";
+                    public const string _10 = "Dialogue.story.restoration.10";
+                    public const string _2 = "Dialogue.story.restoration.2";
+                    public const string _3 = "Dialogue.story.restoration.3";
+                    public const string _4 = "Dialogue.story.restoration.4";
+                    public const string _5 = "Dialogue.story.restoration.5";
+                    public const string _6 = "Dialogue.story.restoration.6";
+                    public const string _7 = "Dialogue.story.restoration.7";
+                    public const string _8 = "Dialogue.story.restoration.8";
+                    public const string _9 = "Dialogue.story.restoration.9";
                 }
             }
         }
@@ -267,11 +2160,14 @@ namespace MadByteLabs.Localization
         public static class Journal
         {
             public const string All = "Journal.all";
+            public const string AtSite = "Journal.at_site";
             public const string Back = "Journal.back";
             public const string BackArchive = "Journal.back_archive";
             public const string Cleared = "Journal.cleared";
             public const string Dismantled = "Journal.dismantled";
             public const string Empty = "Journal.empty";
+            public const string Filter = "Journal.filter";
+            public const string InDistrict = "Journal.in_district";
             public const string Intro = "Journal.intro";
             public const string MessageCount = "Journal.message_count";
             public static class Milestone
@@ -282,11 +2178,13 @@ namespace MadByteLabs.Localization
             }
             public const string NoUnread = "Journal.no_unread";
             public const string Open = "Journal.open";
+            public const string Page = "Journal.page";
             public const string Previous = "Journal.previous";
             public const string Speakers = "Journal.speakers";
             public const string Story = "Journal.story";
             public const string Title = "Journal.title";
             public const string Unread = "Journal.unread";
+            public const string WithLevel = "Journal.with_level";
         }
         public static class Notifications
         {

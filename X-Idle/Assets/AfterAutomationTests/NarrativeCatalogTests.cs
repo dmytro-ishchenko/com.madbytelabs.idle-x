@@ -472,6 +472,35 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(restored.Entries.Single().Portrait, Is.Null);
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void OnlyAChangedSourceRetiresTheSavedCopy(bool changeSource)
+        {
+            var events = new List<NarrativeEvent> { Upgrade(1) };
+            var log = new NarrativeEventLog(events);
+            var selector = DialogueSelector.Create(m_dialogue);
+            var progress = new DialogueProgress();
+            progress.Resolve(selector, events);
+            progress.PrepareJournal(selector, log, events);
+            progress.MarkSaved();
+            var saved = progress.Entries.Single();
+            var snapshot = progress.Snapshot();
+            var line = m_dialogue.Lines.Single(l => l.Id == saved.Id);
+            line.Translations.Single(t => t.Locale == (changeSource ? "en" : "uk")).Text += " (edited)";
+
+            var restored = new DialogueProgress(snapshot);
+            selector = DialogueSelector.Create(m_dialogue);
+            restored.PrepareJournal(selector, log, events);
+            restored.MarkSaved();
+            var entry = restored.Entries.Single();
+            Assert.That(entry.Text, Is.EqualTo(saved.Text));
+            Assert.That(entry.HasCurrentSource, Is.EqualTo(!changeSource));
+            Assert.That(selector.Card(restored.Pending.Single(), events[0]) != null, Is.EqualTo(!changeSource));
+            Assert.That(restored.Read(entry.Id), Is.True);
+            Assert.That(restored.Presented(entry.Id), Is.EqualTo(!changeSource));
+            Assert.That(restored.Read(entry.Id), Is.False);
+        }
+
         [TestCase(1)]
         [TestCase(2)]
         public void LegacyJournalPreferencesDoNotSuppressNewCardsOrReplayArchivedLines(int oldMode)

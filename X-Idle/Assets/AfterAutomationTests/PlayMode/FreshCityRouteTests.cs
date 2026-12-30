@@ -143,29 +143,59 @@ namespace MadByteLabs.After.Automation.Tests
             var stories = RestorationStory.Load();
             Assert.That(pack.Lines.Length, Is.EqualTo(1380));
             Assert.That(stories.Length, Is.EqualTo(10));
-            foreach (var line in pack.Lines.Concat(stories))
+            var init = Loc.InitializeAsync();
+            yield return Until(() => init.IsCompleted, "initialize localization");
+            init.GetAwaiter().GetResult();
+            var original = LocalizationSettings.SelectedLocale;
+            try
             {
-                var person = people[line.SpeakerId];
-                var card = new DialogueCard(line.Id, null, person.Portrait,
-                    person.Names.Single(t => t.Locale == "en").Text, person.Roles.Single(t => t.Locale == "en").Text,
-                    line.Translations.Single(t => t.Locale == "en").Text);
-                view.Show(card);
-                view.Read(1);
-                Assert.That(portrait.sprite, Is.SameAs(person.Portrait), line.Id);
-                Assert.That(portrait.preserveAspect, Is.True);
-                foreach (var label in new[] { message, role, speaker })
+                foreach (string code in new[] { "en", "uk" })
                 {
-                    label.ForceMeshUpdate();
-                    Assert.That(label.isTextOverflowing, Is.False, line.Id);
-                    Assert.That(label.isTextTruncated, Is.False, line.Id);
-                    Assert.That(label.textBounds.size.y, Is.LessThanOrEqualTo(label.rectTransform.rect.height + 1),
-                        line.Id);
+                    LocalizationSettings.SelectedLocale = LocalizationSettings.Instance.GetLocale(code);
+                    foreach (var line in pack.Lines.Concat(stories))
+                    {
+                        var person = people[line.SpeakerId];
+                        var card = new DialogueCard(line.Id, null, person.Portrait, person.Id,
+                            person.Names.Single(t => t.Locale == "en").Text, person.Roles.Single(t => t.Locale == "en").Text,
+                            line.Translations.Single(t => t.Locale == "en").Text);
+                        view.Show(card);
+                        view.Read(1);
+                        string key = "Dialogue." + line.Id;
+                        Assert.That(Loc.HasKey(key), Is.True, key);
+                        Assert.That(message.text, Is.EqualTo(Loc.Get(key)), key);
+                        if (code == "en")
+                        {
+                            Assert.That(message.text, Is.EqualTo(card.Text), key);
+                            Assert.That(speaker.text, Is.EqualTo(card.Speaker), key);
+                            Assert.That(role.text, Is.EqualTo(card.Role), key);
+                        }
+                        else
+                        {
+                            Assert.That(message.text, Is.Not.EqualTo(card.Text), key);
+                            Assert.That(speaker.text, Is.Not.EqualTo(card.Speaker), key);
+                            Assert.That(role.text, Is.Not.EqualTo(card.Role), key);
+                        }
+                        Assert.That(portrait.sprite, Is.SameAs(person.Portrait), line.Id);
+                        Assert.That(portrait.preserveAspect, Is.True);
+                        foreach (var label in new[] { message, role, speaker })
+                        {
+                            label.ForceMeshUpdate();
+                            Assert.That(label.isTextOverflowing, Is.False, line.Id);
+                            Assert.That(label.isTextTruncated, Is.False, line.Id);
+                            Assert.That(label.textBounds.size.y, Is.LessThanOrEqualTo(label.rectTransform.rect.height + 1),
+                                line.Id);
+                        }
+                        if (++count % 50 == 0)
+                            yield return null;
+                    }
                 }
-                if (++count % 50 == 0)
-                    yield return null;
             }
-            view.Hide();
-            Assert.That(count, Is.EqualTo(pack.Lines.Length + stories.Length));
+            finally
+            {
+                LocalizationSettings.SelectedLocale = original;
+                view.Hide();
+            }
+            Assert.That(count, Is.EqualTo(2 * (pack.Lines.Length + stories.Length)));
         }
 
         [UnityTest]
@@ -197,7 +227,8 @@ namespace MadByteLabs.After.Automation.Tests
             yield return Ready("CityCore");
             yield return Until(() => card.gameObject.activeInHierarchy, "resume Marcus after pause");
             Assert.That(journal.Entries.Single().Id, Is.EqualTo(intro.Id));
-            Assert.That(card.Find("Message").GetComponent<TMP_Text>().text, Is.EqualTo(intro.Text));
+            Assert.That(card.Find("Message").GetComponent<TMP_Text>().text,
+                Is.EqualTo(NarrativeText.Line(intro.Id, intro.Text)));
 
             // Measure the hot path separately from text layout, disk checkpoints and the rest of the frame.
             var presenter = Field<DialoguePresenter>(Find<GameUIController>(), "m_dialogue");

@@ -8,7 +8,7 @@ namespace Data.Narrative
     {
         private readonly Dictionary<string, DialogueLine> m_lines;
         private readonly Dictionary<string, NarrativeCharacter> m_cast;
-        private readonly string m_locale;
+        private readonly string m_sourceLocale;
         private readonly Dictionary<string, StoryFact> m_facts;
         private readonly HashSet<string> m_external;
         private readonly ILookup<string, DialogueLine> m_pools;
@@ -36,7 +36,8 @@ namespace Data.Narrative
             foreach (var part in new NarrativeCatalog[] { catalog, catalog.Cast, catalog.Lore })
                 retired.UnionWith(part.RetiredIds ?? Array.Empty<string>());
 
-            m_locale = catalog.Locales[0];
+            // The approved source stays in the save. UI language never participates in selection.
+            m_sourceLocale = catalog.Locales[0];
             m_cast = Approved(catalog.Cast.Characters, retired)
                 .Where(c => c.Portrait && Translated(c.Names) && Translated(c.Roles))
                 .ToDictionary(c => c.Id);
@@ -79,21 +80,41 @@ namespace Data.Narrative
                 id, NarrativeCatalog.CurrentContentVersion, copy);
         }
 
-        private string Local(Translation[] values) => values.First(t => t.Locale == m_locale).Text;
-
-        internal DialogueCard Card(DialogueDecision decision, NarrativeEvent entry, string site = null)
+        private string Local(Translation[] values)
         {
-            bool milestone = RestorationStory.IsLine(decision.LineId);
-            string expectedKey = entry?.EventKey ?? (milestone ? RestorationStory.EventKey : DialogueCatalog.StoryClue);
+            foreach (var value in values)
+                if (value?.Locale == m_sourceLocale)
+                    return value.Text;
+            throw new InvalidOperationException("Missing approved narrative source.");
+        }
+
+        // Old saves carry the approved original but no per-line revision. Never apply a newer
+        // translation or its story flags to an archived copy of a different revision.
+        internal DialogueLine CurrentLine(DialogueDecision decision, NarrativeEvent entry)
+        {
+            string expectedKey = entry?.EventKey ?? (RestorationStory.IsLine(decision.LineId)
+                ? RestorationStory.EventKey : DialogueCatalog.StoryClue);
             if (decision.ContentVersion != NarrativeCatalog.CurrentContentVersion ||
                 !TryGetLine(decision.LineId, out var line) || line.EventKey != expectedKey)
                 return null;
+            if (decision.Copy is { } copy &&
+                (copy.SpeakerId != line.SpeakerId || copy.Text != Local(line.Translations)))
+                return null;
+            return line;
+        }
 
-            if (milestone && decision.Copy is { } copy)
-                return new DialogueCard(line.Id, site, Portrait(copy.SpeakerId), copy.Speaker, copy.Role, copy.Text);
+        internal DialogueCard Card(DialogueDecision decision, NarrativeEvent entry, string site = null)
+        {
+            var line = CurrentLine(decision, entry);
+            if (line == null)
+                return null;
+
+            if (RestorationStory.IsLine(line.Id) && decision.Copy is { } copy)
+                return new DialogueCard(line.Id, site, Portrait(copy.SpeakerId), copy.SpeakerId,
+                    copy.Speaker, copy.Role, copy.Text);
 
             var speaker = m_cast[line.SpeakerId];
-            return new DialogueCard(line.Id, entry?.PlotId, speaker.Portrait,
+            return new DialogueCard(line.Id, entry?.PlotId, speaker.Portrait, speaker.Id,
                 Local(speaker.Names), Local(speaker.Roles), Local(line.Translations));
         }
 
@@ -102,8 +123,7 @@ namespace Data.Narrative
             var card = Card(decision, entry);
             if (card == null)
                 return null;
-            var line = m_lines[decision.LineId];
-            return new JournalText(line.SpeakerId, card.Speaker, card.Role, card.Text);
+            return new JournalText(card.SpeakerId, card.Speaker, card.Role, card.Text);
         }
 
         internal UnityEngine.Sprite Portrait(string speakerId) =>
