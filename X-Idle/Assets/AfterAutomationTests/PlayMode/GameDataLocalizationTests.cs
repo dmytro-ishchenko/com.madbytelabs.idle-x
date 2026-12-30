@@ -64,6 +64,36 @@ namespace MadByteLabs.After.Automation.Tests
             finally { CultureInfo.CurrentCulture = previous; }
         }
 
+        [TestCase("en")]
+        [TestCase("uk")]
+        public void TutorialLabelsMatchTheirTargets(string code)
+        {
+            Select(code);
+            void Check(string instruction, string label)
+            {
+                Assert.That(Loc.HasKey(label), Is.True, label);
+                Assert.That(Loc.Get(instruction), Does.Contain(Loc.Get(label)), instruction);
+            }
+
+            Check(LocKeys.Tutorial.City.Map, LocKeys.Districts.CityCore.Name);
+            Check(LocKeys.Tutorial.City.Enter, LocKeys.Districts.Enter);
+            Check(LocKeys.Tutorial.Power.Choose, LocKeys.Buildings.EnergyFarm.Name);
+            Check(LocKeys.Tutorial.Yard.Choose, LocKeys.Buildings.ScrapYard.Name);
+            Check(LocKeys.Tutorial.Storage.Choose, LocKeys.Buildings.Warehouse.Name);
+            Check(LocKeys.Tutorial.Power.Build, LocKeys.Construction.Build);
+            Check(LocKeys.Tutorial.Yard.Build, LocKeys.Construction.Build);
+            Check(LocKeys.Tutorial.Storage.Build, LocKeys.Construction.Build);
+            Check(LocKeys.Tutorial.Production.Open, LocKeys.Buildings.ScrapYard.Name);
+            Check(LocKeys.Tutorial.Production.Review, LocKeys.Common.Upgrade);
+            Check(LocKeys.Tutorial.Hq.Open, LocKeys.Buildings.MainBuilding.Name);
+            Check(LocKeys.Tutorial.Hq.Review, LocKeys.Common.Upgrade);
+            Check(LocKeys.Tutorial.Menu.Buildings, LocKeys.Hud.Menu.Buildings);
+            Check(LocKeys.Tutorial.Menu.Balance, LocKeys.Hud.Menu.Balance);
+            Check(LocKeys.Tutorial.Work.CancelBody, LocKeys.Common.Cancel);
+            Check(LocKeys.Tutorial.Protocol.Review, LocKeys.Restoration.Delivery.Review);
+            Check(LocKeys.Tutorial.Protocol.Deliver, LocKeys.Restoration.Delivery.Deliver);
+        }
+
         [Test]
         public void CrewAndSlotRewardsHandlePluralForms()
         {

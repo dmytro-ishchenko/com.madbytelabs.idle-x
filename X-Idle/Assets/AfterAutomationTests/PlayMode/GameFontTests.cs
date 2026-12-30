@@ -8,7 +8,7 @@ namespace MadByteLabs.After.Automation.Tests
     public sealed class GameFontTests
     {
         private const string Alphabet = "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюя";
-        private const string Probe = "H9" + Alphabet + "'’ʼ«»–—…№%";
+        private const string Probe = "H9" + Alphabet + "'’ʼ«»–—…№%×";
 
         [Test]
         public void GameFontsRenderUkrainianWithoutReplacingLatinOrDigits()
