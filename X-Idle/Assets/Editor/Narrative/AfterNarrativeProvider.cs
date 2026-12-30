@@ -10,7 +10,7 @@ using UnityEditor;
 
 namespace After.Narrative.Editor
 {
-    public sealed class AfterNarrativeProvider : INarrativeProvider
+    public sealed partial class AfterNarrativeProvider : INarrativeProvider, INarrativeSourceSync
     {
         public string CollectionName => "Dialogue";
 

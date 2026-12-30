@@ -23,6 +23,34 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
+        public void EnglishFallbacksMatchTheDialogueTable()
+        {
+            var release = AssetDatabase.LoadAssetAtPath<DialogueCatalog>("Assets/Resources/Narrative/Dialogue.asset");
+            var dialogue = m_project.Tables.Single(t => t.TableCollectionName == m_index.CollectionName);
+            var staged = release.Lines.ToDictionary(l => l.Id);
+            foreach (var line in m_catalog.Lines.Concat(RestorationStory.Load()))
+            {
+                var entry = dialogue.SharedData.GetEntry(line.Id);
+                string text = TranslationProject.Text(dialogue, entry.Id, "en");
+                Assert.That(line.Translations.Single(t => t.Locale == "en").Text, Is.EqualTo(text), line.Id);
+                if (RestorationStory.IsLine(line.Id)) continue;
+                Assert.That(staged.TryGetValue(line.Id, out var copy), Is.True, line.Id);
+                Assert.That(copy.Translations.Single(t => t.Locale == "en").Text, Is.EqualTo(text), line.Id);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void MismatchedFallbackIsRejectedBeforeRecordingChanges(bool milestone)
+        {
+            var line = milestone ? RestorationStory.Load().First() : m_catalog.Lines.First();
+            var provider = new AfterNarrativeProvider();
+            string original = line.Translations.Single(t => t.Locale == "en").Text;
+            Assert.Throws<System.IO.InvalidDataException>(() => provider.StageEnglishChange(
+                line.Id, original + " conflicting edit", original, _ => Assert.Fail("Unexpected asset mutation")));
+        }
+
+        [Test]
         public void CastUsesEnglishNamesRolesAndAuthoringPortraits()
         {
             var characters = m_project.Tables.Single(t => t.TableCollectionName == "Characters");
