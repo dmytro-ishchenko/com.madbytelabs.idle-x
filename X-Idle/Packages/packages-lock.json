@@ -1,42 +1,47 @@
 {
   "dependencies": {
     "com.madbytelabs.audio-library": {
-      "version": "file:D:/Madbytelabs/com.madbytelabs.audio-library",
+      "version": "git@github.com:Mad-Byte-Labs/com.madbytelabs.audio-library.git",
       "depth": 0,
-      "source": "local",
-      "dependencies": {}
+      "source": "git",
+      "dependencies": {},
+      "hash": "6052d058cfd016d9e30b13156e080a482412d1b7"
     },
     "com.madbytelabs.game-tutorial": {
-      "version": "file:D:/Madbytelabs/com.madbytelabs.game-tutorial",
+      "version": "git@github.com:Mad-Byte-Labs/com.madbytelabs.game-tutorial.git",
       "depth": 0,
-      "source": "local",
+      "source": "git",
       "dependencies": {
         "com.unity.ugui": "2.0.0",
         "com.unity.modules.jsonserialize": "1.0.0"
-      }
+      },
+      "hash": "2e46c516daf77fecff9caa9b4e2c61ad8799ba31"
     },
     "com.madbytelabs.localization": {
-      "version": "file:D:/Madbytelabs/com.madbytelabs.localization",
+      "version": "git@github.com:Mad-Byte-Labs/com.madbytelabs.localization.git",
       "depth": 0,
-      "source": "local",
+      "source": "git",
       "dependencies": {
         "com.unity.modules.localizationruntime": "1.0.0",
         "com.unity.ugui": "2.7.0"
-      }
+      },
+      "hash": "b4b5d93a988e1adedd927f5c1721dd5be2b993a6"
     },
     "com.madbytelabs.narrative-editor": {
-      "version": "file:D:/Madbytelabs/com.madbytelabs.narrative-editor",
+      "version": "git@github.com:Mad-Byte-Labs/com.madbytelabs.narrative-editor.git",
       "depth": 0,
-      "source": "local",
+      "source": "git",
       "dependencies": {
         "com.madbytelabs.localization": "0.3.0"
-      }
+      },
+      "hash": "6ee9b135106c152d3ea231795e19ff7eeba70cc4"
     },
     "com.madbytelabs.prefab-library": {
-      "version": "file:D:/Madbytelabs/com.madbytelabs.prefab-library",
+      "version": "git@github.com:Mad-Byte-Labs/com.madbytelabs.prefab-library.git",
       "depth": 0,
-      "source": "local",
-      "dependencies": {}
+      "source": "git",
+      "dependencies": {},
+      "hash": "4c826201bf9fe04d0ab99bf890fcb66c6a9e0207"
     },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
@@ -193,11 +198,11 @@
       "url": "https://packages.unity.com"
     },
     "com.unity.services.deployment": {
-      "version": "1.8.0",
+      "version": "1.8.1",
       "depth": 1,
       "source": "registry",
       "dependencies": {
-        "com.unity.services.core": "1.19.0",
+        "com.unity.services.core": "1.19.1",
         "com.unity.services.deployment.api": "1.1.3"
       },
       "url": "https://packages.unity.com"
