@@ -22,7 +22,8 @@ namespace UI.Popup.Info
         private static readonly Color Green = new Color32(187, 209, 135, 255);
         private readonly Entry[] m_rows = new Entry[12];
         private readonly Image[] m_steps = new Image[10];
-        private TMP_Text m_heading, m_protocol, m_name, m_hint, m_rewardLabel, m_reward, m_button;
+        private float m_extraHeight;
+        private TMP_Text m_backLabel, m_heading, m_protocol, m_name, m_hint, m_rewardLabel, m_reward, m_button;
         private Image m_icon, m_primary;
         private Button m_back;
         private RestorationHud m_hud;
@@ -87,7 +88,8 @@ namespace UI.Popup.Info
 
         private void Build()
         {
-            m_heading = Label(Panel, "Title", Artwork.Heading, 150, 1368, 600, 110, 72, Cream);
+            m_heading = Label(Panel, "Title", Artwork.Heading, 150, 1368, 600, 110, UiTypography.Title, Cream);
+            PopupHeader.Attach(Panel);
             m_heading.alignment = TextAlignmentOptions.Midline;
             Graphic(Panel, "Rule", null, 48, 1358, 804, 4).color = Gold;
             m_icon = Graphic(Panel, "Emblem", null, 50, 1168, 162, 162);
@@ -109,8 +111,9 @@ namespace UI.Popup.Info
             m_hint.textWrappingMode = TextWrappingModes.Normal;
             var back = Graphic(Panel, "Back", Artwork.Rows, 48, 48, 250, 117);
             back.type = Image.Type.Sliced;
-            var caption = Label(back.transform, "Label", Artwork.Number, 0, 0, 250, 117, 49, Cream);
-            caption.alignment = TextAlignmentOptions.Midline;
+            m_backLabel = Label(back.transform, "Label", Artwork.Number, 0, 0, 250, 117, UiTypography.Action, Cream);
+            m_backLabel.alignment = TextAlignmentOptions.Midline;
+            UiTypography.SingleLine(m_backLabel, UiTypography.Action);
             m_back = Clickable(back);
             m_back.onClick.AddWithSound(() => { m_quote = null; m_feedback = null; Render(m_hud.View); });
             m_primary = Graphic(Panel, "Action", Artwork.Amber, 48, 48, 804, 117);
@@ -203,18 +206,33 @@ namespace UI.Popup.Info
             Heading(Loc.Get(K.Common.ArchiveTitle));
             int count = journal.Entries.Count(entry => entry.Milestone != null);
             Add(new RestorationView.Row(Loc.Get(K.Restoration.Entries), count.ToString(), true, Artwork.BuildingRequirement));
-            LayoutRows();
             m_hint.text = Loc.Get(K.Restoration.Finale);
             SetButtons(Loc.Get(K.Common.Continue), false);
+            LayoutRows();
         }
 
         private void SetButtons(string caption, bool back)
         {
             m_back.gameObject.SetActive(back);
-            m_primary.rectTransform.anchoredPosition = new Vector2(back ? 316 : 48, 48);
-            m_primary.rectTransform.sizeDelta = new Vector2(back ? 536 : 804, 117);
-            m_button.rectTransform.sizeDelta = new Vector2(back ? 500 : 768, 117);
             m_button.text = caption;
+            m_extraHeight = 0;
+            if (back)
+            {
+                UiTypography.SingleLine(m_button, UiTypography.Action);
+                if (AdaptiveActions.Arrange(m_backLabel, m_button, 804, 48, 48))
+                    m_extraHeight = AdaptiveActions.ExtraHeight;
+                m_backLabel.rectTransform.anchoredPosition = new Vector2(20, 0);
+                m_backLabel.rectTransform.sizeDelta = ((RectTransform)m_back.transform).sizeDelta - Vector2.right * 40;
+            }
+            else
+            {
+                UiTypography.ActionLabel(m_button);
+                m_primary.rectTransform.anchoredPosition = new Vector2(48, 48);
+                m_primary.rectTransform.sizeDelta = new Vector2(804, 117);
+            }
+            m_button.rectTransform.sizeDelta = m_primary.rectTransform.sizeDelta - Vector2.right * 36;
+            m_hint.rectTransform.anchoredPosition = new Vector2(52, 175 + m_extraHeight);
+            ((RectTransform)m_reward.transform.parent).anchoredPosition = new Vector2(48, 277 + m_extraHeight);
         }
 
         internal void Render(RestorationView view)
@@ -222,7 +240,7 @@ namespace UI.Popup.Info
             if (view == null) { Close(); return; }
             m_view = view;
             m_rewardLabel.text = Loc.Get(K.Restoration.Reward.Title);
-            m_back.GetComponentInChildren<TMP_Text>(true).text = Loc.Get(K.Common.Back);
+            m_backLabel.text = Loc.Get(K.Common.Back);
             var goal = view.Preview;
             m_heading.text = m_quote == null ? Loc.Get(K.Restoration.Protocol.Title) : Loc.Get(K.Restoration.Delivery.Confirmation);
             m_icon.sprite = view.Icon;
@@ -267,7 +285,7 @@ namespace UI.Popup.Info
 
         private void LayoutRows()
         {
-            float pitch = Mathf.Min(92, 748f / Mathf.Max(1, m_used));
+            float pitch = Mathf.Min(92, (748f - m_extraHeight) / Mathf.Max(1, m_used));
             for (int i = 0; i < m_used; i++)
             {
                 var rect = m_rows[i].Plate.rectTransform;

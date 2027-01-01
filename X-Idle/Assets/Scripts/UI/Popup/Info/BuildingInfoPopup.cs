@@ -46,6 +46,7 @@ namespace UI.Popup.Info
                 m_buildingId = obj.BuildingId;
                 var model = m_data.GetBuildingInfo(m_buildingId);
                 m_data.OnUserResourcesChanged += RefreshCondition;
+                UiTypography.Building(m_name, m_level);
                 m_name.text = UiNames.Building(obj.BuildingType);
                 m_level.text = Loc.Get(K.Common.Level, model.Level);
                 var primaryEffect = model.Effects.Count > 0 ? model.Effects[0] : null;

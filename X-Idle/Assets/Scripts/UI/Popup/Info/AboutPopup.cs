@@ -22,6 +22,8 @@ namespace UI.Popup.Info
         private new void Awake()
         {
             base.Awake();
+            UiTypography.ActionLabel(m_privacyPolicyLabel);
+            UiTypography.ActionLabel(m_supportLabel);
             m_privacyPolicy.onClick.AddWithSound(() => OpenLink(m_template.PrivacyPolicyUrl));
             m_support.onClick.AddWithSound(() => OpenLink(m_template.SupportUrl));
         }

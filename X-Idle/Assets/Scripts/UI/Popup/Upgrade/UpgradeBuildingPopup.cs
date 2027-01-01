@@ -40,6 +40,7 @@ namespace UI.Popup.Upgrade
             var model = upgrade.UpgradeBuildingContext;
             BuildingId = model.Request.BuildingId;
             m_icon.sprite = PopupSprite(model.Icon);
+            UiTypography.Building(m_buildingName, m_levels);
             m_buildingName.text = UiNames.Building(upgrade.BuildingType);
             m_levels.text = Loc.Get(K.Common.Levels, model.Level, model.Level + 1);
             var output = model.OutputModel;

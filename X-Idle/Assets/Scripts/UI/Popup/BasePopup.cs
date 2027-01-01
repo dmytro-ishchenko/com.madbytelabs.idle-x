@@ -74,6 +74,18 @@ namespace UI.Popup
         protected void Awake()
         {
             m_canvasGroup = gameObject.GetComponent<CanvasGroup>();
+            if (UseResponsiveSizing)
+            {
+                PopupHeader.Attach(Panel);
+                if (Panel.Find("Actions") is RectTransform actions)
+                    AdaptiveActions.Attach(actions);
+
+                // Only direct panel actions, excluding list entries, tabs and nested confirmations.
+                foreach (Transform child in Panel)
+                    if (child.TryGetComponent<Button>(out _) && child.childCount == 1 &&
+                        child.GetChild(0).TryGetComponent<TMPro.TMP_Text>(out var label))
+                        UiTypography.ActionLabel(label);
+            }
             foreach (var closeButton in m_closeButtons)
                 closeButton.onClick.AddWithSound(RequestClose);
         }

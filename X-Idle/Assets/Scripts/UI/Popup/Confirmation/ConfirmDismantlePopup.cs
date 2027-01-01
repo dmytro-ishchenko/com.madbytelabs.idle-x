@@ -53,6 +53,7 @@ namespace UI.Popup.Confirmation
         {
             if (context is ShowBuildingContext model)
             {
+                UiTypography.Building(m_name, m_level);
                 m_name.text = UiNames.Building(model.BuildingModel.Template.BuildingContext.BuildingType);
                 m_icon.sprite = PopupSprite(model.BuildingModel.Template.IconWide);
                 m_level.text = Loc.Get(K.Common.Level, model.BuildingModel.Level);

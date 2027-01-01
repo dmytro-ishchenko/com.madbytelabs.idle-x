@@ -37,21 +37,20 @@ namespace UI.Controller
             item.name = type.ToString();
             item.m_menuElement = type;
             item.m_itemIcon.sprite = icon;
-            item.RefreshLabel();
             return item;
         }
 
-        private void OnEnable()
+        internal float RefreshLabel()
         {
-            Loc.LanguageChanged += RefreshLabel;
-            RefreshLabel();
-        }
-
-        private void OnDisable() => Loc.LanguageChanged -= RefreshLabel;
-
-        private void RefreshLabel()
-        {
-            GetComponentInChildren<TMPro.TMP_Text>(true).text = Loc.Get(m_menuElement switch
+            const float left = 105, right = 77;
+            var label = GetComponentInChildren<TMPro.TMP_Text>(true);
+            UiTypography.SingleLine(label, UiTypography.MenuItem);
+            var rect = label.rectTransform;
+            rect.anchorMin = Vector2.up;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(left, -78);
+            rect.offsetMax = new Vector2(-right, -22);
+            label.text = Loc.Get(m_menuElement switch
             {
                 MenuElement.CityOverview => K.Hud.Menu.CityMap,
                 MenuElement.CityInfo => K.Hud.Menu.CityInfo,
@@ -61,6 +60,7 @@ namespace UI.Controller
                 MenuElement.About => K.Hud.Menu.About,
                 _ => throw new System.ArgumentOutOfRangeException()
             });
+            return UiTypography.Width(label) + left + right;
         }
 
         private void Awake()

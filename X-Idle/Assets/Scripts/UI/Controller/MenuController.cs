@@ -82,6 +82,27 @@ namespace UI.Controller
             SetMenuOpen(m_menuToggle.isOn);
         }
 
+        private void OnEnable()
+        {
+            Loc.LanguageChanged += ResizeMenu;
+            ResizeMenu();
+        }
+        private void OnDisable() => Loc.LanguageChanged -= ResizeMenu;
+
+        private void ResizeMenu()
+        {
+            float width = 452;
+            foreach (var item in m_menuElements)
+            {
+                float required = item.RefreshLabel();
+                if (item.gameObject.activeSelf) width = Mathf.Max(width, required + 12);
+            }
+            foreach (var item in m_menuElements)
+                ((RectTransform)item.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            m_menuPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width + 2 * PanelPadding);
+            PositionMenuPanel();
+        }
+
         private void CreateMessageCenter()
         {
             var toggle = (RectTransform)m_menuToggle.transform;
@@ -162,7 +183,7 @@ namespace UI.Controller
             height -= ItemGap;
             m_menuRows.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
             m_menuPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height + 2 * PanelPadding);
-            PositionMenuPanel();
+            ResizeMenu();
         }
 
         private void PositionMenuPanel()

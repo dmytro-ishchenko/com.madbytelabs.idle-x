@@ -31,6 +31,7 @@ namespace UI.Popup.Select
             if (context is ShowBuildingContext model)
             {
                 BuildingId = model.BuildingModel.Id;
+                UiTypography.Building(m_name, m_level);
                 m_name.text = UiNames.Building(model.BuildingModel.Template.BuildingContext.BuildingType);
                 m_level.text = Loc.Get(K.Common.Level, model.BuildingModel.Level);
                 m_buildingImage.sprite = PopupSprite(model.BuildingModel.Template.IconWide);

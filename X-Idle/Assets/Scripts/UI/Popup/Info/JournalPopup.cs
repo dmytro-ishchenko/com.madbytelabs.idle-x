@@ -87,7 +87,8 @@ namespace UI.Popup.Info
 
         private void Build()
         {
-            m_title = Center(Panel, "Title", Artwork.Heading, 130, 1268, 640, 115, 94, Cream);
+            m_title = Center(Panel, "Title", Artwork.Heading, 130, 1268, 640, 115, UiTypography.Title, Cream);
+            PopupHeader.Attach(Panel);
             Graphic(Panel, "Rule", null, 48, 1250, 804, 4).color = Gold;
             m_list = Pane("Entries");
             m_detail = Pane("Detail");

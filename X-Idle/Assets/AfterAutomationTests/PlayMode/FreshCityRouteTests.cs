@@ -908,7 +908,7 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(buildings.GetComponentInChildren<ScrollRect>().content.rect.height, Is.GreaterThan(0));
                 Click(expanded[1], "m_button");
                 Assert.That(confirm.gameObject.activeInHierarchy, Is.True);
-                Assert.That(Field<TMP_Text>(confirm, "m_buildingName").text, Is.EqualTo(Building(BuildingType.MainBuilding).Template.Name));
+                Assert.That(Field<TMP_Text>(confirm, "m_buildingName").text, Is.EqualTo(UiNames.Building(BuildingType.MainBuilding)));
                 Click(confirm, attempt == 0 ? "m_cancel" : "m_close");
                 Assert.That(confirm.gameObject.activeSelf, Is.False);
                 Assert.That(buildings.IsActive, Is.True);
@@ -967,7 +967,7 @@ namespace MadByteLabs.After.Automation.Tests
             Click(producers[1], "m_button");
             var visit = balance.GetComponentInChildren<GoToBuildingPopup>();
             Assert.That(visit, Is.Not.Null);
-            Assert.That(Field<TMP_Text>(visit, "m_buildingName").text, Is.EqualTo(farm.Name));
+            Assert.That(Field<TMP_Text>(visit, "m_buildingName").text, Is.EqualTo(UiNames.Building(BuildingType.EnergyFarm)));
             Click(visit, "m_cancel");
             m_popups.CloseAllPopups();
         }
@@ -2196,10 +2196,11 @@ namespace MadByteLabs.After.Automation.Tests
                 yield return new WaitForSecondsRealtime(.45f);
                 var action = panel.Find("Action");
                 var caption = action.Find("Label").GetComponent<TMP_Text>();
-                Assert.That(caption.text, Is.EqualTo("Review delivery"));
+                Assert.That(caption.text, Is.EqualTo(Loc.Get(LocKeys.Restoration.Delivery.Review)));
                 TapTarget(action);
+                CheckHeader(panel);
                 AssertProtocolFits(panel);
-                Assert.That(caption.text, Is.EqualTo("Deliver"));
+                Assert.That(caption.text, Is.EqualTo(Loc.Get(LocKeys.Restoration.Delivery.Deliver)));
                 Assert.That(panel.GetComponentsInChildren<TMP_Text>().Select(label => label.text),
                     Does.Contain("820  →  120").And.Contain("930  →  130"));
                 TapTarget(panel.Find("Back"));
@@ -2211,13 +2212,13 @@ namespace MadByteLabs.After.Automation.Tests
                 Assert.That(m_data.Restoration.ObjectiveId, Is.EqualTo("6"));
                 m_data.UserResources.SetGameResource(GameResourceType.Parts, 820);
                 m_data.UserResources.InvokeUpdateResources();
-                yield return Until(() => caption.text == "Review delivery", "recover delivery stock");
+                yield return Until(() => caption.text == Loc.Get(LocKeys.Restoration.Delivery.Review), "recover delivery stock");
                 TapTarget(action);
                 TapTarget(action);
                 Assert.That(Stock(GameResourceType.Parts), Is.EqualTo(120));
                 Assert.That(Stock(GameResourceType.Food), Is.EqualTo(130));
                 Assert.That(m_data.Restoration, Is.Null);
-                Assert.That(caption.text, Is.EqualTo("Continue"));
+                Assert.That(caption.text, Is.EqualTo(Loc.Get(LocKeys.Common.Continue)));
                 TapTarget(action);
                 yield return Ready("Map");
                 yield return null;
