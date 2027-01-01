@@ -5,6 +5,9 @@ namespace UI
 {
     internal static class UiTypography
     {
+        internal const float Metric = 44f;
+        internal const float Body = 40f;
+        internal const float Section = 46f;
         internal const float Title = 60f;
         internal const float Action = 52f;
         internal const float MenuItem = 40f;
@@ -21,13 +24,14 @@ namespace UI
 
         internal static void ActionLabel(TMP_Text label) => FitLine(label, 46, Action);
 
-        internal static void Building(TMP_Text name, TMP_Text level)
+        internal static void Paragraph(TMP_Text label)
         {
-            FitLine(name, 42, 56);
-            FitLine(level, 38, 48);
+            SingleLine(label, Body);
+            label.textWrappingMode = TextWrappingModes.Normal;
+            label.alignment = TextAlignmentOptions.Center;
         }
 
-        private static void FitLine(TMP_Text label, float minimum, float maximum)
+        internal static void FitLine(TMP_Text label, float minimum, float maximum)
         {
             SingleLine(label, maximum);
             label.fontSizeMin = minimum;

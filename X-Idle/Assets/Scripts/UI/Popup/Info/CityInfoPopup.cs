@@ -50,6 +50,7 @@ namespace UI.Popup.Info
             BuildingModel headquarters = m_data.UserBuildings.FirstOrDefault(building =>
                 building.DistrictOwner == DistrictName.CityCore &&
                 building.Template.BuildingContext.BuildingType == BuildingType.MainBuilding);
+            UiTypography.SingleLine(m_headquartersLevel, UiTypography.Metric);
             m_headquartersLevel.text = headquarters == null
                 ? UiFormat.Unavailable
                 : Loc.Get(K.Common.Level, headquarters.Level);

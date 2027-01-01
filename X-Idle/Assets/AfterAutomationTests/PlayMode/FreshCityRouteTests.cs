@@ -2050,6 +2050,7 @@ namespace MadByteLabs.After.Automation.Tests
                         var english = new RestorationView(m_data, null, preview);
                         popup.Render(english);
                         AssertProtocolFits(panel);
+                        CheckRewardSpacing(panel);
                         Assert.That(panel.Find("Name").GetComponent<TMP_Text>().text, Is.EqualTo(goal.Title));
                         Assert.That(panel.Find("Reward/Value").GetComponent<TMP_Text>().text, Is.Not.Empty);
 
@@ -2057,6 +2058,7 @@ namespace MadByteLabs.After.Automation.Tests
                         var ukrainian = new RestorationView(m_data, null, preview);
                         popup.Render(ukrainian);
                         AssertProtocolFits(panel);
+                        CheckRewardSpacing(panel);
                         Assert.That(panel.Find("Name").GetComponent<TMP_Text>().text, Is.Not.Empty.And.Not.EqualTo(goal.Title));
                         Assert.That(ukrainian.Kind, Is.EqualTo(english.Kind));
                         Assert.That(ukrainian.Target, Is.SameAs(english.Target));

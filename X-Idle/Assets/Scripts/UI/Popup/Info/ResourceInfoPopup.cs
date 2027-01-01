@@ -20,6 +20,13 @@ namespace UI.Popup.Info
         [SerializeField] private TMP_Text m_capacityLabel;
         [SerializeField] private GameObject m_usageBlock;
 
+        private static void FitMetric(TMP_Text value)
+        {
+            foreach (Transform child in value.transform.parent)
+                if (child.TryGetComponent<TMP_Text>(out var caption) && caption != value)
+                    InfoElement.FitRow(caption, value);
+        }
+
         public override void Show(IShowPopupContext context, Action complete = null)
         {
             if (context is ShowResourceInfoContext showContext)
@@ -46,6 +53,11 @@ namespace UI.Popup.Info
                 m_capacityLabel.text =
                     UiFormat.Progress(UiFormat.Compact(model.CurrentAmount), UiFormat.Compact(model.StorageCapacity));
 
+                UiTypography.Paragraph(m_resourceDescription);
+                m_resourceDescription.GetComponent<LayoutElement>().preferredHeight = -1;
+                FitMetric(m_productionLabel);
+                FitMetric(m_capacityLabel);
+                if (m_usageBlock.activeSelf) FitMetric(m_useLabel);
                 base.Show(context, complete);
             }
         }

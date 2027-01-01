@@ -22,7 +22,6 @@ namespace UI.Popup.Info
         private static readonly Color Green = new Color32(187, 209, 135, 255);
         private readonly Entry[] m_rows = new Entry[12];
         private readonly Image[] m_steps = new Image[10];
-        private float m_extraHeight;
         private TMP_Text m_backLabel, m_heading, m_protocol, m_name, m_hint, m_rewardLabel, m_reward, m_button;
         private Image m_icon, m_primary;
         private Button m_back;
@@ -101,14 +100,15 @@ namespace UI.Popup.Info
                 m_steps[i] = Graphic(Panel, "Stage" + i, null, 234 + 61 * i, 1168, 54, 12);
             for (int i = 0; i < m_rows.Length; i++)
                 m_rows[i] = new Entry(Panel, Artwork, i);
-            var prize = Graphic(Panel, "Reward", Artwork.Rows, 48, 277, 804, 116);
+            var prize = Graphic(Panel, "Reward", Artwork.Rows, 48, 0, 804, 0);
             prize.type = Image.Type.Sliced;
-            m_rewardLabel = Label(prize.transform, "Label", Artwork.Heading, 20, 0, 184, 116, 45, Gold);
-            m_reward = Label(prize.transform, "Value", Artwork.Number, 195, 6, 588, 104, 42, Cream);
-            m_reward.textWrappingMode = TextWrappingModes.Normal;
-            m_hint = Label(Panel, "Hint", Artwork.Body, 52, 175, 796, 98, 38, Cream);
-            m_hint.alignment = TextAlignmentOptions.Midline;
-            m_hint.textWrappingMode = TextWrappingModes.Normal;
+            m_rewardLabel = Label(prize.transform, "Label", Artwork.Heading, 24, 0, 756, 64, UiTypography.Section, Gold);
+            UiTypography.SingleLine(m_rewardLabel, UiTypography.Section);
+            m_reward = Label(prize.transform, "Value", Artwork.Number, 24, 14, 756, 0, UiTypography.Body, Cream);
+            UiTypography.Paragraph(m_reward);
+            m_reward.alignment = TextAlignmentOptions.Left;
+            m_hint = Label(Panel, "Hint", Artwork.Body, 52, 0, 796, 0, UiTypography.Body, Cream);
+            UiTypography.Paragraph(m_hint);
             var back = Graphic(Panel, "Back", Artwork.Rows, 48, 48, 250, 117);
             back.type = Image.Type.Sliced;
             m_backLabel = Label(back.transform, "Label", Artwork.Number, 0, 0, 250, 117, UiTypography.Action, Cream);
@@ -208,19 +208,18 @@ namespace UI.Popup.Info
             Add(new RestorationView.Row(Loc.Get(K.Restoration.Entries), count.ToString(), true, Artwork.BuildingRequirement));
             m_hint.text = Loc.Get(K.Restoration.Finale);
             SetButtons(Loc.Get(K.Common.Continue), false);
-            LayoutRows();
         }
 
         private void SetButtons(string caption, bool back)
         {
             m_back.gameObject.SetActive(back);
             m_button.text = caption;
-            m_extraHeight = 0;
+            float extraHeight = 0;
             if (back)
             {
                 UiTypography.SingleLine(m_button, UiTypography.Action);
                 if (AdaptiveActions.Arrange(m_backLabel, m_button, 804, 48, 48))
-                    m_extraHeight = AdaptiveActions.ExtraHeight;
+                    extraHeight = AdaptiveActions.ExtraHeight;
                 m_backLabel.rectTransform.anchoredPosition = new Vector2(20, 0);
                 m_backLabel.rectTransform.sizeDelta = ((RectTransform)m_back.transform).sizeDelta - Vector2.right * 40;
             }
@@ -231,8 +230,7 @@ namespace UI.Popup.Info
                 m_primary.rectTransform.sizeDelta = new Vector2(804, 117);
             }
             m_button.rectTransform.sizeDelta = m_primary.rectTransform.sizeDelta - Vector2.right * 36;
-            m_hint.rectTransform.anchoredPosition = new Vector2(52, 175 + m_extraHeight);
-            ((RectTransform)m_reward.transform.parent).anchoredPosition = new Vector2(48, 277 + m_extraHeight);
+            LayoutRows(185 + extraHeight);
         }
 
         internal void Render(RestorationView view)
@@ -280,12 +278,27 @@ namespace UI.Popup.Info
                     Loc.Get(K.Restoration.Delivery.Part);
                 SetButtons(m_quote.CompletesObjective ? Loc.Get(K.Restoration.Delivery.Deliver) : Loc.Get(K.Restoration.Delivery.Contribute), true);
             }
-            LayoutRows();
         }
 
-        private void LayoutRows()
+        private static float FitHeight(TMP_Text label)
         {
-            float pitch = Mathf.Min(92, (748f - m_extraHeight) / Mathf.Max(1, m_used));
+            var rect = label.rectTransform;
+            float height = Mathf.Ceil(label.GetPreferredValues(rect.rect.width, Mathf.Infinity).y) + 4;
+            rect.sizeDelta = new Vector2(rect.sizeDelta.x, height);
+            return height;
+        }
+
+        private void LayoutRows(float hintBottom)
+        {
+            // Work upwards from the buttons. Only the remaining space belongs to the checklist.
+            m_hint.rectTransform.anchoredPosition = new Vector2(52, hintBottom);
+            var prize = (RectTransform)RewardTarget;
+            prize.anchoredPosition = new Vector2(48, hintBottom + FitHeight(m_hint) + 20);
+            float headingBottom = 14 + FitHeight(m_reward);
+            m_rewardLabel.rectTransform.anchoredPosition = new Vector2(24, headingBottom);
+            prize.sizeDelta = new Vector2(804, headingBottom + FitHeight(m_rewardLabel) + 12);
+            float available = 1150 - prize.anchoredPosition.y - prize.rect.height - 16;
+            float pitch = Mathf.Min(92, available / Mathf.Max(1, m_used));
             for (int i = 0; i < m_used; i++)
             {
                 var rect = m_rows[i].Plate.rectTransform;

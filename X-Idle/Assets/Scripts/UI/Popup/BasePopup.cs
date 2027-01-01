@@ -77,6 +77,7 @@ namespace UI.Popup
             if (UseResponsiveSizing)
             {
                 PopupHeader.Attach(Panel);
+                SectionHeader.AttachAll(Panel);
                 if (Panel.Find("Actions") is RectTransform actions)
                     AdaptiveActions.Attach(actions);
 
