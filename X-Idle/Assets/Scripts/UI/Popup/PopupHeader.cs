@@ -41,12 +41,13 @@ namespace UI.Popup
             var rect = title.rectTransform;
             rect.pivot = Vector2.one * .5f;
             rect.anchorMin = rect.anchorMax = row ? rect.pivot : new Vector2(.5f, 1);
-            rect.sizeDelta = new Vector2(TitleWidth, 110);
+            title.textWrappingMode = TextWrappingModes.Normal;
+            rect.sizeDelta = new Vector2(TitleWidth, row ? 110 : 156);
             if (row)
-            {
-                title.textWrappingMode = TextWrappingModes.Normal;
                 title.RegisterDirtyLayoutCallback(header.FitRow);
-            }
+            else
+                // Fit two lines above the fixed divider without changing the title font size.
+                title.lineSpacing = -42;
             header.Resize();
         }
 

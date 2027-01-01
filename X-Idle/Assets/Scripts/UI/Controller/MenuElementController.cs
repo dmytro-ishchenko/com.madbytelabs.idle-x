@@ -40,7 +40,7 @@ namespace UI.Controller
             return item;
         }
 
-        internal float RefreshLabel()
+        internal void RefreshLabel()
         {
             const float left = 105, right = 77;
             var label = GetComponentInChildren<TMPro.TMP_Text>(true);
@@ -60,7 +60,12 @@ namespace UI.Controller
                 MenuElement.About => K.Hud.Menu.About,
                 _ => throw new System.ArgumentOutOfRangeException()
             });
-            return UiTypography.Width(label) + left + right;
+        }
+
+        internal float RequiredWidth()
+        {
+            var label = GetComponentInChildren<TMPro.TMP_Text>(true);
+            return UiTypography.Width(label) - label.rectTransform.sizeDelta.x;
         }
 
         private void Awake()

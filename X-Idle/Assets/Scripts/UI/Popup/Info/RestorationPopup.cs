@@ -214,8 +214,13 @@ namespace UI.Popup.Info
         {
             m_back.gameObject.SetActive(back);
             m_button.text = caption;
+            FitContent();
+        }
+
+        internal void FitContent()
+        {
             float extraHeight = 0;
-            if (back)
+            if (m_back.gameObject.activeSelf)
             {
                 UiTypography.SingleLine(m_button, UiTypography.Action);
                 if (AdaptiveActions.Arrange(m_backLabel, m_button, 804, 48, 48))

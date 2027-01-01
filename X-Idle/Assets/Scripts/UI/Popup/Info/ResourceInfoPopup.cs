@@ -20,6 +20,13 @@ namespace UI.Popup.Info
         [SerializeField] private TMP_Text m_capacityLabel;
         [SerializeField] private GameObject m_usageBlock;
 
+        internal void FitMetrics()
+        {
+            FitMetric(m_productionLabel);
+            FitMetric(m_capacityLabel);
+            if (m_usageBlock.activeSelf) FitMetric(m_useLabel);
+        }
+
         private static void FitMetric(TMP_Text value)
         {
             foreach (Transform child in value.transform.parent)
@@ -55,9 +62,7 @@ namespace UI.Popup.Info
 
                 UiTypography.Paragraph(m_resourceDescription);
                 m_resourceDescription.GetComponent<LayoutElement>().preferredHeight = -1;
-                FitMetric(m_productionLabel);
-                FitMetric(m_capacityLabel);
-                if (m_usageBlock.activeSelf) FitMetric(m_useLabel);
+                FitMetrics();
                 base.Show(context, complete);
             }
         }

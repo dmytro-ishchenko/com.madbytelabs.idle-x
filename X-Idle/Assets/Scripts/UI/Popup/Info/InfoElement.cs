@@ -27,13 +27,20 @@ namespace UI.Popup.Info
         // The parent vertical layout can then use the actual wrapped height.
         internal static void FitRow(TMP_Text name, TMP_Text value)
         {
+            FitAmount(value);
+            UiTypography.Paragraph(name);
+            name.alignment = TextAlignmentOptions.Left;
+            FitHeightToText(name.transform.parent);
+        }
+
+        internal void FitAmount() => FitAmount(m_value);
+
+        private static void FitAmount(TMP_Text value)
+        {
             UiTypography.SingleLine(value, UiTypography.Metric);
             var amount = value.GetComponent<LayoutElement>();
             amount.minWidth = amount.preferredWidth = string.IsNullOrEmpty(value.text)
                 ? 0 : UiTypography.Width(value) + 6;
-            UiTypography.Paragraph(name);
-            name.alignment = TextAlignmentOptions.Left;
-            FitHeightToText(name.transform.parent);
         }
 
         internal static void FitHeightToText(Transform row)

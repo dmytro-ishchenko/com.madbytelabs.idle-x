@@ -28,7 +28,8 @@ namespace UI.Popup
             name.alignment = TextAlignmentOptions.Center;
             name.textWrappingMode = TextWrappingModes.Normal;
             var title = name.GetComponent<LayoutElement>();
-            title.minHeight = title.preferredHeight = 98;
+            title.minHeight = 98;
+            title.preferredHeight = -1;
             var badge = level.transform.parent.GetComponentInParent<LayoutElement>(true);
             badge.minHeight = badge.preferredHeight = 90;
         }

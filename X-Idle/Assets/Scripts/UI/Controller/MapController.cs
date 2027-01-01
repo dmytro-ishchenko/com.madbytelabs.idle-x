@@ -189,7 +189,7 @@ namespace UI.Controller
             {
                 if (m_lastText == m_label.text) return;
                 m_lastText = m_label.text;
-                float width = Mathf.Clamp(UiTypography.Width(m_label) + 48, 200, 340);
+                float width = Mathf.Clamp(UiTypography.Width(m_label) + 48, 200, 440);
                 ((RectTransform)Button.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
                 m_label.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width - 40);
             }

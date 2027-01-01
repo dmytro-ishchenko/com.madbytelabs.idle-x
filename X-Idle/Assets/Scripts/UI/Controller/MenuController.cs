@@ -91,12 +91,15 @@ namespace UI.Controller
 
         private void ResizeMenu()
         {
+            foreach (var item in m_menuElements) item.RefreshLabel();
+            FitLabels();
+        }
+
+        internal void FitLabels()
+        {
             float width = 452;
             foreach (var item in m_menuElements)
-            {
-                float required = item.RefreshLabel();
-                if (item.gameObject.activeSelf) width = Mathf.Max(width, required + 12);
-            }
+                if (item.gameObject.activeSelf) width = Mathf.Max(width, item.RequiredWidth() + 12);
             foreach (var item in m_menuElements)
                 ((RectTransform)item.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
             m_menuPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width + 2 * PanelPadding);
