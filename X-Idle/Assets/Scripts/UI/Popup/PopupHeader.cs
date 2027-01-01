@@ -11,6 +11,7 @@ namespace UI.Popup
     internal sealed class PopupHeader : MonoBehaviour
     {
         private const float DesignWidth = 1000;
+        private const float TitleOffsetDown = 5f;
         // Reserve the close target (62 + 50) and a 14-unit gap on both sides.
         private const float TitleWidth = DesignWidth - 2 * (62 + 50 + 14);
         private RectTransform m_panel, m_close;
@@ -62,7 +63,8 @@ namespace UI.Popup
             if (scale <= 0 || Mathf.Approximately(m_scale, scale)) return;
             m_scale = scale;
             Title.rectTransform.localScale = Vector3.one * scale;
-            Title.rectTransform.anchoredPosition = m_row ? Vector2.zero : Vector2.down * (87 * scale);
+            float centerFromAnchor = m_row ? 0f : 87f;
+            Title.rectTransform.anchoredPosition = Vector2.down * ((centerFromAnchor + TitleOffsetDown) * scale);
             m_close.anchorMin = m_close.anchorMax = Vector2.one;
             m_close.pivot = Vector2.one * .5f;
             m_close.sizeDelta = Vector2.one * 100;

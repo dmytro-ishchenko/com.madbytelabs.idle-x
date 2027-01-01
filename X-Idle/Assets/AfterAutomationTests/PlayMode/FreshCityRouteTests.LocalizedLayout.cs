@@ -153,7 +153,10 @@ namespace MadByteLabs.After.Automation.Tests
             var label = header.Title;
             Assert.That(label.font, Is.SameAs(UI.Config.UIConfig.Instance.TutorialArtwork.Heading));
             CheckLine(label, UiTypography.Title);
-            var title = WorldRect(label.rectTransform);
+            var rect = label.rectTransform;
+            float expectedY = panel.Find("Header") ? -5f : -92f;
+            Assert.That(rect.anchoredPosition.y / rect.localScale.y, Is.EqualTo(expectedY).Within(.01f), label.text);
+            var title = WorldRect(rect);
             var close = WorldRect((RectTransform)panel.Find("Close"));
             Assert.That(title.xMax, Is.LessThan(close.xMin), label.text);
             Assert.That(title.center.x, Is.EqualTo(WorldRect(panel).center.x).Within(1), label.text);
