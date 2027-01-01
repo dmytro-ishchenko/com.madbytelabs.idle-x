@@ -1,0 +1,112 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19402, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: Offline_en
+  m_EditorClassIdentifier: UnityEngine.dll::Unity.Localization.ResourceTable
+  m_LocaleCode: en
+  m_SharedData: {fileID: 11400000, guid: 6230016ade2bd774dbfad559ff52916a, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_Entries:
+  - rid: 4711108952775983155
+  - rid: 4711108952775983156
+  - rid: 4711108953058312490
+  - rid: 4711108953058312491
+  - rid: 4711108953058312492
+  - rid: 4711108953058312493
+  - rid: 4711108953058312494
+  - rid: 4711108953058312495
+  - rid: 4711108953058312496
+  - rid: 4711108953058312497
+  - rid: 6106654624759939072
+  references:
+    version: 2
+    RefIds:
+    - rid: 4711108952775983155
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 3275472896
+        m_Metadata:
+          m_Items: []
+        m_Value: OFFLINE REPORT
+    - rid: 4711108952775983156
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 3275472897
+        m_Metadata:
+          m_Items: []
+        m_Value: Time away
+    - rid: 4711108953058312490
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 4484591501312
+        m_Metadata:
+          m_Items: []
+        m_Value: RESOURCES GAINED
+    - rid: 4711108953058312491
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 4484591501313
+        m_Metadata:
+          m_Items: []
+        m_Value: STORAGE
+    - rid: 4711108953058312492
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 4484591501314
+        m_Metadata:
+          m_Items: []
+        m_Value: No resources gained
+    - rid: 4711108953058312493
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 4484591501315
+        m_Metadata:
+          m_Items: []
+        m_Value: CITY WORK
+    - rid: 4711108953058312494
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 4484591501316
+        m_Metadata:
+          m_Items: []
+        m_Value: 'Restoration
+
+          <size=80%>{0}</size>'
+    - rid: 4711108953058312495
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 4484591501317
+        m_Metadata:
+          m_Items: []
+        m_Value: Complete
+    - rid: 4711108953058312496
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 4484591501318
+        m_Metadata:
+          m_Items: []
+        m_Value: Cleared
+    - rid: 4711108953058312497
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 4484591501319
+        m_Metadata:
+          m_Items: []
+        m_Value: Started
+    - rid: 6106654624759939072
+      type: {class: StringEntry, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_KeyId: 586339590819840
+        m_Metadata:
+          m_Items: []
+        m_Value: "{0} <size=80%>\xB7 {1}</size>"

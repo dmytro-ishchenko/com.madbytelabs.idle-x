@@ -1,7 +1,11 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Collections.Generic;
+using Data.Model;
 using Data.Model.Popup;
-using Data.Utility;
+using UI.Config;
+using UI.Controller;
 using TMPro;
 using UI.Event.Context;
 using UI.Popup.Info;
@@ -17,6 +21,8 @@ namespace UI.Popup.Offline
         [SerializeField] private BlockModel m_storageBlock;
         [SerializeField] private GameObject m_storageDivider;
 
+        private BlockModel m_workBlock;
+        private GameObject m_workDivider;
         private readonly List<InfoElement> m_views = new();
 
         public override void Show(IShowPopupContext context, Action complete = null)
@@ -41,13 +47,16 @@ namespace UI.Popup.Offline
         {
             ClearPopup();
             long seconds = model.Time;
-            m_timeLabel.text = $"{seconds / 3600:00}:{seconds / 60 % 60:00}:{seconds % 60:00}";
+            m_timeLabel.text = UiFormat.Clock(seconds, alwaysShowHours: true);
+
+            m_resourcesBlock.Panel.transform.Find("Heading").GetComponentInChildren<TMP_Text>(true).text = Loc.Get(K.Offline.Gained);
+            PopulateWork(model);
 
             foreach (var entry in model.ResourceRewardModels)
-                AddRow(m_resourcesBlock, entry.Icon, entry.ResourceName, $"+{DataUtility.ValueToString(entry.Amount)}");
+                AddRow(m_resourcesBlock, entry.Icon, UiNames.Resource(entry.ResourceType), UiFormat.Gain(entry.Amount));
 
             if (model.ResourceRewardModels.Count == 0)
-                AddRow(m_resourcesBlock, null, "No resources gained", string.Empty);
+                AddRow(m_resourcesBlock, null, Loc.Get(K.Offline.Empty), string.Empty);
 
             bool hasStorage = model.Storage.Count != 0;
             m_storageBlock.Panel.SetActive(hasStorage);
@@ -55,11 +64,51 @@ namespace UI.Popup.Offline
                 m_storageDivider.SetActive(hasStorage);
             foreach (var entry in model.Storage)
             {
-                string amount = DataUtility.ValueToString(entry.Amount);
-                string capacity = DataUtility.ValueToString(entry.Capacity);
-                AddRow(m_storageBlock, entry.Icon, entry.ResourceName, $"{amount} / {capacity}");
+                string amount = UiFormat.Compact(entry.Amount);
+                string capacity = UiFormat.Compact(entry.Capacity);
+                AddRow(m_storageBlock, entry.Icon, UiNames.Resource(entry.ResourceType), UiFormat.Progress(amount, capacity));
             }
         }
+
+        private void PopulateWork(OfflineReward model)
+        {
+            bool show = model.CompletedJobs.Count > 0 || model.StartedJobs.Count > 0 ||
+                        model.CompletedObjectives.Count > 0;
+            if (show && m_workBlock == null)
+            {
+                // Reuse the report's existing responsive section before binding its resource rows.
+                var source = m_resourcesBlock.Panel.transform;
+                var panel = Instantiate(source.gameObject, source.parent);
+                panel.name = "City Work";
+                panel.transform.SetSiblingIndex(source.GetSiblingIndex());
+                var row = panel.GetComponentInChildren<InfoElement>(true);
+                m_workBlock = new BlockModel { Root = row.transform.parent, Panel = panel, ResourceSource = row };
+                m_workDivider = Instantiate(m_storageDivider, source.parent);
+                m_workDivider.transform.SetSiblingIndex(source.GetSiblingIndex());
+            }
+            if (m_workBlock == null)
+                return;
+
+            m_workBlock.Panel.transform.Find("Heading").GetComponentInChildren<TMP_Text>(true).text = Loc.Get(K.Offline.Work);
+            m_workBlock.Panel.SetActive(show);
+            m_workDivider.SetActive(show);
+            foreach (var objectiveId in model.CompletedObjectives)
+                AddRow(m_workBlock, UIConfig.Instance.TutorialArtwork.BuildingRequirement,
+                    Loc.Get(K.Offline.Restoration, UiNames.Objective(objectiveId)), Loc.Get(K.Offline.Complete));
+            foreach (var job in model.CompletedJobs)
+                AddWork(job, job.Kind switch
+                {
+                    ConstructionJobKind.Upgrade => Loc.Get(K.Common.Upgraded),
+                    ConstructionJobKind.ClearRubble => Loc.Get(K.Offline.Cleared),
+                    _ => Loc.Get(K.Common.Built)
+                });
+            foreach (var job in model.StartedJobs)
+                AddWork(job, Loc.Get(K.Offline.Started));
+        }
+
+        private void AddWork(ConstructionJob job, string result) =>
+            AddRow(m_workBlock, UIConfig.Instance.WorkIcon(job.Kind),
+                Loc.Get(K.Offline.JobLocation, WorkDisplay.Title(job), WorkDisplay.District(job)), result);
 
         public override void Close(Action complete = null)
         {

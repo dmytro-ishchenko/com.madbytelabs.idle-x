@@ -1,8 +1,9 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Collections.Generic;
 using Data.Enum;
 using Data.Model;
-using Data.Utility;
 using UnityEngine;
 
 namespace UI.Popup.Info
@@ -46,11 +47,12 @@ namespace UI.Popup.Info
             m_balance.Begin();
             foreach (var item in balances)
             {
-                var magnitude = DataUtility.ValueToString(Math.Abs(item.Net));
-                var sign = magnitude == "0" ? "" : item.Net > 0 ? "+" : "-";
-                var color = sign == "" ? m_neutral : item.Net > 0 ? m_gain : m_loss;
-                m_balance.Add(item.Name, sign + magnitude, PopupSprite(item.Icon), color: color,
-                    storage: $"{DataUtility.ValueToString(item.Stored)} / {DataUtility.ValueToString(item.Capacity)}");
+                bool neutral = !float.IsFinite(item.Net) || Math.Round(item.Net) == 0;
+                var amount = neutral ? UiFormat.Compact(Math.Abs(item.Net)) :
+                    item.Net > 0 ? UiFormat.Gain(item.Net) : UiFormat.Loss(-item.Net);
+                var color = neutral ? m_neutral : item.Net > 0 ? m_gain : m_loss;
+                m_balance.Add(UiNames.Resource(item.Type), amount, PopupSprite(item.Icon), color: color,
+                    storage: UiFormat.Progress(UiFormat.Compact(item.Stored), UiFormat.Compact(item.Capacity)));
             }
             m_balance.Finish();
             FinishRows();
@@ -73,7 +75,8 @@ namespace UI.Popup.Info
                     limit = entry.Limit;
                     if (limit == RateLimit.Input) break;
                 }
-                section.Add(item.Name, $"{Rates(flow.Actual, flow.Target)}   {(open ? "−" : "+")}", PopupSprite(item.Icon), () =>
+                section.Add(UiNames.Resource(item.Type),
+                    UiFormat.Group(Rates(flow.Actual, flow.Target), open), PopupSprite(item.Icon), () =>
                 {
                     m_expanded = open ? null : key;
                     Refresh(m_data.UserResources);
@@ -96,7 +99,7 @@ namespace UI.Popup.Info
         };
 
         private static string Rates(float actual, float target) =>
-            $"{DataUtility.ValueToString(actual)} / {DataUtility.ValueToString(target)}";
+            UiFormat.Progress(UiFormat.Compact(actual), UiFormat.Compact(target));
     }
 
     internal static class ProductionStatus
@@ -105,9 +108,9 @@ namespace UI.Popup.Info
 
         internal static string Label(RateLimit limit, bool stopped) => limit switch
         {
-            RateLimit.Input => stopped ? "Missing input" : "Input shortage",
-            RateLimit.Storage => stopped ? "Storage full" : "Storage limited",
-            _ => "Running"
+            RateLimit.Input => stopped ? Loc.Get(K.Resources.Balance.Missing) : Loc.Get(K.Resources.Balance.Shortage),
+            RateLimit.Storage => stopped ? Loc.Get(K.Resources.Balance.Full) : Loc.Get(K.Resources.Balance.Limited),
+            _ => Loc.Get(K.Resources.Balance.Running)
         };
     }
 }

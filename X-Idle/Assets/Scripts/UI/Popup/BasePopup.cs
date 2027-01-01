@@ -2,6 +2,8 @@ using Sound;
 using System;
 using Common.Pattern.BobbleEvent;
 using UI.Controller;
+using UI.Config;
+using static UI.Controller.DialogueWidgets;
 using UnityEngine;
 using UnityEngine.UI;
 using DG.Tweening;
@@ -20,19 +22,80 @@ namespace UI.Popup
         [SerializeField] private Button[] m_closeButtons;
         private CanvasGroup m_canvasGroup;
         private Vector2 m_targetPosition = Vector2.zero;
+        private Vector2? m_tutorialRange;
         protected virtual bool UseResponsiveSizing => true;
         public Node Node { get; } = new();
         public event Action OnCloseRequest;
 
+        internal static T CreatePanel<T>(Transform before, string name, float height) where T : BasePopup
+        {
+            var root = DialogueWidgets.Node(before.parent, name, 0, 0, 0, 0);
+            root.SetSiblingIndex(before.GetSiblingIndex());
+            root.gameObject.SetActive(false);
+            root.anchorMax = Vector2.one;
+            root.pivot = Vector2.one * .5f;
+            var group = root.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = 0;
+            group.interactable = group.blocksRaycasts = false;
+            var popup = root.gameObject.AddComponent<T>();
+            var art = UIConfig.Instance.TutorialArtwork;
+            var dimmer = Graphic(root, "Background", null, 0, 0, 0, 0);
+            dimmer.rectTransform.anchorMax = Vector2.one;
+            dimmer.rectTransform.pivot = Vector2.one * .5f;
+            dimmer.color = new Color32(11, 8, 5, 140);
+            var frame = Graphic(root, "Panel", art.Frame, 0, 0, 900, height);
+            frame.type = Image.Type.Sliced;
+            frame.raycastTarget = true;
+            var panel = frame.rectTransform;
+            panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.one * .5f;
+            var close = Graphic(panel, "Close", null, 764, height - 136, 120, 120);
+            close.color = Color.clear;
+            Graphic(close.transform, "Cross", art.Close, 36, 36, 48, 48).preserveAspect = true;
+            popup.Configure(panel, art, Clickable(dimmer), Clickable(close));
+            root.gameObject.SetActive(true);
+            return popup;
+        }
+
+        protected static Button Clickable(Image plate)
+        {
+            plate.raycastTarget = true;
+            var button = plate.gameObject.AddComponent<Button>();
+            button.targetGraphic = plate;
+            return button;
+        }
+
+        protected void Configure(RectTransform panel, PopupArtwork artwork, params Button[] closeButtons)
+        {
+            m_openContext = new OpenContext { RectTransform = panel, OpenDirection = Direction.Up };
+            m_artwork = artwork;
+            m_closeButtons = closeButtons;
+        }
+
         protected void Awake()
         {
             m_canvasGroup = gameObject.GetComponent<CanvasGroup>();
+            if (UseResponsiveSizing)
+            {
+                PopupHeader.Attach(Panel);
+                SectionHeader.AttachAll(Panel);
+                if (Panel.Find("Actions") is RectTransform actions)
+                    AdaptiveActions.Attach(actions);
+
+                // Only direct panel actions, excluding list entries, tabs and nested confirmations.
+                foreach (Transform child in Panel)
+                    if (child.TryGetComponent<Button>(out _) && child.childCount == 1 &&
+                        child.GetChild(0).TryGetComponent<TMPro.TMP_Text>(out var label))
+                        UiTypography.ActionLabel(label);
+            }
             foreach (var closeButton in m_closeButtons)
-                closeButton.onClick.AddWithSound(() => { OnCloseRequest?.Invoke(); });
+                closeButton.onClick.AddWithSound(RequestClose);
         }
+
+        protected virtual void RequestClose() => OnCloseRequest?.Invoke();
 
         public bool IsActive => m_canvasGroup.interactable;
         internal RectTransform Panel => m_openContext.RectTransform;
+        internal Vector2 RestingPosition => m_targetPosition;
 
         public virtual void Show(IShowPopupContext context, Action complete = null)
         {
@@ -56,6 +119,23 @@ namespace UI.Popup
                 ApplyResponsiveSize();
         }
 
+        // Normalized to the safe area. Keep the space until close, even if a timed hint expires.
+        internal void FitBelowTutorial(float bottom, float top)
+        {
+            var range = new Vector2(bottom, top);
+            if (!IsActive || top <= bottom || m_tutorialRange == range) return;
+            m_tutorialRange = range;
+            ApplyResponsiveSize();
+        }
+
+        private void SetPanelAnchor(float y)
+        {
+            // The entry tween owns anchoredPosition. Move its origin instead of changing its destination.
+            if (Panel.anchorMin.y == y && Panel.anchorMax.y == y) return;
+            Panel.anchorMin = new Vector2(Panel.anchorMin.x, y);
+            Panel.anchorMax = new Vector2(Panel.anchorMax.x, y);
+        }
+
         private void ApplyResponsiveSize()
         {
             if (!UseResponsiveSizing || m_openContext.RectTransform == null)
@@ -67,6 +147,13 @@ namespace UI.Popup
                 return;
 
             float scale = CalculateResponsiveScale(viewport.rect.size, panel.rect.size);
+            if (m_tutorialRange is Vector2 range && panel.rect.height > 0 && viewport.rect.height > 0)
+            {
+                float height = panel.rect.height / viewport.rect.height;
+                scale = Mathf.Min(scale, (range.y - range.x) / height);
+                float half = height * scale * .5f;
+                SetPanelAnchor(Mathf.Clamp(.5f, range.x + half, range.y - half));
+            }
             Vector3 targetScale = new Vector3(scale, scale, 1f);
             if (panel.localScale != targetScale)
                 panel.localScale = targetScale;
@@ -191,6 +278,11 @@ namespace UI.Popup
 
         protected void EnablePopup(bool enable, bool interactable = true)
         {
+            if (!enable && m_tutorialRange.HasValue)
+            {
+                m_tutorialRange = null;
+                SetPanelAnchor(.5f);
+            }
             m_canvasGroup.alpha = enable ? 1 : 0;
             m_canvasGroup.blocksRaycasts = enable;
             m_canvasGroup.interactable = enable && interactable;

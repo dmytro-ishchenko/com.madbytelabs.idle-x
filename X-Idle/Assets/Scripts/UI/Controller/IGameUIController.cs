@@ -14,7 +14,8 @@ namespace UI.Controller
         void BindTutorial(IApplicationData data, DistrictName? district, Transform cityTarget);
         void SetMapMode(RectTransform mapDivider);
         void UpdateUserInfo(UserResources resources);
-        void InitPlaceHoldersView(IReadOnlyDictionary<string, PlaceholderModel> userPlaceHolderData, IApplicationData data);
+        void InitPlaceHoldersView(IReadOnlyDictionary<string, PlaceholderModel> userPlaceHolderData, IApplicationData data,
+            System.Action openQueue);
         void UpdatePlaceHoldersView(PlaceholderModel model);
 
         void Pause();

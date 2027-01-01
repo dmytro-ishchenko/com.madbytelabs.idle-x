@@ -1,15 +1,15 @@
+using Data.Enum;
 using UnityEngine;
 
 namespace Data.Model.Popup
 {
     public struct ResourceInfoContext : IPopupContext
     {
-        public ResourceInfoContext(string resourceName, Sprite resourceIcon, string resourceDescription, string productionBuildingName, Sprite productionBuildingIcon, float currentProduction, float currentAmount, float storageCapacity, float currentUse)
+        public ResourceInfoContext(GameResourceType resourceType, Sprite resourceIcon, BuildingType producer, Sprite productionBuildingIcon, float currentProduction, float currentAmount, float storageCapacity, float currentUse)
         {
-            ResourceName = resourceName;
+            ResourceType = resourceType;
             ResourceIcon = resourceIcon;
-            ResourceDescription = resourceDescription;
-            ProductionBuildingName = productionBuildingName;
+            Producer = producer;
             ProductionBuildingIcon = productionBuildingIcon;
             CurrentProduction = currentProduction;
             StorageCapacity = storageCapacity;
@@ -17,10 +17,9 @@ namespace Data.Model.Popup
             CurrentAmount = currentAmount;
         }
 
-        public string ResourceName { get; }
+        public GameResourceType ResourceType { get; }
         public Sprite ResourceIcon { get; }
-        public string ResourceDescription { get; }
-        public string ProductionBuildingName { get; }
+        public BuildingType Producer { get; }
         public Sprite ProductionBuildingIcon { get; }
         public float CurrentProduction { get; }
         public float CurrentUse { get; }

@@ -27,7 +27,7 @@ namespace UI.Popup.Info
             m_itemCount = m_childCount = 0;
         }
 
-        internal void Add(string title, string value, Sprite icon, Action click = null,
+        internal BuildingListRow Add(string title, string value, Sprite icon, Action click = null,
             bool child = false, string storage = null, Color? color = null)
         {
             int position = m_itemCount + m_childCount;
@@ -43,6 +43,7 @@ namespace UI.Popup.Info
             if (row.transform.GetSiblingIndex() != position)
                 row.transform.SetSiblingIndex(position);
             row.Bind(title, value, icon, click, position == 0, storage, color);
+            return row;
         }
 
         internal void Finish()

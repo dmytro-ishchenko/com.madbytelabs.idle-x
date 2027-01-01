@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using UI.Enum;
 
@@ -10,13 +12,13 @@ namespace UI.Event.Context
         }
 
         public ShowCurtainsContext(PopupType popupType, float time, bool immediately, Action<CurtainsState> onStateChanged,
-            string message = "Loading city…", bool holdForNavigation = false, float? revealTime = null)
+            string message = null, bool holdForNavigation = false, float? revealTime = null)
         {
             Time = time;
             OnStateChanged = onStateChanged;
             PopupType = popupType;
             Immediately = immediately;
-            Message = message;
+            Message = message ?? Loc.Get(K.Hud.Loading);
             HoldForNavigation = holdForNavigation;
             RevealTime = revealTime;
         }

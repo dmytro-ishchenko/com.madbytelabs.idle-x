@@ -1,3 +1,4 @@
+using MadByteLabs.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using Data;
@@ -5,7 +6,7 @@ using Data.Enum;
 using Data.Interface;
 using Data.Model;
 using Data.Persistent;
-using Data.Utility;
+using GameEnvironment.View;
 using MadByteLabs.Tutorial;
 using UI.Config;
 using UI.Controller;
@@ -26,14 +27,32 @@ namespace UI.Tutorial
         private const float WaitHintSeconds = 10f;
         private const float PopupHintSeconds = 7f;
         private const string Focus = "focus";
-        private static readonly TutorialStep BuildingsHint = new("menu.buildings",
-            "Menu  ›  <color=#FFBF4A>Buildings</color>\nGo to any building in any district.", Focus);
-        private static readonly TutorialStep BalanceHint = new("menu.balance",
-            "Menu  ›  <color=#FFBF4A>Balance</color>\nCompare production and consumption.", Focus);
+        private static readonly TutorialStep BuildingsHint = new("menu.buildings", LocKeys.Tutorial.Menu.Buildings, Focus);
+        private static readonly TutorialStep BalanceHint = new("menu.balance", LocKeys.Tutorial.Menu.Balance, Focus);
+        private static readonly TutorialStep TimerHint = new("work.timer", LocKeys.Tutorial.Work.Timer, Focus);
+        private static readonly TutorialStep SecondCrewHint = new("work.crew2", LocKeys.Tutorial.Work.CrewTwo, Focus);
+        private static readonly TutorialStep ThirdCrewHint = new("work.crew3", LocKeys.Tutorial.Work.CrewThree, Focus);
+        private static readonly TutorialStep QueueUnlockedHint = new("work.queue", LocKeys.Tutorial.Work.QueueUnlocked, Focus);
+        private static readonly TutorialStep QueueHint = new(QueueUnlockedHint.Id, LocKeys.Tutorial.Work.Queue, Focus);
+        private static readonly TutorialStep QueueInstructions = new(QueueHint.Id, LocKeys.Tutorial.Work.QueueInstructions, Focus);
+        private static readonly TutorialStep NoSlotsHint = new("work.noSlots", LocKeys.Tutorial.Work.NoSlots, Focus);
+        private static readonly TutorialStep NoSlotsInstructions = new(NoSlotsHint.Id, LocKeys.Tutorial.Work.NoSlotsInstructions, Focus);
+        private static readonly TutorialStep QueuedHint = new("work.queued", LocKeys.Tutorial.Work.Queued, Focus);
+        private static readonly TutorialStep CancelHint = new("work.cancel", LocKeys.Tutorial.Work.Cancel, Focus);
+        private static readonly TutorialStep ExpandProtocol = new("protocol.expand", LocKeys.Tutorial.Protocol.Expand, Focus);
+        private static readonly TutorialStep OpenProtocol = new("protocol.open", LocKeys.Tutorial.Protocol.Open, Focus);
+        private static readonly TutorialStep ProtocolReward = new("protocol.reward", LocKeys.Tutorial.Protocol.Reward, Focus);
+        private static readonly TutorialStep ProtocolReady = new("protocol.ready", LocKeys.Tutorial.Protocol.Ready, Focus);
+        private static readonly TutorialStep ReviewDelivery = new("protocol.review", LocKeys.Tutorial.Protocol.Review, Focus);
+        private static readonly TutorialStep ConfirmDelivery = new("protocol.deliver", LocKeys.Tutorial.Protocol.Deliver, Focus);
 
         private readonly HashSet<string> m_facts = new();
         private readonly HashSet<string> m_seenHints = new();
         private TutorialStep m_menuHint;
+        private TutorialStep m_workHint;
+        private TutorialStep m_protocolHint;
+        private RestorationHud m_restoration;
+        private Transform m_workHud;
         private float m_hintDeadline;
         private bool m_menuOpen;
         private IApplicationData m_data;
@@ -52,11 +71,12 @@ namespace UI.Tutorial
         private bool m_dirty;
         private string m_temporaryHint;
         private float m_hideAtSeconds;
-        private string m_cost = string.Empty;
-        private string m_building = string.Empty;
+        private ResourceContextModel m_cost;
+        private BuildingType m_building;
         private Sprite m_buildingIcon;
 
-        internal void Initialize(PopupManager popups, MenuController menu, Transform scrap)
+        internal void Initialize(PopupManager popups, MenuController menu, Transform scrap, Transform workHud,
+            RestorationHud restoration)
         {
             m_sequence = Resources.Load<TutorialSequence>("CityCoreTutorial");
             if (!m_sequence)
@@ -69,6 +89,8 @@ namespace UI.Tutorial
             m_popups = popups;
             m_menu = menu;
             m_scrap = scrap;
+            m_workHud = workHud;
+            m_restoration = restoration;
             m_controller = gameObject.AddComponent<TutorialController>();
             m_controller.PlayOnStart = false;
             m_controller.ResolveText = ResolveText;
@@ -77,6 +99,8 @@ namespace UI.Tutorial
         }
 
         // The HUD refreshes after successful transactions, construction and production ticks.
+        internal bool IsVisible => m_overlay && m_overlay.IsVisible;
+
         internal void Invalidate() => m_dirty = true;
 
         // The HUD is rebound after travel, resume and a full city reset. Read the new save in each case.
@@ -93,6 +117,9 @@ namespace UI.Tutorial
             m_camera = district.HasValue ? Camera.main : null;
             m_temporaryHint = null;
             m_menuHint = null;
+            m_workHint = null;
+            m_protocolHint = null;
+            m_overlay.Hide();
             m_dirty = true;
             m_facts.Clear();
             m_controller.Pause(true);
@@ -102,29 +129,36 @@ namespace UI.Tutorial
         private void Update()
         {
             var runner = m_controller.Runner;
-            if (runner == null || runner.Status == TutorialStatus.Skipped ||
-                (runner.Status == TutorialStatus.Completed && m_menuHint == null && m_seenHints.Count == 2))
+            if (runner == null || runner.Status == TutorialStatus.Skipped)
             {
                 return;
             }
 
             var popup = m_popups.ActivePopup;
+            // Folding the HUD or reviewing a delivery changes the target without changing the popup.
+            if (runner.Status == TutorialStatus.Completed && m_menuHint == null && m_workHint == null &&
+                ShowProtocolHint(popup))
+                return;
+
             var selection = popup is CreateBuildingPopup create ? create.Selection : null;
             bool hidden = m_data.AppStatus != AppStatus.Running ||
                 (popup && popup is not (DistrictInfoPopup or CreateBuildingPopup or
-                    SelectBuildingPopup or UpgradeBuildingPopup));
+                    SelectBuildingPopup or UpgradeBuildingPopup or WorkQueuePopup));
             if (m_temporaryHint != null && m_controller.Runner.Current?.Id == m_temporaryHint &&
                 Time.unscaledTime >= m_hideAtSeconds)
             {
                 m_dirty = true;
             }
 
-            bool expired = m_menuHint != null && Time.unscaledTime >= m_hintDeadline;
+            bool expired = (m_menuHint != null || m_workHint != null) && Time.unscaledTime >= m_hintDeadline;
             if (!m_dirty && !expired && m_menuOpen == m_menu.IsOpen && hidden == m_hidden &&
                 m_popup == popup && m_selection == selection)
             {
                 return;
             }
+
+            if (m_workHint != null && (expired || hidden || m_menu.IsOpen || m_popup != popup))
+                DismissWorkHint();
 
             m_dirty = false;
             m_popup = popup;
@@ -135,11 +169,15 @@ namespace UI.Tutorial
             if (m_menuHint != null && (expired || hidden || popup))
                 DismissMenuHint();
 
+            if (!hidden && !m_menuOpen && m_menuHint == null && (!popup || popup is WorkQueuePopup) &&
+                ShowWorkHint(popup as WorkQueuePopup))
+                return;
+
             // Menu hints can appear after the City Core introduction has finished.
             if (!hidden && !popup && ShowMenuHint())
                 return;
 
-            if (hidden || m_menuOpen)
+            if (hidden || m_menuOpen || popup is WorkQueuePopup)
             {
                 m_controller.Pause(true);
                 return;
@@ -153,7 +191,7 @@ namespace UI.Tutorial
             var (hint, target) = Evaluate();
             if (target && target.gameObject.activeInHierarchy && ShouldShow(hint))
             {
-                m_overlay.SetContext(m_popup?.Panel, GetIcon(hint, target));
+                m_overlay.SetContext(GetIcon(hint, target), m_popup);
                 m_controller.Register(Focus, target);
                 m_facts.Add(hint);
             }
@@ -166,25 +204,89 @@ namespace UI.Tutorial
             {
                 m_controller.Refresh();
             }
+
+            if (runner.Status == TutorialStatus.Completed)
+                ShowProtocolHint(popup);
+        }
+
+        private TutorialStep NextProtocolHint(BasePopup popup)
+        {
+            // Goals 01 and 02 introduce automatic rewards and the first manual delivery.
+            var view = m_restoration.View;
+            if (view == null || view.Preview.Step > 2 || m_menu.IsOpen ||
+                m_data.AppStatus != AppStatus.Running)
+                return null;
+
+            if (popup is RestorationPopup { CanDeliver: true }) return ConfirmDelivery;
+            if (m_seenHints.Contains(ConfirmDelivery.Id)) return null;
+
+            if (popup is RestorationPopup panel)
+            {
+                if (panel.CanReview) return ReviewDelivery;
+                return panel.ShowingChecklist ? ProtocolReward : null;
+            }
+
+            if (popup || m_district != DistrictName.CityCore || m_seenHints.Contains(ReviewDelivery.Id))
+                return null;
+            if (view.Review) return ProtocolReady;
+            if (m_seenHints.Contains(ProtocolReward.Id)) return null;
+            if (m_restoration.TutorialTarget != m_restoration.Root) return OpenProtocol;
+            return m_seenHints.Contains(OpenProtocol.Id) ? null : ExpandProtocol;
+        }
+
+        private bool ShowProtocolHint(BasePopup popup)
+        {
+            var hint = NextProtocolHint(popup);
+            if (m_protocolHint != null)
+            {
+                if (hint == m_protocolHint && Time.unscaledTime < m_hintDeadline)
+                {
+                    if (!popup && m_controller.FindTarget(Focus) != m_restoration.TutorialTarget)
+                        FocusProtocol(m_restoration.TutorialTarget, null);
+                    return true;
+                }
+                DismissProtocolHint();
+            }
+            if (hint == null || m_seenHints.Contains(hint.Id)) return false;
+
+            var panel = popup as RestorationPopup;
+            var target = panel ? (hint == ProtocolReward ? panel.RewardTarget : panel.ActionTarget)
+                : m_restoration.TutorialTarget;
+            FocusProtocol(target, panel);
+            m_protocolHint = hint;
+            m_hintDeadline = Time.unscaledTime + (panel ? PopupHintSeconds : WaitHintSeconds);
+            m_overlay.ShowHint(hint, DismissProtocolHint);
+            RememberHint(hint);
+            return true;
+        }
+
+        private void FocusProtocol(Transform target, RestorationPopup panel)
+        {
+            m_controller.Register(Focus, target);
+            // A side arrow beside the expanded task would cover the fold button.
+            m_overlay.SetContext(m_restoration.View.Icon, panel, showPointer: panel || target == m_restoration.Root);
+        }
+
+        private void DismissProtocolHint()
+        {
+            m_protocolHint = null;
+            m_overlay.Hide();
+            m_dirty = true;
+        }
+
+        private TutorialStep NextMenuHint()
+        {
+            if (!m_seenHints.Contains(BuildingsHint.Id) && m_district == DistrictName.Ironworks &&
+                m_data.UserBuildingsData.GetBuiltGroups(m_data.UserPlaceHolderData)
+                    .Any(group => group.Any(building => building.DistrictOwner == DistrictName.Ironworks)))
+                return BuildingsHint;
+
+            return !m_seenHints.Contains(BalanceHint.Id) && HasTwoEnergyConsumers() ? BalanceHint : null;
         }
 
         private bool ShowMenuHint()
         {
-            var hint = m_menuHint;
-            if (hint == null)
-            {
-                if (!m_seenHints.Contains(BuildingsHint.Id) && m_district == DistrictName.Ironworks &&
-                    m_data.UserBuildingsData.GetBuiltGroups(m_data.UserPlaceHolderData)
-                        .Any(group => group.Any(building => building.DistrictOwner == DistrictName.Ironworks)))
-                {
-                    hint = BuildingsHint;
-                }
-                else if (!m_seenHints.Contains(BalanceHint.Id) && HasTwoEnergyConsumers())
-                {
-                    hint = BalanceHint;
-                }
-            }
-
+            var hint = m_menuHint ?? NextMenuHint();
             if (hint == null)
                 return false;
 
@@ -196,18 +298,97 @@ namespace UI.Tutorial
                 m_controller.Pause(true);
 
             m_controller.Register(Focus, m_menuOpen ? item.Target : m_menu.ToggleTarget);
-            m_overlay.SetContext(m_menuOpen ? m_menu.Panel : null, item.Icon);
+            m_overlay.SetContext(item.Icon, menu: m_menuOpen ? m_menu.Panel : null);
             if (m_menuHint == null)
             {
                 m_menuHint = hint;
                 m_hintDeadline = Time.unscaledTime + WaitHintSeconds;
                 m_overlay.ShowHint(hint, DismissMenuHint);
-                m_seenHints.Add(hint.Id);
-                var key = m_sequence.GetStorageKey(m_controller.Profile);
-                var saved = m_data.Tutorial;
-                SaveProgress(key, saved?.Key == key ? saved.Completed : System.Array.Empty<string>(), false);
+                RememberHint(hint);
             }
             return true;
+        }
+
+        private void RememberHint(TutorialStep hint)
+        {
+            m_seenHints.Add(hint.Id);
+            var key = m_sequence.GetStorageKey(m_controller.Profile);
+            var saved = m_data.Tutorial;
+            SaveProgress(key, saved?.Key == key ? saved.Completed : System.Array.Empty<string>(), false);
+        }
+
+        private TutorialStep NextWorkHint(WorkQueuePopup panel, out TutorialStep queue, out bool queueEnabled)
+        {
+            queueEnabled = m_data.QueueCapacity > 0 || m_data.QueuedJobs.Count > 0;
+            queue = queueEnabled
+                ? (panel ? QueueHint : QueueInstructions)
+                : (panel ? NoSlotsHint : NoSlotsInstructions);
+
+            // Keep an open card until it expires or the state it describes changes.
+            TutorialStep Pending(TutorialStep step) =>
+                step == m_workHint || !m_seenHints.Contains(step.Id) ? step : null;
+
+            if (!m_district.HasValue)
+                return null;
+
+            var earned = m_data.WorkUnlocks;
+            if (earned.Crews == m_data.CrewCount && earned.Crews >= 2)
+            {
+                var crew = Pending(earned.Crews == 3 ? ThirdCrewHint : SecondCrewHint);
+                if (crew != null)
+                    return crew;
+            }
+            if (earned.QueueSlots == 2 && Pending(QueueUnlockedHint) != null)
+                return QueueUnlockedHint;
+
+            bool waiting = m_data.QueuedJobs.Count > 0;
+            if (panel)
+                return Pending(waiting ? CancelHint : queue);
+            if (waiting)
+                return Pending(QueuedHint);
+            if (m_seenHints.Contains(TimerHint.Id) && m_seenHints.Contains(queue.Id) && m_workHint == null)
+                return null;
+            if (!m_data.ActiveJobs.Any(job =>
+                    job.DistrictOwner == m_district && job.DurationMs > BuildingEffects.ShortWorkSeconds * 1000))
+                return null;
+
+            return Pending(TimerHint) ?? Pending(queue);
+        }
+
+        private bool ShowWorkHint(WorkQueuePopup panel)
+        {
+            var hint = NextWorkHint(panel, out var queue, out var queueEnabled);
+            if (hint == null)
+            {
+                if (m_workHint != null)
+                    DismissWorkHint();
+                return false;
+            }
+            if (hint == m_workHint)
+                return true;
+
+            bool crewHint = hint == SecondCrewHint || hint == ThirdCrewHint;
+            var target = panel ? (queueEnabled && !crewHint ? panel.WaitingTarget : panel.CrewsTarget) : m_workHud;
+            if (!target || !target.gameObject.activeInHierarchy)
+                return false;
+
+            m_controller.Pause(true);
+            m_controller.Register(Focus, target);
+            var config = UIConfig.Instance;
+            m_overlay.SetContext(hint == TimerHint ? config.TutorialArtwork.WorkDuration :
+                config.WorkIcon(ConstructionJobKind.Build), panel);
+            m_workHint = hint;
+            m_hintDeadline = Time.unscaledTime + (hint == TimerHint ? 6f : WaitHintSeconds);
+            m_overlay.ShowHint(hint, DismissWorkHint, hint == TimerHint && !m_seenHints.Contains(queue.Id));
+            RememberHint(hint);
+            return true;
+        }
+
+        private void DismissWorkHint()
+        {
+            m_workHint = null;
+            m_overlay.Hide();
+            m_dirty = true;
         }
 
         private bool HasTwoEnergyConsumers()
@@ -367,13 +548,18 @@ namespace UI.Tutorial
                     continue;
                 }
 
+                // A queued building has no BuildingModel until a crew starts it.
+                if (m_data.QueuedJobs.Any(job => job.DistrictOwner == DistrictName.CityCore &&
+                    job.Kind == ConstructionJobKind.Build && job.BuildingTemplateId == template.Id))
+                    return default;
+
                 var requirements = m_data.GetCreateBuildingContext(template);
                 if (!requirements.HasValidCost || !requirements.MeetsRequirements)
                 {
                     return default;
                 }
 
-                m_building = template.Name;
+                m_building = type;
                 m_buildingIcon = template.IconSmall;
                 if (!CanAfford(requirements.Resources))
                 {
@@ -402,7 +588,7 @@ namespace UI.Tutorial
 
         private (string, Transform) Upgrade(string stage, BuildingModel building)
         {
-            if (building == null || building.IsBusy)
+            if (building == null || building.IsBusy || m_data.IsPlotReserved(building.Id))
             {
                 return default;
             }
@@ -432,6 +618,7 @@ namespace UI.Tutorial
 
         private bool CanAfford(IList<ResourceContextModel> costs)
         {
+            m_cost = null;
             if (costs == null || costs.Count == 0)
             {
                 return true;
@@ -439,7 +626,7 @@ namespace UI.Tutorial
 
             foreach (var cost in costs)
             {
-                m_cost = $"{DataUtility.ValueToString(cost.RequireAmount)} {cost.Name}";
+                m_cost = cost;
                 if (cost.Count < cost.RequireAmount)
                 {
                     return false;
@@ -456,7 +643,7 @@ namespace UI.Tutorial
             foreach (var plot in m_data.UserPlaceHolderData.Values)
             {
                 if (plot.DistrictOwner != DistrictName.CityCore || plot.Status != PlaceHolderStatus.Unlocked ||
-                    !plot.Transform || !m_camera)
+                    m_data.IsPlotReserved(plot.Id) || !plot.Transform || !m_camera)
                 {
                     continue;
                 }
@@ -473,8 +660,21 @@ namespace UI.Tutorial
             return best;
         }
 
-        private string ResolveText(string text) =>
-            text.Replace("{cost}", m_cost).Replace("{building}", m_building);
+        private string ResolveText(string key)
+        {
+            if (key == LocKeys.Tutorial.Rebuild)
+                return Loc.Get(key, new Dictionary<string, object> { ["building"] = UiNames.Building(m_building) });
+
+            if (key is LocKeys.Tutorial.Storage.Wait or LocKeys.Tutorial.Storage.BuildBody
+                or LocKeys.Tutorial.Production.Wait or LocKeys.Tutorial.Hq.Wait)
+            {
+                var cost = m_cost == null ? UiFormat.Unavailable : Loc.Get(LocKeys.Common.ResourceAmount,
+                    UiFormat.Compact(m_cost.RequireAmount), UiNames.Resource(m_cost.ResourceType));
+                return Loc.Get(key, new Dictionary<string, object> { ["cost"] = cost });
+            }
+
+            return Loc.Get(key);
+        }
 
         TutorialProgress ITutorialProgressStorage.Load(string key)
         {
@@ -485,7 +685,11 @@ namespace UI.Tutorial
 
             var completed = saved.Completed;
             foreach (var id in completed)
-                if (id == BuildingsHint.Id || id == BalanceHint.Id)
+                if (id == ExpandProtocol.Id || id == OpenProtocol.Id || id == ProtocolReward.Id ||
+                    id == ProtocolReady.Id || id == ReviewDelivery.Id || id == ConfirmDelivery.Id ||
+                    id == BuildingsHint.Id || id == BalanceHint.Id || id == TimerHint.Id ||
+                    id == SecondCrewHint.Id || id == ThirdCrewHint.Id ||
+                    id == QueueHint.Id || id == NoSlotsHint.Id || id == QueuedHint.Id || id == CancelHint.Id)
                     m_seenHints.Add(id);
 
             return new TutorialProgress { completed = completed, skipped = saved.Skipped };

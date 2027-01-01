@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using TMPro;
 using UI.Event.Context;
@@ -36,14 +38,9 @@ namespace UI.Popup.Info
         public override void Show(IShowPopupContext context, Action complete = null)
         {
             var args = (ShowDistrictInfoContext)context;
-            m_title.text = args.District.DistrictName switch
-            {
-                Data.Enum.DistrictName.CityCore => "City Core",
-                Data.Enum.DistrictName.OldTown => "Old Town",
-                _ => args.District.DistrictName.ToString()
-            };
-            m_status.text = args.Enter != null ? "District Available" : args.District.DistrictName ==
-                Data.Enum.DistrictName.Ironworks ? "District Locked" : "District Unavailable";
+            m_title.text = UiNames.District(args.District.DistrictName);
+            m_status.text = args.Enter != null ? Loc.Get(K.Districts.Status.Available) : args.District.DistrictName ==
+                Data.Enum.DistrictName.Ironworks ? Loc.Get(K.Districts.Status.Locked) : Loc.Get(K.Districts.Status.Unavailable);
             m_image.sprite = PopupSprite(args.District.BigIcon);
             if (m_image.sprite != null && m_image.TryGetComponent(out AspectRatioFitter panorama))
                 panorama.aspectRatio = m_image.sprite.rect.width / m_image.sprite.rect.height;

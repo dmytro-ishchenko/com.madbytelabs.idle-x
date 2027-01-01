@@ -3,12 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using Data.ContentLibrary.Templates;
 using Data.Enum;
+using Data.Restoration;
 
 namespace Data.Model
 {
     public class UserBuildingsData
     {
+        internal RestorationEconomy Economy { get; set; }
         private long m_nextCompletionUtcMs = long.MaxValue;
+        internal long NextCompletionUtcMs => m_nextCompletionUtcMs;
         private readonly Dictionary<string, BuildingModel> m_buildingsMap = new();
         private readonly Dictionary<BuildingType, List<BuildingModel>> m_buildingsMapByType = new();
         private readonly Dictionary<GameResourceType, List<BuildingModel>> m_buildingsMapByResourcesType = new();
@@ -29,9 +32,12 @@ namespace Data.Model
             }
         }
 
-        internal void StartUpgrade(BuildingModel building, long nowUtcMs)
+        internal void StartUpgrade(BuildingModel building, long nowUtcMs, int? durationSeconds = null) =>
+            StartWork(building, ConstructionStatus.Upgrading, nowUtcMs, durationSeconds);
+
+        internal void StartWork(BuildingModel building, ConstructionStatus status, long nowUtcMs, int? durationSeconds)
         {
-            building.StartConstruction(ConstructionStatus.Upgrading, nowUtcMs);
+            building.StartConstruction(status, nowUtcMs, durationSeconds);
             m_nextCompletionUtcMs = Math.Min(m_nextCompletionUtcMs, building.CompletesAtUtcMs);
         }
 
@@ -60,7 +66,8 @@ namespace Data.Model
             return changed;
         }
 
-        public void CreateBuilding(DistrictName districtName, string id, BuildingTemplate buildingTemplate, long nowUtcMs)
+        public void CreateBuilding(DistrictName districtName, string id, BuildingTemplate buildingTemplate, long nowUtcMs,
+            int? durationSeconds = null)
         {
             if (m_buildingsMap.TryGetValue(id, out var buildingModel))
             {
@@ -68,7 +75,7 @@ namespace Data.Model
 
                 buildingModel.SerDistrict(districtName);
                 buildingModel.SetTemplate(buildingTemplate);
-                buildingModel.StartConstruction(ConstructionStatus.Building, nowUtcMs);
+                buildingModel.StartConstruction(ConstructionStatus.Building, nowUtcMs, durationSeconds);
 
                 AddBuildingToHelpMaps(buildingModel);
             }

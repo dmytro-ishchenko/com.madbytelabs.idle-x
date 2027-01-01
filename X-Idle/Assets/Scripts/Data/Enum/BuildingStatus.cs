@@ -4,7 +4,8 @@ namespace Data.Enum
     {
         None,
         Building,
-        Upgrading
+        Upgrading,
+        ClearingRubble
     }
 
     public enum BuildingStatus

@@ -1,0 +1,143 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19403, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: Districts Shared Data
+  m_EditorClassIdentifier: UnityEngine.dll::Unity.Localization.SharedTableData
+  m_TableCollectionName: Districts
+  m_TableCollectionNameGuid: f0d8fe1c592c7f24e8a750fadf5910ca
+  m_KeyGenerator:
+    rid: 4711108952775983127
+  m_Entries:
+  - m_Id: 3212558336
+    m_Key: city_core.name
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4501846867968
+    m_Key: title
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4501846867969
+    m_Key: enter
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4501846867970
+    m_Key: required
+    m_Flags: 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4501846867971
+    m_Key: unavailable
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4501846867972
+    m_Key: status.available
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4501846867973
+    m_Key: status.locked
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4501846867974
+    m_Key: status.unavailable
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4501846867975
+    m_Key: northpoint.name
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4501846867976
+    m_Key: ironworks.name
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4501846867977
+    m_Key: old_town.name
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4501846867978
+    m_Key: crossroads.name
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4501846867979
+    m_Key: westgate.name
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4501846867980
+    m_Key: riverside.name
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4501846867981
+    m_Key: ashfield.name
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20064925106176
+    m_Key: ashfield.description
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20064958660608
+    m_Key: city_core.description
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20064958660609
+    m_Key: crossroads.description
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20064962854912
+    m_Key: ironworks.description
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20064962854913
+    m_Key: northpoint.description
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20064962854914
+    m_Key: old_town.description
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20064962854915
+    m_Key: riverside.description
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20064962854916
+    m_Key: westgate.description
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  references:
+    version: 2
+    RefIds:
+    - rid: 4711108952775983127
+      type: {class: DistributedUIDGenerator, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_CustomEpoch: 1798647708707

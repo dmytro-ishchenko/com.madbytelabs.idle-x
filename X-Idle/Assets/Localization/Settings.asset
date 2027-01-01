@@ -1,0 +1,230 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19400, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: Settings
+  m_EditorClassIdentifier: UnityEngine.dll::Unity.Localization.LocalizationSettings
+  m_AvailableLocales:
+  - rid: 4711108952701009923
+  - rid: 4711108952701009925
+  m_ProjectLocaleCode: en
+  m_ResourceDatabase:
+    rid: 4711108952701009920
+  m_StartupSelectors:
+  - rid: 4711108952701009924
+  m_PreferredLoading: 0
+  m_SmartStringsSettings: {fileID: 0}
+  m_PreloadBehavior: 1
+  m_PreloadTables: []
+  m_DeferInitialization: 0
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 4711108952701009920
+      type: {class: ResourceDatabase, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_AssetProvider:
+          m_Providers:
+          - rid: 4711108952701009927
+          m_Selected:
+            rid: -2
+    - rid: 4711108952701009923
+      type: {class: Locale, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_Code: en
+        m_LocaleName: 
+        m_FallbackCode: 
+        m_Enabled: 1
+    - rid: 4711108952701009924
+      type: {class: SystemLocaleSelector, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data: 
+    - rid: 4711108952701009925
+      type: {class: Locale, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_Code: uk
+        m_LocaleName: 
+        m_FallbackCode: en
+        m_Enabled: 1
+    - rid: 4711108952701009927
+      type: {class: ReferencedAssetProvider, ns: Unity.Localization.Providers, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_ByAddress:
+        - key: 0711f3224067cc0468d418ec29832244_en
+          value: {fileID: 11400000, guid: e152767840c65bf4f835663d78709bdb, type: 2}
+        - key: 0711f3224067cc0468d418ec29832244_uk
+          value: {fileID: 11400000, guid: 3d2be770ca01af54781a2f6220885e22, type: 2}
+        - key: 0b6d09c86b4a91e438b990d65e165dc7_en
+          value: {fileID: 11400000, guid: ae934452f23e6cd4a8e629794da2ffdd, type: 2}
+        - key: 0b6d09c86b4a91e438b990d65e165dc7_uk
+          value: {fileID: 11400000, guid: bb48acb2cc0ea18449beeb84be9f32fc, type: 2}
+        - key: 14887c74e94da244fa43e70d7d2aee82_en
+          value: {fileID: 11400000, guid: 88aecf2fed8ae5440b3e772b53bda57c, type: 2}
+        - key: 14887c74e94da244fa43e70d7d2aee82_uk
+          value: {fileID: 11400000, guid: 32a0fb680d0fc9a419b7629f37bceefe, type: 2}
+        - key: 9b15169ff62938a4db182d219f077031_en
+          value: {fileID: 11400000, guid: 446f3b4af9595e74a90fb8ec497fa609, type: 2}
+        - key: 9b15169ff62938a4db182d219f077031_uk
+          value: {fileID: 11400000, guid: 97ea738c363935a458945adc30cbb2b0, type: 2}
+        - key: Buildings_en
+          value: {fileID: 11400000, guid: 3b74c7e4a8f6dad48bc8f29e642100ad, type: 2}
+        - key: Buildings_uk
+          value: {fileID: 11400000, guid: 8d35a6e291d05d24fbdb5b73f3274e8e, type: 2}
+        - key: Characters_en
+          value: {fileID: 11400000, guid: ae934452f23e6cd4a8e629794da2ffdd, type: 2}
+        - key: Characters_uk
+          value: {fileID: 11400000, guid: bb48acb2cc0ea18449beeb84be9f32fc, type: 2}
+        - key: Common_en
+          value: {fileID: 11400000, guid: 446f3b4af9595e74a90fb8ec497fa609, type: 2}
+        - key: Common_uk
+          value: {fileID: 11400000, guid: 97ea738c363935a458945adc30cbb2b0, type: 2}
+        - key: Construction_en
+          value: {fileID: 11400000, guid: 000825f0d40e05247a9a866c2c13274e, type: 2}
+        - key: Construction_uk
+          value: {fileID: 11400000, guid: 5c3860a1c1c699249873af6532fa371a, type: 2}
+        - key: Dialogue_en
+          value: {fileID: 11400000, guid: 6881a13e9a159bb49a7d579f4a0c5da5, type: 2}
+        - key: Dialogue_uk
+          value: {fileID: 11400000, guid: 4844504009edcfd4da926d24bb3868c4, type: 2}
+        - key: Districts_en
+          value: {fileID: 11400000, guid: 0909f28f995e30a4f81ac38faedcedc4, type: 2}
+        - key: Districts_uk
+          value: {fileID: 11400000, guid: 7fed37c821283f343a584d5eb0baeb03, type: 2}
+        - key: Hud_en
+          value: {fileID: 11400000, guid: a3924ee7de988cd48a78922dda4d4756, type: 2}
+        - key: Hud_uk
+          value: {fileID: 11400000, guid: bd2b46d1e108ed94e823f58af338cb07, type: 2}
+        - key: Journal_en
+          value: {fileID: 11400000, guid: 6b0e0d577f916284fba1a4f4efdc61b1, type: 2}
+        - key: Journal_uk
+          value: {fileID: 11400000, guid: 9718c4e9631a8ee49b18ce7639edb69a, type: 2}
+        - key: Notifications_en
+          value: {fileID: 11400000, guid: 8983f833142039a46ae2c0ef1de07832, type: 2}
+        - key: Notifications_uk
+          value: {fileID: 11400000, guid: a97bbac9f4583fd42bc88861cd78a8b2, type: 2}
+        - key: Offline_en
+          value: {fileID: 11400000, guid: 88aecf2fed8ae5440b3e772b53bda57c, type: 2}
+        - key: Offline_uk
+          value: {fileID: 11400000, guid: 32a0fb680d0fc9a419b7629f37bceefe, type: 2}
+        - key: Resources_en
+          value: {fileID: 11400000, guid: 21f295fa4403d2c45adc3bc40b8ca843, type: 2}
+        - key: Resources_uk
+          value: {fileID: 11400000, guid: e6a6b95d989a05842a88adf3904533ce, type: 2}
+        - key: Restoration_en
+          value: {fileID: 11400000, guid: e152767840c65bf4f835663d78709bdb, type: 2}
+        - key: Restoration_uk
+          value: {fileID: 11400000, guid: 3d2be770ca01af54781a2f6220885e22, type: 2}
+        - key: Settings_en
+          value: {fileID: 11400000, guid: b58fe0ef770056444a7a05d7a5e5fe5d, type: 2}
+        - key: Settings_uk
+          value: {fileID: 11400000, guid: 215716c0affa6c8449df15965202f0ca, type: 2}
+        - key: Tutorial_en
+          value: {fileID: 11400000, guid: 449f0d4ebfd16ae4eb25200e9863a3aa, type: 2}
+        - key: Tutorial_uk
+          value: {fileID: 11400000, guid: a0642bdc6b619d843b78d53414ba1038, type: 2}
+        - key: b3635f98ab9cd2344b62a05eac5e5e0a_en
+          value: {fileID: 11400000, guid: 8983f833142039a46ae2c0ef1de07832, type: 2}
+        - key: b3635f98ab9cd2344b62a05eac5e5e0a_uk
+          value: {fileID: 11400000, guid: a97bbac9f4583fd42bc88861cd78a8b2, type: 2}
+        - key: c4d60d27908167d41aba611f1a375ca0_en
+          value: {fileID: 11400000, guid: 3b74c7e4a8f6dad48bc8f29e642100ad, type: 2}
+        - key: c4d60d27908167d41aba611f1a375ca0_uk
+          value: {fileID: 11400000, guid: 8d35a6e291d05d24fbdb5b73f3274e8e, type: 2}
+        - key: cd6a61dcd49abcf4bb01f1e82ce926f1_en
+          value: {fileID: 11400000, guid: 6b0e0d577f916284fba1a4f4efdc61b1, type: 2}
+        - key: cd6a61dcd49abcf4bb01f1e82ce926f1_uk
+          value: {fileID: 11400000, guid: 9718c4e9631a8ee49b18ce7639edb69a, type: 2}
+        - key: e0d7bab81a18506459f0105a18349c61_en
+          value: {fileID: 11400000, guid: 449f0d4ebfd16ae4eb25200e9863a3aa, type: 2}
+        - key: e0d7bab81a18506459f0105a18349c61_uk
+          value: {fileID: 11400000, guid: a0642bdc6b619d843b78d53414ba1038, type: 2}
+        - key: e107c3b89c7d52045bf4455f966ae66e_en
+          value: {fileID: 11400000, guid: 21f295fa4403d2c45adc3bc40b8ca843, type: 2}
+        - key: e107c3b89c7d52045bf4455f966ae66e_uk
+          value: {fileID: 11400000, guid: e6a6b95d989a05842a88adf3904533ce, type: 2}
+        - key: e288011e6454a734083b6ec27dd2b80d_en
+          value: {fileID: 11400000, guid: a3924ee7de988cd48a78922dda4d4756, type: 2}
+        - key: e288011e6454a734083b6ec27dd2b80d_uk
+          value: {fileID: 11400000, guid: bd2b46d1e108ed94e823f58af338cb07, type: 2}
+        - key: f0d8fe1c592c7f24e8a750fadf5910ca_en
+          value: {fileID: 11400000, guid: 0909f28f995e30a4f81ac38faedcedc4, type: 2}
+        - key: f0d8fe1c592c7f24e8a750fadf5910ca_uk
+          value: {fileID: 11400000, guid: 7fed37c821283f343a584d5eb0baeb03, type: 2}
+        - key: f7df53618568cf849b8e53129b12930f_en
+          value: {fileID: 11400000, guid: 000825f0d40e05247a9a866c2c13274e, type: 2}
+        - key: f7df53618568cf849b8e53129b12930f_uk
+          value: {fileID: 11400000, guid: 5c3860a1c1c699249873af6532fa371a, type: 2}
+        - key: faae63e79bf28344f8d413cfae05aa00_en
+          value: {fileID: 11400000, guid: 6881a13e9a159bb49a7d579f4a0c5da5, type: 2}
+        - key: faae63e79bf28344f8d413cfae05aa00_uk
+          value: {fileID: 11400000, guid: 4844504009edcfd4da926d24bb3868c4, type: 2}
+        - key: fbfc750fb961aaa4489240f6dc8fb519_en
+          value: {fileID: 11400000, guid: b58fe0ef770056444a7a05d7a5e5fe5d, type: 2}
+        - key: fbfc750fb961aaa4489240f6dc8fb519_uk
+          value: {fileID: 11400000, guid: 215716c0affa6c8449df15965202f0ca, type: 2}
+        m_OwnedAddresses:
+        - 0711f3224067cc0468d418ec29832244_en
+        - 0711f3224067cc0468d418ec29832244_uk
+        - 0b6d09c86b4a91e438b990d65e165dc7_en
+        - 0b6d09c86b4a91e438b990d65e165dc7_uk
+        - 14887c74e94da244fa43e70d7d2aee82_en
+        - 14887c74e94da244fa43e70d7d2aee82_uk
+        - 9b15169ff62938a4db182d219f077031_en
+        - 9b15169ff62938a4db182d219f077031_uk
+        - Buildings_en
+        - Buildings_uk
+        - Characters_en
+        - Characters_uk
+        - Common_en
+        - Common_uk
+        - Construction_en
+        - Construction_uk
+        - Dialogue_en
+        - Dialogue_uk
+        - Districts_en
+        - Districts_uk
+        - Hud_en
+        - Hud_uk
+        - Journal_en
+        - Journal_uk
+        - Notifications_en
+        - Notifications_uk
+        - Offline_en
+        - Offline_uk
+        - Resources_en
+        - Resources_uk
+        - Restoration_en
+        - Restoration_uk
+        - Settings_en
+        - Settings_uk
+        - Tutorial_en
+        - Tutorial_uk
+        - b3635f98ab9cd2344b62a05eac5e5e0a_en
+        - b3635f98ab9cd2344b62a05eac5e5e0a_uk
+        - c4d60d27908167d41aba611f1a375ca0_en
+        - c4d60d27908167d41aba611f1a375ca0_uk
+        - cd6a61dcd49abcf4bb01f1e82ce926f1_en
+        - cd6a61dcd49abcf4bb01f1e82ce926f1_uk
+        - e0d7bab81a18506459f0105a18349c61_en
+        - e0d7bab81a18506459f0105a18349c61_uk
+        - e107c3b89c7d52045bf4455f966ae66e_en
+        - e107c3b89c7d52045bf4455f966ae66e_uk
+        - e288011e6454a734083b6ec27dd2b80d_en
+        - e288011e6454a734083b6ec27dd2b80d_uk
+        - f0d8fe1c592c7f24e8a750fadf5910ca_en
+        - f0d8fe1c592c7f24e8a750fadf5910ca_uk
+        - f7df53618568cf849b8e53129b12930f_en
+        - f7df53618568cf849b8e53129b12930f_uk
+        - faae63e79bf28344f8d413cfae05aa00_en
+        - faae63e79bf28344f8d413cfae05aa00_uk
+        - fbfc750fb961aaa4489240f6dc8fb519_en
+        - fbfc750fb961aaa4489240f6dc8fb519_uk

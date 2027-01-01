@@ -1,5 +1,6 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
-using Data.Utility;
 using UnityEngine;
 using TMPro;
 using UI.Event.Context;
@@ -19,19 +20,33 @@ namespace UI.Popup.Info
         [SerializeField] private TMP_Text m_capacityLabel;
         [SerializeField] private GameObject m_usageBlock;
 
+        internal void FitMetrics()
+        {
+            FitMetric(m_productionLabel);
+            FitMetric(m_capacityLabel);
+            if (m_usageBlock.activeSelf) FitMetric(m_useLabel);
+        }
+
+        private static void FitMetric(TMP_Text value)
+        {
+            foreach (Transform child in value.transform.parent)
+                if (child.TryGetComponent<TMP_Text>(out var caption) && caption != value)
+                    InfoElement.FitRow(caption, value);
+        }
+
         public override void Show(IShowPopupContext context, Action complete = null)
         {
             if (context is ShowResourceInfoContext showContext)
             {
                 var model = showContext.ResourceInfoContext;
-                m_resourceName.text = model.ResourceName.ToUpperInvariant();
+                m_resourceName.text = UiNames.Resource(model.ResourceType).ToUpperInvariant();
                 m_resourceIcon.sprite = PopupSprite(model.ResourceIcon);
-                m_resourceDescription.text = model.ResourceDescription;
+                m_resourceDescription.text = UiNames.ResourceDescription(model.ResourceType);
 
-                m_buildingNameName.text = model.ProductionBuildingName;
+                m_buildingNameName.text = UiNames.Building(model.Producer);
                 m_buildingIcon.sprite = PopupSprite(model.ProductionBuildingIcon);
 
-                m_productionLabel.text = $"{DataUtility.ValueToString(model.CurrentProduction)} / min";
+                m_productionLabel.text = Loc.Get(K.Common.PerMinute, UiFormat.Compact(model.CurrentProduction));
                 if (model.CurrentUse == 0)
                 {
                     m_usageBlock.SetActive(false);
@@ -39,12 +54,15 @@ namespace UI.Popup.Info
                 else
                 {
                     m_usageBlock.SetActive(true);
-                    m_useLabel.text = $"{DataUtility.ValueToString(model.CurrentUse)} / min";
+                    m_useLabel.text = Loc.Get(K.Common.PerMinute, UiFormat.Compact(model.CurrentUse));
                 }
 
                 m_capacityLabel.text =
-                    $"{DataUtility.ValueToString(model.CurrentAmount)} / {DataUtility.ValueToString(model.StorageCapacity)}";
+                    UiFormat.Progress(UiFormat.Compact(model.CurrentAmount), UiFormat.Compact(model.StorageCapacity));
 
+                UiTypography.Paragraph(m_resourceDescription);
+                m_resourceDescription.GetComponent<LayoutElement>().preferredHeight = -1;
+                FitMetrics();
                 base.Show(context, complete);
             }
         }

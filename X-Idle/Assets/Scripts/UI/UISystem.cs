@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -11,6 +13,7 @@ using Data.Model;
 using Data.Model.Popup;
 using GameEnvironment;
 using GameEnvironment.Controller;
+using GameEnvironment.View;
 using SceneLoader;
 using UI.Controller;
 using UI.Enum;
@@ -82,9 +85,10 @@ namespace UI
             foreach (var plot in activePlots.Values)
                 plot.SetTransform(m_environment.GetPlaceholderTransform(plot.Id));
 
-            m_gameUIController.InitPlaceHoldersView(activePlots, m_applicationData);
+            m_gameUIController.InitPlaceHoldersView(activePlots, m_applicationData, OpenWorkQueue);
             var cityTarget = m_currentDistrict.HasValue ? null :
                 m_contentScene.GetComponent<IMapController>()?.GetDistrictTarget(DistrictName.CityCore);
+            m_gameUIController.PopupManager.Restoration.Navigate = OpenRestorationTarget;
             m_gameUIController.BindTutorial(m_applicationData, m_currentDistrict, cityTarget);
         }
 
@@ -106,9 +110,15 @@ namespace UI
 
         private void OnBuildingActionRequestHandler(BuildingRequestEventArgs args)
         {
-            if (m_navigating || !m_applicationData.UserPlaceHolderData.TryGetValue(args.BuildingId, out var plot) ||
+            if (m_navigating ||
+                !m_applicationData.UserPlaceHolderData.TryGetValue(args.BuildingId, out var plot) ||
                 plot.DistrictOwner != m_currentDistrict)
                 return;
+            if (m_applicationData.IsPlotReserved(plot.Id))
+            {
+                OpenWorkQueue();
+                return;
+            }
             if (plot.Status != PlaceHolderStatus.Occupied)
             {
                 SelectPlaceHolderHandler(new SelectPlaceHolderEventArgs(plot.Id, plot.Status));
@@ -122,14 +132,15 @@ namespace UI
         private void ShowBuildingsInfoHandler(ShowBuildingsInfoEventArgs args)
         {
             m_gameUIController.PopupManager.ShowPopup(new ShowSelectBuildingInfoContext(PopupType.BuildingInfo,
-                m_applicationData, args.BuildingModel.Id));
+                m_applicationData, args.BuildingModel.Id, args.BuildingModel.Template.BuildingContext.BuildingType));
         }
 
 
         private void ShowUpgradeBuildingHandler(ShowUpgradeBuildingEventArgs args)
         {
             m_gameUIController.PopupManager.ShowPopup(new ShowUpgradeBuildingContext(PopupType.UpgradeBuilding,
-                m_applicationData.GetUpgradeBuildingContext(args.BuildingModel)));
+                m_applicationData.GetUpgradeBuildingContext(args.BuildingModel),
+                args.BuildingModel.Template.BuildingContext.BuildingType));
         }
 
         private int m_pauseVersion;
@@ -137,15 +148,29 @@ namespace UI
         private bool m_interruptedVisit;
         private bool m_resumePending;
 
+        private void OpenWorkQueue()
+        {
+            if (!m_gameUIController.PopupManager.IsPopupOpen)
+                OpenBuildingList(PopupType.WorkQueue);
+        }
+
         private void OpenBuildingList(PopupType type)
         {
             if (m_navigating || m_visiting || m_applicationData.AppStatus != AppStatus.Running)
                 return;
             m_gameUIController.PopupManager.ShowPopup(new ShowBuildingListContext(type, m_applicationData,
-                building => _ = VisitBuilding(building)));
+                building => _ = VisitBuilding(building, type == PopupType.WorkQueue)));
         }
 
-        private async Task VisitBuilding(BuildingModel building)
+        private void OpenRestorationTarget(RestorationView view)
+        {
+            if (view.Queue || view.Buildings)
+                OpenBuildingList(view.Queue ? PopupType.WorkQueue : PopupType.Buildings);
+            else if (view.Target != null)
+                _ = VisitBuilding(view.Target, false, view.Create);
+        }
+
+        private async Task VisitBuilding(BuildingModel building, bool focusOnly, BuildingType? create = null)
         {
             if (m_visiting || m_navigating || !m_applicationData.CanEnterDistrict(building.DistrictOwner))
                 return;
@@ -172,6 +197,24 @@ namespace UI
                     return;
                 if (!await world.FocusBuilding(building.Id, Cancelled) || Cancelled()) return;
 
+                // A work order can be an empty lot, or finish while the camera moves.
+                if (focusOnly)
+                    return;
+                if (m_applicationData.IsPlotReserved(building.Id))
+                {
+                    manager.ShowPopup(new ShowBuildingListContext(PopupType.WorkQueue, m_applicationData,
+                        target => _ = VisitBuilding(target, true)));
+                    return;
+                }
+
+                if (!m_applicationData.UserPlaceHolderData.TryGetValue(building.Id, out var plot)) return;
+                if (plot.Status != PlaceHolderStatus.Occupied)
+                {
+                    manager.SelectPlaceHolder(new SelectPlaceHolderEventArgs(plot.Id, plot.Status), m_applicationData);
+                    if (create.HasValue && manager.ActivePopup is Popup.Create.CreateBuildingPopup picker)
+                        picker.HighlightBuilding(create.Value);
+                    return;
+                }
                 bool shown = false;
                 manager.ShowPopup(new ShowBuildingContext(PopupType.SelectBuilding, building), () => shown = true);
                 while (!shown && !Cancelled() && manager.IsShowing(PopupType.SelectBuilding))
@@ -209,9 +252,9 @@ namespace UI
                 return;
 
             var canEnter = m_applicationData.CanEnterDistrict(args.DistrictName);
-            var label = canEnter ? "Enter district" : args.DistrictName == DistrictName.Ironworks
-                ? "CITY CORE HQ LV. 3 REQUIRED"
-                : "DISTRICT UNAVAILABLE";
+            var label = canEnter ? Loc.Get(K.Districts.Enter) : args.DistrictName == DistrictName.Ironworks
+                ? Loc.Get(K.Districts.Required, Data.Utility.DataUtility.IronworksHeadquartersLevel)
+                : Loc.Get(K.Districts.Unavailable);
             Action enter = canEnter ? () => _ = NavigateFromUI(args.DistrictName) : null;
             var counts = new int[4];
             foreach (var plot in m_applicationData.UserPlaceHolderData.Values)
@@ -230,7 +273,10 @@ namespace UI
 
         private void SelectPlaceHolderHandler(SelectPlaceHolderEventArgs args)
         {
-            m_gameUIController.PopupManager.SelectPlaceHolder(args, m_applicationData);
+            if (m_applicationData.IsPlotReserved(args.PlaceHolderId))
+                OpenWorkQueue();
+            else
+                m_gameUIController.PopupManager.SelectPlaceHolder(args, m_applicationData);
         }
 
         private void UnlockPlaceholderHandler(UnlockPlaceholderEventArgs args)
@@ -239,9 +285,9 @@ namespace UI
                 return;
 
             m_applicationData.UnlockPlaceHolder(args);
-            if (before.Status != PlaceHolderStatus.Unlocked &&
+            if (!before.HasRubble && before.Status != PlaceHolderStatus.Unlocked &&
                 m_applicationData.UserPlaceHolderData[args.PlaceHolderId].Status == PlaceHolderStatus.Unlocked)
-                SoundSystem.Instance.PlaySoundEffect(before.HasRubble ? SoundType.ClearRubble : SoundType.Unlock);
+                SoundSystem.Instance.PlaySoundEffect(SoundType.Unlock);
         }
 
 
@@ -340,12 +386,28 @@ namespace UI
             m_applicationData.OnUserResourcesChanged += OnUserResourcesChangedHandler;
             m_applicationData.OnPlaceHolderStatusChanged += OnPlaceHolderStatusChangedHandler;
             m_applicationData.OnProgressReset += InitControllers;
-            m_applicationData.OnBuildingCreated += _ => SoundSystem.Instance.PlaySoundEffect(SoundType.Build);
-            m_applicationData.OnBuildingUpgradeStarted += _ => SoundSystem.Instance.PlaySoundEffect(SoundType.Upgrade);
+            m_applicationData.OnQueueOrderChanged += job => SoundSystem.Instance.PlaySoundEffect(
+                job.State == ConstructionJobState.Queued ? SoundType.WorkQueued : SoundType.WorkCancelled);
+            m_applicationData.OnConstructionStarted += PlayWorkCue;
+            m_applicationData.OnConstructionCompleted += PlayWorkCue;
             m_applicationData.OnBuildingDeleted += _ => SoundSystem.Instance.PlaySoundEffect(SoundType.Dismantle);
             m_applicationData.OnAppStatusChanged += OnAppStatusChangedHandler;
             if (m_applicationData.AppStatus == AppStatus.Running)
                 RevealCity();
+        }
+
+        private void PlayWorkCue(ConstructionJob job)
+        {
+            if (m_navigating || job.DistrictOwner != m_currentDistrict)
+                return;
+
+            bool done = job.State == ConstructionJobState.Completed;
+            SoundSystem.Instance.PlayWorkCue(job.Kind switch
+            {
+                ConstructionJobKind.Build => done ? SoundType.Complete : SoundType.Build,
+                ConstructionJobKind.Upgrade => done ? SoundType.UpgradeComplete : SoundType.Upgrade,
+                _ => done ? SoundType.ClearRubbleComplete : SoundType.ClearRubble
+            }, sustained: job.DurationMs > BuildingEffects.ShortWorkSeconds * 1000);
         }
 
         private async Task NavigateFromUI(DistrictName? district)

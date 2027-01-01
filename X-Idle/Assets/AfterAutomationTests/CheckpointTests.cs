@@ -4,10 +4,13 @@ using System.IO;
 using System.Linq;
 using Data;
 using Data.ContentLibrary;
+using Data.ContentLibrary.Templates;
 using Data.ContentLibrary.Templates.Placeholder;
 using Data.Enum;
 using Data.Events;
 using Data.Loader;
+using Data.Model;
+using Data.Narrative;
 using Data.Persistent;
 using Data.Processor;
 using NUnit.Framework;
@@ -15,7 +18,7 @@ using UnityEngine;
 
 namespace MadByteLabs.After.Automation.Tests
 {
-    public sealed class CheckpointTests
+    public sealed partial class CheckpointTests
     {
         private sealed class ManualTicks : IProcessor
         {
@@ -37,6 +40,7 @@ namespace MadByteLabs.After.Automation.Tests
             }
         }
 
+        private ConstructionBalanceTemplate m_balance;
         private IAssetLibrary m_assets;
         private IPlaceholderMapTemplate m_placeholders;
         private string m_folder;
@@ -49,6 +53,8 @@ namespace MadByteLabs.After.Automation.Tests
         [SetUp]
         public void SetUp()
         {
+            m_balance = UnityEngine.Object.Instantiate(Resources.Load<ConstructionBalanceTemplate>("ConstructionBalance"));
+            JsonUtility.FromJsonOverwrite("{\"m_fastTimers\":true,\"m_crewCount\":3,\"m_queueCapacity\":0}", m_balance);
             m_assets = Resources.Load<AssetLibrary>("AssetLibrary");
             m_placeholders = Resources.Load<PlaceholderMapTemplate>("PlaceholderMap");
             m_folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
@@ -61,14 +67,15 @@ namespace MadByteLabs.After.Automation.Tests
         [TearDown]
         public void TearDown()
         {
+            UnityEngine.Object.DestroyImmediate(m_balance);
             if (Directory.Exists(m_folder)) Directory.Delete(m_folder, true);
         }
 
-        private ApplicationData CreateSession()
+        private ApplicationData CreateSession(DialogueCatalog catalog = null)
         {
             m_ticks = new ManualTicks();
             return new ApplicationData(new UserDataLoader(m_path), m_ticks, () => m_now,
-                () => m_realtime, m_assets, m_placeholders, () => m_now * 1000 + m_milliseconds);
+                () => m_realtime, m_assets, m_placeholders, () => m_now * 1000 + m_milliseconds, m_balance, catalog);
         }
 
         private ApplicationData StartSession()
@@ -101,6 +108,217 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         private SaveModel Read(string suffix = "") => new UserDataLoader(m_path + suffix).Load(m_assets);
+
+        [Test]
+        public void LaunchPresentationLeavesTheCityAndQueueUnchanged()
+        {
+            JsonUtility.FromJsonOverwrite("{\"m_crewCount\":1,\"m_queueCapacity\":1}", m_balance);
+            var pack = Resources.Load<DialogueCatalog>("Narrative/Dialogue");
+            Assert.That(pack, Is.Not.Null);
+            var empty = ScriptableObject.CreateInstance<DialogueCatalog>();
+            try
+            {
+                var baseline = Route("no-content", empty, false);
+                CollectionAssert.AreEqual(baseline, Route("journal-only", pack, false));
+                CollectionAssert.AreEqual(baseline, Route("cards", pack, true));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(empty);
+            }
+        }
+
+        private List<string> Route(string profile, DialogueCatalog pack, bool present)
+        {
+            m_path = Path.Combine(m_folder, profile, "SaveModel.json");
+            m_now = 1000;
+            m_realtime = 0;
+            var trace = new List<string>();
+            var app = CreateSession(pack);
+            app.InitApplicationData(null);
+            app.SetCurrentDistrict(DistrictName.CityCore);
+
+            void Checkpoint(string step)
+            {
+                var feed = (IDialogueFeed)app;
+                if (present)
+                {
+                    while (feed.Peek(DistrictName.CityCore) is { } card)
+                    {
+                        Assert.That(feed.Begin(card.Id), Is.True);
+                        feed.Confirm(card.Id);
+                        feed.Finish(card.Id);
+                    }
+                }
+
+                // Compare gameplay fields only. Job IDs and narrative seeds vary between profiles.
+                trace.Add($"{step}/{m_now}/{app.CanEnterDistrict(DistrictName.Ironworks)}");
+                foreach (var r in app.GetResourceBalance().OrderBy(r => r.Type))
+                    trace.Add($"{r.Type}/{r.Stored:R}/{r.Capacity:R}/{r.Production:R}/{r.Consumption:R}");
+                foreach (var b in app.UserBuildings.OrderBy(b => b.Id))
+                    trace.Add($"{b.Id}/{b.Template.Id}/{b.Level}/{b.Construction}/{b.CompletesAtUtcMs}");
+                foreach (var p in app.UserPlaceHolderData.Values.OrderBy(p => p.Id))
+                    trace.Add($"{p.Id}/{p.Status}");
+                foreach (var job in app.ActiveJobs.Concat(app.QueuedJobs))
+                    trace.Add($"{job.PlotId}/{job.Kind}/{job.State}/{job.TargetLevel}/{job.CompletesAtUtcMs}");
+                foreach (var template in app.GetAvailableBuilding().OrderBy(t => t.Id))
+                {
+                    var quote = app.GetCreateBuildingContext(template);
+                    trace.Add($"{template.Id}/{quote.MeetsRequirements}/{quote.HasValidCost}/{quote.DurationSeconds}");
+                    if (quote.Resources != null)
+                        foreach (var cost in quote.Resources)
+                            trace.Add($"{cost.ResourceType}/{cost.RequireAmount:R}");
+                }
+            }
+
+            Checkpoint("intro");
+            var first = Build(app, BuildingType.EnergyFarm);
+            app.UserResources.SetGameResource(GameResourceType.Scrap, 150);
+            Assert.That(m_assets.TryGetBuildingTemplateByType(BuildingType.EnergyFarm, out var farm), Is.True);
+            var second = app.UserPlaceHolderData.Values.First(p =>
+                p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Unlocked);
+            var order = new BuildingProcessEventArgs(second.Id, farm.Id, BuildingActionType.CreateBuildingRequest);
+            app.BuildingProcess(order);
+            Checkpoint("queued");
+            Assert.That(app.TryCancelQueuedJob(app.QueuedJobs.Single().JobId), Is.True);
+            Checkpoint("cancelled");
+            app.BuildingProcess(order);
+            Assert.That(app.QueuedJobs.Count, Is.EqualTo(1));
+            Advance(3);
+            Assert.That(app.ActiveJobs.Single().PlotId, Is.EqualTo(second.Id));
+            Checkpoint("promoted");
+
+            app.SetFocus(false);
+            app.SetPaused(true);
+            app.SetFocus(true);
+            Assert.That(m_ticks.IsStarted, Is.False);
+            m_now += 63;
+            app.SetPaused(false);
+            Assert.That(m_ticks.IsStarted, Is.True);
+            Assert.That(app.ActiveJobs, Is.Empty);
+            Checkpoint("offline");
+            var building = app.UserBuildings.Single(b => b.Id == first);
+            app.BuildingProcess(app.GetUpgradeBuildingContext(building).Request);
+            Assert.That(app.ActiveJobs.Single().Kind, Is.EqualTo(ConstructionJobKind.Upgrade));
+            Checkpoint("upgrade paid");
+            Advance(1);
+            app.OnApplicationQuit();
+            app = CreateSession(pack);
+            app.InitApplicationData(null);
+            app.SetCurrentDistrict(DistrictName.CityCore);
+            Checkpoint("restarted");
+            Advance(3);
+            Assert.That(app.UserBuildings.Single(b => b.Id == first).Level, Is.EqualTo(2));
+            Checkpoint("upgraded");
+            app.BuildingProcess(new BuildingProcessEventArgs(first, farm.Id, BuildingActionType.DismantleBuildingRequest));
+            Checkpoint("dismantled");
+            app.UserResources.SetGameResource(GameResourceType.Scrap, 150);
+            app.BuildingProcess(new BuildingProcessEventArgs(first, farm.Id, BuildingActionType.CreateBuildingRequest));
+            Advance(4);
+            Checkpoint("rebuilt");
+            app.OnApplicationQuit();
+
+            var save = Read();
+            CollectionAssert.AreEqual(new[] { "intro.MainBuilding", "build.EnergyFarm", "build.EnergyFarm",
+                    "upgrade.EnergyFarm.2", "dismantle.EnergyFarm", "build.EnergyFarm" },
+                save.NarrativeEvents.Select(e => e.EventKey));
+            Assert.That(save.Dialogue.Decisions.Count, Is.EqualTo(pack.Lines.Length == 0 ? 0 : 6));
+            Assert.That(save.Dialogue.Read.Length, Is.EqualTo(present ? 6 : 0));
+            Assert.That(save.PreviewDialogue, Is.Null);
+            return trace;
+        }
+
+        [Test]
+        public void LaunchAndPreviewKeepSeparateReadHistoryOnTheSameCityAndANewProfileStartsClean()
+        {
+            var preview = CreateSession(DialoguePreview.Catalog);
+            preview.InitApplicationData(null);
+            preview.SetCurrentDistrict(DistrictName.CityCore);
+            var review = (IDialogueJournal)preview;
+            var draftId = review.Entries.Single().Id;
+            Assert.That(draftId, Does.StartWith("preview."));
+            review.Read(draftId);
+            preview.OnApplicationQuit();
+            Assert.That(Read().Dialogue.Decisions, Is.Empty);
+
+            var launch = StartSession();
+            var live = (IDialogueJournal)launch;
+            var launchId = live.Entries.Single().Id;
+            Assert.That(launchId, Does.StartWith("dlg.hq.introduce."));
+            Assert.That(live.UnreadCount, Is.EqualTo(1));
+            live.Read(launchId);
+            launch.OnApplicationQuit();
+
+            var saved = Read();
+            Assert.That(saved.PreviewDialogue.Read.Single(), Is.EqualTo(draftId));
+            Assert.That(saved.Dialogue.Read.Single(), Is.EqualTo(launchId));
+            Assert.That(saved.NarrativeEvents.Count, Is.EqualTo(1));
+            m_path = Path.Combine(m_folder, "second", "SaveModel.json");
+            var fresh = StartSession();
+            Assert.That(((IDialogueJournal)fresh).UnreadCount, Is.EqualTo(1));
+            Assert.That(Read().Dialogue.Seed, Is.Not.EqualTo(saved.Dialogue.Seed));
+            Assert.That(Read().Dialogue.Read, Is.Empty);
+            Assert.That(Read().PreviewDialogue, Is.Null);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void InterruptedCardCannotBeFinishedOrReplayedAfterReload(bool confirmed)
+        {
+            var app = StartSession();
+            var feed = (IDialogueFeed)app;
+            var id = feed.Peek(DistrictName.CityCore).Id;
+            Assert.That(feed.Begin(id), Is.True);
+            if (confirmed)
+                feed.Confirm(id);
+
+            feed.Interrupt(id);
+            Assert.That(feed.IsCurrent(id), Is.False);
+            feed.Confirm(id);
+            feed.Finish(id);
+            Assert.That(((IDialogueJournal)app).Entries.Single().Unread, Is.True);
+            Assert.That(feed.Peek(DistrictName.CityCore), Is.Null);
+
+            var recovered = StartSession();
+            Assert.That(((IDialogueFeed)recovered).Peek(DistrictName.CityCore), Is.Null);
+            Assert.That(((IDialogueJournal)recovered).Entries.Single().Unread, Is.True);
+            Assert.That(Read().Dialogue.Presented.Contains(id), Is.EqualTo(confirmed));
+        }
+
+        [TestCase(0)] // Reserved, still eligible for the HUD.
+        [TestCase(1)] // Durable intent, visibility unknown.
+        [TestCase(2)] // Confirmed, not yet dismissed.
+        [TestCase(3)] // Dismissed and read.
+        public void LaunchRestoresTheIntroductionAtEachPresentationBoundary(int boundary)
+        {
+            var app = StartSession();
+            var feed = (IDialogueFeed)app;
+            var intro = feed.Peek(DistrictName.CityCore);
+            Assert.That(intro.Id, Does.StartWith("dlg.hq.introduce."));
+            if (boundary >= 1) Assert.That(feed.Begin(intro.Id), Is.True);
+            if (boundary >= 2) feed.Confirm(intro.Id);
+            if (boundary >= 3) feed.Finish(intro.Id);
+
+            // Open the last durable checkpoint without a graceful quit.
+            var recovered = StartSession();
+            recovered.SetCurrentDistrict(DistrictName.CityCore);
+            var journal = (IDialogueJournal)recovered;
+            Assert.That(recovered.NarrativeEvents.Count, Is.EqualTo(1));
+            var entry = journal.Entries.Single();
+            Assert.That(entry.Id, Is.EqualTo(intro.Id));
+            Assert.That(entry.Text, Is.EqualTo(intro.Text));
+            Assert.That(entry.Portrait, Is.SameAs(intro.Portrait));
+            Assert.That(journal.UnreadCount, Is.EqualTo(boundary < 3 ? 1 : 0));
+            var next = ((IDialogueFeed)recovered).Peek(DistrictName.CityCore);
+            Assert.That(next?.Id, Is.EqualTo(boundary == 0 ? intro.Id : null));
+            Assert.That(Read().Dialogue.Presented.Length, Is.EqualTo(boundary >= 2 ? 1 : 0));
+            journal.Read(intro.Id);
+            journal.Read(intro.Id);
+            var restored = Read().Dialogue;
+            Assert.That(restored.Decisions.Count, Is.EqualTo(1));
+            Assert.That(restored.Read.Single(), Is.EqualTo(intro.Id));
+            Assert.That(restored.Presented.Single(), Is.EqualTo(intro.Id));
+        }
 
         [Test]
         public void TutorialSurvivesCityReloadAndClearsWithProgressReset()
@@ -276,6 +494,36 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
+        public void NarrativeBindingWhilePausedPreservesTheWholeOfflineInterval()
+        {
+            var app = CreateSession();
+            app.SetPaused(true);
+            app.InitApplicationData(null);
+            Advance(8);
+            app.SetCurrentDistrict(DistrictName.CityCore);
+            Assert.That(Read().Time, Is.EqualTo(1000));
+            Assert.That(Read().NarrativeEvents.Single().EventId, Is.EqualTo("intro.MainBuilding"));
+            Advance(12);
+            app.SetPaused(false);
+            Assert.That(app.GetOfflineReward().Time, Is.EqualTo(20));
+            Assert.That(StartSession().NarrativeEvents.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void FutureNarrativeFormatCannotBeOverwrittenFromFallback()
+        {
+            StartSession();
+            var future = "{\"SchemaVersion\":" + (SaveModel.CurrentSchemaVersion + 1) +
+                         ",\"NarrativeEvents\":{\"history\":[]}}";
+            File.WriteAllText(m_path, future);
+            var fallback = StartSession();
+            Advance(30);
+            fallback.OnApplicationQuit();
+            Assert.That(File.ReadAllText(m_path), Is.EqualTo(future));
+            Assert.That(fallback.NarrativeEvents, Is.Empty);
+        }
+
+        [Test]
         public void FocusRestoredDuringInitDoesNotCreatePhantomOfflineProgress()
         {
             var app = CreateSession();
@@ -375,13 +623,14 @@ namespace MadByteLabs.After.Automation.Tests
         {
             m_placeholders = new MissingUnlockRules();
             var app = PrepareUnlock(DistrictName.CityCore);
+            var backup = File.ReadAllText(m_path + ".bak");
             var plot = app.UserPlaceHolderData.Values.Single(p =>
                 p.DistrictOwner == DistrictName.CityCore && p.Status == PlaceHolderStatus.Locked);
             Assert.That(app.GetPlaceHolderRequirements(plot.Id).CanUpgrade, Is.False);
             app.UnlockPlaceHolder(new UnlockPlaceholderEventArgs(plot.Id));
             Assert.That(app.UserPlaceHolderData[plot.Id], Is.SameAs(plot));
             Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Scrap), Is.EqualTo(300));
-            Assert.That(File.Exists(m_path + ".bak"), Is.False);
+            Assert.That(File.ReadAllText(m_path + ".bak"), Is.EqualTo(backup));
         }
 
         private ApplicationData PrepareUnlock(DistrictName district, bool buildTower = true)
@@ -422,7 +671,8 @@ namespace MadByteLabs.After.Automation.Tests
             app.OnPlaceHolderStatusChanged += _ => plotChanges++;
 
             app.UnlockPlaceHolder(request);
-            Assert.That(app.UserPlaceHolderData[plot.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
+            Assert.That(app.UserPlaceHolderData[plot.Id].Status, Is.EqualTo(status));
+            Assert.That(app.ActiveJobs.Single().PlotId, Is.EqualTo(plot.Id));
             Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Scrap), Is.EqualTo(150));
             Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Parts), Is.EqualTo(10));
             Assert.That(app.UserResources.GetGameResourceValue(GameResourceType.Data),
@@ -434,12 +684,18 @@ namespace MadByteLabs.After.Automation.Tests
             app.UnlockPlaceHolder(request);
             Assert.That(app.GetPlaceHolderRequirements(plot.Id).CanUpgrade, Is.False);
             Assert.That(resourceChanges, Is.EqualTo(1));
-            Assert.That(plotChanges, Is.EqualTo(1));
+            Assert.That(plotChanges, Is.Zero);
             Assert.That(File.ReadAllText(m_path), Is.EqualTo(primary));
             Assert.That(File.ReadAllText(m_path + ".bak"), Is.EqualTo(backup));
 
             var restarted = StartSession();
             restarted.SetCurrentDistrict(district);
+            restarted.OnPlaceHolderStatusChanged += _ => plotChanges++;
+            restarted.UnlockPlaceHolder(request);
+            Advance(2);
+            Assert.That(restarted.UserPlaceHolderData[plot.Id].Status, Is.EqualTo(status));
+            Advance(1);
+            Assert.That(plotChanges, Is.EqualTo(1));
             restarted.UnlockPlaceHolder(request);
             Assert.That(restarted.UserPlaceHolderData[plot.Id].Status, Is.EqualTo(PlaceHolderStatus.Unlocked));
             foreach (var cost in preview.Resources)
@@ -614,6 +870,7 @@ namespace MadByteLabs.After.Automation.Tests
         {
             StartSession();
             var original = File.ReadAllText(m_path);
+            File.Delete(m_path + ".bak"); // Remove the checkpoint preceding the HQ introduction.
             File.Move(m_path, m_path + ".tmp");
             if (corruptFiles)
             {
@@ -635,6 +892,7 @@ namespace MadByteLabs.After.Automation.Tests
         public void FailedBackupPromotionLeavesTemporaryCheckpointAvailableForRetry()
         {
             StartSession();
+            File.Delete(m_path + ".bak");
             File.Move(m_path, m_path + ".tmp");
             var loader = new UserDataLoader(m_path);
             var recovered = loader.Load(m_assets);
@@ -654,6 +912,7 @@ namespace MadByteLabs.After.Automation.Tests
         {
             StartSession();
             var original = File.ReadAllText(m_path);
+            var backup = File.ReadAllText(m_path + ".bak");
             ApplicationData fallback;
             using (File.Open(m_path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             {
@@ -663,7 +922,7 @@ namespace MadByteLabs.After.Automation.Tests
             Advance(30);
             fallback.OnApplicationQuit();
             Assert.That(File.ReadAllText(m_path), Is.EqualTo(original));
-            Assert.That(File.Exists(m_path + ".bak"), Is.False);
+            Assert.That(File.ReadAllText(m_path + ".bak"), Is.EqualTo(backup));
         }
 
         [Test]

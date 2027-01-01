@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using Common.Pattern.BobbleEvent;
 using UI.Enum;
 using UI.Event;
@@ -24,20 +26,46 @@ namespace UI.Controller
         internal bool IsCityInfo => m_menuElement == MenuElement.CityInfo;
 
         internal MenuElementController CreateBalanceItem() =>
-            CreateItem(MenuElement.ResourceBalance, "Balance", m_balanceIcon);
+            CreateItem(MenuElement.ResourceBalance, m_balanceIcon);
 
         internal MenuElementController CreateBuildingsItem() =>
-            CreateItem(MenuElement.Buildings, "Buildings", m_buildingsIcon);
+            CreateItem(MenuElement.Buildings, m_buildingsIcon);
 
-        private MenuElementController CreateItem(MenuElement type, string title, Sprite icon)
+        private MenuElementController CreateItem(MenuElement type, Sprite icon)
         {
             var item = Instantiate(this, transform.parent);
-            item.name = title;
+            item.name = type.ToString();
             item.m_menuElement = type;
             item.m_itemIcon.sprite = icon;
-            var label = item.GetComponentInChildren<TMPro.TMP_Text>(true);
-            label.text = title;
             return item;
+        }
+
+        internal void RefreshLabel()
+        {
+            const float left = 105, right = 77;
+            var label = GetComponentInChildren<TMPro.TMP_Text>(true);
+            UiTypography.SingleLine(label, UiTypography.MenuItem);
+            var rect = label.rectTransform;
+            rect.anchorMin = Vector2.up;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(left, -78);
+            rect.offsetMax = new Vector2(-right, -22);
+            label.text = Loc.Get(m_menuElement switch
+            {
+                MenuElement.CityOverview => K.Hud.Menu.CityMap,
+                MenuElement.CityInfo => K.Hud.Menu.CityInfo,
+                MenuElement.ResourceBalance => K.Hud.Menu.Balance,
+                MenuElement.Buildings => K.Hud.Menu.Buildings,
+                MenuElement.Settings => K.Hud.Menu.Settings,
+                MenuElement.About => K.Hud.Menu.About,
+                _ => throw new System.ArgumentOutOfRangeException()
+            });
+        }
+
+        internal float RequiredWidth()
+        {
+            var label = GetComponentInChildren<TMPro.TMP_Text>(true);
+            return UiTypography.Width(label) - label.rectTransform.sizeDelta.x;
         }
 
         private void Awake()

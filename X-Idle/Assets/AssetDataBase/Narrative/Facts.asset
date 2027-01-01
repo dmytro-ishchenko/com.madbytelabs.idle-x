@@ -1,0 +1,100 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94fec3355950c084783607dcf42837f1, type: 3}
+  m_Name: Facts
+  m_EditorClassIdentifier: com.madbytelabs.data::Data.Narrative.FactCatalog
+  SchemaVersion: 1
+  ContentVersion: 1
+  RetiredIds: []
+  Facts:
+  - Id: fact.marcus.role
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4447ba91531781a0903ce393fc9e57ab
+    Summary: Marcus coordinates work at the city headquarters.
+    MinimumStage: 0
+    KnownBy:
+    - speaker.marcus
+    RequiredFactIds: []
+    RequiredFlags: []
+  - Id: fact.nora.role
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4347ba91531781079773e817010705d2
+    Summary: Nora knows what it means to seek supplies for someone else.
+    MinimumStage: 0
+    KnownBy:
+    - speaker.nora
+    RequiredFactIds: []
+    RequiredFlags: []
+  - Id: fact.tessa.role
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4447ba915317810eb1ccdfe5683e8054
+    Summary: Tessa repairs equipment for the city power supply.
+    MinimumStage: 0
+    KnownBy:
+    - speaker.tessa
+    RequiredFactIds: []
+    RequiredFlags: []
+  - Id: fact.ruth.role
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4447ba91531781f3955fd89de297d099
+    Summary: Ruth tends the greenhouse.
+    MinimumStage: 0
+    KnownBy:
+    - speaker.ruth
+    RequiredFactIds: []
+    RequiredFlags: []
+  - Id: fact.iris.role
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4447ba915317816396e3cc8d0de455be
+    Summary: Iris listens for radio transmissions.
+    MinimumStage: 0
+    KnownBy:
+    - speaker.iris
+    RequiredFactIds: []
+    RequiredFlags: []
+  - Id: fact.mara.role
+    Status: 2
+    SourceUrl: https://app.notion.com/p/42c7ba91531781d7a543e10e18487078
+    Summary: Mara searches the ruins for useful materials.
+    MinimumStage: 0
+    KnownBy:
+    - speaker.mara
+    RequiredFactIds: []
+    RequiredFlags: []
+  - Id: fact.elias.role
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4347ba91531781079773e817010705d2
+    Summary: Elias operates and maintains a water station.
+    MinimumStage: 0
+    KnownBy:
+    - speaker.elias
+    RequiredFactIds: []
+    RequiredFlags: []
+  - Id: fact.arthur.role
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4447ba9153178157ad50d4af0625b681
+    Summary: Arthur repairs machinery and makes replacement parts.
+    MinimumStage: 0
+    KnownBy:
+    - speaker.arthur
+    RequiredFactIds: []
+    RequiredFlags: []
+  - Id: fact.viktor.role
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4447ba91531781ab8e0ee1bdab7644bd
+    Summary: Viktor guides travelers along routes through the ruins.
+    MinimumStage: 0
+    KnownBy:
+    - speaker.viktor
+    RequiredFactIds: []
+    RequiredFlags: []
+  ExternalFlags: []

@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Collections.Generic;
 using Data;
@@ -18,6 +20,7 @@ namespace UI.Popup.Info
         private Action<BuildingModel> m_visit;
 
         protected abstract void Populate();
+        protected void Visit(BuildingModel building) => m_visit?.Invoke(building);
 
         public override void Show(IShowPopupContext context, Action complete = null)
         {
@@ -28,6 +31,15 @@ namespace UI.Popup.Info
             m_scroll.content.anchoredPosition = Vector2.zero;
             Populate();
             base.Show(context, complete);
+        }
+
+        protected override void RequestClose()
+        {
+            // The outer dimmer is still visible around the nested visit confirmation.
+            if (m_confirmation && m_confirmation.gameObject.activeSelf)
+                m_confirmation.Hide();
+            else
+                base.RequestClose();
         }
 
         public override void Close(Action complete = null)
@@ -55,15 +67,13 @@ namespace UI.Popup.Info
         protected void AddBuilding(BuildingListSection section, BuildingModel building,
             string rates = null, string status = null, Color? color = null)
         {
-            string district = building.DistrictOwner switch
-            {
-                DistrictName.CityCore => "City Core",
-                DistrictName.OldTown => "Old Town",
-                _ => building.DistrictOwner.ToString()
-            };
+            string district = UiNames.District(building.DistrictOwner);
             var template = building.Template;
-            string title = rates == null ? template.Name : $"{template.Name}\n<size=85%>Lv. {building.Level}   {district}</size>";
-            string value = rates == null ? $"Lv. {building.Level}    {district}   ›" : $"{rates}   ›\n<size=85%>{status}</size>";
+            string name = UiNames.Building(template.BuildingContext.BuildingType);
+            string title = rates == null ? name : Loc.Get(K.Buildings.List.Detail, name, building.Level, district);
+            string value = rates == null
+                ? Loc.Get(K.Buildings.List.Location, building.Level, district)
+                : Loc.Get(K.Buildings.List.Production, rates, status);
             section.Add(title, value, PopupSprite(template.IconSmall),
                 () => m_confirmation.Show(building, district, PopupSprite(template.IconWide ?? template.IconSmall), m_visit),
                 child: true, color: color);

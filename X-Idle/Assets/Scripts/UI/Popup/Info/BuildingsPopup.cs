@@ -31,7 +31,8 @@ namespace UI.Popup.Info
             {
                 var template = group.First().Template;
                 bool open = m_expanded == group.Key;
-                m_buildings.Add(template.Name, $"{group.Count()}    {(open ? "−" : "+")}", PopupSprite(template.IconSmall), () =>
+                m_buildings.Add(UiNames.Building(template.BuildingContext.BuildingType),
+                    UiFormat.Group(group.Count().ToString(), open), PopupSprite(template.IconSmall), () =>
                 {
                     m_expanded = open ? null : group.Key;
                     Refresh();

@@ -1,0 +1,117 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77e58f49fab8984459591d1a0b9507aa, type: 3}
+  m_Name: Characters
+  m_EditorClassIdentifier: com.madbytelabs.data::Data.Narrative.CharacterCatalog
+  SchemaVersion: 1
+  ContentVersion: 1
+  RetiredIds: []
+  Characters:
+  - Id: speaker.marcus
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4447ba91531781a0903ce393fc9e57ab
+    ComicId:
+    Portrait: {fileID: 21300000, guid: 502d695a62a129b4b80323d2df979da8, type: 3}
+    Names:
+    - Locale: en
+      Text: Marcus
+    Roles:
+    - Locale: en
+      Text: HQ coordinator
+  - Id: speaker.nora
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4447ba915317812a8374d26229332f3d
+    ComicId: CHR-003
+    Portrait: {fileID: 21300000, guid: 7a8ad8690d4dd4e49ae3ba671debcbd3, type: 3}
+    Names:
+    - Locale: en
+      Text: Nora
+    Roles:
+    - Locale: en
+      Text: Supply runner
+  - Id: speaker.tessa
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4447ba915317810eb1ccdfe5683e8054
+    ComicId:
+    Portrait: {fileID: 21300000, guid: 92795e4786438e24bac7c19d40b89bf4, type: 3}
+    Names:
+    - Locale: en
+      Text: Tessa
+    Roles:
+    - Locale: en
+      Text: Power technician
+  - Id: speaker.ruth
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4447ba91531781f3955fd89de297d099
+    ComicId:
+    Portrait: {fileID: 21300000, guid: a3ffb44ccf2500e4e8d044d307517a08, type: 3}
+    Names:
+    - Locale: en
+      Text: Ruth
+    Roles:
+    - Locale: en
+      Text: Grower
+  - Id: speaker.iris
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4447ba915317816396e3cc8d0de455be
+    ComicId:
+    Portrait: {fileID: 21300000, guid: eef97dc938d94f648bafb8a5ddc8a75e, type: 3}
+    Names:
+    - Locale: en
+      Text: Iris
+    Roles:
+    - Locale: en
+      Text: Radio operator
+  - Id: speaker.mara
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4447ba9153178177892ee70fb8a4f83a
+    ComicId: CHR-001
+    Portrait: {fileID: 21300000, guid: 7e0ead4893981294aaf4dc042257e45c, type: 3}
+    Names:
+    - Locale: en
+      Text: Mara
+    Roles:
+    - Locale: en
+      Text: Scavenger
+  - Id: speaker.elias
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4447ba915317815aa0e6cdaa437bae87
+    ComicId: CHR-002
+    Portrait: {fileID: 21300000, guid: c6f6344fa026a3840a6ff29f0a804330, type: 3}
+    Names:
+    - Locale: en
+      Text: Elias
+    Roles:
+    - Locale: en
+      Text: Water station operator
+  - Id: speaker.arthur
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4447ba9153178157ad50d4af0625b681
+    ComicId:
+    Portrait: {fileID: 21300000, guid: 3c54dbef52b2b3047a3290c15b813f4a, type: 3}
+    Names:
+    - Locale: en
+      Text: Arthur
+    Roles:
+    - Locale: en
+      Text: Mechanic
+  - Id: speaker.viktor
+    Status: 2
+    SourceUrl: https://app.notion.com/p/4447ba91531781e49d09f12c79465972
+    ComicId:
+    Portrait: {fileID: 21300000, guid: ab300d0cc65c3b747aa40f47dd04ba86, type: 3}
+    Names:
+    - Locale: en
+      Text: Viktor
+    Roles:
+    - Locale: en
+      Text: Pathfinder

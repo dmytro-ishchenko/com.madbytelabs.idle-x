@@ -1,19 +1,20 @@
+using Data.Enum;
 using UnityEngine;
 
 namespace Data.Model.Popup
 {
     public readonly struct OfflineStorageModel
     {
-        public OfflineStorageModel(Sprite icon, string resourceName, float amount, float capacity)
+        public OfflineStorageModel(Sprite icon, GameResourceType resourceType, float amount, float capacity)
         {
             Icon = icon;
-            ResourceName = resourceName;
+            ResourceType = resourceType;
             Amount = amount;
             Capacity = capacity;
         }
 
         public Sprite Icon { get; }
-        public string ResourceName { get; }
+        public GameResourceType ResourceType { get; }
         public float Amount { get; }
         public float Capacity { get; }
     }

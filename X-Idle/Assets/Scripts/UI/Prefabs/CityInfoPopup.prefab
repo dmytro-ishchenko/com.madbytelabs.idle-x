@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7521462210968501186}
   - component: {fileID: 2090625679229304729}
   - component: {fileID: 7786931719267293263}
+  - component: {fileID: 5610697006843474504}
   m_Layer: 5
   m_Name: Parts
   m_TagString: Untagged
@@ -19,6 +20,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &5610697006843474504
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 42337519306493165}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: 51e4f443b40af884a86a4f4ea33a08dd, type: 2}
+  m_entryId: 4509790879763
 --- !u!224 &8454551076111764296
 RectTransform:
   m_ObjectHideFlags: 0
@@ -174,6 +189,7 @@ GameObject:
   - component: {fileID: 3062869032057880330}
   - component: {fileID: 570762239357545895}
   - component: {fileID: 3586475760658674542}
+  - component: {fileID: 3236277089122257044}
   m_Layer: 5
   m_Name: Energy
   m_TagString: Untagged
@@ -181,6 +197,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &3236277089122257044
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 356369590876861951}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: 51e4f443b40af884a86a4f4ea33a08dd, type: 2}
+  m_entryId: 3392913408
 --- !u!224 &5385342524359783613
 RectTransform:
   m_ObjectHideFlags: 0
@@ -856,6 +886,7 @@ GameObject:
   - component: {fileID: 1289379226490068454}
   - component: {fileID: 4250148689000684771}
   - component: {fileID: 6158016549210986057}
+  - component: {fileID: 1012790761909803704}
   m_Layer: 5
   m_Name: District Name
   m_TagString: Untagged
@@ -863,6 +894,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1012790761909803704
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 772891939840107322}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: ad834bf3ecf1a1e4794b8ff951cc32c5, type: 2}
+  m_entryId: 4501846867976
 --- !u!224 &8736595913292752151
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2203,6 +2248,7 @@ GameObject:
   - component: {fileID: 8140187362037697891}
   - component: {fileID: 4322460009848796839}
   - component: {fileID: 895497571518966832}
+  - component: {fileID: 9012499315555483467}
   m_Layer: 5
   m_Name: CITY INFO
   m_TagString: Untagged
@@ -2210,6 +2256,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &9012499315555483467
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2471853693462250488}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: a5b5e0bdcb5369540a383da46ea3fe1a, type: 2}
+  m_entryId: 4514501083140
 --- !u!224 &8446286426793360494
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2365,6 +2425,7 @@ GameObject:
   - component: {fileID: 249918589060003049}
   - component: {fileID: 4466517716873648504}
   - component: {fileID: 6190344013725164605}
+  - component: {fileID: 1590022720646872246}
   m_Layer: 5
   m_Name: Scrap
   m_TagString: Untagged
@@ -2372,6 +2433,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1590022720646872246
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2749894423032746182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: 51e4f443b40af884a86a4f4ea33a08dd, type: 2}
+  m_entryId: 4509790879759
 --- !u!224 &7823969469071860271
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2527,6 +2602,7 @@ GameObject:
   - component: {fileID: 457389546712377524}
   - component: {fileID: 2089575657585684649}
   - component: {fileID: 1180261723350411896}
+  - component: {fileID: 2141315911190993651}
   m_Layer: 5
   m_Name: Food
   m_TagString: Untagged
@@ -2534,6 +2610,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &2141315911190993651
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2755962490733100277}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: 51e4f443b40af884a86a4f4ea33a08dd, type: 2}
+  m_entryId: 4509790879760
 --- !u!224 &8118987963457765953
 RectTransform:
   m_ObjectHideFlags: 0
@@ -4028,6 +4118,7 @@ GameObject:
   - component: {fileID: 2302230408386007423}
   - component: {fileID: 506612035758399220}
   - component: {fileID: 6410388734243937375}
+  - component: {fileID: 2519248180927292283}
   m_Layer: 5
   m_Name: Water
   m_TagString: Untagged
@@ -4035,6 +4126,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &2519248180927292283
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4534449455577095679}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: 51e4f443b40af884a86a4f4ea33a08dd, type: 2}
+  m_entryId: 4509790879761
 --- !u!224 &7311060619380294075
 RectTransform:
   m_ObjectHideFlags: 0
@@ -4190,6 +4295,7 @@ GameObject:
   - component: {fileID: 8262129829782899316}
   - component: {fileID: 5577491483213929658}
   - component: {fileID: 4034210592938755145}
+  - component: {fileID: 6127820103844041338}
   m_Layer: 5
   m_Name: Data
   m_TagString: Untagged
@@ -4197,6 +4303,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &6127820103844041338
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4576111849898468204}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: 51e4f443b40af884a86a4f4ea33a08dd, type: 2}
+  m_entryId: 4509790879762
 --- !u!224 &6635274704451132494
 RectTransform:
   m_ObjectHideFlags: 0
@@ -4550,6 +4670,7 @@ GameObject:
   - component: {fileID: 5459543552082566902}
   - component: {fileID: 1772083884559707623}
   - component: {fileID: 1819772203443821725}
+  - component: {fileID: 3299144522466177399}
   m_Layer: 5
   m_Name: District Name
   m_TagString: Untagged
@@ -4557,6 +4678,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &3299144522466177399
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4905602682034501606}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: ad834bf3ecf1a1e4794b8ff951cc32c5, type: 2}
+  m_entryId: 3212558336
 --- !u!224 &8373522836541191812
 RectTransform:
   m_ObjectHideFlags: 0
@@ -4840,6 +4975,7 @@ GameObject:
   - component: {fileID: 4380245248936976311}
   - component: {fileID: 7070816306137083768}
   - component: {fileID: 2631627963079153100}
+  - component: {fileID: 7545698730610713796}
   m_Layer: 5
   m_Name: Background
   m_TagString: Untagged
@@ -4926,6 +5062,7 @@ MonoBehaviour:
   m_artwork: {fileID: 11400000, guid: ed09694ed97b14843bf35fd9dbe1ed31, type: 2}
   m_closeButtons:
   - {fileID: 4543129026570254788}
+  - {fileID: 7545698730610713796}
   m_headquartersLevel: {fileID: 7244485989184625493}
   m_resourceIcons:
   - {fileID: 1162019885850456833}
@@ -5903,6 +6040,7 @@ GameObject:
   - component: {fileID: 9078655261839466266}
   - component: {fileID: 3710131614699113184}
   - component: {fileID: 8583422746053735604}
+  - component: {fileID: 5693028783498794539}
   m_Layer: 5
   m_Name: City Core
   m_TagString: Untagged
@@ -5910,6 +6048,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &5693028783498794539
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7016151782829693097}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: ad834bf3ecf1a1e4794b8ff951cc32c5, type: 2}
+  m_entryId: 3212558336
 --- !u!224 &1207088139361259901
 RectTransform:
   m_ObjectHideFlags: 0
@@ -6540,6 +6692,7 @@ GameObject:
   - component: {fileID: 1600670729410843067}
   - component: {fileID: 2717362618732060977}
   - component: {fileID: 3218406369967580269}
+  - component: {fileID: 7737029746822758728}
   m_Layer: 5
   m_Name: Main Building
   m_TagString: Untagged
@@ -6547,6 +6700,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &7737029746822758728
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7810374384961650745}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: fbb721f9b52cb944c866d4708c122890, type: 2}
+  m_entryId: 4513502838800
 --- !u!224 &4532297520171059240
 RectTransform:
   m_ObjectHideFlags: 0
@@ -6930,6 +7097,7 @@ GameObject:
   - component: {fileID: 7404152301754111695}
   - component: {fileID: 581014590072464891}
   - component: {fileID: 1917501438808141652}
+  - component: {fileID: 6737352889009428948}
   m_Layer: 5
   m_Name: DISTRICTS
   m_TagString: Untagged
@@ -6937,6 +7105,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &6737352889009428948
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8260024298244558885}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: a5b5e0bdcb5369540a383da46ea3fe1a, type: 2}
+  m_entryId: 4514501083141
 --- !u!224 &5782356765708209444
 RectTransform:
   m_ObjectHideFlags: 0
@@ -7092,6 +7274,7 @@ GameObject:
   - component: {fileID: 5083214129757164370}
   - component: {fileID: 5387086481948876442}
   - component: {fileID: 2155406921339174208}
+  - component: {fileID: 3341480566368447857}
   m_Layer: 5
   m_Name: RESOURCES
   m_TagString: Untagged
@@ -7099,6 +7282,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &3341480566368447857
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8276716724585730037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: a5b5e0bdcb5369540a383da46ea3fe1a, type: 2}
+  m_entryId: 4514501083142
 --- !u!224 &6117847004454542555
 RectTransform:
   m_ObjectHideFlags: 0
@@ -8796,6 +8993,7 @@ GameObject:
   - component: {fileID: 5816626853137244426}
   - component: {fileID: 4863014358651371295}
   - component: {fileID: 3413031217803859743}
+  - component: {fileID: 657290460586016662}
   m_Layer: 5
   m_Name: District Name
   m_TagString: Untagged
@@ -8803,6 +9001,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &657290460586016662
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1779061192572765757}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: ad834bf3ecf1a1e4794b8ff951cc32c5, type: 2}
+  m_entryId: 4501846867979
 --- !u!224 &2328354808830246198
 RectTransform:
   m_ObjectHideFlags: 0
@@ -8958,6 +9170,7 @@ GameObject:
   - component: {fileID: 1296307613414418430}
   - component: {fileID: 1584991917978773161}
   - component: {fileID: 593905838178656344}
+  - component: {fileID: 8043399238655002668}
   m_Layer: 5
   m_Name: District Name
   m_TagString: Untagged
@@ -8965,6 +9178,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &8043399238655002668
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1948421834009809770}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: ad834bf3ecf1a1e4794b8ff951cc32c5, type: 2}
+  m_entryId: 4501846867977
 --- !u!224 &6703935849522234434
 RectTransform:
   m_ObjectHideFlags: 0
@@ -9120,6 +9347,7 @@ GameObject:
   - component: {fileID: 4173900476194164419}
   - component: {fileID: 7462401282277673633}
   - component: {fileID: 2109444470979186924}
+  - component: {fileID: 826586780323519974}
   m_Layer: 5
   m_Name: District Name
   m_TagString: Untagged
@@ -9127,6 +9355,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &826586780323519974
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2382440957315102936}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: ad834bf3ecf1a1e4794b8ff951cc32c5, type: 2}
+  m_entryId: 4501846867978
 --- !u!224 &5803905613076884816
 RectTransform:
   m_ObjectHideFlags: 0
@@ -9533,6 +9775,7 @@ GameObject:
   - component: {fileID: 1587647688789432117}
   - component: {fileID: 2180221025919068223}
   - component: {fileID: 1210039605918346127}
+  - component: {fileID: 5751032082389444999}
   m_Layer: 5
   m_Name: District Name
   m_TagString: Untagged
@@ -9540,6 +9783,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &5751032082389444999
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3915884474881170230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: ad834bf3ecf1a1e4794b8ff951cc32c5, type: 2}
+  m_entryId: 4501846867980
 --- !u!224 &1705156046664197235
 RectTransform:
   m_ObjectHideFlags: 0
@@ -9867,6 +10124,7 @@ GameObject:
   - component: {fileID: 4643507971604191213}
   - component: {fileID: 8201136575332530661}
   - component: {fileID: 5764205929984946733}
+  - component: {fileID: 1912983393265582922}
   m_Layer: 5
   m_Name: District Name
   m_TagString: Untagged
@@ -9874,6 +10132,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1912983393265582922
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4233396035271361883}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: ad834bf3ecf1a1e4794b8ff951cc32c5, type: 2}
+  m_entryId: 4501846867981
 --- !u!224 &5394609026830015487
 RectTransform:
   m_ObjectHideFlags: 0
@@ -10029,6 +10301,7 @@ GameObject:
   - component: {fileID: 1030258165523363228}
   - component: {fileID: 7426892177338338999}
   - component: {fileID: 1184553914706226629}
+  - component: {fileID: 1233851030325707172}
   m_Layer: 5
   m_Name: District Name
   m_TagString: Untagged
@@ -10036,6 +10309,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1233851030325707172
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4544409371084632555}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: ad834bf3ecf1a1e4794b8ff951cc32c5, type: 2}
+  m_entryId: 4501846867975
 --- !u!224 &6408099087803338149
 RectTransform:
   m_ObjectHideFlags: 0
@@ -12944,3 +13231,47 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &7545698730610713796
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1455439377809728145}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+  m_Navigation:
+    m_Mode: 0
+    m_WrapAround: 0
+    m_SelectOnUp: {fileID: 0}
+    m_SelectOnDown: {fileID: 0}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
+  m_Transition: 0
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.1
+  m_SpriteState:
+    m_HighlightedSprite: {fileID: 0}
+    m_PressedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 0}
+    m_DisabledSprite: {fileID: 0}
+  m_AnimationTriggers:
+    m_NormalTrigger: Normal
+    m_HighlightedTrigger: Highlighted
+    m_PressedTrigger: Pressed
+    m_SelectedTrigger: Selected
+    m_DisabledTrigger: Disabled
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 2631627963079153100}
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []

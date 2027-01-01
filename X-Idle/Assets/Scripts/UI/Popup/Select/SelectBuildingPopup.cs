@@ -29,8 +29,7 @@ namespace UI.Popup.Select
             if (context is ShowBuildingContext model)
             {
                 BuildingId = model.BuildingModel.Id;
-                m_name.text = model.BuildingModel.Template.Name;
-                m_level.text = $"Lv. {model.BuildingModel.Level}";
+                BuildingSummary.Bind(m_name, m_level, model.BuildingModel);
                 m_buildingImage.sprite = PopupSprite(model.BuildingModel.Template.IconWide);
 
                 m_upgrade.onClick.AddWithSound(() =>

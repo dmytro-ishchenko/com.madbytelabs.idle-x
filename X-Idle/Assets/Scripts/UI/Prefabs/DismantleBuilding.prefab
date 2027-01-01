@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 1831076850902096139}
   - component: {fileID: 5646211692040892000}
   - component: {fileID: 2679323795247593188}
+  - component: {fileID: 7455245273991387142}
   m_Layer: 5
   m_Name: Cancel
   m_TagString: Untagged
@@ -18,6 +19,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &7455245273991387142
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 369753542139949695}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: 24392f7093fab7842a573d6417a8787c, type: 2}
+  m_entryId: 3665543168
 --- !u!224 &1831076850902096139
 RectTransform:
   m_ObjectHideFlags: 0
@@ -238,6 +253,7 @@ GameObject:
   - component: {fileID: 3171021340636235733}
   - component: {fileID: 6245578602349961106}
   - component: {fileID: 6350421620726972143}
+  - component: {fileID: 8532022767580628384}
   m_Layer: 5
   m_Name: Dismantle
   m_TagString: Untagged
@@ -245,6 +261,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &8532022767580628384
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1680058599095007229}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: 24392f7093fab7842a573d6417a8787c, type: 2}
+  m_entryId: 4517399347221
 --- !u!224 &3171021340636235733
 RectTransform:
   m_ObjectHideFlags: 0
@@ -628,6 +658,7 @@ GameObject:
   - component: {fileID: 6917574816868805474}
   - component: {fileID: 5990925811367846141}
   - component: {fileID: 6872769630558431013}
+  - component: {fileID: 7072098850337696502}
   m_Layer: 5
   m_Name: DISMANTLE BUILDING?
   m_TagString: Untagged
@@ -635,6 +666,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &7072098850337696502
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2707659111180045100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: e48cd6cfca41c63469d60d589010a3e1, type: 2}
+  m_entryId: 4499061850125
 --- !u!224 &7620959357003799653
 RectTransform:
   m_ObjectHideFlags: 0
@@ -852,6 +897,7 @@ MonoBehaviour:
   m_closeButtons:
   - {fileID: 5822086612712065217}
   - {fileID: 6424692751424873098}
+  - {fileID: 364774711625075015}
   m_name: {fileID: 2017979787490526433}
   m_icon: {fileID: 3919908846639039662}
   m_level: {fileID: 6882262434144267673}
@@ -2532,7 +2578,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 3
+    m_Mode: 0
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}

@@ -22,20 +22,17 @@ namespace UI.Popup.Info
         private new void Awake()
         {
             base.Awake();
+            UiTypography.ActionLabel(m_privacyPolicyLabel);
+            UiTypography.ActionLabel(m_supportLabel);
             m_privacyPolicy.onClick.AddWithSound(() => OpenLink(m_template.PrivacyPolicyUrl));
             m_support.onClick.AddWithSound(() => OpenLink(m_template.SupportUrl));
         }
 
         public override void Show(IShowPopupContext context, Action complete = null)
         {
-            m_title.text = m_template.Title;
             m_companyIcon.texture = m_template.CompanyIcon;
             m_companyIcon.uvRect = m_template.IconRegion;
             m_companyIcon.enabled = m_template.CompanyIcon != null;
-            m_developerLabel.text = m_template.DeveloperLabel;
-            m_developer.text = m_template.Developer;
-            m_privacyPolicyLabel.text = m_template.PrivacyPolicyLabel;
-            m_supportLabel.text = m_template.SupportLabel;
             m_privacyPolicy.interactable = IsWebLink(m_template.PrivacyPolicyUrl);
             m_support.interactable = IsWebLink(m_template.SupportUrl);
             base.Show(context, complete);

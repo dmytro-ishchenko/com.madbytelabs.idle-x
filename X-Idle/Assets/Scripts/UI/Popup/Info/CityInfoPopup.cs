@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Linq;
 using Data;
@@ -48,7 +50,10 @@ namespace UI.Popup.Info
             BuildingModel headquarters = m_data.UserBuildings.FirstOrDefault(building =>
                 building.DistrictOwner == DistrictName.CityCore &&
                 building.Template.BuildingContext.BuildingType == BuildingType.MainBuilding);
-            m_headquartersLevel.text = headquarters == null ? "—" : $"Lv. {headquarters.Level}";
+            UiTypography.SingleLine(m_headquartersLevel, UiTypography.Metric);
+            m_headquartersLevel.text = headquarters == null
+                ? UiFormat.Unavailable
+                : Loc.Get(K.Common.Level, headquarters.Level);
 
             for (int i = 0; i < Resources.Length; i++)
                 m_resourceIcons[i].sprite = PopupSprite(m_data.GetResourceInfoContext(Resources[i]).ResourceIcon);
@@ -58,12 +63,13 @@ namespace UI.Popup.Info
                 DistrictName district = Districts[i];
                 bool exists = m_data.TryGetDistrict(district, out _);
                 bool available = exists && m_data.CanEnterDistrict(district);
-                m_districtStates[i].text = available ? "Available   ›" :
-                    exists && district == DistrictName.Ironworks ? "Locked" : "Unavailable";
+                m_districtStates[i].text = available ? Loc.Get(K.Hud.City.Access) :
+                    exists && district == DistrictName.Ironworks ? Loc.Get(K.Common.Locked) : Loc.Get(K.Common.Unavailable);
                 m_districtStates[i].color = available ? new Color32(186,193,119,255) : new Color32(190,171,143,255);
-                m_districtConditions[i].text = !available && exists && district == DistrictName.Ironworks
-                    ? "HQ Lv. 3 required" : string.Empty;
-                m_districtConditions[i].gameObject.SetActive(m_districtConditions[i].text.Length > 0);
+                bool showRequirement = !available && exists && district == DistrictName.Ironworks;
+                m_districtConditions[i].text = showRequirement
+                    ? Loc.Get(K.Hud.City.Required, DataUtility.IronworksHeadquartersLevel) : string.Empty;
+                m_districtConditions[i].gameObject.SetActive(showRequirement);
                 Button button = m_districtButtons[i];
                 button.interactable = available;
                 if (button.targetGraphic is Image surface)
@@ -99,7 +105,7 @@ namespace UI.Popup.Info
         private void UpdateResources(UserResources resources)
         {
             for (int i = 0; i < Resources.Length; i++)
-                m_resourceValues[i].text = DataUtility.ValueToString(resources.GetGameResourceValue(Resources[i]));
+                m_resourceValues[i].text = UiFormat.Compact(resources.GetGameResourceValue(Resources[i]));
         }
     }
 }

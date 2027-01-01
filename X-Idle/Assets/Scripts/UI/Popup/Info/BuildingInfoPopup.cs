@@ -1,3 +1,6 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
+using Data.Enum;
 using System;
 using System.Collections.Generic;
 using Data.Model.Popup;
@@ -10,7 +13,7 @@ using UnityEngine.UI;
 
 namespace UI.Popup.Info
 {
-    internal class BuildingInfoPopup : BasePopup
+    internal class BuildingInfoPopup : BuildingDetailPopup
     {
         [SerializeField] private TMP_Text m_name;
         [SerializeField] private TMP_Text m_description;
@@ -43,34 +46,36 @@ namespace UI.Popup.Info
                 m_buildingId = obj.BuildingId;
                 var model = m_data.GetBuildingInfo(m_buildingId);
                 m_data.OnUserResourcesChanged += RefreshCondition;
-                m_name.text = model.Name;
-                m_level.text = $"Lv. {model.Level}";
+                BuildingSummary.Bind(m_name, m_level, obj.BuildingType, model.Level);
                 var primaryEffect = model.Effects.Count > 0 ? model.Effects[0] : null;
-                bool hasProduction = primaryEffect != null && primaryEffect.Value.EndsWith("/m", StringComparison.Ordinal);
-                bool hasProductionBonus = !hasProduction && primaryEffect?.Text == "Production";
-                bool hasStorageBonus = !hasProduction && primaryEffect?.Text == "Storage";
+                bool hasProduction = primaryEffect != null && primaryEffect.ResourceType is not
+                    (GameResourceType.ProductionBonus or GameResourceType.StorageBonus);
+                bool hasProductionBonus = primaryEffect?.ResourceType == GameResourceType.ProductionBonus;
+                bool hasStorageBonus = primaryEffect?.ResourceType == GameResourceType.StorageBonus;
 
                 if (hasProduction)
                 {
-                    m_description.text = $"Produces {primaryEffect.Text}";
+                    m_description.text = Loc.Get(K.Buildings.Produces, UiNames.Resource(primaryEffect.ResourceType));
                     m_producedResource.sprite = PopupSprite(primaryEffect.Icon);
                 }
                 else if (hasProductionBonus)
                 {
-                    m_description.text = "Increases production";
+                    m_description.text = Loc.Get(K.Buildings.Boost);
                     m_producedResource.sprite = PopupSprite(primaryEffect.Icon);
                 }
                 else if (hasStorageBonus)
                 {
-                    m_description.text = "Increases storage capacity";
+                    m_description.text = Loc.Get(K.Buildings.Capacity);
                     m_producedResource.sprite = PopupSprite(primaryEffect.Icon);
                 }
                 else
                 {
-                    m_description.text = model.Description;
+                    m_description.text = UiNames.BuildingDescription(obj.BuildingType);
                     m_producedResource.sprite = null;
                 }
 
+                UiTypography.Paragraph(m_description);
+                InfoElement.FitHeightToText(m_description.transform.parent);
                 m_producedResource.gameObject.SetActive(m_producedResource.sprite != null);
                 m_icon.sprite = PopupSprite(model.Icon);
 
@@ -80,15 +85,14 @@ namespace UI.Popup.Info
                 {
                     view = Instantiate(m_infoElement, m_effectRoot);
                     bool isProduction = hasProduction && effect == primaryEffect;
-                    bool isProductionBonus = hasProductionBonus && effect == primaryEffect;
-                    bool isStorageBonus = hasStorageBonus && effect == primaryEffect;
                     Sprite icon = PopupSprite(effect.Icon);
                     if (isProduction)
                         icon = Artwork?.Production ?? icon;
-                    string value = isProduction ? effect.Value.TrimStart('+') : effect.Value;
-                    if (value.EndsWith(" /m", StringComparison.Ordinal))
-                        value = value.Replace(" /m", " / min");
-                    string label = isProduction ? "Production" : isProductionBonus ? "Production bonus" : isStorageBonus ? "Storage bonus" : effect.Text;
+                    string value = effect.ResourceType == GameResourceType.ProductionBonus
+                        ? UiFormat.Percent(effect.Value)
+                        : effect.IsPositive ? UiFormat.Compact(effect.Value) : UiFormat.Loss(effect.Value);
+                    if (hasProduction) value = Loc.Get(K.Common.PerMinute, value);
+                    string label = isProduction ? Loc.Get(K.Common.Production) : UiNames.Resource(effect.ResourceType);
                     view.Init(icon, label, value,
                         effect.IsPositive ? m_positiveColor : m_negativeColor);
                     view.ShowSeparator(m_elements.Count > 0);
@@ -101,7 +105,7 @@ namespace UI.Popup.Info
                     m_storageBlock.gameObject.SetActive(true);
 
                     view = Instantiate(m_capacityElement, m_storageRoot);
-                    view.Init(Artwork?.Storage ?? PopupSprite(model.Storage.Icon), model.Storage.Text, model.Storage.Value, m_capacityColor);
+                    view.Init(Artwork?.Storage ?? PopupSprite(model.Storage.Icon), UiNames.Resource(model.Storage.ResourceType), UiFormat.Compact(model.Storage.Value), m_capacityColor);
                     m_elements.Add(view);
                     view.gameObject.SetActive(true);
                 }
@@ -111,7 +115,7 @@ namespace UI.Popup.Info
                 }
 
                 DisplayCondition(model.Condition);
-                base.Show(context, complete);
+                ShowBuilding(context, obj.BuildingType, complete);
             }
         }
 
@@ -130,7 +134,7 @@ namespace UI.Popup.Info
             };
             m_conditionValue.text = ProductionStatus.Label(condition.Limit, condition.Efficiency == 0);
             m_conditionValue.color = color;
-            m_efficiencyElement.InitValue($"{(int)(condition.Efficiency * 100)}%", color);
+            m_efficiencyElement.InitValue(UiFormat.Percent((int)(condition.Efficiency * 100)), color);
             m_efficiencyElement.gameObject.SetActive(true);
         }
 
@@ -142,15 +146,9 @@ namespace UI.Popup.Info
 
         private void OnDestroy() => Unsubscribe();
 
-        public override void Close(Action complete = null)
-        {
-            ClearPopup();
-
-            base.Close(complete);
-        }
-
         protected override void ClearPopup()
         {
+            base.ClearPopup();
             Unsubscribe();
             foreach (var element in m_elements)
             {

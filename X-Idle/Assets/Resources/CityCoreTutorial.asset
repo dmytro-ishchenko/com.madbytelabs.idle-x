@@ -16,127 +16,127 @@ MonoBehaviour:
   m_version: 1
   m_steps:
   - m_id: city.map
-    m_message: "Tap <color=#FFBF4A>City Core</color>\nStart rebuilding the city here."
+    m_message: Tutorial.city.map
     m_target: focus
     m_when: city.map
     m_until: city.entered
     m_priority: 0
   - m_id: city.enter
-    m_message: "Tap <color=#FFBF4A>Enter district</color>\nBring City Core back online."
+    m_message: Tutorial.city.enter
     m_target: focus
     m_when: city.enter
     m_until: city.entered
     m_priority: 0
   - m_id: power.plot
-    m_message: "Tap an <color=#FFBF4A>empty plot</color>\nYour first Energy Farm is free."
+    m_message: Tutorial.power.plot
     m_target: focus
     m_when: power.plot
     m_until: power.ready
     m_priority: 0
   - m_id: power.choose
-    m_message: "Select <color=#FFBF4A>Energy Farm</color>\nIt powers the Scrap Yard."
+    m_message: Tutorial.power.choose
     m_target: focus
     m_when: power.choose
     m_until: power.ready
     m_priority: 0
   - m_id: power.build
-    m_message: "Tap <color=#FFBF4A>Build</color>\nYour first Energy Farm is free."
+    m_message: Tutorial.power.build
     m_target: focus
     m_when: power.build
     m_until: power.ready
     m_priority: 0
   - m_id: yard.plot
-    m_message: "Tap an <color=#FFBF4A>empty plot</color>\nBuild a Scrap Yard to produce scrap."
+    m_message: Tutorial.yard.plot
     m_target: focus
     m_when: yard.plot
     m_until: yard.ready
     m_priority: 0
   - m_id: yard.choose
-    m_message: "Select <color=#FFBF4A>Scrap Yard</color>\nIt uses energy to produce scrap."
+    m_message: Tutorial.yard.choose
     m_target: focus
     m_when: yard.choose
     m_until: yard.ready
     m_priority: 0
   - m_id: yard.build
-    m_message: "Tap <color=#FFBF4A>Build</color>\nYour first Scrap Yard is free."
+    m_message: Tutorial.yard.build
     m_target: focus
     m_when: yard.build
     m_until: yard.ready
     m_priority: 0
   - m_id: storage.wait
-    m_message: "Save <color=#FFBF4A>{cost}</color>\nScrap builds up automatically."
+    m_message: Tutorial.storage.wait
     m_target: focus
     m_when: storage.wait
     m_until: storage.ready
     m_priority: 0
   - m_id: storage.plot
-    m_message: "Tap an <color=#FFBF4A>empty plot</color>\nBuild a Warehouse for more storage."
+    m_message: Tutorial.storage.plot
     m_target: focus
     m_when: storage.plot
     m_until: storage.ready
     m_priority: 0
   - m_id: storage.choose
-    m_message: "Select <color=#FFBF4A>Warehouse</color>\nIt raises your scrap storage limit."
+    m_message: Tutorial.storage.choose
     m_target: focus
     m_when: storage.choose
     m_until: storage.ready
     m_priority: 0
   - m_id: storage.build
-    m_message: "Tap <color=#FFBF4A>Build</color>\nThe Warehouse costs {cost}."
+    m_message: Tutorial.storage.build
     m_target: focus
     m_when: storage.build
     m_until: storage.ready
     m_priority: 0
   - m_id: production.wait
-    m_message: "Save <color=#FFBF4A>{cost}</color>\nUpgrade the Scrap Yard for more scrap."
+    m_message: Tutorial.production.wait
     m_target: focus
     m_when: production.wait
     m_until: production.ready
     m_priority: 0
   - m_id: production.open
-    m_message: "Tap <color=#FFBF4A>Scrap Yard</color>\nUpgrade it to produce more scrap."
+    m_message: Tutorial.production.open
     m_target: focus
     m_when: production.open
     m_until: production.ready
     m_priority: 0
   - m_id: production.review
-    m_message: "Tap <color=#FFBF4A>Upgrade</color>\nCompare output and energy use."
+    m_message: Tutorial.production.review
     m_target: focus
     m_when: production.review
     m_until: production.ready
     m_priority: 0
   - m_id: production.confirm
-    m_message: "Confirm <color=#FFBF4A>Upgrade</color>\nYour Scrap Yard will produce more."
+    m_message: Tutorial.production.confirm
     m_target: focus
     m_when: production.confirm
     m_until: production.ready
     m_priority: 0
   - m_id: hq.wait
-    m_message: "Save <color=#FFBF4A>{cost}</color>\nProduction continues while you’re away."
+    m_message: Tutorial.hq.wait
     m_target: focus
     m_when: hq.wait
     m_until: hq.ready
     m_priority: 0
   - m_id: hq.open
-    m_message: "Tap <color=#FFBF4A>Main Building</color>\nUpgrade it to unlock new buildings."
+    m_message: Tutorial.hq.open
     m_target: focus
     m_when: hq.open
     m_until: hq.ready
     m_priority: 0
   - m_id: hq.review
-    m_message: "Tap <color=#FFBF4A>Upgrade</color>\nCheck the cost of level 2."
+    m_message: Tutorial.hq.review
     m_target: focus
     m_when: hq.review
     m_until: hq.ready
     m_priority: 0
   - m_id: hq.confirm
-    m_message: "Confirm <color=#FFBF4A>level 2</color>\nUnlock Water Extractor and Greenhouse."
+    m_message: Tutorial.hq.confirm
     m_target: focus
     m_when: hq.confirm
     m_until: hq.ready
     m_priority: 0
   - m_id: rebuild
-    m_message: "Rebuild <color=#FFBF4A>{building}</color>\nRestore production in City Core."
+    m_message: Tutorial.rebuild
     m_target: focus
     m_when: rebuild
     m_until: hq.ready

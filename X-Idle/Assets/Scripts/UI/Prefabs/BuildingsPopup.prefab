@@ -133,6 +133,7 @@ GameObject:
   - component: {fileID: 9067694557374345215}
   - component: {fileID: 4902840906915537378}
   - component: {fileID: 6631964659281793361}
+  - component: {fileID: 1545393760458614489}
   m_Layer: 5
   m_Name: Message
   m_TagString: Untagged
@@ -140,6 +141,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1545393760458614489
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 721086844251946625}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: fbb721f9b52cb944c866d4708c122890, type: 2}
+  m_entryId: 4513502838785
 --- !u!224 &9067694557374345215
 RectTransform:
   m_ObjectHideFlags: 0
@@ -324,6 +339,7 @@ GameObject:
   - component: {fileID: 4606110221478506197}
   - component: {fileID: 7795260502318788528}
   - component: {fileID: 8313196561129938890}
+  - component: {fileID: 4763303480984047508}
   m_Layer: 5
   m_Name: Background
   m_TagString: Untagged
@@ -410,6 +426,7 @@ MonoBehaviour:
   m_artwork: {fileID: 11400000, guid: ed09694ed97b14843bf35fd9dbe1ed31, type: 2}
   m_closeButtons:
   - {fileID: 6641809002783641881}
+  - {fileID: 4763303480984047508}
   m_scroll: {fileID: 764478096401060902}
   m_confirmation: {fileID: 8250844642213729284}
   m_buildings: {fileID: 8922175686558370689}
@@ -546,6 +563,7 @@ GameObject:
   - component: {fileID: 2075146836808051685}
   - component: {fileID: 3587067592396360108}
   - component: {fileID: 2383030296644995497}
+  - component: {fileID: 298923235032857687}
   m_Layer: 5
   m_Name: Caption
   m_TagString: Untagged
@@ -553,6 +571,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &298923235032857687
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4014617239186025664}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: fbb721f9b52cb944c866d4708c122890, type: 2}
+  m_entryId: 4513502838786
 --- !u!224 &2075146836808051685
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1195,6 +1227,7 @@ GameObject:
   - component: {fileID: 7339511143006693895}
   - component: {fileID: 536752684500954118}
   - component: {fileID: 4575326074115537000}
+  - component: {fileID: 3995435711815893827}
   m_Layer: 5
   m_Name: Title
   m_TagString: Untagged
@@ -1202,6 +1235,20 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &3995435711815893827
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8831350276158172444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa0b99da43ff9af4eb778ec13c426fb3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: MadByteLabs.Localization::MadByteLabs.Localization.LocalizedText
+  m_table: {fileID: 11400000, guid: fbb721f9b52cb944c866d4708c122890, type: 2}
+  m_entryId: 4513502838784
 --- !u!224 &7339511143006693895
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1870,3 +1917,47 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d3bbce069e388694ab79401cf9d0d603, type: 3}
   m_Name: 
   m_EditorClassIdentifier: com.madbytelabs.ui::UI.Popup.Info.BuildingListRow
+--- !u!114 &4763303480984047508
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1847120191044658954}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+  m_Navigation:
+    m_Mode: 0
+    m_WrapAround: 0
+    m_SelectOnUp: {fileID: 0}
+    m_SelectOnDown: {fileID: 0}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
+  m_Transition: 0
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.1
+  m_SpriteState:
+    m_HighlightedSprite: {fileID: 0}
+    m_PressedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 0}
+    m_DisabledSprite: {fileID: 0}
+  m_AnimationTriggers:
+    m_NormalTrigger: Normal
+    m_HighlightedTrigger: Highlighted
+    m_PressedTrigger: Pressed
+    m_SelectedTrigger: Selected
+    m_DisabledTrigger: Disabled
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 8313196561129938890}
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []

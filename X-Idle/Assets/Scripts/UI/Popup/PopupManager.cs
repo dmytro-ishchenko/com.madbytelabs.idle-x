@@ -1,3 +1,5 @@
+using MadByteLabs.Localization;
+using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Threading.Tasks;
 using AYellowpaper.SerializedCollections;
@@ -30,8 +32,22 @@ namespace UI.Popup
         private TaskCompletionSource<bool> m_navigationCoverage;
         public Node Node { get; } = new();
 
+        internal Info.RestorationPopup Restoration { get; private set; }
+        internal Info.JournalPopup Journal { get; private set; }
+
         private void Awake()
         {
+            var curtains = m_popupMap[PopupType.Curtains].transform;
+            var queue = Instantiate(Config.UIConfig.Instance.WorkQueue, curtains.parent);
+            queue.transform.SetSiblingIndex(curtains.GetSiblingIndex());
+            m_popupMap.Add(PopupType.WorkQueue, queue);
+            Journal = BasePopup.CreatePanel<Info.JournalPopup>(curtains, "Journal", 1410);
+            // The curtains live on the full canvas. Keep the checklist under the safe-area manager.
+            Restoration = BasePopup.CreatePanel<Info.RestorationPopup>(m_popupMap[PopupType.OfflineReward].transform,
+                "Restoration", 1510);
+            m_popupMap.Add(PopupType.Restoration, Restoration);
+            m_popupMap.Add(PopupType.Journal, Journal);
+
             foreach (var popup in m_popupMap.Values)
             {
                 Node.AddChild(popup.Node);
@@ -127,19 +143,14 @@ namespace UI.Popup
 
         public void ShowResetCurtain(float time, Action<CurtainsState> onStateChanged)
         {
-            ShowPopup(new ShowCurtainsContext(PopupType.Curtains, time, false, onStateChanged, "Resetting progress…"));
+            ShowPopup(new ShowCurtainsContext(PopupType.Curtains, time, false, onStateChanged, Loc.Get(K.Hud.Resetting)));
             m_menuController.HideMenu();
         }
 
         public Task<bool> ShowNavigationCurtain(DistrictName? district)
         {
             var coverage = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            string message = district switch
-            {
-                DistrictName.CityCore => "Entering City Core…",
-                null => "Loading city…",
-                _ => $"Entering {district}…"
-            };
+            string message = district.HasValue ? Loc.Get(K.Hud.Entering, UiNames.District(district.Value)) : Loc.Get(K.Hud.Loading);
             ShowPopup(new ShowCurtainsContext(PopupType.Curtains, 0, false, state =>
             {
                 if (state == CurtainsState.Showing)

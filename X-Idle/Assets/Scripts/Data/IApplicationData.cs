@@ -6,6 +6,7 @@ using Data.Interface;
 using Data.Model;
 using Data.Model.Popup;
 using Data.Persistent;
+using Data.Restoration;
 
 namespace Data
 {
@@ -22,6 +23,17 @@ namespace Data
         IReadOnlyDictionary<string, PlaceholderModel> UserPlaceHolderData { get; }
         IList<IBuildingTemplate> GetAvailableBuilding();
         void BuildingProcess(BuildingProcessEventArgs args);
+        IReadOnlyList<ConstructionJob> ActiveJobs { get; }
+        IReadOnlyList<ConstructionJob> QueuedJobs { get; }
+        int CrewCount { get; }
+        int QueueCapacity { get; }
+        (int Crews, int QueueSlots) WorkUnlocks { get; }
+        bool IsPlotReserved(string plotId);
+        bool TryCancelQueuedJob(string jobId);
+        event Action OnConstructionChanged;
+        event Action<ConstructionJob> OnQueueOrderChanged;
+        event Action<ConstructionJob> OnConstructionStarted;
+        event Action<ConstructionJob> OnConstructionCompleted;
         event Action<UserResources> OnUserResourcesChanged;
         event Action<BuildingModel> OnBuildingCreated;
         event Action<BuildingModel> OnBuildingUpgradeStarted;
@@ -39,6 +51,13 @@ namespace Data
         IReadOnlyList<ResourceRewardModel> GetDismantleLoss(BuildingModel building);
         CreateBuildingRequirementsContext GetCreateBuildingContext(IBuildingTemplate template);
         OfflineReward GetOfflineReward();
+        bool HeadquartersRestored { get; }
+        IReadOnlyList<(GameResourceType Resource, long Amount)> GetRestorationDeliveries();
+        RestorationStatus Restoration { get; }
+        RestorationPreview GetRestorationPreview();
+        (PlaceHolderRequirementsModel Requirements, int Seconds) PreviewClearance(string plotId);
+        RestorationQuote GetRestorationQuote();
+        DeliveryResult ConfirmRestorationDelivery(RestorationQuote quote);
         TutorialSave Tutorial { get; }
         void SaveTutorial(TutorialSave tutorial);
         void ResetProgress();

@@ -4,7 +4,6 @@ using System.Reflection;
 using Data.Enum;
 using Data.Model;
 using Data.Model.Popup;
-using Data.Utility;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -18,10 +17,10 @@ namespace MadByteLabs.After.Automation.Tests
     {
         private const string Prefabs = "Assets/Scripts/UI/Prefabs/";
 
-        [TestCase(100f, 35f)]
-        [TestCase(35.7f, 1508.58f)]
-        [TestCase(999.6f, 1250000f)]
-        public void DismantleConfirmationShowsResourceLossQuantities(float scrap, float energy)
+        [TestCase(100f, 35f, "100 Scrap, 35 Energy")]
+        [TestCase(35.7f, 1508.58f, "36 Scrap, 1.5K Energy")]
+        [TestCase(999.6f, 1250000f, "1K Scrap, 1.2M Energy")]
+        public void DismantleConfirmationShowsResourceLossQuantities(float scrap, float energy, string expected)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "DismantleBuilding.prefab");
             var instance = UnityEngine.Object.Instantiate(prefab);
@@ -36,11 +35,10 @@ namespace MadByteLabs.After.Automation.Tests
                 var refresh = popup.GetType().GetMethod("RefreshDescription",
                     BindingFlags.Instance | BindingFlags.NonPublic);
                 provider.SetValue(popup, new System.Func<IReadOnlyList<ResourceRewardModel>>(() =>
-                    new[] { new ResourceRewardModel(null, "Scrap", scrap), new ResourceRewardModel(null, "Energy", energy) }));
+                    new[] { new ResourceRewardModel(null, GameResourceType.Scrap, scrap), new ResourceRewardModel(null, GameResourceType.Energy, energy) }));
                 refresh.Invoke(popup, null);
                 var value = (string)description.GetType().GetProperty("text").GetValue(description);
-                Assert.That(value, Does.EndWith(
-                    $"\n{DataUtility.ValueToString(scrap)} Scrap, {DataUtility.ValueToString(energy)} Energy"));
+                Assert.That(value, Does.EndWith("\n" + expected));
             }
             finally
             {
@@ -203,15 +201,18 @@ namespace MadByteLabs.After.Automation.Tests
                 component != null && component.GetType().Name == "CreateBuildingPopup");
             var reason = controller.GetType().GetMethod("GetUnavailableReason", BindingFlags.Static | BindingFlags.NonPublic);
 
-            var levels = new List<BuildingContextModel> { new(BuildingType.MainBuilding, "Main Building", 1, 2) };
-            var costs = new List<ResourceContextModel> { new(GameResourceType.Scrap, "Scrap", 15, 25) };
-            string GetReason() => (string)reason.Invoke(null, new object[]
-                { new CreateBuildingRequirementsContext("Warehouse", "", null, levels, costs) });
+            var levels = new List<BuildingContextModel> { new(BuildingType.MainBuilding, 1, 2) };
+            var costs = new List<ResourceContextModel> { new(GameResourceType.Scrap, 15, 25) };
+            var requirements = new CreateBuildingRequirementsContext(null, levels, costs);
+            string GetReason() => (string)reason.Invoke(null, new object[] { requirements });
 
-            Assert.That(GetReason(), Is.EqualTo("Main Building Lv. 2 required"));
-            levels[0] = new BuildingContextModel(BuildingType.MainBuilding, "Main Building", 2, 2);
+            Assert.That(requirements.CanBuild, Is.False);
+            Assert.That(GetReason(), Is.EqualTo("HQ Lv. 2 required"));
+            levels[0] = new BuildingContextModel(BuildingType.MainBuilding, 2, 2);
+            Assert.That(requirements.CanBuild, Is.False);
             Assert.That(GetReason(), Is.EqualTo("Need 10 more Scrap"));
-            costs[0] = new ResourceContextModel(GameResourceType.Scrap, "Scrap", 25, 25);
+            costs[0] = new ResourceContextModel(GameResourceType.Scrap, 25, 25);
+            Assert.That(requirements.CanBuild, Is.True);
             Assert.That(GetReason(), Is.Null);
         }
 
@@ -291,6 +292,17 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(panel.Find("TimeAway"), Is.EqualTo(time.transform.parent));
             Assert.That(rewards.transform.GetSiblingIndex(), Is.LessThan(storage.transform.GetSiblingIndex()));
             Assert.That(action.transform.GetSiblingIndex(), Is.GreaterThan(storage.transform.GetSiblingIndex()));
+        }
+
+        [Test]
+        public void BlockedPlotHasItsOwnRadiationIllustration()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "BlockedPlaceholderPopup.prefab");
+            var art = prefab.GetComponentsInChildren<Image>(true).Single(i => i.name == "Pictogram");
+            Assert.That(art.sprite, Is.Not.Null);
+            Assert.That(art.sprite.name, Is.EqualTo("BlockedPlot"));
+            Assert.That(art.preserveAspect, Is.True);
+            Assert.That(art.raycastTarget, Is.False);
         }
 
         [Test]

@@ -12,6 +12,7 @@ namespace UI.Popup.Info
         [SerializeField] private TMP_Text m_buildingName;
         [SerializeField] private TMP_Text m_district;
         [SerializeField] private TMP_Text m_level;
+        [SerializeField] private Button m_background;
         [SerializeField] private Button m_close;
         [SerializeField] private Button m_cancel;
         [SerializeField] private Button m_go;
@@ -20,6 +21,19 @@ namespace UI.Popup.Info
 
         private void Awake()
         {
+            var panel = (RectTransform)m_go.transform.parent;
+            // Keep the portrait and dividers pinned to the top when the footer grows.
+            foreach (RectTransform child in panel)
+            {
+                var position = child.localPosition;
+                child.anchorMin = child.anchorMax = new Vector2(.5f, 1);
+                child.localPosition = position;
+            }
+            PopupHeader.Attach(panel);
+            float height = panel.rect.height;
+            AdaptiveActions.Bind(panel, m_cancel.transform, m_go.transform, 52, 48,
+                extra => panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height + extra));
+            m_background.onClick.AddWithSound(Hide);
             m_close.onClick.AddWithSound(Hide);
             m_cancel.onClick.AddWithSound(Hide);
             m_go.onClick.AddWithSound(() => m_visit?.Invoke(m_target));
@@ -30,9 +44,9 @@ namespace UI.Popup.Info
             m_target = building;
             m_visit = visit;
             m_portrait.sprite = portrait;
-            m_buildingName.text = building.Template.Name;
+            BuildingSummary.Bind(m_buildingName, m_level, building);
+            UiTypography.SingleLine(m_district, UiTypography.Body);
             m_district.text = district;
-            m_level.text = $"Lv. {building.Level}";
             gameObject.SetActive(true);
         }
 

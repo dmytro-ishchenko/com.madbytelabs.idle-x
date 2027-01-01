@@ -183,12 +183,25 @@ namespace UI.Controller
             private Outline m_outline;
             private TMP_Text m_label;
             private UnityAction m_onClick;
+            private string m_lastText;
+
+            private void FitLabel()
+            {
+                if (m_lastText == m_label.text) return;
+                m_lastText = m_label.text;
+                float width = Mathf.Clamp(UiTypography.Width(m_label) + 48, 200, 440);
+                ((RectTransform)Button.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+                m_label.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width - 40);
+            }
 
             public void Bind(UnityAction onClick)
             {
                 m_onClick = onClick;
                 Button.onClick.AddWithSound(m_onClick);
                 m_label = Button.GetComponentInChildren<TMP_Text>();
+                UiTypography.SingleLine(m_label, UiTypography.MapLabel);
+                m_label.RegisterDirtyLayoutCallback(FitLabel);
+                FitLabel();
                 m_outline = Button.gameObject.AddComponent<Outline>();
                 m_outline.effectColor = new Color32(242, 206, 139, 255);
                 m_outline.effectDistance = new Vector2(2f, -2f);
@@ -209,6 +222,7 @@ namespace UI.Controller
 
             public void Unbind()
             {
+                if (m_label) m_label.UnregisterDirtyLayoutCallback(FitLabel);
                 if (Button != null && m_onClick != null)
                     Button.onClick.RemoveListener(m_onClick);
             }

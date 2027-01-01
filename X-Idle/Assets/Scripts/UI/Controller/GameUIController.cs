@@ -3,9 +3,11 @@ using Common.Pattern.BobbleEvent;
 using Data;
 using Data.Model;
 using Data.Enum;
+using MadByteLabs.Localization;
 using UI.Tutorial;
 using UI.Popup;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace UI.Controller
 {
@@ -20,6 +22,9 @@ namespace UI.Controller
         [SerializeField] private RectTransform m_topDivider;
         private CityTutorial m_tutorial;
         private RectTransform m_mapDivider;
+        private WorkHud m_workHud;
+        private RestorationHud m_restoration;
+        private DialoguePresenter m_dialogue;
         private Rect m_lastSafeArea;
         private Vector2Int m_lastScreenSize;
         public Node Node { get; } = new();
@@ -28,13 +33,20 @@ namespace UI.Controller
 
         public void BindTutorial(IApplicationData data, DistrictName? district, Transform cityTarget)
         {
+            m_restoration ??= new RestorationHud(m_safeArea, m_menuController.transform, m_popupManager);
             if (!m_tutorial)
             {
                 m_tutorial = gameObject.AddComponent<CityTutorial>();
-                m_tutorial.Initialize(m_popupManager, m_menuController, m_resourcesViewController.ScrapTarget);
+                m_tutorial.Initialize(m_popupManager, m_menuController, m_resourcesViewController.ScrapTarget,
+                    m_workHud.Root, m_restoration);
             }
 
+            m_restoration.Bind(data, district);
             m_tutorial.Bind(data, district, cityTarget);
+            m_placeholderView.Restoration = m_restoration.Root;
+            m_dialogue ??= new DialoguePresenter(m_safeArea, m_menuController.transform);
+            m_dialogue.Bind(data, district);
+            m_popupManager.Journal.Data = data as Data.Narrative.IDialogueJournal;
         }
 
         public void SetMapMode(RectTransform mapDivider)
@@ -44,17 +56,36 @@ namespace UI.Controller
             m_headerBackground.gameObject.SetActive(!mapActive);
             m_topDivider.gameObject.SetActive(!mapActive);
             m_menuController.SetMapMode(mapActive);
+            m_workHud?.Root.gameObject.SetActive(!mapActive);
         }
 
-        private void OnEnable() => Canvas.preWillRenderCanvases += UpdateHeaderLayout;
+        private void OnEnable()
+        {
+            Canvas.preWillRenderCanvases += UpdateHeaderLayout;
+            Loc.LanguageChanged += RefreshLanguage;
+            RefreshLanguage();
+        }
 
-        private void OnDisable() => Canvas.preWillRenderCanvases -= UpdateHeaderLayout;
+        private void OnDisable()
+        {
+            Canvas.preWillRenderCanvases -= UpdateHeaderLayout;
+            Loc.LanguageChanged -= RefreshLanguage;
+        }
+
+        private void RefreshLanguage()
+        {
+            m_dialogue?.RefreshLanguage();
+            m_workHud?.Refresh(force: true);
+            m_placeholderView.InvalidateBuildingStatuses();
+            m_menuController.InvalidateUnread();
+        }
 
         private void UpdateHeaderLayout()
         {
             if (m_mapDivider != null)
             {
                 m_menuController.PositionToggleBelow(m_mapDivider);
+                m_restoration?.Position(m_menuController.ToggleRect);
                 return;
             }
 
@@ -62,6 +93,38 @@ namespace UI.Controller
                 m_safeArea.anchorMax.x, m_safeArea.anchorMax.y);
             ApplyDistrictHeaderLayout(safeArea);
             m_menuController.PositionToggleBelow(m_topDivider);
+            m_workHud?.Position((RectTransform)m_resourcesViewController.transform);
+            m_restoration?.Position((RectTransform)m_resourcesViewController.transform);
+        }
+
+        internal Rect TutorialCardArea(bool popup)
+        {
+            var canvas = GetComponent<Canvas>();
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            Vector2 LowerLeft(RectTransform rect) =>
+                RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.min));
+
+            // The map and district share a symmetric frame, including the lower inset.
+            var divider = m_mapDivider ? m_mapDivider : m_topDivider;
+            var min = LowerLeft(m_safeArea);
+            var max = RectTransformUtility.WorldToScreenPoint(camera, m_safeArea.TransformPoint(m_safeArea.rect.max));
+            float frameTop = LowerLeft(divider).y;
+            min.y = Mathf.Max(min.y, canvas.pixelRect.yMax - frameTop);
+            // A modal dims the HUD. Its hint can use the entire strip below the divider.
+            if (popup)
+                return Rect.MinMaxRect(min.x, min.y, max.x, Mathf.Min(max.y, frameTop));
+
+            void ReserveHeader(RectTransform widget)
+            {
+                if (widget && widget.gameObject.activeInHierarchy)
+                    max.y = Mathf.Min(max.y, LowerLeft(widget).y);
+            }
+
+            ReserveHeader(m_menuController.ToggleRect);
+            ReserveHeader((RectTransform)m_resourcesViewController.transform);
+            ReserveHeader(m_workHud?.Root);
+            ReserveHeader(m_restoration?.Root);
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
         private void ApplyDistrictHeaderLayout(Rect safeArea)
@@ -110,6 +173,21 @@ namespace UI.Controller
 
         private void Update() => ApplySafeArea();
 
+        private void LateUpdate()
+        {
+            m_restoration?.Tick();
+            m_menuController.SetUnread(m_popupManager.Journal.Data?.UnreadCount ?? 0);
+            if (m_tutorial && m_tutorial.IsVisible)
+            {
+                m_dialogue?.InterruptForTutorial();
+                return;
+            }
+
+            var events = EventSystem.current;
+            m_dialogue?.Tick(m_popupManager.IsPopupOpen || m_menuController.IsOpen ||
+                !events || !events.isActiveAndEnabled, Time.unscaledDeltaTime);
+        }
+
         private void ApplySafeArea()
         {
             var safeArea = Screen.safeArea;
@@ -140,19 +218,30 @@ namespace UI.Controller
         {
             m_resourcesViewController.UpdateUserResources(resources);
             m_placeholderView.InvalidateBuildingStatuses();
+            m_workHud?.Refresh();
+            m_restoration?.Invalidate();
             if (m_tutorial)
             {
                 m_tutorial.Invalidate();
             }
         }
 
-        public void InitPlaceHoldersView(IReadOnlyDictionary<string, PlaceholderModel> userPlaceHolderData, IApplicationData data) =>
-            m_placeholderView.InitPlaceHoldersView(userPlaceHolderData, data, (RectTransform)m_resourcesViewController.transform);
+        public void InitPlaceHoldersView(IReadOnlyDictionary<string, PlaceholderModel> userPlaceHolderData, IApplicationData data,
+            System.Action openQueue)
+        {
+            m_workHud ??= new WorkHud(m_safeArea, m_menuController.transform);
+            // The first scene sets its mode before the shared HUD is created.
+            m_workHud.Root.gameObject.SetActive(m_mapDivider == null);
+            m_workHud.Bind(data, openQueue);
+            m_placeholderView.InitPlaceHoldersView(userPlaceHolderData, data,
+                (RectTransform)m_resourcesViewController.transform, m_workHud.Root, openQueue);
+        }
 
         public void UpdatePlaceHoldersView(PlaceholderModel model) => m_placeholderView.UpdatePlaceHoldersView(model);
 
         public void Pause()
         {
+            m_dialogue?.Suspend();
             m_placeholderView.Pause();
             m_popupManager.CloseAllPopups();
             m_menuController.HideMenu();

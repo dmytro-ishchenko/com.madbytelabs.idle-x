@@ -27,7 +27,7 @@ namespace UI.Controller
             var config = UIConfig.Instance;
             // Offsets from the plot centre in camera-space units for the 30-unit HQ and 20-unit lots.
             // Using the plot keeps antennas and towers from pushing the icon onto the next lot.
-            m_plotOffset = anchor.Type == PlaceHolderType.Core ? new Vector2(8.5f, 14f) : new Vector2(6.5f, 10f);
+            m_plotOffset = anchor.Type == PlaceHolderType.Core ? new Vector2(8.5f, 13.5f) : new Vector2(6.5f, 9.5f);
             var frame = AddImage(parent, (isPlot ? "PlotStatus_" : "BuildingStatus_") + anchor.Id, config.StatusFrame, Width, Height);
             frame.type = Image.Type.Sliced;
             frame.preserveAspect = false;

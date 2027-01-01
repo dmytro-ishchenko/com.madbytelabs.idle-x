@@ -229,6 +229,9 @@ namespace MadByteLabs.After.Automation.Tests
                 var panel = (RectTransform)menu.GetType().GetField("m_menuPanel", BindingFlags.Instance | BindingFlags.NonPublic)
                     .GetValue(menu);
                 var resources = (RectTransform)safeArea.Find("UserInfoViewController");
+                menu.GetType().GetMethod("CreateMessageCenter", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(menu, null);
+                var messages = (RectTransform)toggle.parent.Find("Button_MessageCenter");
                 var setMapMode = ui.GetType().GetMethod("SetMapMode");
                 var updateHeader = ui.GetType().GetMethod("UpdateHeaderLayout", BindingFlags.Instance | BindingFlags.NonPublic);
                 var applyLayout = map.GetType().GetMethod("ApplyViewportLayout", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -242,6 +245,9 @@ namespace MadByteLabs.After.Automation.Tests
                 if (expectedInset > 0f)
                     Assert.That(height - dividerBounds.y, Is.EqualTo(expectedInset).Within(0.002f));
                 var toggleBounds = GetScreenVerticalBounds(toggle);
+                Assert.That(GetScreenVerticalBounds(messages), Is.EqualTo(toggleBounds));
+                Assert.That(messages.TransformPoint(Vector3.right * messages.rect.xMin).x,
+                    Is.GreaterThan(toggle.TransformPoint(Vector3.right * toggle.rect.xMax).x));
                 var menuGap = 28f * frameScale;
                 Assert.That(toggleBounds.y, Is.EqualTo(dividerBounds.x - menuGap).Within(0.002f));
                 Assert.That(toggle.position.x, Is.EqualTo(safeLeft * width + referenceX * frameScale).Within(0.002f));
@@ -266,6 +272,10 @@ namespace MadByteLabs.After.Automation.Tests
                 AssertSpansScreenWidth(districtDivider, width);
                 AssertSpansScreenWidth(districtHeader, width);
                 var districtToggleBounds = GetScreenVerticalBounds(toggle);
+                Assert.That(GetScreenVerticalBounds(messages), Is.EqualTo(districtToggleBounds));
+                var badge = (RectTransform)messages.Find("JournalUnread");
+                Assert.That(badge.TransformPoint(Vector3.right * badge.rect.xMax).x,
+                    Is.LessThan(resources.TransformPoint(Vector3.right * resources.rect.xMin).x));
                 Assert.That(districtToggleBounds.x, Is.EqualTo(toggleBounds.x).Within(0.002f));
                 Assert.That(districtToggleBounds.y, Is.EqualTo(toggleBounds.y).Within(0.002f));
                 Assert.That(toggle.position.x, Is.EqualTo(safeLeft * width + referenceX * frameScale).Within(0.002f));

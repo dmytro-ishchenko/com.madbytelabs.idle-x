@@ -5,7 +5,11 @@ namespace Data
 {
     internal static class DataPath
     {
-        private static string s_corePath = Path.Combine(Application.persistentDataPath, "ApplicationCache");
+#if AFTER_NARRATIVE_PILOT && !UNITY_EDITOR
+        private static readonly string s_corePath = Path.Combine(Application.persistentDataPath, "NarrativePilot");
+#else
+        private static readonly string s_corePath = Path.Combine(Application.persistentDataPath, "ApplicationCache");
+#endif
 
         public static string UserDataPath
         {

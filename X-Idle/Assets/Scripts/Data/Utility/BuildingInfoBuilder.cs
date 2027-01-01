@@ -4,6 +4,7 @@ using Data.ContentLibrary;
 using Data.Enum;
 using Data.Model;
 using Data.Model.Popup;
+using Data.Restoration;
 using UnityEngine;
 
 namespace Data.Utility
@@ -16,11 +17,11 @@ namespace Data.Utility
             userBuildingsData.TryGetBuildingModel(buildingId, out BuildingModel buildingModel);
 
             var (effects, storage) = GetBuildingInfo(buildingModel, assetLibrary, userBuildingsData, buildingModel.Level);
-            return new SelectBuildingInfo(buildingModel.Template.Name, buildingModel.Template.IconWide, buildingModel.Level,
-                buildingModel.Template.Description, effects, storage, condition);
+            return new SelectBuildingInfo(buildingModel.Template.IconWide, buildingModel.Level,
+                effects, storage, condition);
         }
 
-        public static (List<InfoElementModel>effects, InfoElementModel storage) GetBuildingInfo(BuildingModel buildingModel, IAssetLibrary assetLibrary, UserBuildingsData userBuildingsData, int level)
+        public static (List<InfoElementModel> effects, InfoElementModel storage) GetBuildingInfo(BuildingModel buildingModel, IAssetLibrary assetLibrary, UserBuildingsData userBuildingsData, int level)
         {
             List<InfoElementModel> effects = null;
             InfoElementModel storage = null;
@@ -33,25 +34,24 @@ namespace Data.Utility
                     effects = new();
                     effects.Add(new InfoElementModel(
                         buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.Icon,
-                        $"{buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.Name}"
-                        , $"{level * buildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier * 100}%", true));
+                        buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.GameResourceType,
+                        level * buildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier * 100, true));
                     break;
                 case BuildingType.Warehouse:
                     effects = new();
                     effects.Add(new InfoElementModel(
                         buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.Icon,
-                        $"{buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.Name}"
-                        , $"{DataUtility.ValueToString(DataUtility.GetWarehouseBonus(level))}", true));
+                        buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.GameResourceType,
+                        userBuildingsData.Economy.Capacity(DataUtility.GetWarehouseBonus(level)), true));
                     break;
                 default:
                     effects = new();
                     userBuildingsData.TryGetBuildingsByType(BuildingType.MainBuilding, out var mainBuildings);
 
-
                     effects.Add(new InfoElementModel(
                         buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.Icon,
-                        $"{buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.Name}"
-                        , $"+{DataUtility.ValueToString(DataUtility.GetProductionAmount(mainBuildings.ElementAt(0), buildingModel, level) * 60)} /m",
+                        buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.GameResourceType,
+                        DataUtility.GetProductionAmount(mainBuildings.ElementAt(0), buildingModel, userBuildingsData.Economy, level) * 60,
                         true));
 
                     if (buildingModel.Template.BuildingContext.ResourcesUse is { Count: > 0 })
@@ -62,22 +62,19 @@ namespace Data.Utility
                                 continue;
 
                             effects.Add(new InfoElementModel(resourcesUseModel.GameResource.Icon,
-                                $"{resourcesUseModel.GameResource.Name}"
-                                , $"-{DataUtility.ValueToString(DataUtility.GetResourceUse(resourcesUseModel.Amount, level, buildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier) * 60)} /m",
+                                resourcesUseModel.GameResource.GameResourceType,
+                                DataUtility.GetResourceUse(resourcesUseModel, buildingModel, level, userBuildingsData.Economy) * 60,
                                 false));
                         }
                     }
 
 
                     assetLibrary.TryGetGameResource(GameResourceType.Storage, out var storageResource);
-                    userBuildingsData.TryGetBuildingsByType(BuildingType.Warehouse, out var warehouses);
+                    var value = DataUtility.GetResourceMaxCapacity(
+                        buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate, userBuildingsData);
 
-                    userBuildingsData.TryGetBuildingsByResourceType(buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.GameResourceType, out var productionBuildings);
-
-                    var value = DataUtility.GetResourceMaxCapacity(buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate, productionBuildings?.Count ?? 0, warehouses);
-                  
-                    storage = new InfoElementModel(storageResource.Icon, storageResource.Name,
-                        DataUtility.ValueToString(value), true);
+                    storage = new InfoElementModel(storageResource.Icon, storageResource.GameResourceType,
+                        value, true);
                     break;
             }
 
@@ -88,66 +85,47 @@ namespace Data.Utility
         public static OutputInfoModel GetProductionInfoModel(BuildingModel buildingModel, UserBuildingsData userBuildingsData)
         {
             if (buildingModel.Template.BuildingContext.BuildingProduction?.ResourcesTemplate == null)
-                return new OutputInfoModel("Output", "—", null, new OutputElement("—", "—"), null, false);
+                return new OutputInfoModel(GameResourceType.None, null, new OutputElement(float.NaN, float.NaN), null, false);
 
             OutputElement resource = null, storage = null;
 
-            string blockName = string.Empty, current = string.Empty, next = string.Empty;
+            float current, next;
             bool showAsBonus = false;
 
-            string resourceName = string.Empty;
+            var resourceType = buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.GameResourceType;
             Sprite icon = buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.Icon;
             switch (buildingModel.Template.BuildingContext.BuildingType)
             {
                 case BuildingType.MainBuilding:
                     showAsBonus = true;
-                    blockName = "Bonus";
-                    current =
-                        $"{buildingModel.Level * buildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier * 100}%";
-                    next =
-                        $"{(buildingModel.Level + 1) * buildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier * 100}%";
+                    current = buildingModel.Level * buildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier * 100;
+                    next = (buildingModel.Level + 1) * buildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier * 100;
                     resource = new OutputElement(current, next);
                     break;
                 case BuildingType.Warehouse:
                     showAsBonus = true;
-                    blockName = "Bonus";
-                    current = $"{DataUtility.ValueToString(DataUtility.GetWarehouseBonus(buildingModel.Level))}";
-                    next = $"{DataUtility.ValueToString(DataUtility.GetWarehouseBonus(buildingModel.Level + 1))}";
+                    current = userBuildingsData.Economy.Capacity(DataUtility.GetWarehouseBonus(buildingModel.Level));
+                    next = userBuildingsData.Economy.Capacity(DataUtility.GetWarehouseBonus(buildingModel.Level + 1));
                     storage = new OutputElement(current, next);
                     break;
                 default:
-                    blockName = "Output";
-                    resourceName = buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate.Name;
-
                     userBuildingsData.TryGetBuildingsByType(BuildingType.MainBuilding, out var mainBuildings);
                     var mainBuilding = mainBuildings.ElementAt(0);
 
-                    current = $"{DataUtility.ValueToString(DataUtility.GetProductionAmount(mainBuilding, buildingModel) * 60)}/m";
-                    next = $"{DataUtility.ValueToString(DataUtility.GetNextLevelProductionAmount(mainBuilding, buildingModel) * 60)}/m";
+                    current = DataUtility.GetProductionAmount(mainBuilding, buildingModel, userBuildingsData.Economy) * 60;
+                    next = DataUtility.GetProductionAmount(mainBuilding, buildingModel, userBuildingsData.Economy, buildingModel.Level + 1) * 60;
                     resource = new OutputElement(current, next);
 
-                    var warehouseLevel = 0;
-
-                    if (userBuildingsData.TryGetBuildingsByType(BuildingType.Warehouse, out var warehouses))
-                    {
-                        foreach (var warehouse in warehouses)
-                        {
-                            if (warehouse.Level >= warehouseLevel)
-                                warehouseLevel = warehouse.Level;
-                        }
-                    }
-
-                    var value = DataUtility.GetCapacity(buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate, warehouseLevel);
-                    storage = new OutputElement(DataUtility.ValueToString(value), string.Empty);
-
-
+                    var value = DataUtility.GetResourceMaxCapacity(
+                        buildingModel.Template.BuildingContext.BuildingProduction.ResourcesTemplate, userBuildingsData);
+                    storage = new OutputElement(value, value);
                     break;
             }
 
-            return new OutputInfoModel(blockName, resourceName, icon, resource, storage, showAsBonus);
+            return new OutputInfoModel(resourceType, icon, resource, storage, showAsBonus);
         }
 
-        public static IList<UseResourcesModel> GetUseResourcesModels(BuildingModel buildingModel)
+        public static IList<UseResourcesModel> GetUseResourcesModels(BuildingModel buildingModel, RestorationEconomy economy = default)
         {
             if (buildingModel.Template.BuildingContext.ResourcesUse is { Count: > 0 })
             {
@@ -157,11 +135,10 @@ namespace Data.Utility
                     if (resource?.GameResource == null)
                         continue;
 
-                    float currentUse = DataUtility.GetResourceUse(resource.Amount, buildingModel.Level, buildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier) * 60;
-                    float nextUse = DataUtility.GetResourceUse(resource.Amount, buildingModel.Level + 1, buildingModel.Template.BuildingContext.BuildingProduction.LevelMultiplier) * 60;
+                    float currentUse = DataUtility.GetResourceUse(resource, buildingModel, buildingModel.Level, economy) * 60;
+                    float nextUse = DataUtility.GetResourceUse(resource, buildingModel, buildingModel.Level + 1, economy) * 60;
 
-                    models.Add(new UseResourcesModel(resource.GameResource.Name, resource.GameResource.Icon, $"-{DataUtility.ValueToString(currentUse)}/m",
-                        $"-{DataUtility.ValueToString(nextUse)}/m"));
+                    models.Add(new UseResourcesModel(resource.GameResource.GameResourceType, resource.GameResource.Icon, currentUse, nextUse));
                 }
 
                 return models;

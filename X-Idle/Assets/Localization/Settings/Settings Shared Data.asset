@@ -1,0 +1,103 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19403, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: Settings Shared Data
+  m_EditorClassIdentifier: UnityEngine.dll::Unity.Localization.SharedTableData
+  m_TableCollectionName: Settings
+  m_TableCollectionNameGuid: fbfc750fb961aaa4489240f6dc8fb519
+  m_KeyGenerator:
+    rid: 4711108952701009926
+  m_Entries:
+  - m_Id: 3703291904
+    m_Key: title
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3732652032
+    m_Key: sound_effects
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3732652033
+    m_Key: music
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3732652034
+    m_Key: reset_progress
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3736846336
+    m_Key: language
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5716236288000
+    m_Key: english
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5716236288001
+    m_Key: ukrainian
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5716236288002
+    m_Key: reset_title
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5716236288003
+    m_Key: reset_warning
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5716236288004
+    m_Key: reset_confirm
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5716236288005
+    m_Key: about.title
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5716236288006
+    m_Key: about.support
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5716236288007
+    m_Key: about.developer
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5716236288008
+    m_Key: about.company
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5716236288009
+    m_Key: about.privacy
+    m_Flags: 0
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  references:
+    version: 2
+    RefIds:
+    - rid: 4711108952701009926
+      type: {class: DistributedUIDGenerator, ns: Unity.Localization, asm: UnityEngine.LocalizationRuntimeModule}
+      data:
+        m_CustomEpoch: 1798647418867
