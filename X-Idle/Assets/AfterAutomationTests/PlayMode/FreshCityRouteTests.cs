@@ -289,7 +289,8 @@ namespace MadByteLabs.After.Automation.Tests
                 var line = pack.Lines.Single(l => l.Id == entry.Id);
                 Assert.That(line.EventKey, Is.EqualTo(key));
                 Assert.That(entry.Speaker, Is.EqualTo(name));
-                Assert.That(card.Find("Speaker").GetComponent<TMP_Text>().text, Is.EqualTo(name));
+                Assert.That(card.Find("Speaker").GetComponent<TMP_Text>().text,
+                    Is.EqualTo(NarrativeText.Name(entry.SpeakerId, name)));
                 Assert.That(card.Find("Portrait").GetComponent<Image>().sprite, Is.SameAs(entry.Portrait));
                 var body = card.Find("Message").GetComponent<TMP_Text>();
                 Assert.That(body.text, Is.EqualTo(line.Translations.Single().Text));
@@ -374,7 +375,8 @@ namespace MadByteLabs.After.Automation.Tests
             restored.MarkSaved();
             Assert.That(restored.Pending, Is.Empty);
             Assert.That(restored.UnreadCount, Is.Zero);
-            Assert.That(restored.Entries.Count, Is.EqualTo(8));
+            Assert.That(restored.Snapshot().Read.Length, Is.EqualTo(8));
+            Assert.That(restored.Entries.Single().Kind, Is.EqualTo(NarrativeEventKind.HeadquartersIntroduced));
             CollectionAssert.AreEqual(journal.Entries.Select(e => e.Id), restored.Entries.Select(e => e.Id));
         }
 
@@ -433,9 +435,16 @@ namespace MadByteLabs.After.Automation.Tests
             var list = Find<JournalPopup>().Panel.Find("Entries");
             Assert.That(list.Find("Empty").gameObject.activeInHierarchy, Is.True);
             Assert.That(list.Find("Message0").gameObject.activeSelf, Is.False);
-            AssertWorkTarget(list.Find("Unread"));
-            TapTarget(list.Find("Unread"));
-            Assert.That(list.Find("Empty").GetComponent<TMP_Text>().text, Is.EqualTo("No unread messages."));
+            AssertJournalHeader(list, 0);
+        }
+
+        private static void AssertJournalHeader(Transform list, int expected)
+        {
+            var unread = list.Find("Unread").GetComponent<TMP_Text>();
+            Assert.That(unread.text, Is.EqualTo(Loc.Get(LocKeys.Journal.Unread, expected)));
+            Assert.That(unread.raycastTarget, Is.False);
+            Assert.That(unread.GetComponent<Button>(), Is.Null);
+            Assert.That(list.Find("Archive"), Is.Null);
         }
 
         [UnityTest]
@@ -468,13 +477,15 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(journal.UnreadCount, Is.EqualTo(4));
             AssertWorkTarget(list.Find("Message0"));
             AssertWorkTarget(list.Find("Message3"));
+            AssertJournalHeader(list, 4);
             TapTarget(list.Find("Filter"));
             yield return null;
             var option = panel.Find("Speakers").GetComponentsInChildren<Button>()
-                .Single(b => b.GetComponentInChildren<TMP_Text>().text == "Marcus");
+                .Single(b => b.GetComponentInChildren<TMP_Text>().text == Loc.Get(LocKeys.Characters.Speaker.Marcus.Name));
             TapTarget(option.transform);
             Assert.That(list.Find("Message1").gameObject.activeSelf, Is.False);
-            TapTarget(list.Find("Unread"));
+            AssertJournalHeader(list, 1);
+            Assert.That(list.Find("Message0/Unread").GetComponent<Image>().enabled, Is.True);
             TapTarget(list.Find("Message0"));
             yield return null;
             var message = panel.Find("Detail/Text").GetComponent<TMP_Text>();
@@ -484,8 +495,9 @@ namespace MadByteLabs.After.Automation.Tests
             yield return null;
             Assert.That(count.text, Is.EqualTo("3"));
             TapTarget(panel.Find("Detail/Back"));
-            Assert.That(list.Find("Empty").gameObject.activeSelf, Is.True);
-            TapTarget(list.Find("Unread"));
+            AssertJournalHeader(list, 0);
+            Assert.That(list.Find("Message0").gameObject.activeSelf, Is.True);
+            Assert.That(list.Find("Message0/Unread").GetComponent<Image>().enabled, Is.False);
             TapTarget(list.Find("Message0"));
             TapTarget(panel.Find("Detail/Back"));
             Assert.That(journal.UnreadCount, Is.EqualTo(3));
@@ -499,6 +511,7 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(saved.Dialogue.Decisions, Is.Empty);
             foreach (var entry in journal.Entries)
                 journal.Read(entry.Id);
+            Assert.That(journal.Entries.Single().Kind, Is.EqualTo(NarrativeEventKind.HeadquartersIntroduced));
             yield return null;
             Assert.That(badge.gameObject.activeSelf, Is.False);
 
@@ -509,17 +522,17 @@ namespace MadByteLabs.After.Automation.Tests
             m_data.BuildingProcess(m_data.GetUpgradeBuildingContext(Building(BuildingType.EnergyFarm)).Request);
             Advance(3);
             yield return null;
-            Assert.That(journal.Entries.Count, Is.EqualTo(5));
+            Assert.That(journal.Entries.Count, Is.EqualTo(2));
             Assert.That(journal.UnreadCount, Is.EqualTo(1));
             Assert.That(badge.gameObject.activeSelf, Is.True);
             Assert.That(count.text, Is.EqualTo("1"));
-            // The newly enabled page button joins the raycast list on the next canvas rebuild.
             yield return null;
-            AssertWorkTarget(list.Find("Next"));
-            TapTarget(list.Find("Next"));
-            Assert.That(list.Find("Message0/Name").GetComponent<TMP_Text>().text, Is.EqualTo("Marcus"));
-            TapTarget(list.Find("Previous"));
-            Assert.That(list.Find("Message0/Name").GetComponent<TMP_Text>().text, Is.EqualTo("Tessa"));
+            AssertJournalHeader(list, 1);
+            Assert.That(list.Find("Next").gameObject.activeSelf, Is.False);
+            Assert.That(list.Find("Message0/Name").GetComponent<TMP_Text>().text,
+                Is.EqualTo(Loc.Get(LocKeys.Characters.Speaker.Tessa.Name)));
+            Assert.That(list.Find("Message1/Name").GetComponent<TMP_Text>().text,
+                Is.EqualTo(Loc.Get(LocKeys.Characters.Speaker.Marcus.Name)));
             TapTarget(panel.Find("Close"));
             yield return Until(() => GameObject.Find("DialogueCard") &&
                 GameObject.Find("DialogueCard").GetComponent<CanvasGroup>().alpha == 1, "automatic upgrade reaction");
@@ -646,7 +659,8 @@ namespace MadByteLabs.After.Automation.Tests
                 yield return Until(() => card.GetComponent<CanvasGroup>().alpha == 1, "complete entrance");
                 yield return null;
                 if (i == 0)
-                    Assert.That(card.transform.Find("Speaker").GetComponent<TMP_Text>().text, Is.EqualTo("Marcus"));
+                    Assert.That(card.transform.Find("Speaker").GetComponent<TMP_Text>().text,
+                        Is.EqualTo(Loc.Get(LocKeys.Characters.Speaker.Marcus.Name)));
                 TapTarget(card.transform.Find("Close"));
                 yield return Until(() => !card.activeSelf, "close dialogue");
                 closedAt = Time.unscaledTimeAsDouble;

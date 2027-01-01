@@ -433,6 +433,11 @@ namespace MadByteLabs.After.Automation.Tests
             progress = new DialogueProgress(progress.Snapshot());
             progress.Resolve(selector, events);
             Assert.That(progress.Snapshot().Decisions.Single().LineId, Is.EqualTo(clue.Id));
+            progress.PrepareJournal(selector, new NarrativeEventLog(events), events);
+            progress.MarkSaved();
+            Assert.That(progress.Read(clue.Id), Is.True);
+            progress.MarkSaved();
+            Assert.That(progress.Entries.Single().Unread, Is.False);
             prior.RequiredFlags = new[] { "random" };
             First.GrantedFlags = prior.RequiredFlags;
             Reject("story clue must depend only on external");
@@ -442,7 +447,7 @@ namespace MadByteLabs.After.Automation.Tests
         }
 
         [Test]
-        public void JournalPreservesStaleReactionsAndNeverUnblocksGatedEntriesOnReread()
+        public void JournalDismissesReadReactionsWithoutReplayingOrUnblockingGatedEntries()
         {
             var selector = DialogueSelector.Create(m_dialogue);
             var events = new List<NarrativeEvent> { Upgrade(1), Upgrade(2, 3) };
@@ -468,8 +473,39 @@ namespace MadByteLabs.After.Automation.Tests
             restored.PrepareJournal(null, log, events);
             restored.MarkSaved();
             Assert.That(restored.UnreadCount, Is.Zero);
-            Assert.That(restored.Entries.Single().Text, Is.EqualTo(entry.Text));
-            Assert.That(restored.Entries.Single().Portrait, Is.Null);
+            Assert.That(restored.Entries, Is.Empty);
+            Assert.That(restored.Pending, Is.Empty);
+            Assert.That(restored.Read(entry.Id), Is.False);
+            Assert.That(restored.Snapshot().Decisions.Single(d => d.LineId == entry.Id).Copy.Text, Is.EqualTo(entry.Text));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void JournalKeepsReactionsThatGrantStoryProgress(bool grantsProgress)
+        {
+            if (grantsProgress)
+                foreach (var line in m_dialogue.Lines)
+                    line.GrantedFlags = new[] { "met.tessa" };
+            var selector = DialogueSelector.Create(m_dialogue);
+            var events = new List<NarrativeEvent> { Upgrade(1) };
+            var log = new NarrativeEventLog(events);
+            var progress = new DialogueProgress();
+            progress.Resolve(selector, events);
+            progress.PrepareJournal(selector, log, events);
+            progress.MarkSaved();
+            string id = progress.Entries.Single().Id;
+            Assert.That(progress.Read(id), Is.True);
+            progress.MarkSaved();
+            Assert.That(progress.Entries.Count, Is.EqualTo(grantsProgress ? 1 : 0));
+
+            var restored = new DialogueProgress(progress.Snapshot());
+            restored.Resolve(selector, events);
+            restored.PrepareJournal(selector, log, events);
+            restored.MarkSaved();
+            Assert.That(restored.UnreadCount, Is.Zero);
+            Assert.That(restored.Entries.Count, Is.EqualTo(grantsProgress ? 1 : 0));
+            Assert.That(restored.HasFlag("met.tessa"), Is.EqualTo(grantsProgress));
+            Assert.That(restored.Pending, Is.Empty);
         }
 
         [TestCase(true)]

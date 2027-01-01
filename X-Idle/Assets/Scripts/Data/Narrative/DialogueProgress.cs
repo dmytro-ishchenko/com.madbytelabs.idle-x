@@ -151,9 +151,14 @@ namespace Data.Narrative
             for (int i = m_decisions.Count - 1; i >= 0; i--)
             {
                 var decision = m_decisions[i];
-                if (decision.Copy != null)
-                    entries.Add(new JournalEntry(decision, m_log.Find(decision.EventId),
-                        m_selector, !m_read.Contains(decision.LineId)));
+                if (decision.Copy == null)
+                    continue;
+
+                // Keep the decision and read receipt in the save so dismissed reactions never replay.
+                var entry = new JournalEntry(decision, m_log.Find(decision.EventId),
+                    m_selector, !m_read.Contains(decision.LineId));
+                if (entry.Unread || entry.KeepAfterReading)
+                    entries.Add(entry);
             }
             Entries = entries.AsReadOnly();
             UnreadCount = entries.Count(e => e.Unread);

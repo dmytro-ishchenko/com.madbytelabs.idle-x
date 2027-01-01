@@ -207,7 +207,7 @@ namespace MadByteLabs.After.Automation.Tests
             string GetReason() => (string)reason.Invoke(null, new object[] { requirements });
 
             Assert.That(requirements.CanBuild, Is.False);
-            Assert.That(GetReason(), Is.EqualTo("Main Building Lv. 2 required"));
+            Assert.That(GetReason(), Is.EqualTo("HQ Lv. 2 required"));
             levels[0] = new BuildingContextModel(BuildingType.MainBuilding, 2, 2);
             Assert.That(requirements.CanBuild, Is.False);
             Assert.That(GetReason(), Is.EqualTo("Need 10 more Scrap"));
@@ -292,6 +292,17 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(panel.Find("TimeAway"), Is.EqualTo(time.transform.parent));
             Assert.That(rewards.transform.GetSiblingIndex(), Is.LessThan(storage.transform.GetSiblingIndex()));
             Assert.That(action.transform.GetSiblingIndex(), Is.GreaterThan(storage.transform.GetSiblingIndex()));
+        }
+
+        [Test]
+        public void BlockedPlotHasItsOwnRadiationIllustration()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "BlockedPlaceholderPopup.prefab");
+            var art = prefab.GetComponentsInChildren<Image>(true).Single(i => i.name == "Pictogram");
+            Assert.That(art.sprite, Is.Not.Null);
+            Assert.That(art.sprite.name, Is.EqualTo("BlockedPlot"));
+            Assert.That(art.preserveAspect, Is.True);
+            Assert.That(art.raycastTarget, Is.False);
         }
 
         [Test]

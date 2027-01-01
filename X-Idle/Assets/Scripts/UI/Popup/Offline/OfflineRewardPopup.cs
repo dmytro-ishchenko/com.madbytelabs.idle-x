@@ -108,7 +108,7 @@ namespace UI.Popup.Offline
 
         private void AddWork(ConstructionJob job, string result) =>
             AddRow(m_workBlock, UIConfig.Instance.WorkIcon(job.Kind),
-                WorkDisplay.TitleWithDistrict(job), result);
+                Loc.Get(K.Offline.JobLocation, WorkDisplay.Title(job), WorkDisplay.District(job)), result);
 
         public override void Close(Action complete = null)
         {

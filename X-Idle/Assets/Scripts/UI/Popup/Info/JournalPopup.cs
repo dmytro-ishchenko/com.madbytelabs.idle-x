@@ -25,14 +25,13 @@ namespace UI.Popup.Info
         private readonly Row[] m_rows = new Row[PageSize];
         private IReadOnlyList<JournalEntry> m_entries;
         private RectTransform m_list, m_detail, m_speakers;
-        private Button m_speaker, m_unread, m_archive, m_back, m_prev, m_next;
-        private TMP_Text m_title, m_empty, m_pageNumber, m_name, m_role, m_context, m_text;
+        private Button m_speaker, m_back, m_prev, m_next;
+        private TMP_Text m_title, m_unread, m_empty, m_pageNumber, m_name, m_role, m_context, m_text;
         private Image m_portrait;
         private string m_speakerId;
         private string m_opening;
         private JournalEntry m_detailEntry;
         private int m_openedFrame;
-        private bool m_onlyUnread, m_inArchive;
         private int m_page;
 
         internal IDialogueJournal Data { get; set; }
@@ -64,8 +63,6 @@ namespace UI.Popup.Info
             if (!m_list)
                 Build();
             m_speakerId = null;
-            m_onlyUnread = false;
-            m_inArchive = false;
             m_page = 0;
             ShowList();
             base.Show(context, complete);
@@ -95,18 +92,8 @@ namespace UI.Popup.Info
             m_speakers = Pane("Speakers");
 
             m_speaker = Choice(m_list, "Filter", "", 48, 1112, 425, OpenSpeakers);
-            m_unread = Choice(m_list, "Unread", "", 491, 1112, 361, () =>
-            {
-                m_onlyUnread = !m_onlyUnread;
-                m_page = 0;
-                ShowList();
-            });
-            m_archive = Choice(m_list, "Archive", Loc.Get(K.Common.Archive), 620, 1112, 232, () =>
-            {
-                m_inArchive = !m_inArchive;
-                m_page = 0;
-                ShowList();
-            });
+            m_unread = Label(m_list, "Unread", Artwork.Number, 491, 1112, 361, 102, 42, Gold);
+            m_unread.alignment = TextAlignmentOptions.MidlineRight;
             for (int i = 0; i < PageSize; i++)
             {
                 int index = i;
@@ -148,42 +135,26 @@ namespace UI.Popup.Info
         {
             m_prev.GetComponentInChildren<TMP_Text>(true).text = Loc.Get(K.Journal.Previous);
             m_next.GetComponentInChildren<TMP_Text>(true).text = Loc.Get(K.Common.Next);
-            bool unlocked = Data?.RestorationArchiveUnlocked == true;
-            m_inArchive &= unlocked;
-            SelectPane(m_list, m_inArchive ? Loc.Get(K.Common.ArchiveTitle) : Loc.Get(K.Journal.Title));
-            m_archive.gameObject.SetActive(unlocked);
-            m_archive.GetComponentInChildren<TMP_Text>().text = m_inArchive ? Loc.Get(K.Journal.Open) : Loc.Get(K.Common.Archive);
-            m_speaker.gameObject.SetActive(!m_inArchive);
-            m_unread.gameObject.SetActive(!m_inArchive);
-            ResizeChoice(m_speaker, 48, unlocked ? 302 : 425);
-            ResizeChoice(m_unread, unlocked ? 364 : 491, unlocked ? 242 : 361);
-            ResizeChoice(m_archive, m_inArchive ? 48 : 620, m_inArchive ? 804 : 232);
+            SelectPane(m_list, Loc.Get(K.Journal.Title));
             m_entries = Data?.Entries;
             m_filtered.Clear();
-            int unread = 0;
-            string speaker = Loc.Get(K.Journal.All);
+            var selected = m_speakerId == null ? null : m_entries?.FirstOrDefault(e => e.SpeakerId == m_speakerId);
+            // The last ordinary message from a speaker may have just been read.
+            if (m_speakerId != null && selected == null)
+            {
+                m_speakerId = null;
+                m_page = 0;
+            }
             if (m_entries != null)
                 foreach (var entry in m_entries)
-                {
-                    // Leave the journal's filters intact when browsing the complete campaign.
-                    if (m_inArchive)
-                    {
-                        if (entry.Milestone != null) m_filtered.Add(entry);
-                        continue;
-                    }
-                    if (m_speakerId != null && entry.SpeakerId != m_speakerId)
-                        continue;
-                    if (m_speakerId != null)
-                        speaker = Speaker(entry);
-                    if (entry.Unread)
-                        unread++;
-                    if (!m_onlyUnread || entry.Unread)
+                    if (m_speakerId == null || entry.SpeakerId == m_speakerId)
                         m_filtered.Add(entry);
-                }
 
+            var speaker = selected == null ? Loc.Get(K.Journal.All) : Speaker(selected);
             m_speaker.GetComponentInChildren<TMP_Text>().text = Loc.Get(K.Journal.Filter, speaker);
-            m_unread.GetComponentInChildren<TMP_Text>().text = Loc.Get(K.Journal.Unread, unread);
-            Highlight(m_unread, m_onlyUnread);
+            int unread = m_filtered.Count(entry => entry.Unread);
+            m_unread.text = Loc.Get(K.Journal.Unread, unread);
+            m_unread.color = unread > 0 ? Gold : Muted;
             Highlight(m_speaker, m_speakerId != null);
 
             int pages = Mathf.Max(1, (m_filtered.Count + PageSize - 1) / PageSize);
@@ -195,7 +166,7 @@ namespace UI.Popup.Info
             m_pageNumber.text = pages > 1 ? Loc.Get(K.Journal.Page, m_page + 1, pages) :
                 Loc.Get(K.Journal.MessageCount, m_filtered.Count);
             m_empty.gameObject.SetActive(m_filtered.Count == 0);
-            m_empty.text = m_onlyUnread ? Loc.Get(K.Journal.NoUnread) : Loc.Get(K.Journal.Empty);
+            m_empty.text = Loc.Get(K.Journal.Empty);
             for (int i = 0; i < m_rows.Length; i++)
             {
                 int index = m_page * PageSize + i;
@@ -236,19 +207,17 @@ namespace UI.Popup.Info
 
         private void OpenEntry(JournalEntry entry)
         {
-            SelectPane(m_detail, DetailTitle());
+            SelectPane(m_detail, Loc.Get(K.Journal.Title));
             m_detailEntry = entry;
             RefreshDetail(entry);
             m_opening = entry.Id;
             m_openedFrame = Time.frameCount;
         }
 
-        private string DetailTitle() => m_inArchive ? Loc.Get(K.Common.ArchiveTitle) : Loc.Get(K.Journal.Title);
-
         private void RefreshDetail(JournalEntry entry)
         {
-            m_title.text = DetailTitle();
-            m_back.GetComponentInChildren<TMP_Text>().text = m_inArchive ? Loc.Get(K.Journal.BackArchive) : Loc.Get(K.Journal.Back);
+            m_title.text = Loc.Get(K.Journal.Title);
+            m_back.GetComponentInChildren<TMP_Text>().text = Loc.Get(K.Journal.Back);
             m_portrait.enabled = entry.Portrait;
             m_portrait.sprite = entry.Portrait;
             m_name.text = Speaker(entry);
@@ -286,13 +255,6 @@ namespace UI.Popup.Info
             return entry.District.HasValue
                 ? Loc.Get(K.Journal.InDistrict, UiNames.District(entry.District.Value), action)
                 : action;
-        }
-
-        private static void ResizeChoice(Button button, float x, float width)
-        {
-            button.image.rectTransform.anchoredPosition = new Vector2(x, 1112);
-            button.image.rectTransform.sizeDelta = new Vector2(width, 102);
-            button.GetComponentInChildren<TMP_Text>().rectTransform.sizeDelta = new Vector2(width - 30, 102);
         }
 
         private void Highlight(Button button, bool selected)

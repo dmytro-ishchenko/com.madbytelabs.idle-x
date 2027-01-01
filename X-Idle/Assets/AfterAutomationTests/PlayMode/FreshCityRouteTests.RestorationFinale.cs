@@ -7,7 +7,9 @@ using Data.Model;
 using Data.Narrative;
 using Data.Persistent;
 using Data.Restoration;
+using MadByteLabs.Localization;
 using NUnit.Framework;
+using UI;
 using TMPro;
 using UI.Enum;
 using UI.Popup.Info;
@@ -59,7 +61,7 @@ namespace MadByteLabs.After.Automation.Tests
             var journal = (IDialogueJournal)m_data;
             TapTarget(MessageCenter());
             yield return new WaitForSecondsRealtime(.5f);
-            Assert.That(Find<JournalPopup>().Panel.Find("Entries/Archive").gameObject.activeSelf, Is.False);
+            Assert.That(Find<JournalPopup>().Panel.Find("Entries/Archive"), Is.Null);
             m_popups.CloseAllPopups();
             yield return Ready("Map");
             foreach (var old in journal.Entries.ToArray()) journal.Read(old.Id);
@@ -138,7 +140,7 @@ namespace MadByteLabs.After.Automation.Tests
             CollectionAssert.AreEqual(original, headquarters.GetComponentsInChildren<Renderer>(true));
             Assert.That(m_data.HeadquartersRestored && m_data.RestorationArchiveUnlocked, Is.True);
             Assert.That((Stock(R.Parts), Stock(R.Data)), Is.EqualTo((0f, 0f)));
-            Assert.That(panel.Find("Title").GetComponent<TMP_Text>().text, Is.EqualTo("CITY RESTORED"));
+            Assert.That(panel.Find("Title").GetComponent<TMP_Text>().text, Is.EqualTo(Loc.Get(LocKeys.Restoration.Restored)));
             AssertProtocolFits(panel);
             yield return CapturePilot("10-finale");
             TapTarget(action);
@@ -146,7 +148,8 @@ namespace MadByteLabs.After.Automation.Tests
             yield return Until(() => GameObject.Find("DialogueCard") &&
                 GameObject.Find("DialogueCard").GetComponent<CanvasGroup>().alpha == 1, "closing story");
             var card = GameObject.Find("DialogueCard").transform;
-            const string closing = "I’ve signed off on the last work order. Headquarters is fully restored. The report is in the city archive.";
+            var finalEntry = journal.Entries.Single(e => e.Milestone == "10");
+            string closing = NarrativeText.Line(finalEntry.Id, finalEntry.Text);
             Assert.That(card.Find("Message").GetComponent<TMP_Text>().text, Is.EqualTo(closing));
             yield return CapturePilot("10-marcus");
             TapTarget(card.Find("Close"));
@@ -159,19 +162,18 @@ namespace MadByteLabs.After.Automation.Tests
             AssertProtocolFits(entries.Find("Filter"));
             AssertProtocolFits(entries.Find("Unread"));
             yield return CapturePilot("10-journal");
-            TapTarget(entries.Find("Unread"));
-            TapTarget(entries.Find("Archive"));
+            AssertJournalHeader(entries, 0);
             Assert.That(entries.Find("Page").GetComponent<TMP_Text>().text, Is.EqualTo("1 / 3"));
-            yield return CapturePilot("10-archive");
+            Assert.That(journal.Entries.Count(entry => entry.Milestone != null), Is.EqualTo(10));
             TapTarget(entries.Find("Message0"));
             Assert.That(book.Find("Detail/Text").GetComponent<TMP_Text>().text, Is.EqualTo(closing));
             TapTarget(book.Find("Detail/Back"));
             TapTarget(entries.Find("Next"));
             TapTarget(entries.Find("Next"));
             Assert.That(entries.Find("Message1").gameObject.activeSelf, Is.True);
-            Assert.That(entries.Find("Message2").gameObject.activeSelf, Is.False);
-            TapTarget(entries.Find("Archive"));
-            Assert.That(entries.Find("Empty").gameObject.activeSelf, Is.True);
+            Assert.That(entries.Find("Message2").gameObject.activeSelf, Is.True);
+            Assert.That(entries.Find("Message3").gameObject.activeSelf, Is.False);
+            Assert.That(entries.Find("Next").GetComponent<UnityEngine.UI.Button>().interactable, Is.False);
 
             var loaded = Reopen("finished");
             Assert.That(loaded.HeadquartersRestored && loaded.RestorationArchiveUnlocked, Is.True);

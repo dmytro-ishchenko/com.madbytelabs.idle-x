@@ -2219,6 +2219,7 @@ namespace MadByteLabs.Localization
             public const string Complete = "Offline.complete";
             public const string Empty = "Offline.empty";
             public const string Gained = "Offline.gained";
+            public const string JobLocation = "Offline.job_location";
             public const string Restoration = "Offline.restoration";
             public const string Started = "Offline.started";
             public const string Storage = "Offline.storage";

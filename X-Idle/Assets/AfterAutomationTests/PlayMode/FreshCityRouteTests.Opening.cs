@@ -4,6 +4,7 @@ using Data.ContentLibrary.Templates;
 using Data.Enum;
 using Data.Model;
 using Data.Restoration;
+using MadByteLabs.Localization;
 using MadByteLabs.Tutorial;
 using NUnit.Framework;
 using TMPro;
@@ -11,6 +12,7 @@ using UI.Controller;
 using UI.Enum;
 using UI.Popup.Create;
 using UI.Popup.Upgrade;
+using Unity.Localization;
 using UnityEngine;
 using UnityEngine.TestTools;
 using R = Data.Enum.GameResourceType;
@@ -35,10 +37,15 @@ namespace MadByteLabs.After.Automation.Tests
         private IEnumerator PlayOpening(int hqPrice, bool waterFirst, int gateSeconds = 0,
             SupplyRoute supply = SupplyRoute.None)
         {
+            var init = Loc.InitializeAsync();
+            yield return Until(() => init.IsCompleted, "initialize localization");
+            init.GetAwaiter().GetResult();
+            var originalLocale = LocalizationSettings.SelectedLocale;
             var catalog = Object.Instantiate(RestorationCatalog.Load());
             BuildingTemplate legacyHq = null;
             try
             {
+                LocalizationSettings.SelectedLocale = LocalizationSettings.Instance.GetLocale("en");
                 var checks = catalog.Objectives[2].Buildings;
                 Assert.That(catalog.ContentVersion, Is.EqualTo(2));
                 Assert.That(checks.First().Building, Is.EqualTo(WaterExtractor));
@@ -143,7 +150,7 @@ namespace MadByteLabs.After.Automation.Tests
                 int third = m_ticks.Seconds;
                 Assert.That(Stock(R.Food), Is.LessThan(1));
                 Assert.That(Stock(R.Water), Is.Positive);
-                yield return OpeningHint("Upgrade Main Building");
+                yield return OpeningHint("Upgrade HQ");
                 yield return AffordableUpgrade(MainBuilding);
                 Assert.That(Stock(R.Food), Is.GreaterThanOrEqualTo(15));
                 yield return AffordableBuild(Workshop);
@@ -156,6 +163,7 @@ namespace MadByteLabs.After.Automation.Tests
             }
             finally
             {
+                LocalizationSettings.SelectedLocale = originalLocale;
                 if (legacyHq) Object.DestroyImmediate(legacyHq);
                 Object.DestroyImmediate(catalog);
             }

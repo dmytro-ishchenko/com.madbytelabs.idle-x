@@ -23,6 +23,7 @@ namespace Data.Narrative
         public Sprite Portrait { get; }
         public string Text { get; }
         public bool Unread { get; }
+        internal bool KeepAfterReading { get; }
         public bool HasCurrentSource { get; }
         public DistrictName? District { get; }
         public BuildingType? Building { get; }
@@ -37,7 +38,11 @@ namespace Data.Narrative
             Role = decision.Copy.Role;
             Text = decision.Copy.Text;
             Portrait = selector?.Portrait(SpeakerId);
-            HasCurrentSource = selector?.CurrentLine(decision, source) != null;
+            var line = selector?.CurrentLine(decision, source);
+            HasCurrentSource = line != null;
+            // Clues and restoration chapters share a story event id, even in older saves.
+            KeepAfterReading = decision.EventId == DialogueDecision.CluePrefix + Id ||
+                source?.Kind == NarrativeEventKind.HeadquartersIntroduced || line?.GrantedFlags is { Length: > 0 };
             Unread = unread;
             District = source?.District;
             Building = source?.Type;

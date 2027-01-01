@@ -2,6 +2,7 @@ using MadByteLabs.Localization;
 using K = MadByteLabs.Localization.LocKeys;
 using System;
 using System.Collections.Generic;
+using Data.Enum;
 using Data.Events;
 using TMPro;
 using UI.Event.Context;
@@ -47,10 +48,17 @@ namespace UI.Popup.Locked
                 foreach (var building in requirements.Buildings)
                 {
                     bool met = building.Level >= building.RequireLevel;
-                    Add(root, Artwork?.BuildingRequirement, UiNames.Building(building.BuildingType), Loc.Get(K.Common.LevelProgress, building.Level, building.RequireLevel), met);
-                    if (!met)
-                        reason ??= rubble ? Loc.Get(K.Notifications.RequiresLevel, UiNames.Building(building.BuildingType), building.RequireLevel) :
-                            Loc.Get(K.Construction.UnlockHint, UiNames.Building(building.BuildingType));
+                    var name = UiNames.Building(building.BuildingType);
+                    Add(root, Artwork?.BuildingRequirement, name,
+                        Loc.Get(K.Common.LevelProgress, building.Level, building.RequireLevel), met);
+                    if (met || reason != null)
+                        continue;
+
+                    if (building.BuildingType == BuildingType.MainBuilding)
+                        reason = Loc.Get(K.Districts.Required, building.RequireLevel);
+                    else
+                        reason = rubble ? Loc.Get(K.Notifications.RequiresLevel, name, building.RequireLevel)
+                            : Loc.Get(K.Construction.UnlockHint, name);
                 }
             if (requirements.Resources != null)
                 foreach (var resource in requirements.Resources)
@@ -115,8 +123,11 @@ namespace UI.Popup.Locked
 
         private void Add(Transform parent, Sprite icon, string label, string value, bool met)
         {
-            var row = Instantiate(parent == m_lockedRequirements && m_lockedRow != null ? m_lockedRow : m_row, parent);
+            bool lockedRow = parent == m_lockedRequirements && m_lockedRow != null;
+            var row = Instantiate(lockedRow ? m_lockedRow : m_row, parent);
             row.Init(PopupSprite(icon), label, value, met ? Cream : Unmet);
+            if (lockedRow)
+                row.FitAnchoredColumns();
             if (parent == m_rubbleRequirements)
                 row.ShowStatus(met ? m_requirementMet : m_requirementUnmet);
             row.ShowSeparator(m_rows.Count > 0);

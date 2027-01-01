@@ -1741,12 +1741,12 @@ MonoBehaviour:
     Screenshot: {fileID: 0}
     Reviews:
     - Code: en
-      Original: CITY CORE HQ LV. {0} REQUIRED
-      Translation: CITY CORE HQ LV. {0} REQUIRED
+      Original: HQ Lv.{0} required
+      Translation: HQ Lv.{0} required
       State: 1
     - Code: uk
-      Original: CITY CORE HQ LV. {0} REQUIRED
-      Translation: "\u0423 \u0426\u0415\u041D\u0422\u0420\u0406 \u041C\u0406\u0421\u0422\u0410 \u041F\u041E\u0422\u0420\u0406\u0411\u0415\u041D \u0428\u0422\u0410\u0411 \u0420\u0406\u0412\u041D\u042F {0}"
+      Original: HQ Lv.{0} required
+      Translation: "\u041F\u043E\u0442\u0440\u0456\u0431\u0435\u043D \u0448\u0442\u0430\u0431 \u0440\u0456\u0432\u043D\u044F {0}"
       State: 2
   - Table: {fileID: 11400000, guid: ad834bf3ecf1a1e4794b8ff951cc32c5, type: 2}
     Id: 4501846867971
@@ -2827,11 +2827,11 @@ MonoBehaviour:
     Screenshot: {fileID: 0}
     Reviews:
     - Code: en
-      Original: Main Building
-      Translation: Main Building
+      Original: HQ
+      Translation: HQ
       State: 1
     - Code: uk
-      Original: Main Building
+      Original: HQ
       Translation: "\u0428\u0442\u0430\u0431"
       State: 2
   - Table: {fileID: 11400000, guid: fbb721f9b52cb944c866d4708c122890, type: 2}
@@ -5313,12 +5313,12 @@ MonoBehaviour:
     Screenshot: {fileID: 0}
     Reviews:
     - Code: en
-      Original: Your city keeps growing. Open the Journal to revisit the archive.
-      Translation: Your city keeps growing. Open the Journal to revisit the archive.
+      Original: Your city keeps growing. Revisit its story in the Journal.
+      Translation: Your city keeps growing. Revisit its story in the Journal.
       State: 1
     - Code: uk
-      Original: Your city keeps growing. Open the Journal to revisit the archive.
-      Translation: "\u041C\u0456\u0441\u0442\u043E \u0439 \u0434\u0430\u043B\u0456 \u0437\u0440\u043E\u0441\u0442\u0430\u0454. \u0410\u0440\u0445\u0456\u0432 \u043C\u0456\u0441\u0442\u0430 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0438\u0439 \u0443 \u0436\u0443\u0440\u043D\u0430\u043B\u0456."
+      Original: Your city keeps growing. Revisit its story in the Journal.
+      Translation: "\u041C\u0456\u0441\u0442\u043E \u0439 \u0434\u0430\u043B\u0456 \u0437\u0440\u043E\u0441\u0442\u0430\u0454. \u0406\u0441\u0442\u043E\u0440\u0456\u044E \u0432\u0456\u0434\u043D\u043E\u0432\u043B\u0435\u043D\u043D\u044F \u043C\u043E\u0436\u043D\u0430 \u043F\u0435\u0440\u0435\u0447\u0438\u0442\u0430\u0442\u0438 \u0432 \u0436\u0443\u0440\u043D\u0430\u043B\u0456."
       State: 2
   - Table: {fileID: 11400000, guid: b8c66824aec499544b8a68f2dabbe29e, type: 2}
     Id: 4499703578688
@@ -7373,11 +7373,11 @@ MonoBehaviour:
     Screenshot: {fileID: 0}
     Reviews:
     - Code: en
-      Original: Tap <color=#FFBF4A>Main Building</color>
-      Translation: Tap <color=#FFBF4A>Main Building</color>
+      Original: Tap <color=#FFBF4A>HQ</color>
+      Translation: Tap <color=#FFBF4A>HQ</color>
       State: 1
     - Code: uk
-      Original: Tap <color=#FFBF4A>Main Building</color>
+      Original: Tap <color=#FFBF4A>HQ</color>
       Translation: "\u0412\u0438\u0431\u0435\u0440\u0456\u0442\u044C \xAB<color=#FFBF4A>\u0428\u0442\u0430\u0431</color>\xBB"
       State: 2
   - Table: {fileID: 11400000, guid: b9d0958aefa33164fac4e2f97dd0ad6f, type: 2}
@@ -36893,6 +36893,26 @@ MonoBehaviour:
     - Code: uk
       Original: No orders waiting
       Translation: "\u0427\u0435\u0440\u0433\u0430 \u043F\u043E\u0440\u043E\u0436\u043D\u044F"
+      State: 2
+  - Table: {fileID: 11400000, guid: 6230016ade2bd774dbfad559ff52916a, type: 2}
+    Id: 586339590819840
+    Context: Offline report, single line. {0} work title, {1} district name.
+    Comment:
+    Speaker:
+    Gender:
+    Tone:
+    Tags:
+    Examples:
+    Limit: 0
+    Screenshot: {fileID: 0}
+    Reviews:
+    - Code: en
+      Original: "{0} <size=80%>\xB7 {1}</size>"
+      Translation: "{0} <size=80%>\xB7 {1}</size>"
+      State: 1
+    - Code: uk
+      Original: "{0} <size=80%>\xB7 {1}</size>"
+      Translation: "{0} <size=80%>\xB7 {1}</size>"
       State: 2
   Ignored: []
   BlockBuild: 0

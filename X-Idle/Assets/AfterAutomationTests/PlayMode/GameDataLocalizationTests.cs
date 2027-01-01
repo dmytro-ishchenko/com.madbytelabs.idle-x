@@ -77,6 +77,7 @@ namespace MadByteLabs.After.Automation.Tests
             Assert.That(Loc.Get(LocKeys.Journal.UnreadOverflow, 99), Is.EqualTo("99+"));
             Assert.That(Loc.Get(LocKeys.Construction.WorkerCount, 2, 3), Is.EqualTo("2/3"));
             Assert.That(Loc.Get(LocKeys.Construction.QueuePosition, 2), Is.EqualTo("#2"));
+            Assert.That(Loc.Get(LocKeys.Offline.JobLocation, "A", "B"), Is.EqualTo("A <size=80%>· B</size>"));
             var job = Loc.Get(LocKeys.Construction.JobLocation, "A", "B");
             Assert.That(job, Is.EqualTo("A\n<size=80%>B</size>"));
             Assert.That(Loc.Get(LocKeys.Construction.QueuedTitle, 2, job), Is.EqualTo("#2  " + job));

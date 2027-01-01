@@ -33,6 +33,18 @@ namespace UI.Popup.Info
             FitHeightToText(name.transform.parent);
         }
 
+        // The locked plot uses anchored columns without a horizontal layout group.
+        internal void FitAnchoredColumns()
+        {
+            var amount = m_value.rectTransform;
+            var label = m_name.rectTransform;
+            float width = m_value.GetComponent<LayoutElement>().preferredWidth;
+            amount.anchorMin = new Vector2(amount.anchorMax.x, amount.anchorMin.y);
+            amount.offsetMin = new Vector2(-width, amount.offsetMin.y);
+            label.anchorMax = new Vector2(amount.anchorMax.x, label.anchorMax.y);
+            label.offsetMax = new Vector2(-width - 12f, label.offsetMax.y);
+        }
+
         internal void FitAmount() => FitAmount(m_value);
 
         private static void FitAmount(TMP_Text value)
